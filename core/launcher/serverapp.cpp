@@ -1104,15 +1104,14 @@ void ServerApplication::powerChange( const QString &msg )
         } else {
         NMTurnonDisplay *tnd = NMTurnonDisplay::instance( FALSE );
         // The vendor derefs without a null check — reproduced.
-        if ( tnd->m_np1000Busy || s_np1000SuspendFlag )
-            return;
+        if ( !tnd->m_np1000Busy && !s_np1000SuspendFlag ) {   // the block below keeps its indentation
         setListenModel( false );
         s_np1000SuspendFlag = 1;
         sysScript( QString( "/sbin/noah_net_power_manager.sh stop_service " ).ascii() );   // vendor: via a QString temporary
 
-        bool rtcEnabled = false;     // vendor local_48
-        bool done = false;           // vendor bVar1
-        bool firstPass = true;       // vendor local_44
+        bool firstPass = true;
+        bool rtcEnabled = false;
+        bool done = false;
         if ( udcInserted() ) {
             // ---------- cable present at entry ----------
             if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
@@ -1123,9 +1122,12 @@ void ServerApplication::powerChange( const QString &msg )
             sysScript( "np1kill ap" );
             sysScript( "rmmod g_file_storage;rmmod jz4740_udc" );
             if ( ChargeWidget::instance()->exec() == 1 )
+            {
                 done = true;
+                goto tail;       // past the loop; the vendor's registers follow this form
+            }
         }
-        while ( !done ) {
+        for ( ;; ) {
             // ---------- the big suspend/resume loop ----------
             if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
                 DestroyPlayWAVfast();
@@ -1203,6 +1205,7 @@ void ServerApplication::powerChange( const QString &msg )
                 break;
             firstPass = false;
         }   // ~config, ~env here (vendor: 296/298 continue, 300/301 exit)
+    tail:
         if ( !rtcEnabled && m_np1000Flag3 )
             NMTurnonDisplay::instance( FALSE )->exec();
         if ( !done )
@@ -1212,6 +1215,7 @@ void ServerApplication::powerChange( const QString &msg )
         puts( "======================== resume end!!! =========== " );
         if ( s_blackWidget ) { delete s_blackWidget; s_blackWidget = 0; }
         s_np1000SuspendFlag = 0;
+        }
         }
     }
     else if ( msg.lower() == "resume" ) {
