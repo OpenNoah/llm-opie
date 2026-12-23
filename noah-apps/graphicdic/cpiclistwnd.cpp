@@ -9,6 +9,7 @@
 #include <qiconview.h>
 #include <qlabel.h>
 #include <qpixmap.h>
+#include <qtimer.h>
 #include <qtextcodec.h>
 #include <qpe/applnk.h>
 #include <qpe/qpeapplication.h>
@@ -24,6 +25,9 @@ CPicListWnd::CPicListWnd(QWidget *parent, const char *name, WFlags f, bool hasTa
     : CBaseWnd(parent, name, f, hasTaskBar)
 {
     m_picDir = QString(GetPicDir());
+#ifdef NOAH_HOST_RESIZE
+    m_pView = 0;
+#endif
     setFixedSize(320, 220);
 
     m_pView = new QIconView(this);
@@ -43,6 +47,9 @@ CPicListWnd::CPicListWnd(QWidget *parent, const char *name, WFlags f, bool hasTa
     m_pBanner = new QLabel(this);
     m_pBanner->setGeometry(0, 196, banner.width(), banner.height());
     m_pBanner->setPixmap(banner);
+#ifdef NOAH_HOST_RESIZE
+    m_pBanner->setScaledContents(TRUE);
+#endif
     m_pBanner->setFocusPolicy(QWidget::ClickFocus);
 
     m_pShowPicWnd = new CShowPicWnd(this, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
@@ -93,6 +100,10 @@ void CPicListWnd::ShowPicList(int classId)
             new QIconViewItem(m_pView, QString(" %1 ").arg(text), pixmap);
     }
     free(names);
+#ifdef NOAH_HOST_RESIZE
+    if (width() > 324 || height() > 245)
+        QTimer::singleShot(0, this, SLOT(Arrange()));
+#endif
 }
 
 /* Moves the hand to the item. */
@@ -167,3 +178,20 @@ void CPicListWnd::close()
 void CPicListWnd::paintEvent(QPaintEvent *)
 {
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: one column still. */
+void CPicListWnd::Arrange()
+{
+    m_pView->setGridX(QMAX(320, m_pView->width()));
+    m_pView->arrangeItemsInGrid(TRUE);
+    m_pView->viewport()->update();
+}
+
+void CPicListWnd::resizeEvent(QResizeEvent *e)
+{
+    CBaseWnd::resizeEvent(e);
+    if (m_pView)
+        QTimer::singleShot(0, this, SLOT(Arrange()));
+}
+#endif

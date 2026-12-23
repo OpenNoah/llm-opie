@@ -61,7 +61,11 @@ int main(int argc, char **argv)
         }
     }
     if (!s_bDataExist) {
+#ifdef NOAH_HOST_PORT
+        CMessageWnd msg;
+#else
         static CMessageWnd msg;
+#endif
         QString text;
         text = QString("请到诺亚舟相关网站：<br>  www.noahedu.com  <br> 下载相关词典库！");
         msg.show(text);

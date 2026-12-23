@@ -31,7 +31,15 @@ private slots:
     void clickedAtItem(QIconViewItem *item);
     void currentChangedAtItem(QIconViewItem *item);
 
+#ifdef NOAH_HOST_RESIZE
+private slots:
+    void Arrange();
+#endif
+
 protected:
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     bool event(QEvent *e);
     void paintEvent(QPaintEvent *e);
     void closeEvent(QCloseEvent *e);
