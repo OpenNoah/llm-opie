@@ -6,12 +6,12 @@
  * 功能函数 and statement templates, and the title button inserts a
  * variable name picked with VLCVariantWnd::select.
  *
- * Object layout (280 B; NK2Dialog ends at +236):
+ * Object layout (276 B; NK2Dialog ends at +236):
  *   +236 the title button 插入变量   +260 the QMultiLineEdit
  *   +240 确定                       +264 the program index
  *   +244 取消                       +268 the error line, or -1
  *   +248/+252/+256 the combos      +272 the QGroupBox around the edit
- *   (math, 功能函数, 常规句型)       +276 the modified flag
+ *   (math, 功能函数, 常规句型)
  *
  * The slots are all public (the moc's access table holds 2 for each);
  * their order is the moc's. */
@@ -45,9 +45,8 @@ public slots:
     void procInnerSelected(int);
     void procSentenceSelected(int);
 
-private slots:   /* the vendor moc table gives these two access 0 (private) */
+private slots:   /* the vendor moc table gives this one access 0 (private) */
     void procTitleButtonClicked();
-    void procTextChanged();
 
 protected:
     void closeEvent(QCloseEvent*);
@@ -69,7 +68,6 @@ private:
     int             m_prog;           /* +264 */
     int             m_line;           /* +268 */
     QGroupBox*      m_group;          /* +272 */
-    int             m_modified;       /* +276 */
 };
 
 #endif /* VLCPROGRAMWND_H */

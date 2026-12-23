@@ -66,10 +66,10 @@ double VLPainter::calArc(int a1, int a2)
     if (a1 == 0) {
         if (a2 > 0)
             return 90.0;
-        else if (a2 == 0)
-            return 0.0;
-        else
+        else if (a2 < 0)
             return 270.0;
+        else
+            return 0.0;
     }
     int q = a2 / a1;                       /* integer division (a1 != 0) */
     double ang = vlatan((double)q) * 180.0 / M_PI;

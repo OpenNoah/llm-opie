@@ -84,6 +84,7 @@ public:
 };
 
 extern allbl myallbl;   /* */
+extern allbl tmp_myallbl;      /* vlcCaseAttr's copy */
 extern allcx myallcx;   /* */
 
 #endif /* VLALLBL_H */

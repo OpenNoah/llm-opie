@@ -8,7 +8,7 @@
  * (bl::i4 != 0) are protected. In select mode it adds 确定/取消, and
  * select() returns the chosen variable.
  *
- * Object layout (264 B; NK2Dialog ends at +236):
+ * Object layout (260 B; NK2Dialog ends at +236):
  *   +236 select mode (char)   +244 the three title buttons
  *   +240 the chosen bl*       +256 the QListView
  *                             +260 the changed flag that show() returns
@@ -46,9 +46,9 @@ public:
     ~VLCVariantWnd();
 
     /* Modal runs. select() returns true with *out set when a variable
-     * was chosen with 确定; show() returns whether myallbl changed. */
+     * was chosen with 确定. */
     static bool select(bl** out, QWidget* parent);
-    static bool show(QWidget* parent);
+    static void show(QWidget* parent);
 
 public slots:
     void procOkClicked();
@@ -72,7 +72,6 @@ private:
     bl*            m_selected;     /* +240 */
     NK2SkinButton* m_buttons[3];   /* +244 添加/编辑/删除 */
     QListView*     m_list;         /* +256 */
-    bool           m_changed;      /* +260 */
 };
 
 #endif /* VLCVARIANTWND_H */

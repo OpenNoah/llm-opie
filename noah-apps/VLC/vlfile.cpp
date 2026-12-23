@@ -127,7 +127,7 @@ void execNEPlayer(const char* path)
 
 void addRecentItemToList(QString p1, QString p2, QString p3)
 {
-    QStringList& list = s_recentList;   /* direct (same TU) */
+    QStringList& list = s_recentList;   /* direct (same unit) */
 
     int itemCount = list.count() / 3;
     for (int i = 0; i < itemCount; i++) {

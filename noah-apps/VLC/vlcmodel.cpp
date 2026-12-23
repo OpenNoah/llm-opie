@@ -20,7 +20,7 @@ int groundcolor;
 double TTT, step_t;
 int now_t;
 bool g_bSetJiujd = true;
-int mouse_down_key_for_mask;
+int mouse_down_key_for_mask = 1;
 double show_enlarge = 1.0;
 int text_out_bit = 3;
 
@@ -35,7 +35,6 @@ int t_myrq_fcs_count;
 int myrq_count;
 int myrq_add_no;
 RONGQI copy_myrq;
-RONGQI tmp_myrq;
 DAOGUAN* mydg[100];
 int mydg_count;
 int mydg_add_no;
@@ -548,7 +547,7 @@ static inline void move_yp(int rq, const QString& from, const QString& to, doubl
 static inline void rongjie_yp(int rq, const QString& from, const QString& to, int n, double max)
 {
     if (myrq[rq]->d2256[ypname_to_index_in_myrq(rq, to)] * all_yp[n]->fenziliang < max) {
-        double mol = (max - all_yp[n]->fenziliang * myrq[rq]->d2256[ypname_to_index_in_myrq(rq, to)])
+        double mol = (max - myrq[rq]->d2256[ypname_to_index_in_myrq(rq, to)] * all_yp[n]->fenziliang)
                      / all_yp[n]->fenziliang;
         if (myrq[rq]->d2256[ypname_to_index_in_myrq(rq, from)] < mol)
             mol = myrq[rq]->d2256[ypname_to_index_in_myrq(rq, from)];
@@ -563,8 +562,8 @@ static inline void rongjie_yp(int rq, const QString& from, const QString& to, in
  * container rq holds rongjiedu grams per 100 g. What is over the limit falls out at once. */
 void run_rongjie(int rq)
 {
-    QString s;
     QString yp;
+    QString s;
     double water;
     if (ypname_to_index_in_myrq(rq, QObject::tr("H2O(\xd2\xba\xcc\xe5)")) != -1) {   /* H2O(液体) */
         int n = allyp_name_to_index(QObject::tr("H2O(\xd2\xba\xcc\xe5)"), false);
@@ -582,8 +581,7 @@ void run_rongjie(int rq)
         double max = water * all_yp[n]->rongjiedu / 100;
         if (vlc_yp_biao_shi(yp) == QObject::tr("(\xc8\xdc\xbd\xe2)")) {              /* (溶解) */
             if (max < myrq[rq]->d2256[ypname_to_index_in_myrq(rq, yp)] * all_yp[n]->fenziliang) {
-                double mol = (all_yp[n]->fenziliang * myrq[rq]->d2256[ypname_to_index_in_myrq(rq, yp)] - max)
-                             / all_yp[n]->fenziliang;
+                double mol = (myrq[rq]->d2256[ypname_to_index_in_myrq(rq, yp)] * all_yp[n]->fenziliang - max) / all_yp[n]->fenziliang;
                 s = yp_chem_sign(yp);
                 s = s + QObject::tr("(\xb9\xcc\xcc\xe5)");                              /* (固体) */
                 if (ypname_to_index_in_myrq(rq, s) != -1) {

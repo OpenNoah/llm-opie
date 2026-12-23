@@ -1,6 +1,7 @@
 /* vlccanvasview.cpp: VLCCanvasView, the canvas of the chemistry lab. See vlccanvasview.h. The
  * source name is the vendor's (its debug lines). */
 
+#include <qpe/qpeapplication.h>
 #include "vlccanvasview.h"
 #include "vlcmainwindow.h"
 #include "vlcdata.h"
@@ -36,6 +37,7 @@ void saveDataToFile(const QString& path, QStringList& list);
 
 static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 #include <iostream>
+#include <qpushbutton.h>
 
 static QString s_strDelete("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xb5\xc4\xb6\xd4\xcf\xf3\xc2\xf0\xa3\xbf");
 static QString s_strMenu[11] = {
@@ -437,16 +439,16 @@ int VLCCanvasView::findObject(int x, int y)
             adjust_key = 1001;
             adjust_no = i;
             adjust_in = 1;
-            m_offsetX = x - mydg[adjust_no]->x1;
-            m_offsetY = y - mydg[adjust_no]->y1;
+            m_offsetX = x - mydg[i]->x1;
+            m_offsetY = y - mydg[i]->y1;
             return 1;
         }
         if (x > mydg[i]->x2 - 4 && x < mydg[i]->x2 + 4 && y > mydg[i]->y2 - 4 && y < mydg[i]->y2 + 4) {
             adjust_key = 1001;
             adjust_no = i;
             adjust_in = 2;
-            m_offsetX = x - mydg[adjust_no]->x2;
-            m_offsetY = y - mydg[adjust_no]->y2;
+            m_offsetX = x - mydg[i]->x2;
+            m_offsetY = y - mydg[i]->y2;
             return 1;
         }
     }
@@ -471,7 +473,7 @@ int VLCCanvasView::findObject(int x, int y)
                     adjust_key = 301;
                     adjust_no = i;
                     adjust_in = 1;
-                    m_offsetY = myrq[adjust_no]->y + myrq_bitmap[adjust_no]->height() / 2 - myrq[adjust_no]->w116 - y;
+                    m_offsetY = myrq_bitmap[i]->height() / 2 - y + myrq[i]->y - myrq[i]->w116;
                     return 1;
                 }
             }
@@ -481,7 +483,7 @@ int VLCCanvasView::findObject(int x, int y)
                     adjust_key = 301;
                     adjust_no = i;
                     adjust_in = 2;
-                    m_offsetY = myrq[adjust_no]->y + myrq_bitmap[adjust_no]->height() / 2 - myrq[adjust_no]->w124 - y;
+                    m_offsetY = myrq_bitmap[i]->height() / 2 - y + myrq[i]->y - myrq[i]->w124;
                     return 1;
                 }
             }
@@ -489,17 +491,17 @@ int VLCCanvasView::findObject(int x, int y)
     }
     for (int i = 0; i < myrq_count; i++) {
         if (myrq[i]->w8 == 311 && myrq[i]->w12 == 2) {
-            double l1 = sqrt((double)(x - myrq[i]->x - myrq[i]->w60) * (double)(x - myrq[i]->x - myrq[i]->w60)
-                             + (double)(y - myrq[i]->y - myrq[i]->w64) * (double)(y - myrq[i]->y - myrq[i]->w64));
-            double l2 = sqrt((double)(x - myrq[i]->x - myrq[i]->w68) * (double)(x - myrq[i]->x - myrq[i]->w68)
-                             + (double)(y - myrq[i]->y - myrq[i]->w72) * (double)(y - myrq[i]->y - myrq[i]->w72));
+            double l1 = sqrt((double)(x - (myrq[i]->x + myrq[i]->w60)) * (double)(x - (myrq[i]->x + myrq[i]->w60))
+                             + (double)(y - (myrq[i]->y + myrq[i]->w64)) * (double)(y - (myrq[i]->y + myrq[i]->w64)));
+            double l2 = sqrt((double)(x - (myrq[i]->x + myrq[i]->w68)) * (double)(x - (myrq[i]->x + myrq[i]->w68))
+                             + (double)(y - (myrq[i]->y + myrq[i]->w72)) * (double)(y - (myrq[i]->y + myrq[i]->w72)));
             double l = sqrt((double)(myrq[i]->w60 - myrq[i]->w68) * (double)(myrq[i]->w60 - myrq[i]->w68)
                             + (double)(myrq[i]->w64 - myrq[i]->w72) * (double)(myrq[i]->w64 - myrq[i]->w72));
             if (fabs(l1 + l2 - l) <= 2) {
                 adjust_key = myrq[i]->w8;
                 adjust_no = i;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         }
@@ -523,12 +525,12 @@ int VLCCanvasView::findObject(int x, int y)
             if (x > mybutton[i].x + mybutton[i].w / 2 - 4 && x < mybutton[i].x + mybutton[i].w / 2 + 4
                 && y > mybutton[i].y + mybutton[i].h / 2 - 4 && y < mybutton[i].y + mybutton[i].h / 2 + 4)
                 adjust_in = 4;
-            m_oldW = mybutton[adjust_no].w;
-            m_oldH = mybutton[adjust_no].h;
-            m_oldX = mybutton[adjust_no].x;
-            m_oldY = mybutton[adjust_no].y;
-            m_offsetX = x - mybutton[adjust_no].x;
-            m_offsetY = y - mybutton[adjust_no].y;
+            m_oldW = mybutton[i].w;
+            m_oldH = mybutton[i].h;
+            m_oldX = mybutton[i].x;
+            m_oldY = mybutton[i].y;
+            m_offsetX = x - mybutton[i].x;
+            m_offsetY = y - mybutton[i].y;
             return 1;
         }
     }
@@ -544,8 +546,8 @@ int VLCCanvasView::findObject(int x, int y)
                 adjust_key = myrq[i]->w8;
                 adjust_no = i;
                 adjust_in = 0;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         } else {
@@ -554,8 +556,8 @@ int VLCCanvasView::findObject(int x, int y)
                 adjust_key = myrq[i]->w8;
                 adjust_no = i;
                 adjust_in = 0;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         }
@@ -578,12 +580,12 @@ int VLCCanvasView::findObject(int x, int y)
                 if (x > myrq[i]->x + myrq_bitmap[i]->width() / 2 - 4 && x < myrq[i]->x + myrq_bitmap[i]->width() / 2 + 4
                     && y > myrq[i]->y + myrq_bitmap[i]->height() / 2 - 4 && y < myrq[i]->y + myrq_bitmap[i]->height() / 2 + 4)
                     adjust_in = 4;
-                m_oldW = myrq_bitmap[adjust_no]->width();
-                m_oldH = myrq_bitmap[adjust_no]->height();
-                m_oldX = myrq[adjust_no]->x;
-                m_oldY = myrq[adjust_no]->y;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_oldW = myrq_bitmap[i]->width();
+                m_oldH = myrq_bitmap[i]->height();
+                m_oldX = myrq[i]->x;
+                m_oldY = myrq[i]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         }
@@ -594,8 +596,8 @@ int VLCCanvasView::findObject(int x, int y)
             if (myrq[i]->w8 == 301) {
                 adjust_key = myrq[i]->w8;
                 adjust_no = i;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         }
@@ -610,8 +612,8 @@ int VLCCanvasView::findObject(int x, int y)
             adjust_key = myrq[i]->w8;
             adjust_no = i;
             adjust_in = 12;
-            m_offsetX = x - myrq[adjust_no]->zhu_shi.x;
-            m_offsetY = y - myrq[adjust_no]->zhu_shi.y;
+            m_offsetX = x - myrq[i]->zhu_shi.x;
+            m_offsetY = y - myrq[i]->zhu_shi.y;
             return 1;
         }
     }
@@ -621,8 +623,8 @@ int VLCCanvasView::findObject(int x, int y)
         if (QRect(zhu_shi_s[i].x, zhu_shi_s[i].y, zhu_shi_s[i].w12, zhu_shi_s[i].w16).contains(x, y)) {
             adjust_key = 1000;
             adjust_no = i;
-            m_offsetX = x - zhu_shi_s[adjust_no].x;
-            m_offsetY = y - zhu_shi_s[adjust_no].y;
+            m_offsetX = x - zhu_shi_s[i].x;
+            m_offsetY = y - zhu_shi_s[i].y;
             return 1;
         }
     }
@@ -632,8 +634,8 @@ int VLCCanvasView::findObject(int x, int y)
         if (QRect(fun_graph[i].x - 80, fun_graph[i].y - 60, 160, 120).contains(x, y)) {
             adjust_key = 3000;
             adjust_no = i;
-            m_offsetX = x - fun_graph[adjust_no].x;
-            m_offsetY = y - fun_graph[adjust_no].y;
+            m_offsetX = x - fun_graph[i].x;
+            m_offsetY = y - fun_graph[i].y;
             return 1;
         }
     }
@@ -655,12 +657,12 @@ int VLCCanvasView::findObject(int x, int y)
                 if (x > myrq[i]->x + myrq_bitmap[i]->width() / 2 - 4 && x < myrq[i]->x + myrq_bitmap[i]->width() / 2 + 4
                     && y > myrq[i]->y + myrq_bitmap[i]->height() / 2 - 4 && y < myrq[i]->y + myrq_bitmap[i]->height() / 2 + 4)
                     adjust_in = 4;
-                m_oldW = myrq_bitmap[adjust_no]->width();
-                m_oldH = myrq_bitmap[adjust_no]->height();
-                m_oldX = myrq[adjust_no]->x;
-                m_oldY = myrq[adjust_no]->y;
-                m_offsetX = x - myrq[adjust_no]->x;
-                m_offsetY = y - myrq[adjust_no]->y;
+                m_oldW = myrq_bitmap[i]->width();
+                m_oldH = myrq_bitmap[i]->height();
+                m_oldX = myrq[i]->x;
+                m_oldY = myrq[i]->y;
+                m_offsetX = x - myrq[i]->x;
+                m_offsetY = y - myrq[i]->y;
                 return 1;
             }
         }
@@ -1641,22 +1643,23 @@ void VLCCanvasView::createButton()
     int x = mouse_X;
     int y = mouse_Y;
     int i;
-    for (i = 0; i < 100; i++) {
-        if (mybutton[i].type == 0) {
-            mybutton[i].type = 0;
-            mybutton[i].text = tr("\xb0\xb4\xc5\xa5");
-            mybutton[i].x = x;
-            mybutton[i].y = y;
-            adjust_key = 2000;
-            adjust_no = i;
-            vlcButtonSet dlg(parentWidget(), 0);
-            if (!dlg.exec())
-                adjust_key = 0;
-            creat_key = 0;
-            return;
-        }
+    for (i = 0; i < 100; i++)
+        if (mybutton[i].type == 0)
+            break;
+    if (i == 100) {
+        NK2MessageBox::warning(this, QString(""), tr("\xc4\xfa\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb""100\xb8\xf6\xb0\xb4\xc5\xa5\xb6\xd4\xcf\xf3\xa1\xa3"), QString::null, QString::null, QString::null, 0, -1);
+        return;
     }
-    NK2MessageBox::warning(this, QString(""), tr("\xc4\xfa\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb""100\xb8\xf6\xb0\xb4\xc5\xa5\xb6\xd4\xcf\xf3\xa1\xa3"), QString::null, QString::null, QString::null, 0, -1);
+    mybutton[i].type = 0;
+    mybutton[i].text = tr("\xb0\xb4\xc5\xa5");
+    mybutton[i].x = x;
+    mybutton[i].y = y;
+    adjust_key = 2000;
+    adjust_no = i;
+    vlcButtonSet dlg(parentWidget(), 0);
+    if (!dlg.exec())
+        adjust_key = 0;
+    creat_key = 0;
 }
 
 /* There can be one curve window. */
@@ -1689,22 +1692,23 @@ void VLCCanvasView::createZhuShi()
     int x = mouse_X;
     int y = mouse_Y;
     int i;
-    for (i = 0; i < 100; i++) {
-        if (zhu_shi_s[i].flag == 0) {
-            zhu_shi_s[i].flag = 0;
-            zhu_shi_s[i].lines.clear();
-            zhu_shi_s[i].x = x;
-            zhu_shi_s[i].y = y;
-            adjust_key = 1000;
-            adjust_no = i;
-            vlcNoteEdit dlg(parentWidget(), "");
-            if (!dlg.exec())
-                adjust_key = 0;
-            creat_key = 0;
-            return;
-        }
+    for (i = 0; i < 100; i++)
+        if (zhu_shi_s[i].flag == 0)
+            break;
+    if (i == 100) {
+        NK2MessageBox::warning(this, QString(""), tr("\xc4\xfa\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb""100\xb8\xf6\xd7\xa2\xca\xcd\xa1\xa3"), QString::null, QString::null, QString::null, 0, -1);
+        return;
     }
-    NK2MessageBox::warning(this, QString(""), tr("\xc4\xfa\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb""100\xb8\xf6\xd7\xa2\xca\xcd\xa1\xa3"), QString::null, QString::null, QString::null, 0, -1);
+    zhu_shi_s[i].flag = 0;
+    zhu_shi_s[i].lines.clear();
+    zhu_shi_s[i].x = x;
+    zhu_shi_s[i].y = y;
+    adjust_key = 1000;
+    adjust_no = i;
+    vlcNoteEdit dlg(parentWidget(), "");
+    if (!dlg.exec())
+        adjust_key = 0;
+    creat_key = 0;
 }
 
 /* Deletes the selected object, after a question. */
@@ -1887,9 +1891,9 @@ void VLCCanvasView::saveDataList()
         m_dataList.append(myrq[i]->s144);
         m_dataList.append(myrq[i]->s148);
         m_dataList.append(myrq[i]->s152);
-        m_dataList.append(QString::number(myrq[i]->w156));
-        m_dataList.append(QString::number(myrq[i]->w160));
-        m_dataList.append(QString::number(myrq[i]->w164));
+        m_dataList.append(QString::number(myrq[i]->w156[0]));
+        m_dataList.append(QString::number(myrq[i]->w156[1]));
+        m_dataList.append(QString::number(myrq[i]->w156[2]));
         m_dataList.append(QString::number(myrq[i]->d168));
         m_dataList.append(QString::number(myrq[i]->d176));
         m_dataList.append(QString::number(myrq[i]->d184));
@@ -2140,7 +2144,6 @@ void VLCCanvasView::createTuPian()
     fb->setDir(QString("/mnt/UsrDisk"));
     fb->setNameFilter(QString("*.bmp;*.png;*.gif"));
     if (fb->exec(0) == 1) {
-        QString file = ((NMFileItem*)fb->selectedItem())->getFilePath();
         myrq[myrq_count] = new RONGQI;
         new_myrq_i_data(myrq_count);
         myrq[myrq_count]->zhu_shi.lines.clear();
@@ -2153,21 +2156,19 @@ void VLCCanvasView::createTuPian()
         myrq[myrq_count]->y = y;
         myrq[myrq_count]->w56 = 0;
         myrq[myrq_count]->d40 = 0;
+        QString file = ((NMFileItem*)fb->selectedItem())->getFilePath();
         myrq_bitmap[myrq_count]->load(file);
         *myrq_bitmap1[myrq_count] = myrq_bitmap[myrq_count]->copy();
-        int w, h;
+        uint w = myrq_bitmap[myrq_count]->width();
+        uint h = myrq_bitmap[myrq_count]->height();
         bool big = false;
-        if (myrq_bitmap[myrq_count]->width() > 320) {
+        if (w > 320) {
             w = 320;
             big = true;
-        } else {
-            w = myrq_bitmap[myrq_count]->width();
         }
-        if (myrq_bitmap[myrq_count]->height() > 240) {
+        if (h > 240) {
             h = 240;
             big = true;
-        } else {
-            h = myrq_bitmap[myrq_count]->height();
         }
         if (big)
             *myrq_bitmap[myrq_count] = myrq_bitmap[myrq_count]->smoothScale(w, h);
@@ -2179,8 +2180,9 @@ void VLCCanvasView::createTuPian()
         adjust_no = myrq_count;
         myrq_count++;
         myrq_add_no++;
-    }
-    creat_key = 0;
+        creat_key = 0;
+    } else
+        creat_key = 0;
     if (fb)
         delete fb;
 }
@@ -2301,11 +2303,11 @@ void VLCCanvasView::readDataList()
         n++;
         myrq[i]->s152 = m_dataList[n];
         n++;
-        myrq[i]->w156 = m_dataList[n].toInt();
+        myrq[i]->w156[0] = m_dataList[n].toInt();
         n++;
-        myrq[i]->w160 = m_dataList[n].toInt();
+        myrq[i]->w156[1] = m_dataList[n].toInt();
         n++;
-        myrq[i]->w164 = m_dataList[n].toInt();
+        myrq[i]->w156[2] = m_dataList[n].toInt();
         n++;
         myrq[i]->d168 = m_dataList[n].toDouble();
         n++;
@@ -2758,7 +2760,8 @@ void VLCCanvasView::stop()
     if (m_saved) {
         t_myrq_fcs_count = 0;
         for (i = 0; i < myrq_count; i++) {
-            t_myrq_fcs[i] = new MYRQ_FCS;
+            MYRQ_FCS* fcs = new MYRQ_FCS;
+            t_myrq_fcs[i] = fcs;
             t_myrq_fcs[i]->w0 = 1;
             t_myrq_fcs[i]->name = myrq[i]->name;
             for (j = 0; j < myrq[i]->fcs_count; j++)
@@ -2769,7 +2772,7 @@ void VLCCanvasView::stop()
         new_all_data(0);
         readDataList();
         for (i = 0; i < myrq_count; i++) {
-            if (myrq[i]->w164 == 1) {
+            if (myrq[i]->w156[2] == 1) {
                 int no = tmyrq_name_to_index(myrq[i]->name);
                 if (no != -1) {
                     for (j = 0; j < t_myrq_fcs[no]->count; j++)
@@ -2802,7 +2805,8 @@ void VLCCanvasView::play()
     if (m_saved) {
         t_myrq_fcs_count = 0;
         for (i = 0; i < myrq_count; i++) {
-            t_myrq_fcs[i] = new MYRQ_FCS;
+            MYRQ_FCS* fcs = new MYRQ_FCS;
+            t_myrq_fcs[i] = fcs;
             t_myrq_fcs[i]->w0 = 1;
             t_myrq_fcs[i]->name = myrq[i]->name;
             for (j = 0; j < myrq[i]->fcs_count; j++)
@@ -2813,7 +2817,7 @@ void VLCCanvasView::play()
         new_all_data(0);
         readDataList();
         for (i = 0; i < myrq_count; i++) {
-            if (myrq[i]->w164 == 1) {
+            if (myrq[i]->w156[2] == 1) {
                 int no = tmyrq_name_to_index(myrq[i]->name);
                 if (no != -1) {
                     for (j = 0; j < t_myrq_fcs[no]->count; j++)
@@ -2860,20 +2864,20 @@ void VLCCanvasView::play()
 /* Reads the reagents and the equations, once. */
 int VLCCanvasView::loadConfigData()
 {
-    if (!g_bLoadYpFcsOK) {
-        qApp->processEvents();
-        NK2WaitDialog* dlg = new NK2WaitDialog(tr("\xd5\xfd\xd4\xda\xbc\xd3\xd4\xd8\xd2\xa9\xc6\xb7\xbf\xe2..."), this);
-        dlg->start();
-        qApp->processEvents();
-        read_all_yp(DATA_PATH + "vlcyp.con");
-        all_fcs_count = 0;
-        read_all_fcs(DATA_PATH + "vlcfcs.con");
-        VLCYpManager::relateFcs();
-        dlg->stop();
-        if (dlg)
-            delete dlg;
-        g_bLoadYpFcsOK = 1;
-    }
+    if (g_bLoadYpFcsOK)
+        return g_bLoadYpFcsOK;
+    qApp->processEvents();
+    NK2WaitDialog* dlg = new NK2WaitDialog(tr("\xd5\xfd\xd4\xda\xbc\xd3\xd4\xd8\xd2\xa9\xc6\xb7\xbf\xe2..."), this);
+    dlg->start();
+    qApp->processEvents();
+    read_all_yp(DATA_PATH + "vlcyp.con");
+    all_fcs_count = 0;
+    read_all_fcs(DATA_PATH + "vlcfcs.con");
+    VLCYpManager::relateFcs();
+    dlg->stop();
+    if (dlg)
+        delete dlg;
+    g_bLoadYpFcsOK = 1;
     return g_bLoadYpFcsOK;
 }
 
@@ -3287,11 +3291,12 @@ void VLCCanvasView::createUXingGanZaoGuan()
     myrq[myrq_count]->w76 = 0x969696;
     setRqGaiZi(myrq_count, 11.0 / 48, -45.0 / 79, 24.0 / 48, -33.0 / 79, 2);
     myrq[myrq_count]->w100 = 0x969696;
-    myrq[myrq_count]->yp_name[myrq[myrq_count]->yp_count] = gs_pYpCuSO4->symbol;
-    myrq[myrq_count]->yp[myrq[myrq_count]->yp_count] = gs_pYpCuSO4;
-    myrq[myrq_count]->d656[myrq[myrq_count]->yp_count] = 20.0;
-    myrq[myrq_count]->d2256[myrq[myrq_count]->yp_count] = 20.0 / gs_pYpCuSO4->fenziliang;
-    myrq[myrq_count]->d1456[myrq[myrq_count]->yp_count] = 20.0 / gs_pYpCuSO4->midu;
+    int n = myrq[myrq_count]->yp_count;
+    myrq[myrq_count]->yp_name[n] = gs_pYpCuSO4->symbol;
+    myrq[myrq_count]->d2256[n] = 20.0 / gs_pYpCuSO4->fenziliang;
+    myrq[myrq_count]->d656[n] = 20.0;
+    myrq[myrq_count]->yp[n] = gs_pYpCuSO4;
+    myrq[myrq_count]->d1456[n] = 20.0 / gs_pYpCuSO4->midu;
     myrq[myrq_count]->yp_count++;
     QRect rect(0, 0, myrq_bitmap[myrq_count]->width(), myrq_bitmap[myrq_count]->height());
     myrq_buble[myrq_count] = new TBuble(rect, 0xffffff, 0);
@@ -3400,15 +3405,16 @@ void VLCCanvasView::createTieJiaTai()
     vlcMakeImageTransparent(*myrq_bitmap_black[myrq_count], Qt::white);
     vlcMakeImageTransparent(*myrq_bitmap_white[myrq_count], Qt::white);
     vlcMakeImageTransparent(*myrq_bitmap1[myrq_count], Qt::white);
+    int h = myrq_bitmap[myrq_count]->height();
     myrq[myrq_count]->w104 = 1;
     if (myrq[myrq_count]->w12 == 0) {
         myrq[myrq_count]->w108 = 2;
-        myrq[myrq_count]->w116 = 140 * myrq_bitmap[myrq_count]->height() / 206;
-        myrq[myrq_count]->w124 = 72 * myrq_bitmap[myrq_count]->height() / 206;
+        myrq[myrq_count]->w116 = 140 * h / 206;
+        myrq[myrq_count]->w124 = 72 * h / 206;
     } else if (myrq[myrq_count]->w12 == 1) {
         myrq[myrq_count]->w108 = 0;
-        myrq[myrq_count]->w116 = 100 * myrq_bitmap[myrq_count]->height() / 206;
-        myrq[myrq_count]->w124 = 72 * myrq_bitmap[myrq_count]->height() / 206;
+        myrq[myrq_count]->w116 = 100 * h / 206;
+        myrq[myrq_count]->w124 = 72 * h / 206;
     }
     m_offsetX = x - myrq[myrq_count]->x;
     m_offsetY = y - myrq[myrq_count]->y;
@@ -3430,8 +3436,8 @@ void VLCCanvasView::createShiGuan()
     myrq[myrq_count]->type = 1;
     myrq[myrq_count]->name = tr("\xc8\xdd\xc6\xf7") + QString::number(myrq_add_no);   /* 容器 */
     myrq[myrq_count]->w12 = creat_model;
-    myrq[myrq_count]->w8 = 101;
     myrq[myrq_count]->d40 = 100;
+    myrq[myrq_count]->w8 = 101;
     myrq[myrq_count]->x = x;
     myrq[myrq_count]->y = y;
     if (creat_model == 0) {
@@ -3663,11 +3669,12 @@ void VLCCanvasView::createShuiCao()
     myrq_bitmap_white[myrq_count]->load(bitmap_path + "shuic.bmp");
     myrq_bitmap_black[myrq_count]->load(bitmap_path + "_shuic.bmp");
     *myrq_bitmap[myrq_count] = myrq_bitmap_white[myrq_count]->copy();
-    myrq[myrq_count]->yp_name[myrq[myrq_count]->yp_count] = gs_pYpH2O->symbol;
-    myrq[myrq_count]->yp[myrq[myrq_count]->yp_count] = gs_pYpH2O;
-    myrq[myrq_count]->d656[myrq[myrq_count]->yp_count] = 599.9328;
-    myrq[myrq_count]->d2256[myrq[myrq_count]->yp_count] = 599.9328 / gs_pYpH2O->fenziliang;
-    myrq[myrq_count]->d1456[myrq[myrq_count]->yp_count] = 599.9328 / gs_pYpH2O->midu;
+    int n = myrq[myrq_count]->yp_count;
+    myrq[myrq_count]->yp_name[n] = gs_pYpH2O->symbol;
+    myrq[myrq_count]->d2256[n] = 599.9328 / gs_pYpH2O->fenziliang;
+    myrq[myrq_count]->d656[n] = 599.9328;
+    myrq[myrq_count]->d1456[n] = 599.9328 / gs_pYpH2O->midu;
+    myrq[myrq_count]->yp[n] = gs_pYpH2O;
     myrq[myrq_count]->yp_count++;
     m_offsetX = x - myrq[myrq_count]->x;
     m_offsetY = y - myrq[myrq_count]->y;
@@ -3908,9 +3915,15 @@ void VLCCanvasView::mouseReleaseEvent(QMouseEvent* e)
     if (mouse_down_key == 1) {
         mouse_down_key = 0;
         m_pressTimer->stop();
-        if (doing_key == 1 && findControlButton(mouse_X, mouse_Y)) {
-            ControlButton::deal(this, m_screen);
-        } else if (doing_key != 1 || !findButtonObject(mouse_X, mouse_Y)) {
+        bool found = false;
+        if (doing_key == 1) {
+            if (findControlButton(mouse_X, mouse_Y)) {
+                ControlButton::deal(this, m_screen);
+                found = true;
+            } else if (findButtonObject(mouse_X, mouse_Y))
+                found = true;
+        }
+        if (!found) {
             make_cong_shu();
             make_dg_cong_shu();
             if (doing_key != 1)

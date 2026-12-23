@@ -6,7 +6,7 @@
 
 extern QString PICS_PATH;     /* vlfree.cpp: $OPIEDIR/pics/np1000/VLC/ */
 
-/* The NK2 picture directory every NK2 TU gets (unused here). */
+/* The NK2 picture directory every unit with NK2 headers gets (unused here). */
 static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* name as a file, else PICS_PATH/name.png, else PICS_PATH/name.bmp. */

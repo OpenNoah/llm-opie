@@ -624,10 +624,12 @@ FileIconItem::FileIconItem(VLNodeItem* node, QListView* view,
 QList<nodeTag> g_nodeTagList;
 
 const char *DEFAULT_TAG[] = {
-    "symd", "\xca\xb5\xd1\xe9\xc4\xbf\xb5\xc4",             /* 实验目的 */
+    "syyl", "\xca\xb5\xd1\xe9\xd4\xad\xc0\xed",             /* 实验原理 */
     "syqc", "\xca\xb5\xd1\xe9\xc6\xf7\xb2\xc4",             /* 实验器材 */
     "sybz", "\xca\xb5\xd1\xe9\xb2\xbd\xd6\xe8",             /* 实验步骤 */
-    "xgzs", "\xcf\xe0\xb9\xd8\xd6\xaa\xca\xb6",             /* 相关知识 */
+    "syxx", "\xca\xb5\xd1\xe9\xcf\xd6\xcf\xf3",             /* 实验现象 */
+    "syjl", "\xca\xb5\xd1\xe9\xbd\xe1\xc2\xdb",             /* 实验结论 */
+    "zysx", "\xd7\xa2\xd2\xe2\xca\xc2\xcf\xee",             /* 注意事项 */
     "tblx", "\xcd\xac\xb2\xbd\xc1\xb7\xcf\xb0",             /* 同步练习 */
     "dyjh", "\xb4\xf0\xd2\xc9\xbd\xe2\xbb\xf3"              /* 答疑解惑 */
 };
@@ -635,7 +637,7 @@ const char *DEFAULT_TAG[] = {
 void loadDefaultTag()
 {
     g_nodeTagList.clear();
-    for (int i = 0; i < 12; i += 2) {
+    for (int i = 0; i < 16; i += 2) {
         nodeTag *it = new nodeTag;
         it->code = QObject::tr(DEFAULT_TAG[i]);
         it->name = QObject::tr(DEFAULT_TAG[i + 1]);

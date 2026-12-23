@@ -1,53 +1,47 @@
+/* vlcmeteedit.h: the editor of the reagent file (药品编辑器). */
 #ifndef VLCMETEEDIT_H
 #define VLCMETEEDIT_H
 
 #include "nk2dialog.h"
 #include <qbuttongroup.h>
 
+class NK2SkinButton;
 class QPushButton;
 class QRadioButton;
-class QGroupBox;
-class NK2SkinButton;
 class vlcTable;
-class vlcTabLabel;
 
-/* vlcMeteEdit */
 class vlcMeteEdit : public NK2Dialog
 {
     Q_OBJECT
 public:
-    void setButtonEnable();
-    ~vlcMeteEdit();
-    int find_yp_symbol(QString a1);
-    void deleted();
-    void setTableData(int a1);
-    void addSaveData(QString a1, double a2, int a3, double a4, QColor a5);
-    void add();
-    void amend();
-    void sorteInAZ();
-    void initTitleWidgets();
-    void addLeechdom();
-    void searchName();
     vlcMeteEdit(QWidget* parent = 0, const char* name = 0);
+    ~vlcMeteEdit();
+
+public slots:
+    void addLeechdom();              /* stores the file */
+    void amend();
+    void add();
+    void deleted();
+    void searchName();
+    void sorteInAZ();
+    void setTableData(int state);    /* lists the reagents in a state, 0: all */
 
 private:
-    int              m236;          /* +236 */
-    QPushButton*     m240;          /* +240 */
-    QPushButton*     m244;          /* +244 */
-    QPushButton*     m248;          /* +248 */
-    QPushButton*     m252;          /* +252 */
-    QRadioButton*    m256;          /* +256 */
-    QRadioButton*    m260;          /* +260 */
-    QRadioButton*    m264;          /* +264 */
-    QRadioButton*    m268;          /* +268 */
-    QRadioButton*    m272;          /* +272 */
-    QRadioButton*    m276;          /* +276 */
-    QButtonGroup     m280;          /* +280 */
-    vlcTable*        m524;          /* +524 */
-    NK2SkinButton*   m528;          /* +528 */
-    int              m532;          /* +532 */
-    QWidget*         m536;          /* +536 */
-    int              m540[2];       /* +540 */
+    void setButtonEnable();
+    int  find_yp_symbol(QString str);
+    void addSaveData(QString symbol, double fenziliang, int huahejia, double rongjiedu, QColor color);
+    void initTitleWidgets();
+
+    int            m_state;          /* +236 the states listed */
+    QPushButton*   m_ok;             /* +240 */
+    QPushButton*   m_cancel;         /* +244 */
+    QPushButton*   m_search;         /* +248 */
+    QPushButton*   m_sort;           /* +252 */
+    QRadioButton*  m_radio[6];       /* +256 */
+    QButtonGroup   m_group;          /* +280 */
+    vlcTable*      m_table;          /* +524 */
+    NK2SkinButton* m_buttons[3];     /* +528 */
+    int            m_w540[2];        /* +540 not used */
 };
 
 #endif /* VLCMETEEDIT_H */

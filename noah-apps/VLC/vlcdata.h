@@ -81,7 +81,7 @@ struct RONGQI {
     int          w132;             /* +132 */
     double       d136;             /* +136 */
     QString      s144, s148, s152; /* +144 */
-    int          w156, w160, w164; /* +156 */
+    int          w156[3];         /* +156 */
     double       d168, d176, d184; /* +168 */
     ZHU_SHI_S    zhu_shi;          /* +192 its label */
     int          yp_count;         /* +244 */
@@ -226,6 +226,7 @@ extern int text_out_bit;
 /* the pointer */
 extern int mouse_X, mouse_Y;
 extern int mouse_down_key;
+extern int mouse_down_key_for_mask;   /* 1: only the dragged object is drawn (VLCCanvasView::drawRestingObjects) */
 
 /* what VLCDraw draws: all kinds, and which objects of a kind (VLCCanvasView::drawRestingObjects) */
 extern bool can_draw_rq_key, can_draw_dg_key, can_draw_fun_graph_key, can_draw_zhu_shi_s_key;
@@ -271,6 +272,7 @@ inline int tmyrq_name_to_index(const QString& name)   /* in t_myrq_fcs */
 
 QString vlc_yp_biao_shi(const QString&);     /* the state's mark: "(固体)", ... */
 QString yp_chem_sign(const QString&);        /* the formula without the mark */
+int ypBiaoShiToWuTai(const QString&);         /* the mark as a state, YAOPIN::wutai */
 
 void jisuan_zhiliang_tiji_in_myrq_k(int rq);
 void jisuan_zhiliang_tiji_in_myrq();
@@ -300,9 +302,26 @@ void run_fun_graph();
 void make_fun_graph_bitmap(QImage&, int);
 void rongqi_wendu();
 void run(int);
+void run_fcs(int rq);
+void runKeNiFcs(int rq, int fcs, double k);
+void runDanXiangFcs(int rq, int fcs, double k);
+bool fcsTiaoJianIsValid(const FANGCHENGSHI*, int rq);
+int comp_fcs(FANGCHENGSHI* a, FANGCHENGSHI* b, int model);
+int find_scw_rq_fcs(int rq, int fcs);
+int find_fyw_rq_fcs(int rq, int fcs);
+bool check_activator(const QString& name, int rq);
+double getRqPhVal(int rq);
+double getMolChroma(int rq, const QString& name);
+uint get_myrq_guti_col(int rq, int model);
+uint get_myrq_yeti_col(int rq, int model);
+void deal_send_guti(int from, int to, double v);
+void deal_send_yeti(int from, int to, double v);
+void save_yp_file(const QString&);
+void save_fcs_file(const QString&);
 void send_by_rq();
 void send_by_big_dg();
 void set_dg_before_send();
+int  procDgInKey(int dg, int dk);
 void add_duo_qi_before_runing();
 void read_all_yp(const QString&);
 void read_all_fcs(const QString&);

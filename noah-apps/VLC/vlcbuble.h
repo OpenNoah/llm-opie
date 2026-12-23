@@ -4,20 +4,70 @@
 
 #include "vlpainter.h"
 #include <qrect.h>
+#include <qpoint.h>
+#include <qimage.h>
+
+/* A colour as a number or by its parts. */
+union COLOR_RGB {
+    uint rgb;
+    struct {
+        uchar b, g, r, a;
+    };
+};
 
 class TBuble
 {
 public:
-    TBuble(QRect& rect, uint color, uint);
+    TBuble(QRect& rect, uint back, uint color);
     ~TBuble();
 
-    void CreateParticle(int, int, int, int, int, int, int, int, int);
+    void CreateParticle(int x, int w, int y, int num, int speed, int size, int fromx, int fromy, int type);
     void MoveParticle();
-    void Draw_Particle(VLPainter&);
-    void ChangeLiquidface(int);
+    void Draw_Particle(VLPainter& p);
+    void ChangeLiquidface(int y);
 
 private:
-    int m_w0[5552];   /* 22208 B; not reconstructed yet */
+    struct PARTICLE {
+        double x, y;
+        double angle;       /* direction of the movement */
+        double speed;
+        double turn;
+        double life;        /* gone when <= 0 */
+        double fade;
+        uint   color;
+        double life0;
+        int    size;
+        bool   fromtube;    /* still going down below the end of a tube */
+        double r;
+        int    no;
+    };
+
+    QImage    m_image;
+    QImage    m_image1;
+    QImage    m_image2;
+    PARTICLE  m_particle[200];
+    uint      m_color;
+    uint      m_backcolor;
+    QRect     m_rect;
+    uint*     m_line[240];
+    uint*     m_line1[240];
+    uint*     m_line2[240];
+    uint      m_color1;
+    COLOR_RGB m_c;
+    bool      m_run;
+    bool      m_b22129;
+    int       m_w22132[3];
+    int       m_liquidface;
+    QImage    m_image3;
+    QPoint    m_point;
+    QPoint    m_point1;
+    int       m_w22168[4];
+    int       m_w22184;
+    int       m_times;
+    int       m_w22192;
+    int       m_fromx;
+    int       m_fromy;
+    int       m_count;
 };
 
 class TDeposit
@@ -26,18 +76,44 @@ public:
     TDeposit(QRect& rect);
     ~TDeposit();
 
-    void CreateParticle(uint*, double*, int, int, int);
+    void CreateParticle(uint* color, double* size, int n, int x, int y);
     void MoveParticle();
-    void Draw_Particle(VLPainter&);
-    void Disappear_Particle(VLPainter&, double);
-    void ChangeRect(QRect&);
-    void ChangeBackColor(uint);
+    void Draw_Particle(VLPainter& p);
+    void Disappear_Particle(VLPainter& p, double k);
+    void ChangeRect(QRect& rect);
+    void ChangeBackColor(uint color);
     void PrepareChange();
-    void MixColor(int*, int*);
+    void MixColor(int* c1, int* c2);
     void ClearParticle();
 
 private:
-    int m_w0[9666];   /* 38664 B; not reconstructed yet */
+    struct PARTICLE {
+        double x, y;
+        double angle;
+        double speed;
+        double turn;
+        double life;        /* gone when <= 0 */
+        double fade;
+        uint   color;
+        double life0;
+        int    size;
+        double r;
+        int    no;          /* number of its colour, 0..99 */
+    };
+
+    PARTICLE m_particle[400];
+    uint     m_color[50];
+    int      m_w38600;
+    uint     m_backcolor;
+    uint     m_oldcolor;    /* the background m_image1 still has */
+    QRect    m_rect;
+    int      m_w38628[4];
+    QImage   m_image;       /* the particles */
+    QImage   m_image1;      /* what is shown: the particles mixed into the liquid */
+    bool     m_stop;
+    int      m_count;
+    bool     m_clear;
+    bool     m_active;
 };
 
 extern TBuble* myrq_buble[100];

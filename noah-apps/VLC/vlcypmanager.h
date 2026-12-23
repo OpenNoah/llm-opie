@@ -23,8 +23,8 @@ public:
     static void resortFcsIndex(int);
     static void procAutoFcs_(int);
     static void procAutoFcs(int);
-    static void del(int);
-    static void del(const QString&);
+    static bool del(int);
+    static bool del(const QString&);
     static void readData(const QString&);
     static void writeData(const QString&);
 };
