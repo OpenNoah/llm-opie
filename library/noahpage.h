@@ -121,7 +121,9 @@ extern bool noah_qws_host_resizing;     /* libqte */
 class NoahPageSize : public QObject
 {
 public:
-    NoahPageSize( QWidget *w ) : QObject( w, "noah-qws-own-layout" ), m_w( w )
+    /* min: how small the host may make it */
+    NoahPageSize( QWidget *w, const QSize &min = QSize( 320, 160 ) )
+	: QObject( w, "noah-qws-own-layout" ), m_w( w ), m_min( min )
     {
 	w->installEventFilter( this );
     }
@@ -140,7 +142,7 @@ protected:
     bool resized()
     {
 	if ( noah_qws_host_resizing ) {
-	    m_w->setMinimumSize( 320, 160 );
+	    m_w->setMinimumSize( m_min );
 	    m_large = m_w->width() > 324 || m_w->height() > 245 ? m_w->size() : QSize();
 	    return TRUE;
 	}
@@ -166,6 +168,7 @@ private:
 	m_w->resize( m_large );
     }
 
+    QSize m_min;
     QSize m_large;                      // unset: the device's size
 };
 
@@ -176,7 +179,8 @@ public:
        Mid + n from the middle */
     enum { End = 100000, Mid = 200000 };
 
-    NoahPage( QWidget *w ) : NoahPageSize( w )
+    NoahPage( QWidget *w, const QSize &min = QSize( 320, 160 ) )
+	: NoahPageSize( w, min )
     {
 	if ( w->parentWidget() )
 	    openFrom( noahPageOf( w->parentWidget() ) );

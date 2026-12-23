@@ -8,6 +8,7 @@
 
 #include "vlemainwindow.h"
 #ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
 #include <qpe/noahresize.h>
 #endif
 #include <qpe/noahrootfs.h>
@@ -352,7 +353,8 @@ void VLEMainWindow::initUI()
     connect(m_toolBox, SIGNAL(showOrHide()), this, SLOT(procToolBoxShowOrHide()));
     connect(m_toolBox, SIGNAL(setKey(E_CREATE_KEY)), m_canvas, SLOT(setKey(E_CREATE_KEY)));
 #ifdef NOAH_HOST_RESIZE
-    noahOwnLayout(this);        /* resizeEvent */
+    /* opens at the start window's size; the layout: resizeEvent */
+    new NoahPage(this, minimumSizeHint());
 #endif
 }
 
