@@ -678,11 +678,12 @@ void busInput::updateCandidateRegion()
     }
 }
 
-// Residue: block placement and QStringList::clear() coalescing (242 lines);
+// Residue: block placement and QStringList::clear() coalescing (186 lines);
 // the case order 0, 2, 1, 3 gives the fewest differences of the 24 orders.
 // Shows the state: the stroke count typed and the list in acResult (one entry if
 // `whole`: a prompt); in the touch keyboard, or in the keyWidget bar while it is up,
-// with a prompt per step (radical picked, remaining strokes typed).
+// with a prompt per step (radical picked, remaining strokes typed). Unlike in the other
+// keyboards, the candidates here are laid out and drawn in both cases.
 void busInput::updateCandidatesBar( bool whole )
 {
     m_pinyinList.clear();
@@ -727,10 +728,9 @@ void busInput::updateCandidatesBar( bool whole )
             break;
         }
         m_keyWidget->repaint();
-    } else {
-        updateCandidateRegion();
-        DrawCandidate( p, TRUE );
     }
+    updateCandidateRegion();
+    DrawCandidate( p, TRUE );
 }
 
 // Shows step `state`'s prompt: 0 the stroke count of the radical, 1 the remaining

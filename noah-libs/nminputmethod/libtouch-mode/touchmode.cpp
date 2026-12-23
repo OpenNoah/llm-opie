@@ -1166,6 +1166,7 @@ void touchModeFrame::switchIME()
         m_index = ( m_index + 1 ) % 5;
         m_pressedKey = switch_order_in_turns1[m_index];
         if ( m_pKeymap[m_pressedKey + 1].enabled ) {
+            /* Residual: the vendor stores the same value in m_pressedKey once more here. */
             m_curKey = m_pressedKey;
             InvertSelectArea();
             emit signalMenuClick( m_pressedKey );
