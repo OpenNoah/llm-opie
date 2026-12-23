@@ -27,6 +27,12 @@ char acDir[100];                        /* the file being played */
     return 1; \
 }
 
+#ifdef NOAH_HOST_PORT
+#define SW_NO_FILE(fp) if (!fp) return 0;
+#else
+#define SW_NO_FILE(fp)
+#endif
+
 /* A short one, out of memory; returns at its end. Vendor: a file that is missing is not
  * noticed. */
 #define SW_PLAY_BUF(name, len, us) \
@@ -35,6 +41,7 @@ char acDir[100];                        /* the file being played */
     unsigned char *buf = 0; \
     SW_SOUND(name) \
     fp = fopen(acDir, "rb"); \
+    SW_NO_FILE(fp) \
     fseek(fp, 0, SEEK_SET); \
     buf = (unsigned char *)malloc(len + 1); \
     memset(buf, 0, len + 1); \

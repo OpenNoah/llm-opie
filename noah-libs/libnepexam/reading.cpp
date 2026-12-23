@@ -289,7 +289,11 @@ NM_LONG EX_ER_DoHadExam()
         if (!in)
             return 1;
         cur = env->reading.cur;
+#ifdef NOAH_HOST_PORT
+        if (cur < 0 || cur >= env->readingIn->count)
+#else
         if (cur < 0 && cur >= env->readingIn->count)    /* vendor bug: never true, || is meant */
+#endif
             return 0;
         count = in->counts[cur];
         sel = state->sel + 1;
@@ -353,6 +357,9 @@ NM_LONG EX_ER_DoHadExam()
             }
         }
     }
+#ifdef NOAH_HOST_PORT
+    return 0;
+#endif
 }
 
 NM_LONG EX_ER_OnKeyDown()

@@ -209,6 +209,9 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
         RTE_Destroy(exam);
         return 1;
     }
+#ifdef NOAH_HOST_PORT
+    exam->src[size] = 11;       /* an end for a mark without one */
+#endif
     src = exam->src;
     exam->nodes = (_T_RichTextExamNode *)NM_Malloc(sizeof(_T_RichTextExamNode));
     if (!exam->nodes)
@@ -255,7 +258,11 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 node->next = (_T_RichTextExamNode *)NM_Malloc(sizeof(_T_RichTextExamNode));
                 if (!node->next)
                     return 1;
+#ifdef NOAH_HOST_PORT
+                memset(node->next, 0, sizeof(_T_RichTextExamNode));
+#else
                 memset(node->next, 0, 4);
+#endif
                 node->next->next = 0;
                 exam->node = node;
                 node = node->next;
@@ -315,7 +322,11 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 i += 3;
                 continue;
             }
+#ifdef NOAH_HOST_PORT
+            i++;                /* passed over */
+#else
             puts("hello world");
+#endif
             continue;           /* at the same place, for ever */
         }
         memcpy(text + to, src + i, 1);

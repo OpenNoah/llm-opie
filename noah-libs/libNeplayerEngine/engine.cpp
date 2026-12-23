@@ -707,7 +707,11 @@ NM_LONG NM_Stop(unsigned char status)
 NM_DWORD NM_GetPreTag()
 {
     NM_READ_TAGS()
+#ifdef NOAH_HOST_PORT
+    p = pTagBuf + dwTagBufLen - 3;      /* the last one */
+#else
     p = pTagBuf + dwTagBufLen;
+#endif
     dwAddr = 0;
     while (p >= pTagBuf + 3) {
         dwAddr = NM_Get3ByteToDWord(p);
@@ -732,7 +736,11 @@ NM_DWORD NM_GetPreTag()
 NM_DWORD NM_GetCurTag()
 {
     NM_READ_TAGS()
+#ifdef NOAH_HOST_PORT
+    p = pTagBuf + dwTagBufLen - 3;      /* the last one */
+#else
     p = pTagBuf + dwTagBufLen;
+#endif
     dwAddr = 0;
     while (p >= pTagBuf + 3) {
         dwAddr = NM_Get3ByteToDWord(p);

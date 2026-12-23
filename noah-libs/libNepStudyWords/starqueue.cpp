@@ -44,6 +44,16 @@ static NM_LONG SW_FilterWords(tagWordList_ **list, NM_LONG *removed)
             if (*list == item) {
                 *list = item->next;
                 next = *list;
+#ifdef NOAH_HOST_PORT
+                free(item);
+                (*removed)++;
+                item = next;
+                if (item)
+                    p = item->word;
+                next = item ? item->next : 0;
+                if (item)
+                    continue;
+#endif
                 break;
             }
             if (!next) {

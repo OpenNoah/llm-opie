@@ -105,16 +105,24 @@ NM_LONG FreeQueueList()
     while (g_ptQueueHeadPtr != next) {
         free(item->word);
         free(item);
+#ifndef NOAH_HOST_PORT
         item->word = 0;
+#endif
         item = 0;
         item = next;
         next = item->next;
     }
     free(item->word);
     free(item);
+#ifndef NOAH_HOST_PORT
     item->word = 0;
+#endif
     item = 0;
     g_ptQueueHeadPtr = 0;
+#ifdef NOAH_HOST_PORT
+    if (!g_ptQueueItemPool)
+        return 1;
+#endif
     if (g_ptQueueItemPool->word) {
         free(g_ptQueueItemPool->word);
         g_ptQueueItemPool->word = 0;
