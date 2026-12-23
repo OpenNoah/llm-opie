@@ -21,7 +21,12 @@ extern "C" {
 
 extern struct CalOpCur sCalOp[5];       /* operator stack: 5 x 16 bytes (RE: depth) */
 extern struct CalOpCur sCalCurOp;
-extern int formula[360];                /* 72 token records of 20 bytes (RE: type, text, extra) */
+/* a token of the formula input: its type and its text */
+struct FormulaRec {
+    int type;
+    char text[16];
+};
+extern struct FormulaRec formula[72];
 extern char *tempBuffer;
 extern char *pCalHelpData;
 
@@ -47,7 +52,7 @@ double CalcStr2Double16(char *s);
 /* o32 hard-float: x in $f12 occupies the first two integer slots, so out is $a2. */
 void CalcDouble2Str2(double x, char *out);
 void CalcDouble2Str8(double x, char *out);
-void CalcDouble2Str16(double x, char *out);
+int CalcDouble2Str16(double x, char *out);
 
 void scical_set_TrigMode(void);
 void scical_wm_create(void);

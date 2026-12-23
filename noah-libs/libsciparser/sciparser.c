@@ -49,15 +49,15 @@ static unsigned char CalcSepFlag = 1;  /* 0: apostrophe every three digits; 1: n
 
 /* ---- token items and the operator stack ------------------------------- */
 
-void push(CalcStack *s, CalcItem it)
+CalcNode *push(CalcStack *s, CalcItem it)
 {
     CalcNode *n = (CalcNode *)malloc(sizeof(CalcNode));
-    CalcNode *t = s->tail;
-    t->next = n;
     n->d = it;
-    n->prev = t;
+    n->prev = s->tail;
+    s->tail->next = n;
     n->next = NULL;
     s->tail = n;
+    return n;
 }
 
 void stackinit(CalcStack *s)
@@ -65,10 +65,10 @@ void stackinit(CalcStack *s)
     CalcNode *n = (CalcNode *)malloc(sizeof(CalcNode));
     s->head = n;
     s->tail = n;
-    n->d.val = 0.0;
     n->prev = NULL;
     n->next = NULL;
     n->d.type = 0;
+    n->d.val = 0.0;
 }
 
 /* Pops the front (FIFO). An empty list gives type -1, the other fields unset.
@@ -204,14 +204,26 @@ void CalcSetSep(unsigned char p)
 }
 
 /* Converts an angle between the trig mode and radians. RE: static helper. */
-static void CalcAngle(double *x, char inverse)
+static void CalcAngle(double *x, unsigned char inverse)
 {
-    if (!inverse) {
-        if (CalcTrigMode == 0) { *x = *x * 0.017453292519943295; return; }
-        if (CalcTrigMode == 2) { *x = *x * 0.015707963267948967; return; }
+    if (inverse) {
+        switch (CalcTrigMode) {
+        case 0:
+            *x = *x * 57.29577951308232;
+            break;
+        case 2:
+            *x = *x * 63.66197723675813;
+            break;
+        }
     } else {
-        if (CalcTrigMode == 0) { *x = *x * 57.29577951308232; return; }
-        if (CalcTrigMode == 2) { *x = *x * 63.66197723675813; return; }
+        switch (CalcTrigMode) {
+        case 0:
+            *x = *x * 0.017453292519943295;
+            break;
+        case 2:
+            *x = *x * 0.015707963267948967;
+            break;
+        }
     }
 }
 
@@ -496,7 +508,8 @@ double CalcExpY(double a, double b)
 /* a to the power 1/b (the root of order b of a). FIXED (round 2) from the disassembly of
  * the vendor CalcExp1Y (0x31e0): the base is the first argument and the order the second;
  * for a < 0 the vendor tests fmod(b, 2) == 0 (error -3), then returns -pow(-a, 1/b).
- * Checked against the vendor under qemu (cases-num.txt). */
+ * Checked against the vendor under qemu (cases-num.txt).
+ * Not identical: only the order of the blocks. */
 double CalcExp1Y(double a, double b)
 {
     if (b == 0.0 || (a == 0.0 && b <= 0.0)) {
@@ -897,7 +910,9 @@ double CalcSqrt(double x)
  * Checked against the vendor machine code under qemu-mipsel (tests/fmt-diff.sh: 275968
  * cases, 0 mismatches).
  * o32 hard-float passes x in $f12 and the double also takes the first two integer slots,
- * so out arrives in $a2. */
+ * so out arrives in $a2.
+ * Not identical: registers, scheduling and block order; every branch was read against the
+ * vendor code. */
 void CalcDouble2Str(double x, unsigned char *out)
 {
     unsigned char mode = CalcDispMode;
@@ -1137,7 +1152,7 @@ double CalcStr2Double(const char *s)
                     d = d / 10.0;
                 v = v + d;
             } else if (state == 4) {
-                ex = ex * 10 + c - '0';
+                ex = ex * 10 + (c - 48u);
             } else if (state == 1) {
                 v = v * 10.0 + (c - '0');
             }
@@ -1188,14 +1203,10 @@ void SciConverSort(char *in, char *out)
             p += 2;
             strcpy(o, "3.14159265358979323846");
             o += 22;
-        } else if (c == 'e') {
+        } else if (c == 'e' && p[1] != 'x' && p[1] != 'g') {
             p++;
-            if (*p == 'x' || *p == 'g') {
-                *o++ = c;
-            } else {
-                strcpy(o, "2.71828182845904523535");
-                o += 22;
-            }
+            strcpy(o, "2.71828182845904523535");
+            o += 22;
         } else {
             p++;
             *o++ = c;
@@ -1332,7 +1343,8 @@ CalcStack strtoin(unsigned char *s)
  * ')' it pops the leading '(' too, and the next ')' or the end item then pops an empty
  * stack (type -1) forever, pushing each item onto the output list until malloc fails;
  * push does not check malloc and writes through NULL (qemu -strace on "1+2)": ENOMEM,
- * then SIGSEGV at address 0). */
+ * then SIGSEGV at address 0).
+ * Not identical: registers, scheduling and block order; same calls and tests. */
 CalcStack intopost(CalcStack *in)
 {
     CalcStack post, ops;
@@ -1350,9 +1362,7 @@ CalcStack intopost(CalcStack *in)
             }
         } else if (p->d.type == 1) {
             push(&ops, p->d);
-        } else if (p->d.type == 0) {
-            push(&post, p->d);
-        } else {
+        } else if (p->d.type != 0) {
             top = pop(&ops);
             while (top.type != -1) {
                 if (p->d.type - top.type > 0 || top.type == 1 ||
@@ -1364,6 +1374,8 @@ CalcStack intopost(CalcStack *in)
                 top = pop(&ops);
             }
             push(&ops, p->d);
+        } else {
+            push(&post, p->d);
         }
     }
     stackdestroy(&ops);
@@ -1379,7 +1391,7 @@ double calpost(CalcStack *s)
 {
     CalcStack st;
     CalcItem it;
-    double x;
+    double x, y;
     _CalcErr = 0;
     stackinit(&st);
     while (s->head->next != NULL) {
@@ -1388,130 +1400,173 @@ double calpost(CalcStack *s)
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcPlus(x, pop(&st).val);
+            push(&st, it);
         } else if (it.type == 4) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcMinus(pop(&st).val, x);
+            push(&st, it);
         } else if (it.type == 6) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcDivide(pop(&st).val, x);
+            push(&st, it);
         } else if (it.type == 5) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcMultiply(x, pop(&st).val);
+            push(&st, it);
         } else if (it.type == 7) {
             it.type = 0;
             it.val = CalcAcos(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 8) {
             it.type = 0;
             it.val = CalcAcosh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 9) {
             it.type = 0;
             it.val = CalcCos(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 10) {
             it.type = 0;
             it.val = CalcCosh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 11) {
             it.type = 0;
             it.val = CalcAsin(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 12) {
             it.type = 0;
             it.val = CalcAsinh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 13) {
             it.type = 0;
             it.val = CalcSin(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 14) {
             it.type = 0;
             it.val = CalcSinh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 15) {
             it.type = 0;
             it.val = CalcAtan(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 16) {
             it.type = 0;
             it.val = CalcAtanh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 17) {
             it.type = 0;
             it.val = CalcTan(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 18) {
             it.type = 0;
             it.val = CalcTanh(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 20) {
             it.type = 0;
             it.val = CalcExp(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 21) {
             it.type = 0;
             it.val = fabs(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 22) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcMod(pop(&st).val, x);
+            push(&st, it);
         } else if (it.type == 27) {
             it.type = 0;
             it.val = ceil(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 28) {
             it.type = 0;
             it.val = floor(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 29) {
             it.type = 0;
             it.val = CalcFact(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 30) {
             /* ln as log10(x) / log10(e) */
             it.type = 0;
             it.val = CalcLog10(pop(&st).val) / CalcLog10(2.718281828459045);
+            push(&st, it);
         } else if (it.type == 31) {
             it.type = 0;
             it.val = CalcLog10(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 32) {
             it.type = 0;
             it.val = CalcSqrt(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 33) {
             it.type = 0;
             it.val = CalcInverse(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 34) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcExpY(pop(&st).val, x);
+            push(&st, it);
         } else if (it.type == 35) {
             it.type = 0;
             it.val = CalcNeg(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 37) {
             it.type = 0;
             modf(pop(&st).val, &it.val);
+            push(&st, it);
         } else if (it.type == 36) {
             it.type = 0;
             x = pop(&st).val;
             it.val = CalcExp1Y(x, pop(&st).val);
+            push(&st, it);
         } else if (it.type == 40) {
             it.type = 0;
             it.val = CalcRound(pop(&st).val);
+            push(&st, it);
         } else if (it.type == 39) {
             it.type = 0;
             it.val = CalcDivide(pop(&st).val, 100.0);
+            push(&st, it);
         } else if (it.type == 23) {
             it.type = 0;
             x = pop(&st).val;
-            it.val = (int)x | (int)pop(&st).val;
+            y = pop(&st).val;
+            it.val = (int)x | (int)y;
+            push(&st, it);
         } else if (it.type == 24) {
             it.type = 0;
             x = pop(&st).val;
-            it.val = (int)x & (int)pop(&st).val;
+            y = pop(&st).val;
+            it.val = (int)x & (int)y;
+            push(&st, it);
         } else if (it.type == 25) {
             it.type = 0;
             x = pop(&st).val;
-            it.val = (int)x ^ (int)pop(&st).val;
+            y = pop(&st).val;
+            it.val = (int)x ^ (int)y;
+            push(&st, it);
         } else if (it.type == 38) {
             it.type = 0;
             it.val = ~(int)pop(&st).val;
+            push(&st, it);
         } else if (it.type == 26) {
             it.type = 0;
             x = pop(&st).val;
-            it.val = (int)x << (int)pop(&st).val;
+            y = pop(&st).val;
+            it.val = (int)x << (int)y;
+            push(&st, it);
         } else if (it.type == 19) {
             it.type = 0;
             it.val = CalcDeg(pop(&st).val);
+            push(&st, it);
+        } else {
+            push(&st, it);
         }
-        push(&st, it);
         if (_CalcErr < 0)
             break;
     }

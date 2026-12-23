@@ -26,7 +26,8 @@ char *pCalHelpData;
  * Each step: x = integer part of x (modf in place); digit = (int)fmod(x, base); x *= 1/base.
  * The loop stops when x < 1.0 (also for NaN, which so gives "0"). 15 or more digits, or a
  * 32nd digit, is an error (CalcErr = -3, empty output). (int) truncates (the vendor sets
- * round-toward-zero around cvt.w.d, as gcc does for a C cast.) */
+ * round-toward-zero around cvt.w.d, as gcc does for a C cast.)
+ * Not identical: the operand order of three address additions. */
 void CalcDouble2Str2(double x, char *out)
 {
     char buf[40];       /* vendor frame: 33..40 bytes (Str8/16 use 32) */
@@ -93,7 +94,8 @@ void CalcDouble2Str8(double x, char *out)
     out[k] = 0;
 }
 
-void CalcDouble2Str16(double x, char *out)
+/* The vendor function has an int type but returns nothing (it shows in InitDspBuf). */
+int CalcDouble2Str16(double x, char *out)
 {
     char buf[32];
     int n = 0;
@@ -144,9 +146,8 @@ double CalcStr2Double2(char *str)
     double v = 0.0;
     double sign;
     unsigned short i;
-    unsigned int d;
 
-    if (s[0] == 0x2d) {
+    if (s[0] == '-') {
         sign = -1.0;
         i = 1;
     } else {
@@ -154,10 +155,11 @@ double CalcStr2Double2(char *str)
         i = 0;
     }
     for (; i < strlen(str); i++) {
-        d = s[i] - 0x30;
-        if (d < 2) {
-            v = v * 2.0 + (int)d;
-        } else {
+        switch (s[i]) {
+        case '0': case '1':
+            v = v * 2.0 + (s[i] - '0');
+            break;
+        default:
             _CalcErr = -7;
             return 0.0;
         }
@@ -171,9 +173,8 @@ double CalcStr2Double8(char *str)
     double v = 0.0;
     double sign;
     unsigned short i;
-    unsigned int d;
 
-    if (s[0] == 0x2d) {
+    if (s[0] == '-') {
         sign = -1.0;
         i = 1;
     } else {
@@ -181,10 +182,11 @@ double CalcStr2Double8(char *str)
         i = 0;
     }
     for (; i < strlen(str); i++) {
-        d = s[i] - 0x30;
-        if (d < 8) {
-            v = v * 8.0 + (int)d;
-        } else {
+        switch (s[i]) {
+        case '0': case '1': case '2': case '3': case '4': case '5': case '6': case '7':
+            v = v * 8.0 + (s[i] - '0');
+            break;
+        default:
             _CalcErr = -7;
             return 0.0;
         }
@@ -198,10 +200,8 @@ double CalcStr2Double16(char *str)
     double v = 0.0;
     double sign;
     unsigned short i;
-    unsigned char c;
-    unsigned int d;
 
-    if (s[0] == 0x2d) {
+    if (s[0] == '-') {
         sign = -1.0;
         i = 1;
     } else {
@@ -209,16 +209,17 @@ double CalcStr2Double16(char *str)
         i = 0;
     }
     for (; i < strlen(str); i++) {
-        c = s[i];
-        if (c >= 0x30 && c <= 0x39)
-            d = c - 0x30;
-        else if (c >= 0x41 && c <= 0x46)
-            d = c - 0x37;
-        else {
+        switch (s[i]) {
+        case '0': case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9':
+            v = v * 16.0 + (s[i] - '0');
+            break;
+        case 'A': case 'B': case 'C': case 'D': case 'E': case 'F':
+            v = v * 16.0 + (s[i] - 'A' + 10);
+            break;
+        default:
             _CalcErr = -7;
             return 0.0;
         }
-        v = v * 16.0 + (int)d;
     }
     return v * sign;
 }
@@ -270,8 +271,8 @@ void CalParamInit(void)
     iCalOpIndex = -1;
     sCalCurOp.tagA = -1;
     iCalType = 0;
-    iCalInv = -1;
     sCalCurOp.tagB = -1;
+    iCalInv = -1;
     iCalHyp = -1;
     iShift = -1;
     IsResult = 0;
@@ -795,47 +796,38 @@ void CalSOpr(int p, int key)
         x = CalcExp(x);
         break;
     case 0x13:
-        if (iCalInv < 0) {
-            if (iCalHyp < 0)
-                x = CalcSin(x);
-            else if (iCalHyp > 0)
-                x = CalcSinh(x);
-        } else if (iCalInv > 0) {
-            if (iCalHyp > 0)
-                x = CalcAsinh(x);
-            else if (iCalHyp < 0)
-                x = CalcAsin(x);
-        }
+        if (iCalInv < 0 && iCalHyp < 0)
+            x = CalcSin(x);
+        else if (iCalInv < 0 && iCalHyp > 0)
+            x = CalcSinh(x);
+        else if (iCalInv > 0 && iCalHyp < 0)
+            x = CalcAsin(x);
+        else if (iCalInv > 0 && iCalHyp > 0)
+            x = CalcAsinh(x);
         iCalInv = -1;
         iCalHyp = -1;
         break;
     case 0x14:
-        if (iCalInv < 0) {
-            if (iCalHyp < 0)
-                x = CalcCos(x);
-            else if (iCalHyp > 0)
-                x = CalcCosh(x);
-        } else if (iCalInv > 0) {
-            if (iCalHyp > 0)
-                x = CalcAcosh(x);
-            else if (iCalHyp < 0)
-                x = CalcAcos(x);
-        }
+        if (iCalInv < 0 && iCalHyp < 0)
+            x = CalcCos(x);
+        else if (iCalInv < 0 && iCalHyp > 0)
+            x = CalcCosh(x);
+        else if (iCalInv > 0 && iCalHyp < 0)
+            x = CalcAcos(x);
+        else if (iCalInv > 0 && iCalHyp > 0)
+            x = CalcAcosh(x);
         iCalInv = -1;
         iCalHyp = -1;
         break;
     case 0x15:
-        if (iCalInv < 0) {
-            if (iCalHyp < 0)
-                x = CalcTan(x);
-            else if (iCalHyp > 0)
-                x = CalcTanh(x);
-        } else if (iCalInv > 0) {
-            if (iCalHyp > 0)
-                x = CalcAtanh(x);
-            else if (iCalHyp < 0)
-                x = CalcAtan(x);
-        }
+        if (iCalInv < 0 && iCalHyp < 0)
+            x = CalcTan(x);
+        else if (iCalInv < 0 && iCalHyp > 0)
+            x = CalcTanh(x);
+        else if (iCalInv > 0 && iCalHyp < 0)
+            x = CalcAtan(x);
+        else if (iCalInv > 0 && iCalHyp > 0)
+            x = CalcAtanh(x);
         iCalInv = -1;
         iCalHyp = -1;
         break;
@@ -894,15 +886,12 @@ void CalButton(int key)
             if (len > 13)
                 return;
             if (key == 0x2c) {
-                if (len < 1) {
-                    if (len == 0) {
-                        pCalDspBuf[0] = '0';
-                        len = 1;
-                    }
-                } else {
-                    for (i = 0; i < len; i++)
-                        if (pCalDspBuf[i] == '.')
-                            return;
+                for (i = 0; i < len; i++)
+                    if (pCalDspBuf[i] == '.')
+                        return;
+                if (len == 0) {
+                    pCalDspBuf[0] = '0';
+                    len = 1;
                 }
                 pCalDspBuf[len] = '.';
                 return;
@@ -976,9 +965,12 @@ void CalButton(int key)
     case 10:                                            /* backspace */
         iCalCurKey = 10;
         if (iCalState == 0) {
-            for (len = 0; len < 32; len++)
+            len = 0;
+            do {
                 if (pCalDspBuf[len] == 0)
                     break;
+                len++;
+            } while (len < 32);
             if (len > 0)
                 len--;
             pCalDspBuf[len] = 0;
@@ -1078,10 +1070,9 @@ void CalButton(int key)
  * cos 20 -> 59..61; tan 21 -> 62..64) and resets both flags. A number token replaces a lone
  * or trailing '0'. ')' (0x2e) and '=' (0x46) check the last token and the brackets, then
  * convert the numbers of the current base to decimal, expand pi and e, and evaluate.
- * Note: iCalCurKey = param is stored before the length check (vendor delay slot). */
-#define FB_TYPE(r)  (formula[(r) * 5])
-#define FB_TEXT(r)  ((char *)&formula[(r) * 5 + 1])
-
+ * Note: iCalCurKey = param is stored before the length check (vendor delay slot).
+ * Not identical: registers (the vendor keeps a second copy of the buffer pointer from the
+ * start) and the order of the out-of-line blocks. */
 void FormulaButton(int param)
 {
     unsigned char *disp, *p, *q, *out, *tmp;
@@ -1092,7 +1083,7 @@ void FormulaButton(int param)
     disp = pCalDspBuf;
     len = strlen(disp);
     p = disp;
-    t = FB_TYPE(param);
+    t = formula[param].type;
     if (t <= 0) {
         switch (param) {
         case 10:                                        /* backspace: drop the last token */
@@ -1102,13 +1093,13 @@ void FormulaButton(int param)
                 iCalOpIndex = 0;
                 return;
             }
-            disp[len - strlen(FB_TEXT(t))] = 0;
+            disp[len - strlen(formula[t].text)] = 0;
             t = LastType();
             if (t < 0) {
                 iCalOpIndex = 0;
                 return;
             }
-            iCalOpIndex = FB_TYPE(t);
+            iCalOpIndex = formula[t].type;
             return;
         case 0x2e:
         case 0x46:
@@ -1116,7 +1107,7 @@ void FormulaButton(int param)
             n = strlen(disp);
             t = LastType();
             if (t >= 0) {
-                int ty = FB_TYPE(t);
+                int ty = formula[t].type;
                 if (ty == 1 || ty == 4 || ty == 7 || ty == 8)
                     goto error;
                 if (ty == 5 && t != 25)
@@ -1166,8 +1157,8 @@ void FormulaButton(int param)
                         out += 22;
                     }
                 } else {
-                    p++;
                     *out++ = c;
+                    p++;
                 }
             }
             *out = 0;
@@ -1211,7 +1202,7 @@ void FormulaButton(int param)
         if (t == 1 || t == 3 || t == 4 || t == 7 || t == 8 || t == 9) {
             if (iCalOpIndex == 0)
                 memset(disp, 0, 1024);
-            iCalOpIndex = FB_TYPE(param);
+            iCalOpIndex = formula[param].type;
             break;
         }
         return;
@@ -1250,7 +1241,7 @@ void FormulaButton(int param)
                 iCalOpIndex = 0;
                 return;
             }
-            iCalOpIndex = FB_TYPE(LastType());
+            iCalOpIndex = formula[LastType()].type;
         }
         return;
     case 2: case 6:
@@ -1269,48 +1260,38 @@ void FormulaButton(int param)
         return;
     }
 
-    if (FB_TYPE(param) == 4) {
+    if (formula[param].type == 4) {
         iCalOpIndex = 1;
-        if (0) {
-        } else if (param == 19) {
-            if (iCalInv < 0) {
-                if (iCalHyp > 0)
-                    param = 56;
-            } else if (iCalInv > 0) {
-                if (iCalHyp > 0)
-                    param = 58;
-                else if (iCalHyp < 0)
-                    param = 57;
-            }
+        if (param == 19) {
+            if (iCalInv < 0 && iCalHyp > 0)
+                param = 56;
+            else if (iCalInv > 0 && iCalHyp < 0)
+                param = 57;
+            else if (iCalInv > 0 && iCalHyp > 0)
+                param = 58;
             iCalInv = -1;
             iCalHyp = -1;
         } else if (param == 20) {
-            if (iCalInv < 0) {
-                if (iCalHyp > 0)
-                    param = 59;
-            } else if (iCalInv > 0) {
-                if (iCalHyp > 0)
-                    param = 61;
-                else if (iCalHyp < 0)
-                    param = 60;
-            }
+            if (iCalInv < 0 && iCalHyp > 0)
+                param = 59;
+            else if (iCalInv > 0 && iCalHyp < 0)
+                param = 60;
+            else if (iCalInv > 0 && iCalHyp > 0)
+                param = 61;
             iCalInv = -1;
             iCalHyp = -1;
         } else if (param == 21) {
-            if (iCalInv < 0) {
-                if (iCalHyp > 0)
-                    param = 62;
-            } else if (iCalInv > 0) {
-                if (iCalHyp > 0)
-                    param = 64;
-                else if (iCalHyp < 0)
-                    param = 63;
-            }
+            if (iCalInv < 0 && iCalHyp > 0)
+                param = 62;
+            else if (iCalInv > 0 && iCalHyp < 0)
+                param = 63;
+            else if (iCalInv > 0 && iCalHyp > 0)
+                param = 64;
             iCalInv = -1;
             iCalHyp = -1;
         }
     }
-    if (iCalSort != 3 && len > 0 && FB_TYPE(param) == 3) {
+    if (iCalSort != 3 && len > 0 && formula[param].type == 3) {
         if (pCalDspBuf[len - 1] == '0') {
             if (len == 1) {
                 pCalDspBuf[0] = 0;
@@ -1323,5 +1304,5 @@ void FormulaButton(int param)
     }
     if (param == 25)
         iCalOpIndex = 3;
-    strcat(pCalDspBuf, FB_TEXT(param));
+    strcat(pCalDspBuf, formula[param].text);
 }

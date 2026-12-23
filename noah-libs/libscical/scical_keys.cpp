@@ -76,6 +76,7 @@ void scical_key_process_program(int key)
  * OPIEDIR/i18n/<locale>/; the locale's codeset is dropped when the file is not found), and the
  * main window NK2Calculator "mainWindow" (320 x 240, shown maximised).
  */
+/* Not identical: only the stack slots of the QString temporaries differ. */
 int ScicalProgram(int argc, char **argv)
 {
     QPEApplication app(argc, argv, QApplication::GuiClient);   /* &argc: the vendor

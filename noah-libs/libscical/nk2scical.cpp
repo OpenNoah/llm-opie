@@ -381,6 +381,7 @@ void NK2Scical::gradScical()
 }
 
 // Icon of the trig mode in the angle label (0 degree, 1 radian, 2 gradian, 3 hidden).
+// Not identical: registers, and which of the equal ~QString tails are shared.
 void NK2Scical::displayDegreeIcon()
 {
     if ( iCalTm == 1 ) {

@@ -115,9 +115,9 @@ double CalcParser(const char *s)
         v = v * 0.5 + (double)(unsigned char)s[i];
     return v;
 }
-void CalcDouble2Str(double x, char *out)
+void CalcDouble2Str(double x, unsigned char *out)
 {
-    sprintf(out, "%.6g", x);
+    sprintf((char *)out, "%.6g", x);
 }
 double CalcStr2Double(const char *s)
 {

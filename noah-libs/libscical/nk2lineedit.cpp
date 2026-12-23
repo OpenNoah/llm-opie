@@ -3,8 +3,8 @@
  *
  * keyPressEvent follows the vendor (NK2LineEdit::keyPressEvent, vaddr 0x474a4, 4660
  * bytes): the two key tables and the QString table are local arrays, copied per call as
- * the vendor does (key values read from the vendor .data). fdiff: same call profile;
- * register allocation, block layout and one cross-jumped `t = "0"` remain.
+ * the vendor does (key values read from the vendor .data). Not identical
+ * (same size): the place of a few blocks, among them the Backspace-at-the-start test.
  * RE: no runtime test (verified against the disassembly only).
  */
 #include "nk2lineedit.h"
@@ -77,13 +77,17 @@ void NK2LineEdit::keyPressEvent( QKeyEvent *e )
         QString t = text();
         if ( e->key() == Key_Backspace ) {
             // Backspace at the start: the cursor moves one right first.
-            if ( text().length() >= 2 && cursorPosition() == 0 && t.length() != 0 )
-                setCursorPosition( cursorPosition() + 1 );
+            if ( text().length() >= 2 ) {
+                if ( cursorPosition() == 0 && t.length() != 0 )
+                    setCursorPosition( cursorPosition() + 1 );
+            }
         }
         if ( e->key() == Key_Delete ) {
             // Delete at the end: the cursor moves one left first.
-            if ( cursorPosition() == (int)text().length() && cursorPosition() == (int)t.length() )
-                setCursorPosition( cursorPosition() - 1 );
+            if ( cursorPosition() == (int)text().length() ) {
+                if ( cursorPosition() == (int)t.length() )
+                    setCursorPosition( cursorPosition() - 1 );
+            }
         }
         int len = text().length();
         QString m;

@@ -25,6 +25,7 @@ void NK2MultiLineEdit::focusInEvent( QFocusEvent * )
 // Formula-entry line: digits replace an initial "0"; the arrows and Prior/Next pass through;
 // Backspace on one character leaves "0"; '.' only once; Return/Enter is '='; every other
 // key is swallowed. The widget is read-only except while a key is handled.
+// Not identical: two registers swapped, and one ~QString block is placed at the end.
 void NK2MultiLineEdit::keyPressEvent( QKeyEvent *e )
 {
     setReadOnly( FALSE );

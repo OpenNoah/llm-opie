@@ -219,13 +219,15 @@ int NK2ScicalImpl::cntBufpCalDspBufLength( char *s )
 bool NK2ScicalImpl::checkpCalDspBufHasDecimal( char *s )
 {
     int n = cntBufpCalDspBufLength( s );
-    const char *p = s + n;
+    const char *p = s + n - 1;
     do {
-        p--;
         n--;
-        if ( *p == '.' )
+        char c = *p--;
+        if ( c == '.' )
             return TRUE;
-    } while ( *p >= '0' && *p <= '9' && n > 0 );
+        if ( c < '0' || c > '9' )
+            return FALSE;
+    } while ( n > 0 );
     return FALSE;
 }
 
@@ -337,6 +339,8 @@ void NK2ScicalImpl::dealDigitBtnGrp( int id )
 // has no range check (the group ids are 0..3); MR builds an unused QString of pCalDspBuf, its
 // digit loop runs len+1 times and so also sends the NUL's key, -1 (scical_key_process_program
 // ignores it outside formula mode); the display is refreshed on every path.
+// Not identical: the vendor counts the loop down to an end pointer without the wrap test and
+// puts the call for id != 0 last; same calls, same key sequence.
 void NK2ScicalImpl::dealmemoryBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealmemoryBtnGrp(int =%d )-----\n", id );

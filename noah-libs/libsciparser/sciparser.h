@@ -51,11 +51,9 @@ extern char _CalcErr;     /* last error code: 0 ok, -3 undefined/overflow, -4..-
 
 /* Token item (16 bytes, passed and returned by value): type 0 number (val), 1 '(',
  * 2 ')' or the end marker, 3.. operator codes (see strtoop); pop gives type -1 on an
- * empty stack. aux is copied with the item but never set or read by the vendor code
- * that builds items (left uninitialised). */
+ * empty stack. */
 typedef struct CalcItem {
     char type;
-    int aux;
     double val;
 } CalcItem;
 
@@ -71,7 +69,7 @@ typedef struct CalcStack {
     CalcNode *tail;
 } CalcStack;
 
-void push(CalcStack *s, CalcItem it);
+CalcNode *push(CalcStack *s, CalcItem it);
 CalcItem pop(CalcStack *s);
 CalcItem pop_front(CalcStack *s);
 void stackinit(CalcStack *s);

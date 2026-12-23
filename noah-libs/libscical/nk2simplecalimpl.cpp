@@ -38,7 +38,7 @@ extern "C" {
     int IsMp3OnIdle( void );
     void StopMp3( void );
     void DestroyMp3( void );   /* audit 2026-12-15 F4: called by ~NK2SimpleCalImpl */
-    void PlayMp3File( const char *file, int mode, int size, int flags );
+    int PlayMp3File( const char *file, unsigned int offset, unsigned int size, unsigned char key );
 }
 
 // Defined in nk2lineedit.cpp (vendor mouseInputFlag).
@@ -138,7 +138,6 @@ double NK2SimpleCalImpl::execCalcTwice( Operation op )
     double r = 0.0;
     switch ( op ) {
     case OpInput:
-    case OpInput23:
         r = dOpd;
         break;
     case OpPlus:
@@ -156,6 +155,9 @@ double NK2SimpleCalImpl::execCalcTwice( Operation op )
     case OpDivide:
         r = CalcDivide( dAcc, dOpd );
         iErrState = getCalcGetLastError( r );
+        break;
+    case OpInput23:
+        r = dOpd;
         break;
     default:
         break;
@@ -248,16 +250,17 @@ void NK2SimpleCalImpl::playResultSound()
     strcpy( buf, display->text().latin1() );
     buf[len] = '\0';
     char chars[15] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '-', 'X', 'e', 'E' };
+    int snd;
     int hasE = 0;
     for ( char *p = buf; *p != '\0'; p++ ) {
         for ( int k = 0; k < 15; k++ ) {
             if ( chars[k] == *p ) {
-                int snd = -1;
+                snd = -1;
                 if ( k < 11 )
                     snd = k;
-                else if ( k == 11 )
+                if ( k == 11 )
                     snd = 23;
-                else if ( k == 12 )
+                if ( k == 12 )
                     snd = 18;
                 if ( k == 13 || k == 14 ) {
                     hasE = 1;
@@ -310,7 +313,6 @@ double NK2SimpleCalImpl::execCalc( Operation op )
     double r = 0.0;
     switch ( op ) {
     case OpInput:
-    case OpInput23:
         r = simpleCalGetInputValue();
         break;
     case OpPlus: {
@@ -337,6 +339,9 @@ double NK2SimpleCalImpl::execCalc( Operation op )
         iErrState = getCalcGetLastError( r );
         break;
     }
+    case OpInput23:
+        r = simpleCalGetInputValue();
+        break;
     default:
         break;
     }
@@ -458,18 +463,17 @@ void NK2SimpleCalImpl::simplecaDigitDelKeyProcess( int param )
     int keys[13] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', 0x1003, 0x1007 };
     int ascii[13] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', 0x1003, 0x1007 };
     QString texts[13] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "del", "del" };
-    QWidget *w = qApp->focusWidget();
-    if ( w == 0 || !w->inherits( "QLineEdit" ) )
-        return;
     QWidget *focus = qApp->focusWidget();
-    if ( focus == 0 )
-        return;
-    if ( param > 13 )
-        param = 13;
-    mouseInputFlag = 1;
-    QKeyEvent *ev = new QKeyEvent( QEvent::KeyPress, keys[param], ascii[param], 0,
-                                   texts[param], FALSE, 1 );
-    qApp->sendEvent( focus, ev );
+    if ( focus ) {
+        if ( !focus->inherits( "QLineEdit" ) || ( focus = qApp->focusWidget() ) == 0 )
+            return;
+        if ( param > 13 )
+            param = 13;
+        mouseInputFlag = 1;
+        QKeyEvent *ev = new QKeyEvent( QEvent::KeyPress, keys[param], ascii[param], 0,
+                                       texts[param], FALSE, 1 );
+        qApp->sendEvent( focus, ev );
+    }
 }
 
 // Clear / delete / DEL keys: id 0 DEL, 1 AC, 2 CE.
@@ -596,10 +600,10 @@ void NK2SimpleCalImpl::dealmemoryBtnGrp( int id )
 // Memory label: "M" when the memory is not zero.
 void NK2SimpleCalImpl::checkMemoryDisplay()
 {
-    if ( dMem == 0.0 )
-        lblMode1->setText( QString( "" ) );
-    else
+    if ( dMem != 0.0 )
         lblMode1->setText( QString( "M" ) );
+    else
+        lblMode1->setText( QString( "" ) );
 }
 
 // Operators and '=': 0 +, 1 -, 2 x, 3 /, 4 =.
@@ -706,8 +710,7 @@ void NK2SimpleCalImpl::saveCalcSpeakerSet()
 {
     if ( !QFile::exists( QString( "/Settings/calcSpeakerBin.conf" ) ) ) {
         FILE *t = fopen( "/Settings/calcSpeakerBin.conf", "ab" );
-        if ( t )
-            fclose( t );
+        fclose( t );        // vendor: no NULL check (crashes when /Settings cannot be written)
     }
     FILE *fp = fopen( "/Settings/calcSpeakerBin.conf", "r+b" );
     if ( fp ) {
@@ -801,36 +804,33 @@ void NK2SimpleCalImpl::simplecalImplInit()
 void NK2SimpleCalImpl::keyPressEvent( QKeyEvent *e )
 {
     calcStopMp3();
-    int key = e->key();
-    if ( key == 0x1004 )
+    if ( e->key() == 0x1004 || e->key() == 0x1005 )
         dealStdBtnGrp( 4 );
-    else if ( key == 0x1005 )
-        dealStdBtnGrp( 4 );
-    else if ( key == '0' )
+    else if ( e->key() == '0' )
         dealDigitBtnGrp( 0 );
-    else if ( key == '1' )
+    else if ( e->key() == '1' )
         dealDigitBtnGrp( 1 );
-    else if ( key == '2' )
+    else if ( e->key() == '2' )
         dealDigitBtnGrp( 2 );
-    else if ( key == '3' )
+    else if ( e->key() == '3' )
         dealDigitBtnGrp( 3 );
-    else if ( key == '4' )
+    else if ( e->key() == '4' )
         dealDigitBtnGrp( 4 );
-    else if ( key == '5' )
+    else if ( e->key() == '5' )
         dealDigitBtnGrp( 5 );
-    else if ( key == '6' )
+    else if ( e->key() == '6' )
         dealDigitBtnGrp( 6 );
-    else if ( key == '7' )
+    else if ( e->key() == '7' )
         dealDigitBtnGrp( 7 );
-    else if ( key == '8' )
+    else if ( e->key() == '8' )
         dealDigitBtnGrp( 8 );
-    else if ( key == '9' )
+    else if ( e->key() == '9' )
         dealDigitBtnGrp( 9 );
-    else if ( key == '.' )
+    else if ( e->key() == '.' )
         dealDigitBtnGrp( 10 );
-    else if ( key == 0x1003 )
+    else if ( e->key() == 0x1003 )
         dealCommandBtnGrp( 0 );
-    else if ( key == 0x1007 )
+    else if ( e->key() == 0x1007 )
         dealCommandBtnGrp( 0 );
 }
 

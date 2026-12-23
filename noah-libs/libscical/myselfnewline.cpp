@@ -14,6 +14,8 @@
 // newline inside the window, after a blank / CR / newline (and a following newline) just
 // past it, or -- inside a word -- after the last character that is not a letter, digit or
 // '.' (a blank is then inserted). A word longer than the window is cut at the window end.
+// Not identical: registers and block order (the vendor keeps the end of the line in one
+// register, ours in two).
 MySelfNewLineClass::MySelfNewLineClass( char *s, unsigned int w )
     : QString()
 {
