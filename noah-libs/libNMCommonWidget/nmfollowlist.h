@@ -32,6 +32,11 @@ public:
 signals:
     void scrollBarValueChanged(int);
 
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
+
 private:
     QWidget *m_left;                    /* +0x9c */
     QWidget *m_right;                   /* +0xa0 */

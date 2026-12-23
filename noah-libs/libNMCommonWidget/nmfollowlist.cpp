@@ -92,3 +92,32 @@ NMFollowList::NMFollowList(QWidget *parent, int, int, const char *name, WFlags f
     m_layout->addWidget(m_scrollBar, 0, 1);
     connect(m_scrollBar, SIGNAL(valueChanged(int)), this, SIGNAL(scrollBarValueChanged(int)));
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The scroll bar stays in the middle, and the texts at its sides grow; what
+   is no text (cartondic's cartoon) keeps its size, in the middle of its
+   side. */
+static void place(QWidget *w, int x, int width, int height)
+{
+    w->setMinimumSize(0, 0);        /* the vendor's fixed sizes */
+    w->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    w->setGeometry(x, 0, width, height);
+}
+
+void NMFollowList::resizeEvent(QResizeEvent *)
+{
+    if (m_layout->isEnabled() && size() == QSize(320, 186))
+        return;
+    m_layout->setEnabled(FALSE);
+    const int half = width() / 2, bar = m_scrollBar->width();
+    m_waitLabel->setGeometry(0, 0, width(), height());
+    place(m_scrollBar, half - bar, bar, height());
+    if (m_left)
+        place(m_left, 0, half - bar, height());
+    if (m_right && m_right->inherits("QFrame"))
+        place(m_right, half, half, height());
+    else if (m_right)
+        m_right->move(half + (half - m_right->width()) / 2,
+                      (height() - m_right->height()) / 2);
+}
+#endif

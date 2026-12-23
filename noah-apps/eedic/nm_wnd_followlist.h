@@ -61,6 +61,10 @@ private slots:
 
 private:
     FollowListPrivate *d;               /* +0xd4 */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

@@ -36,6 +36,13 @@ public:
     {
     }
 
+    /* (QLayout::isEmpty() is FALSE for one with nothing in it) */
+    static bool hasItems( QLayout *l )
+    {
+	QLayoutIterator it = l->iterator();
+	return it.current() != 0;
+    }
+
     static bool isPage( QWidget *w )
     {
 	if ( !w->isTopLevel() || w->width() < 318 || w->width() > 324
@@ -48,7 +55,7 @@ public:
 	QObjectListIt it( *w->children() );
 	for ( QObject *o; ( o = it.current() ); ++it ) {
 	    if ( o->inherits( "QGroupBox" )
-		 || ( o->inherits( "QLayout" ) && !( (QLayout *)o )->isEmpty() ) )
+		 || ( o->inherits( "QLayout" ) && hasItems( (QLayout *)o ) ) )
 		return FALSE;
 	    any |= o->isWidgetType() && !( (QWidget *)o )->isTopLevel();
 	}

@@ -27,7 +27,12 @@
 #include "nmlistbox.h"
 
 /* Rows of the list. */
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
 #define LIST_ROWS 8
+#endif
 /* Size of a word in NMD_GetDataNextByIndex's buffer. */
 #define WORD_SIZE 100
 
@@ -548,3 +553,26 @@ void DMWordListWnd::procNextLineOnScrollbar()
     printf("===========DMWordListWnd::procNextLineOnScrollbar===========\n");
     m_bSelectFirst = TRUE;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void DMWordListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = m_pList->currentItem(), top = 0;
+    const bool selected = row >= 0 && m_pList->isSelected(row);
+    if (row >= n) {
+        top = row - n + 1;
+        row = n - 1;
+    }
+    top = m_pList->ID(m_pList->item(top));
+    m_pFollow->scrollBar()->setSteps(1, n);
+    showAScreenWords(top);
+    if (selected)
+        m_pList->setSelected(row, TRUE);
+}
+#endif
