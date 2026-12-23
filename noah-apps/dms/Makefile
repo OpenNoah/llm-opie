@@ -40,7 +40,9 @@ endif
 # __FILE__ strings); NK2LineEdit and MyToolBar are the same as in ../nk2public/src.
 NK2SRC    = ../nkpublic/src
 NK2OLD    = ../nk2public/src
-INCPATH   = -I. -I$(NK2SRC) -I$(NK2OLD) -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
+# The drawing window and the statistics table are classes of libdms.
+LIBDMS    = ../../noah-libs/libdms
+INCPATH   = -I. -I$(NK2SRC) -I$(NK2OLD) -I$(LIBDMS) -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
 DEPFLAGS  = -MMD -MP
 vpath %.cpp $(NK2SRC) $(NK2OLD)
 vpath %.h   $(NK2SRC) $(NK2OLD)

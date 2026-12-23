@@ -1,0 +1,147 @@
+#ifndef DMSBASEATTRIBUTE_H
+#define DMSBASEATTRIBUTE_H
+
+// Member names are m_OFFSET in the 32-bit layout until their meaning is known.
+
+#include <list>
+#include <qbrush.h>
+#include <qcolor.h>
+#include <qlist.h>
+#include <qobject.h>
+#include <qpen.h>
+#include <qstring.h>
+#include <vector>
+
+class DMSExpressionText;
+class DMSFormulaImage;
+class DMSVariables;
+class QCanvas;
+class QCanvasItem;
+class QCanvasText;
+class QDataStream;
+class QTimerEvent;
+
+class DMSBaseAttribute : public QObject
+{
+    Q_OBJECT
+public:
+    DMSBaseAttribute(QCanvas *);
+    virtual ~DMSBaseAttribute();
+    virtual void setDmsLineWidth(int value) { m_84 = value; m_100.setWidth(value); }
+    virtual void setDmsColor(QColor value) { m_92 = value; m_100.setColor(m_92); }
+    virtual void setDmsHide(bool);
+    virtual void setDmsRelHide(bool);
+    virtual void save(QDataStream &);
+    virtual void load(QDataStream &);
+    virtual void saveNoPic(QDataStream &);
+    virtual void loadNoPic(QDataStream &);
+    virtual void saveBaseAttr(QDataStream &);
+    virtual void loadBaseAttr(QDataStream &);
+    virtual void saveBaseAttrNoPic(QDataStream &);
+    virtual void loadBaseAttrNoPic(QDataStream &);
+    virtual int getRTTI();
+    virtual void setModified(bool);
+    virtual bool getModified() { return m_44; }
+    virtual void compute();
+    virtual void ComputePoint();
+    virtual void SetFocus(bool);
+    virtual QCanvasItem *getThisPointer() = 0;
+    virtual void AnimateFocus(int, int);
+    virtual void setDetXY(double, double) {}
+    virtual void setExist(bool);
+
+public slots:
+    void addTimerNumber();
+    virtual void drawMoveCartoon() {}
+    virtual void drawMarkCartoon() {}
+
+public:
+    virtual bool isMoveCycleChange() { return false; }
+    virtual void timerEvent(QTimerEvent *);
+    void setDmsNameStr(QString);
+    QString expression();
+    void setExpression(QString);
+    void clearItemList();
+    void setDmsHideNameAndEnable(bool);
+    void RemoveFromRel(DMSBaseAttribute *);
+    void removeFromBaseItemList(DMSBaseAttribute *);
+    void AddToRel(DMSBaseAttribute *);
+    void setNameObject(QCanvasText *);
+    void setRelModified(bool);
+    void setDmsBrush(QBrush);
+    void setDmsPen(QPen);
+    void setFormulaPos(int, int);
+    void setDmsHideExp(unsigned char);
+    void setDmsHideExp1(unsigned char);
+    void initExpressObject();
+    void setDmsInterval(int);
+    void setDmsHideAndEnable(bool);
+    void setExpressForm(unsigned char);
+    void setDmsID(int);
+    void forceSetDmsID(int);
+    void initObjectID();
+    void resetID();
+    void startPublicTimer();
+
+    static int iAdjustID;    // 4 bytes
+    static int objectId;    // 4 bytes
+    static QGList m_ItemIdList;    // 32 bytes
+    static int iTimeNumber;    // 4 bytes
+
+signals:
+    void dmsTimeOut();
+
+public:
+    QBrush                  m_36;
+    QPen                    m_40;
+    bool                    m_44;
+    bool                    m_45;
+    int                     m_48;
+    int                     m_52;    // not seen in use
+    double                  m_56;
+    double                  m_64;
+    bool                    m_72;
+    int                     m_76;
+    int                     m_80;
+    int                     m_84;
+    int                     m_88;
+    QColor                  m_92;
+    QPen                    m_100;
+    QColor                  m_104;
+    QBrush                  m_112;
+    bool                    m_116;
+    bool                    m_117;
+    int                     m_120;
+    QString                 m_124;
+    QCanvasItem *           m_128;
+    bool                    m_132;
+    bool                    m_133;
+    bool                    m_134;
+    bool                    m_135;
+    bool                    m_136;
+    int                     m_140;
+    std::list<double>       m_144;
+    int                     m_152;
+    int                     m_156;
+    int                     m_160;
+    bool                    m_164;
+    bool                    m_165;
+    QColor                  m_168;
+    int                     m_176;
+    QList<DMSBaseAttribute> m_180;
+    bool                    m_212;
+    DMSExpressionText *     m_216;
+    DMSFormulaImage *       m_220;
+    bool                    m_224;
+    int                     m_228;
+    int                     m_232;
+    int                     m_236;
+    int                     m_240;
+    bool                    m_244;    // only written
+    bool                    m_245;
+    QList<DMSVariables>     m_248;
+    std::vector<int>        m_280;
+    int                     m_292;
+};
+
+#endif
