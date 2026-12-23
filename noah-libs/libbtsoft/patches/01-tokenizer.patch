@@ -138,11 +138,10 @@
    }
  
    void StandardTokenizer::unReadChar() {
-@@ -97,30 +136,27 @@
+@@ -97,30 +136,26 @@
      return _CLNEW Token(text, tokenStart, tokenStart+tokenLength, tokenImage[tokenCode]);
    }*/
  
-+  // Differs from the vendor's code in the placement of one shared tail (5 lines).
    bool StandardTokenizer::next(Token* t) {
 +    int ch=0;
      while (!EOS) {
@@ -174,7 +173,7 @@
 +        continue;
 +      } else if (WORDCHAR || _CJK) {
 +        if (_CJK) {
-+          tokenStart = rdPos;
++          // Vendor bug: tokenStart is not set here, so the token keeps the start of the last word.
 +          if (ReadCJK(ch,t))
 +            return true;
 +        } else if (WORDCHAR) {
@@ -186,7 +185,7 @@
      }
      return false;
    }
-@@ -131,7 +167,7 @@
+@@ -131,7 +166,7 @@
      ** numeric segments.  For example, in the HOST "192.168.1.3", "192.168" is
      ** a complete number, but this function will recurse to read the "1.3",
      ** generating a single HOST token "192.168.1.3". */
@@ -195,7 +194,7 @@
      StringBuffer str(t->_termText,t->bufferLength(),true); //use stringbuffer to read data onto the termText
      TokenTypes tokenType;
      bool decExhausted;
-@@ -144,7 +180,7 @@
+@@ -144,7 +179,7 @@
        decExhausted = (prev == '.');
      }
  	if (  str.len >= LUCENE_MAX_WORD_LEN ){
@@ -204,7 +203,7 @@
  		//storing it, because its going to be the wrong number anyway?
  		//what do people think?
  		return false; 
-@@ -152,7 +188,7 @@
+@@ -152,7 +187,7 @@
      str.appendChar(prev);
  
      const bool signExhausted = (prev == '-');
@@ -213,7 +212,7 @@
  
      CONSUME_DIGITS;
  
-@@ -179,7 +215,7 @@
+@@ -179,7 +214,7 @@
      if (!EOS) {
        if (DECIMAL) {
  		if (  str.len >= LUCENE_MAX_WORD_LEN )
@@ -222,7 +221,7 @@
          str.appendChar(ch);
        } else {
          unReadChar();
-@@ -215,34 +251,64 @@
+@@ -215,34 +250,64 @@
    }
  
    bool StandardTokenizer::ReadAlphaNum(const TCHAR prev, Token* t) {
@@ -307,7 +306,7 @@
    bool StandardTokenizer::ReadDotted(StringBuffer* _str, TokenTypes forcedType, Token* t) {
      const int32_t specialCharPos = rdPos;
  	StringBuffer& str=*_str;
-@@ -251,7 +317,7 @@
+@@ -251,7 +316,7 @@
      ** Even though hosts, e-mail addresses, etc., could have a dotted-segment
      ** that begins with a dot or a dash, it's far more common in source text
      ** for a pattern like "abc.--def" to be intended as two tokens. */
@@ -316,7 +315,7 @@
      if (!(DOT || DASH)) {
        bool prevWasDot;
        bool prevWasDash;
-@@ -263,11 +329,12 @@
+@@ -263,11 +328,12 @@
          prevWasDash = RIGHTMOST(str) == '-';
        }
        while (!EOS && str.len < LUCENE_MAX_WORD_LEN-1 ) {
@@ -331,7 +330,7 @@
            break;
          }
          /* Multiple dots or dashes in succession end the token.
-@@ -300,7 +367,7 @@
+@@ -300,7 +366,7 @@
      ** is guarded within a block to prevent its use during or after the calls
      ** that would potentially invalidate it. */
      { /* Begin block-guard of strBuf */
@@ -340,7 +339,7 @@
  
      bool rightmostIsDot = RIGHTMOST_IS(str, '.');
      if (CONSUMED_NOTHING_OF_VALUE) {
-@@ -359,7 +426,7 @@
+@@ -359,7 +425,7 @@
  
      TokenTypes tokenType = CL_NS2(analysis,standard)::APOSTROPHE;
      const int32_t specialCharPos = rdPos;
@@ -349,7 +348,7 @@
  
      CONSUME_ALPHAS;
      if (RIGHTMOST_IS(str, '\'') || CONSUMED_NOTHING_OF_VALUE) {
-@@ -376,7 +443,7 @@
+@@ -376,7 +442,7 @@
    }
  
    bool StandardTokenizer::ReadAt(StringBuffer* str, Token* t) {
@@ -358,7 +357,7 @@
      /* JLucene grammar indicates dots/digits not allowed in company name: */
      if (!CONTAINS_ANY((*str), ".0123456789")) {
  		setToken(t,str,CL_NS2(analysis,standard)::COMPANY);
-@@ -387,7 +454,7 @@
+@@ -387,7 +453,7 @@
    bool StandardTokenizer::ReadCompany(StringBuffer* _str, Token* t) {
      StringBuffer& str = *_str;
      const int32_t specialCharPos = rdPos;
