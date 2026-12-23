@@ -13,6 +13,17 @@
 #include <qstringlist.h>
 #include <qimage.h>
 
+/* The vendor saves some members that it never sets, and reads them. A host
+ * build starts with zeros (and needs -fno-lifetime-dse to keep them). */
+#ifdef NOAH_HOST_PORT
+#include <stdlib.h>
+#define VLC_ZEROED \
+    static void* operator new(size_t n) { return calloc(1, n); } \
+    static void operator delete(void* p) { free(p); }
+#else
+#define VLC_ZEROED
+#endif
+
 /* One reagent (药品), 80 B. */
 struct YAOPIN {
 #ifndef __mips__
@@ -79,6 +90,7 @@ struct ZHU_SHI_S {
 
 /* A container (容器) on the canvas, 18016 B. */
 struct RONGQI {
+    VLC_ZEROED
     int          type;             /* +0 0: unused, else the model number */
     QString      name;             /* +4 */
     int          w8, w12;          /* +8 */
@@ -116,6 +128,7 @@ struct RONGQI {
 
 /* A tube (导管), 128 B. Its two ends hang on containers or on other tubes. */
 struct DAOGUAN {
+    VLC_ZEROED
     int     type;            /* +0 1: used */
     QString name;            /* +4 */
     int     x1, y1;          /* +8 end 1 */
@@ -190,6 +203,7 @@ struct FUN_GRAPH {
 
 /* A container's equations kept over stop() (VLCCanvasView::stop), 12016 B. */
 struct MYRQ_FCS {
+    VLC_ZEROED
     int          w0;
     QString      name;       /* +4 */
     FANGCHENGSHI fcs[50];    /* +8 */
