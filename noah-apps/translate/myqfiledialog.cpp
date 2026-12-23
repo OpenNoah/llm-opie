@@ -24,6 +24,20 @@
 #include "nmfilebrowser.h"
 #include "nmgui.h"
 #include "transengine.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <limits.h>
+#include <semaphore.h>
+
+/* The thread that translates, and that it has opened all its files: till then
+   the window waits, as their paths are mapped with QStrings, which two threads
+   must not use at a time. */
+static pthread_t s_thread;
+static sem_t s_opened;
+#endif
 
 #define PICS "pics/np1000/translate/"
 
@@ -81,10 +95,19 @@ void richTxtToTxt(unsigned char *src, unsigned char *dst)
 int GetDiskFreeSize(const char *path)
 {
     struct statfs st;
+#ifndef NOAH_NO_SYNC            /* host builds: no file system flush */
     sync();
     system("cat /proc/jz/ssfdc");
-    if (statfs(path, &st) == 0)
+#endif
+    if (statfs(NOAH_PATH_C(path), &st) == 0)
+#ifdef NOAH_HOST_PORT
+    {
+        const double size = (double)st.f_bsize * st.f_bavail;
+        return size > INT_MAX ? INT_MAX : (int)size;
+    }
+#else
         return st.f_bsize * st.f_bfree;
+#endif
     return -1;
 }
 
@@ -101,18 +124,31 @@ int translatefileE2C(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (strRead)
             delete [] strRead;
         strRead = 0;
+#ifdef NOAH_HOST_PORT
+        strSave = 0;            /* dst */
+#endif
         if (dst)
             delete [] dst;
         return 0;
     }
+#ifdef NOAH_HOST_PORT
+    sem_post(&s_opened);
+    unsigned char in[2048 + 4];
+    char out[2048 + 4];         /* the engine ends the text with two zeros */
+#else
     unsigned char in[2048];
     char out[2048];
+#endif
     unsigned long pos = 0;
     while (pos < len && tranState == 1) {
         memset(in, 0, sizeof(in));
         memset(out, 0, sizeof(out));
         int n = 0;
         while (pos < len && tranState == 1) {
+#ifdef NOAH_HOST_PORT
+            if (n >= 1000 && (src[pos] == ' ' || n >= 2000))
+                break;
+#endif
             if ((signed char)src[pos] < 0) {
                 if (n == 0) {
                     in[n] = src[pos++];
@@ -164,17 +200,29 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (strRead)
             delete [] strRead;
         strRead = 0;
+#ifdef NOAH_HOST_PORT
+        strSave = 0;            /* dst */
+#endif
         if (dst)
             delete [] dst;
         return 0;
     }
+#ifdef NOAH_HOST_PORT
+    sem_post(&s_opened);
+    unsigned char in[2048 + 4];
+    char out[2048 + 4];         /* the engine ends the text with two zeros */
+#else
     unsigned char in[2048];
     char out[2048];
+#endif
     unsigned long pos = 0;
     while (pos < len && tranState == 1) {
         memset(in, 0, 512);
         memset(out, 0, sizeof(out));
         bool chinese = FALSE;
+#ifdef NOAH_HOST_PORT
+        bool sentence = FALSE;
+#endif
         unsigned int n = 0;
         while (pos < len && tranState == 1) {
             if ((signed char)src[pos] < 0) {
@@ -184,8 +232,28 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
                 pos++;
                 in[n + 1] = src[pos];
                 pos++;
+#ifdef NOAH_HOST_PORT
+                /* The end of a sentence is ASCII for the engine (as
+                   TranslateMainWindow::changeEndSingle has it); other marks
+                   end the run only when it gets long. */
+                {
+                    const int c2 = src[pos - 2] << 8 | src[pos - 1];
+                    const char end = c2 == 0xa1a3 ? '.' : c2 == 0xa3a1 ? '!'
+                                   : c2 == 0xa3bf ? '?' : c2 == 0xa3bb ? ';' : 0;
+                    if (end && n) {
+                        in[n] = end;
+                        in[n + 1] = 0;
+                        sentence = TRUE;
+                        break;
+                    }
+                    if (n == 0 ? src[pos - 2] <= 0xa9
+                               : n >= 80 && src[pos - 2] <= 0xa9 || n >= 120)
+                        break;
+                }
+#else
                 if (src[pos - 2] >= 0xa1 && src[pos - 2] <= 0xa9)
                     break;
+#endif
                 n += 2;
                 chinese = TRUE;
             } else {
@@ -200,6 +268,10 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (in[0] > 0x80) {
             if (MulTranStr((char *)in, out, 1, 0) < 0)
                 break;
+#ifdef NOAH_HOST_PORT
+            if (sentence && pos < len && src[pos] != '\r' && src[pos] != '\n' && src[pos] != ' ')
+                strcat(out, " ");
+#endif
         } else {
             strcpy(out, (char *)in);
         }
@@ -231,12 +303,27 @@ void *translatefile(void *)
         strSave = 0;
     }
     strRead = new unsigned char[readFileLeng + 1];
+#ifdef NOAH_HOST_PORT
+    memset(strRead, 0, readFileLeng + 1);
+#else
     memset(strRead, 0, readFileLeng);
-    FILE *fp = fopen(readFile.latin1(), "rb");
+#endif
+    FILE *fp = fopen(NOAH_PATH_C(readFile.latin1()), "rb");
+#ifdef NOAH_HOST_PORT
+    if (!fp) {
+        tranState = 0;
+        sem_post(&s_opened);
+        return 0;
+    }
+#endif
     fread(strRead, readFileLeng, 1, fp);
     fclose(fp);
     unsigned int size = readFileLeng * 10 + 100;
+#ifdef NOAH_HOST_PORT
+    strSave = new unsigned char[size + 4];
+#else
     strSave = new unsigned char[size];
+#endif
     if (strSave) {
         memset(strSave, 0, size);
         if (fileTranType == 1)
@@ -244,6 +331,11 @@ void *translatefile(void *)
         else
             translatefileC2E(strRead, readFileLeng, strSave, size);
     }
+#ifdef NOAH_HOST_PORT
+    if (prog != 100)
+        tranState = 0;          /* failed: close the window */
+    sem_post(&s_opened);
+#endif
 #if __GNUC__ > 4
     return 0;                   /* vendor: no return */
 #endif
@@ -260,23 +352,45 @@ MyFileTranslateDialog::MyFileTranslateDialog(int w, int h, QWidget *parent, cons
     prog = 0;
     formTextDefin text(1);
     setCaption(text.title);
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(0, QRect((320 - w) / 2, (220 - h) / 2, w, h)));
+#else
     setGeometry((320 - w) / 2, (220 - h) / 2, w, h);
+#endif
     m_label = new QLabel(this);
     m_label->setGeometry(w / 10, h / 7 * 3, w / 2, h / 5);
     m_label->setText(codec->toUnicode("翻译进度"));
     m_percent = new QLabel(this);
     m_percent->setGeometry(w / 10 + w / 2, h / 7 * 3, 40, h / 5);
+#ifdef NOAH_HOST_PORT
+    m_timer = new QTimer(this);
+    sem_init(&s_opened, 0, 0);
+    m_running = pthread_create(&s_thread, 0, translatefile, 0) == 0;
+    if (m_running) {
+        while (sem_wait(&s_opened) != 0)
+            ;
+        connect(m_timer, SIGNAL(timeout()), this, SLOT(perform()));
+        m_timer->start(50);
+    }
+#else
     pthread_t thread;
     if (pthread_create(&thread, 0, translatefile, 0) == 0) {
         m_timer = new QTimer(this);
         connect(m_timer, SIGNAL(timeout()), this, SLOT(perform()));
         m_timer->start(0);
     }
+#endif
     qt_vendor_reserved = TRUE;
 }
 
 MyFileTranslateDialog::~MyFileTranslateDialog()
 {
+#ifdef NOAH_HOST_PORT
+    if (m_running) {            /* the engines can do one text at a time */
+        tranState = 0;
+        pthread_join(s_thread, 0);
+    }
+#endif
 }
 
 /* Closing the window early makes the thread stop after its sentence. */
@@ -326,7 +440,7 @@ void saveTranslateResult()
         return;
     }
     bool isNew = TRUE;
-    FILE *fp = fopen(file.latin1(), "r");
+    FILE *fp = fopen(NOAH_PATH_C(file.latin1()), "r");
     if (fp) {
         fclose(fp);
         message = file;
@@ -341,7 +455,7 @@ void saveTranslateResult()
             return;
         isNew = FALSE;
     }
-    fp = fopen(file.latin1(), "w");
+    fp = fopen(NOAH_PATH_C(file.latin1()), "w");
     if (fp) {
         fputs((char *)strSave, fp);
         fclose(fp);
@@ -409,7 +523,14 @@ MyTextbrowser::MyTextbrowser(QWidget *parent, const char *name, bool modal, WFla
     pal.setColor(QColorGroup::Highlight, m_view->colorGroup().base());
     pal.setColor(QColorGroup::HighlightedText, m_view->colorGroup().text());
     m_view->setPalette(pal);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(back, 0, 0, NoahPage::End, NoahPage::End);
+    page->add(m_view, 0, 0, NoahPage::End, NoahPage::End);
+    noahShowPage(this);
+#else
     QWidget::showMaximized();
+#endif
     if (rich)
         delete [] rich;
     m_tts = new nkMyTTS;
@@ -528,7 +649,11 @@ MyQfileDialog::MyQfileDialog(QWidget *parent, const char *name, bool modal, WFla
     m_w = 200;
     m_h = 130;
     setCaption(text.title);
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parent, QRect((320 - m_w) / 2, (220 - m_h) / 2, m_w, m_h)));
+#else
     setGeometry((320 - m_w) / 2, (220 - m_h) / 2, m_w, m_h);
+#endif
     m_btnE2C = 0;
     m_btnC2E = 0;
     m_btnQuit = 0;
@@ -705,7 +830,7 @@ void MyQfileDialog::checkForTran()
 {
     QString unused;             /* vendor: never used */
     formTextDefin text(1);
-    FILE *fp = fopen(readFile.latin1(), "rb");
+    FILE *fp = fopen(NOAH_PATH_C(readFile.latin1()), "rb");
     if (!fp) {
         QMessageBox box(text.title, text.cannotRead, QMessageBox::Warning,
                         QMessageBox::Ok | QMessageBox::Default, 0, 0);

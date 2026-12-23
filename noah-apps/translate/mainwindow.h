@@ -31,6 +31,9 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     MySkinButton *m_btnC2E;             /* +0xc8 */

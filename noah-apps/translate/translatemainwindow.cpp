@@ -20,6 +20,9 @@
 #include "mytts.h"
 #include "transengine.h"
 #include "translatemainwindow.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 #define PICS "pics/np1000/translate/"
 
@@ -54,6 +57,10 @@ TranslateMainWindow::TranslateMainWindow(int mode, QWidget *parent, const char *
     label->setBackgroundOrigin(ParentOrigin);
     label->setBackgroundPixmap(*back->pixmap());
     label->setText(text.original);
+#ifdef NOAH_HOST_RESIZE
+    m_back = back;
+    m_labels[0] = label;
+#endif
     m_source = new QMultiLineEdit(back);
     m_source->setGeometry(10, m_pmBack.height() / 9, m_pmBack.width() - 16, m_pmBack.height() / 3 + 8);
     m_source->setFrameStyle(0);
@@ -74,6 +81,9 @@ TranslateMainWindow::TranslateMainWindow(int mode, QWidget *parent, const char *
     label->setBackgroundOrigin(ParentOrigin);
     label->setBackgroundPixmap(*back->pixmap());
     label->setText(text.translation);
+#ifdef NOAH_HOST_RESIZE
+    m_labels[1] = label;
+#endif
     m_result = new QMultiLineEdit(back);
     m_result->setGeometry(10, m_pmBack.height() / 2 + 18, m_pmBack.width() - 16, m_pmBack.height() / 3 + 12);
     m_result->setFrameStyle(0);
@@ -93,7 +103,97 @@ TranslateMainWindow::TranslateMainWindow(int mode, QWidget *parent, const char *
     m_speech = 0;
     m_tts->soundStop();
     m_fileDialog = 0;
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this, QSize(320, 214));        /* laid out in resizeEvent */
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Form2.png at another size: the insides of its two boxes grow, by repeating
+   parts of the picture. */
+static QPixmap growForm(const QPixmap &form, int w, int h)
+{
+    const QImage src = form.convertToImage().convertDepth(32);
+    const int dw = w - src.width(), dh = h - src.height(), dt = dh / 2;
+    QImage img(w, h, 32);
+    for (int y = 0; y < h; y++) {
+        int ys = y;
+        if (y >= 90 && y < 90 + dt)
+            ys = 30 + (y - 90) % 60;
+        else if (y >= 90 + dt) {
+            ys = y - dt;
+            if (ys >= 200)
+                ys = ys < 200 + dh - dt ? 130 + (ys - 200) % 70 : ys - (dh - dt);
+        }
+        const QRgb *s = (const QRgb *)src.scanLine(ys);
+        QRgb *d = (QRgb *)img.scanLine(y);
+        for (int x = 0; x < w; x++)
+            d[x] = s[x < 300 ? x : x < 300 + dw ? 20 + (x - 300) % 280 : x - dw];
+    }
+    QPixmap pm;
+    pm.convertFromImage(img);
+    return pm;
+}
+
+/* Both texts get wider and share the extra height. */
+void TranslateMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    const int bw = m_pmBack.width(), bh = m_pmBack.height();
+    const bool large = width() > 324 || height() > 245;
+    const int dw = large ? QMAX(width() - bw, 0) : 0;
+    const int dh = large ? QMAX(height() - bh, 0) : 0;
+    if (m_back->width() == bw + dw && m_back->height() == bh + dh)
+        return;
+    const QPixmap pm = dw || dh ? growForm(m_pmBack, bw + dw, bh + dh) : m_pmBack;
+    m_back->setGeometry(0, 0, bw + dw, bh + dh);
+    m_back->setPixmap(pm);
+    m_labels[0]->setBackgroundPixmap(pm);
+    m_labels[1]->setBackgroundPixmap(pm);
+    m_labels[1]->move(10, bh / 2 - 2 + dh / 2);
+    m_direction->move(240 + dw, 0);
+    m_source->setGeometry(10, bh / 9, bw - 16 + dw, bh / 3 + 8 + dh / 2);
+    m_result->setGeometry(10, bh / 2 + 18 + dh / 2, bw - 16 + dw, bh / 3 + 12 + dh - dh / 2);
+}
+#endif
+
+#ifdef NOAH_HOST_PORT
+void TranslateMainWindow::setDirection(int direction)
+{
+    m_direction->setCurrentItem(direction);
+    setInputMethod(direction);
+}
+
+/* The length of the first part of text for the Chinese engine, which takes one
+   sentence (of several it mixes the words) and cuts it at 128 bytes: up to the
+   end of a line or a sentence, or the last comma that fits. */
+static int firstPart(const unsigned char *text)
+{
+    const int max = 120;
+    int comma = 0, i = 0;
+    while (text[i]) {
+        if (i >= max)
+            return comma ? comma : i;
+        const int c = text[i];
+        if (c > 0x80 && text[i + 1]) {
+            const int c2 = c << 8 | text[i + 1];
+            i += 2;
+            /* 。！？； and ，、： */
+            if (c2 == 0xa1a3 || c2 == 0xa3a1 || c2 == 0xa3bf || c2 == 0xa3bb)
+                return i;
+            if (c2 == 0xa3ac || c2 == 0xa1a2 || c2 == 0xa3ba)
+                comma = i;
+            continue;
+        }
+        i++;
+        if (c == '\n' || c == '!' || c == '?' || c == ';')
+            return i;
+        if (c == ',' || c == ' ')
+            comma = i;
+    }
+    return i;
+}
+#endif
 
 TranslateMainWindow::~TranslateMainWindow()
 {
@@ -164,6 +264,33 @@ void TranslateMainWindow::translate_c2e()
     char *dst = new char[size];
     memset(dst, 0, size);
     strcpy((char *)src, m_codec->fromUnicode(m_text));
+#ifdef NOAH_HOST_PORT
+    if (src[firstPart(src)]) {  /* more than one */
+        QCString all;
+        for (unsigned char *s = src; *s;) {
+            unsigned char part[160];
+            const int l = firstPart(s);
+            memset(part, 0, sizeof(part));
+            memcpy(part, s, l);
+            s += l;
+            int end = l;
+            while (end && (part[end - 1] == '\n' || part[end - 1] == '\r' || part[end - 1] == ' '))
+                part[--end] = 0;
+            if (end) {
+                changeEndSingle(part);
+                memset(dst, 0, size);
+                if (MulTranStr((char *)part, dst, 1, 0) >= 0)
+                    all += dst;
+            }
+            all += s[-1] == '\n' ? "\n" : " ";
+        }
+        m_result->setText(m_codec->toUnicode(all));
+        MulTranExit();
+        delete [] src;
+        delete [] dst;
+        return;
+    }
+#endif
     changeEndSingle(src);
     if (MulTranStr((char *)src, dst, 1, 0) < 0)
         m_result->setText(m_codec->toUnicode(QString("").latin1()));
@@ -179,6 +306,10 @@ void TranslateMainWindow::translate_c2e()
 /* Vendor quirk: an empty text returns without FreeTTranstarEC. */
 void TranslateMainWindow::translate_e2c()
 {
+#ifdef NOAH_HOST_PORT
+    if (m_source->text().isEmpty())
+        return;
+#endif
     char path[256];
     strcpy(path, getenv("OPIEDIR"));
     if (path[0] && path[strlen(path) - 1] != '/')
@@ -194,7 +325,11 @@ void TranslateMainWindow::translate_e2c()
     unsigned char *src = new unsigned char[len];
     memset(src, 0, len);
     unsigned int size = n * 4 + 2560;
+#ifdef NOAH_HOST_PORT
+    char *dst = new char[size + 4]; /* it ends the text with two zeros */
+#else
     char *dst = new char[size];
+#endif
     memset(dst, 0, size);
     strcpy((char *)src, m_codec->fromUnicode(m_text));
     changeEndSingle(src);
