@@ -1,0 +1,6 @@
+objs/
+host/
+libmimetex.so
+dynamic.*
+exports.*
+imports.*

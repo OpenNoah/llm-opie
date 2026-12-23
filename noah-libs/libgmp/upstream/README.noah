@@ -1,0 +1,10 @@
+gmp-4.1.2/ has the files of the GMP 4.1.2 release (December 2002) that ../Makefile compiles or
+includes, unmodified, with the licence files, AUTHORS and README:
+
+  gmp-4.1.2.tar.gz, https://ftp.gnu.org/gnu/gmp/gmp-4.1.2.tar.gz
+  sha256 e9b345acb77faefac4ca7445c293d9f4727e926a1d892534e89de5e48eeee8a5
+
+Licence: LGPL 2.1 or later (COPYING.LIB); COPYING is the GPL text of the release.
+
+Not here: configure, the other processors' mpn directories, the C++ and BSD interfaces, the
+bundled MPFR, documentation, tests and demos.

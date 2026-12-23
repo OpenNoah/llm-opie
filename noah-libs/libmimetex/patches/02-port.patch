@@ -1,0 +1,70 @@
+Ours, no effect on the device: strcpy() with overlapping strings (undefined, breaks formulas with
+glibc on x86-64) goes through memmove(), and the antialiasing no longer reads behind the bitmap.
+
+--- a/mimetex.c
++++ b/mimetex.c
+@@ -345,6 +345,21 @@
+ #include <stdlib.h>
+ /*#include <unistd.h>*/
+ #include <string.h>
++/* Port: this file moves strings to the left with an overlapping strcpy(). That works with the
++   device's C library but not with every other one. */
++#ifndef __mips__
++static char *mimetex_strcpy ( char *to, const char *from )
++{ return (char *)memmove(to,from,strlen(from)+1); }
++#undef strcpy
++#define strcpy mimetex_strcpy
++#endif
++/* Port: aafollowline() reads the row below the last one. On the device that is whatever follows
++   the bitmap in memory, here it is background. */
++#ifdef __mips__
++#define AABIT(bitmap,i) getlongbit(bitmap,i)
++#else
++#define AABIT(bitmap,i) ( (i) < width*height ? getlongbit(bitmap,(i)) : 0 )
++#endif
+ #include <ctype.h>
+ #include <math.h>
+ #include <time.h>
+@@ -12405,14 +12420,14 @@
+ /* --- set bitminus and bitplus --- */
+ if ( drow == 0 ) {			/* we're following line right/left */
+   if ( irow < height )			/* there's a pixel below current */
+-    bitminus = getlongbit(bitmap,(icol+(irow+1)*width)); /* get it */
++    bitminus = AABIT(bitmap,(icol+(irow+1)*width)); /* get it */
+   if ( irow > 0 )			/* there's a pixel above current */
+-    bitplus = getlongbit(bitmap,(icol+(irow-1)*width)); } /* get it */
++    bitplus = AABIT(bitmap,(icol+(irow-1)*width)); } /* get it */
+ if ( dcol == 0 ) {			/* we're following line up/down */
+   if ( icol < width )			/* there's a pixel to the right */
+-    bitplus = getlongbit(bitmap,(icol+1+irow*width)); /* get it */
++    bitplus = AABIT(bitmap,(icol+1+irow*width)); /* get it */
+   if ( icol > 0 )			/* there's a pixel to the left */
+-    bitminus = getlongbit(bitmap,(icol-1+irow*width)); } /* get it */
++    bitminus = AABIT(bitmap,(icol-1+irow*width)); } /* get it */
+ /* --- check for lack of line to follow --- */
+ if ( bitval == bitplus			/* starting pixel same as above */
+ &&   bitval == bitminus )		/* and below (or right and left) */
+@@ -12437,18 +12452,18 @@
+   ||   jcol<0 || jcol>=width )		/* or jcol past end-of-raster */
+     { turn = 0;  goto end_of_job; }	/* so quit without finding a turn */
+   /* --- set current bit (dbitval) --- */
+-  dbitval = getlongbit(bitmap,(jcol+jrow*width)); /*value of jrow,jcol bit*/
++  dbitval = AABIT(bitmap,(jcol+jrow*width)); /*value of jrow,jcol bit*/
+   /* --- set dbitminus and dbitplus --- */
+   if ( drow == 0 ) {			/* we're following line right/left */
+     if ( irow < height )		/* there's a pixel below current */
+-      dbitminus = getlongbit(bitmap,(jcol+(irow+1)*width)); /* get it */
++      dbitminus = AABIT(bitmap,(jcol+(irow+1)*width)); /* get it */
+     if ( irow > 0 )			/* there's a pixel above current */
+-      dbitplus = getlongbit(bitmap,(jcol+(irow-1)*width)); } /* get it */
++      dbitplus = AABIT(bitmap,(jcol+(irow-1)*width)); } /* get it */
+   if ( dcol == 0 ) {			/* we're following line up/down */
+     if ( icol < width )			/* there's a pixel to the right */
+-      dbitplus = getlongbit(bitmap,(icol+1+jrow*width)); /* get it */
++      dbitplus = AABIT(bitmap,(icol+1+jrow*width)); /* get it */
+     if ( icol > 0 )			/* there's a pixel to the left */
+-      dbitminus = getlongbit(bitmap,(icol-1+jrow*width)); } /* get it */
++      dbitminus = AABIT(bitmap,(icol-1+jrow*width)); } /* get it */
+   /* --- first check for abrupt end-of-line, or for T or Y --- */
+   if ( isline != 0 )			/* abrupt end or T,Y must be a line*/
+     if ( ( bgval == dbitval		/* end-of-line if pixel flips to bg*/

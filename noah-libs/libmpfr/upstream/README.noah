@@ -1,0 +1,9 @@
+mpfr-2.2.1/ has the files of the MPFR 2.2.1 release (November 2006) that ../Makefile compiles or
+includes, unmodified, with the licence files, AUTHORS and README:
+
+  mpfr-2.2.1.tar.gz, https://www.mpfr.org/mpfr-2.2.1/mpfr-2.2.1.tar.gz
+  sha256 623381375373366e23ac9660227e2015ebdaa89439a0bac77f6b187bc38678c9
+
+Licence: LGPL 2.1 or later (COPYING.LIB); COPYING is the GPL text of the release.
+
+Not here: configure, documentation, tests. It uses GMP's internals: ../../libgmp.

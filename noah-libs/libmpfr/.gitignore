@@ -1,0 +1,5 @@
+objs/
+libmpfr.so*
+dynamic.*
+exports.*
+imports.*
