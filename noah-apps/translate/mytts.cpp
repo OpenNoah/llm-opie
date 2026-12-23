@@ -9,6 +9,9 @@
 #include <qapplication.h>
 #include <config.h>
 #include "mytts.h"
+#ifdef NOAH_HOST_PORT
+#include <unistd.h>
+#endif
 
 static QString s_resource = QString(getenv("OPIEDIR")) + "/data/tts/Resource.dat";
 
@@ -49,6 +52,9 @@ void nkMyTTS::soundStart(char *text)
         if (!TTS_GetCurrentState())
             break;
         qApp->processEvents();
+#ifdef NOAH_HOST_PORT
+        usleep(10000);          /* not a whole CPU */
+#endif
     }
     m_playing = FALSE;
 }

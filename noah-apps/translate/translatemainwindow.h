@@ -16,6 +16,7 @@
 
 class QMultiLineEdit;
 class QComboBox;
+class QLabel;
 class QTextCodec;
 class MyQfileDialog;
 class nkMyTTS;
@@ -32,11 +33,18 @@ public:
     /* Translates a text of another application; the direction follows its
        first character. */
     void query(const QString &text);
+#ifdef NOAH_HOST_PORT
+    /* 0 English to Chinese, 1 Chinese to English */
+    void setDirection(int direction);
+#endif
 
 protected:
     bool event(QEvent *e);
     void closeEvent(QCloseEvent *e);
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     void changeEndSingle(unsigned char *text);
@@ -57,6 +65,11 @@ private:
     int m_unused5;              /* +0x118 */
     char *m_speech;             /* +0x11c the text being read aloud */
     nkMyTTS *m_tts;             /* +0x120 */
+
+#ifdef NOAH_HOST_RESIZE
+    QLabel *m_back;
+    QLabel *m_labels[2];
+#endif
 
 public slots:
     void translateMainProg();

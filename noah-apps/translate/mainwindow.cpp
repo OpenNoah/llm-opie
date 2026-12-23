@@ -11,6 +11,9 @@
 #include "myskinbutton.h"
 #include "translatemainwindow.h"
 #include "myqfiledialog.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QString s_ec1("ec_1.png");
 static QString s_ce1("ce_1.png");
@@ -71,7 +74,34 @@ MainWindow::MainWindow(int w, int h, QWidget *parent, const char *name, WFlags f
     m_translate = 0;
     m_fileDialog = 0;
     setFixedSize(320, 240);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this, QSize(320, 214));        /* laid out in resizeEvent */
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The (white) background grows; the buttons share the room as the vendor
+   shares the background's. */
+void MainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    const bool large = width() > 324 || height() > 245;
+    const int w = large ? width() : m_pmBack.width();
+    const int h = large ? height() : m_pmBack.height();
+    if (m_back->width() == w && m_back->height() == h)
+        return;
+    QPixmap back = m_pmBack;
+    if (large)
+        back.convertFromImage(m_pmBack.convertToImage().smoothScale(w, h));
+    m_back->setGeometry(0, 0, w, h);
+    m_back->setPixmap(back);
+    const int bw = m_pmE2C.width(), bh = m_pmE2C.height();
+    const int dx = (w - bw * 2) / 3, dy = (h - bh * 2) / 3;
+    m_btnE2C->move(dx, dy);
+    m_btnC2E->move(dx * 2 + bw, dy);
+    m_btnFile->move(dx, dy * 2 + bh);
+}
+#endif
 
 MainWindow::~MainWindow()
 {
@@ -164,6 +194,16 @@ void MainWindow::TranslateBeginE2C()
         m_current = E2C;
         toDrawXiahHua(m_current, FALSE);
     }
+#ifdef NOAH_HOST_PORT
+    /* Host windows lie side by side: this one can be clicked while the other
+       is open (and in its loop of reading aloud). */
+    if (m_translate && m_translate->isVisible()) {
+        m_translate->setDirection(0);
+        m_translate->raise();
+        m_translate->setActiveWindow();
+        return;
+    }
+#endif
     if (m_translate) {
         delete m_translate;
         m_translate = 0;
@@ -179,6 +219,16 @@ void MainWindow::TranslateBeginC2E()
         m_current = C2E;
         toDrawXiahHua(m_current, FALSE);
     }
+#ifdef NOAH_HOST_PORT
+    /* Host windows lie side by side: this one can be clicked while the other
+       is open (and in its loop of reading aloud). */
+    if (m_translate && m_translate->isVisible()) {
+        m_translate->setDirection(1);
+        m_translate->raise();
+        m_translate->setActiveWindow();
+        return;
+    }
+#endif
     if (m_translate) {
         delete m_translate;
         m_translate = 0;

@@ -39,6 +39,9 @@ private:
     QLabel *m_label;            /* +0xd4 */
     QLabel *m_percent;          /* +0xd8 */
     QTimer *m_timer;            /* +0xdc */
+#ifdef NOAH_HOST_PORT
+    bool m_running;             /* the thread was started */
+#endif
 
 public slots:
     void perform();
