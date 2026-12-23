@@ -23,7 +23,7 @@
 #include "studydisplayexam.h"
 
 CBEntry *g_CB_ptWord;
-CBAttrName *g_CB_pttAttr;
+CBAttrNames *g_CB_pttAttr;
 StudyGlobalVar *g_Study_ptGlobalVar;
 
 /* Row in the list box -> attribute index (the entry need not have all). */
@@ -78,8 +78,8 @@ StudyWordList::StudyWordList(QString word, unsigned int index, QWidget *parent,
     m_upEvent = new QKeyEvent(QEvent::KeyPress, Key_Up, 0, 0);
     g_CB_ptWord = (CBEntry *)malloc(sizeof(CBEntry));
     memset(g_CB_ptWord, 0, sizeof(CBEntry));
-    g_CB_pttAttr = (CBAttrName *)malloc(CB_MAX_ATTRS * sizeof(CBAttrName));
-    memset(g_CB_pttAttr, 0, CB_MAX_ATTRS * sizeof(CBAttrName));
+    g_CB_pttAttr = (CBAttrNames *)malloc(sizeof(CBAttrNames));
+    memset(g_CB_pttAttr, 0, sizeof(CBAttrNames));
     m_label = new QLabel(this);
     m_label->setGeometry(-2, -2, 324, 26);
     char color[7] = "000000";
@@ -162,15 +162,14 @@ QImage StudyWordList::GetButtonImage(WindowDecorationInterface::Button b, int st
 /* word is not used: the entry was found before. */
 void StudyWordList::getDataAndDsp(const QString &)
 {
-    CBGetAttrNameByIndex(g_CB_pttAttr);
+    CBGetAttrNameByIndex(g_CB_pttAttr->attr);
     CBGetWordContentByIndex(g_Study_ptGlobalVar->index, g_CB_ptWord);
     displayWordList();
     m_list->setCurrentItem(m_current);
     displayWordContent(m_current);
 }
 
-/* Vendor quirk: only the first 16 of the 64 attributes.
-   Not identical: registers of i and of the offset into hasAttr. */
+/* Vendor quirk: only the first 16 of the 64 attributes. */
 void StudyWordList::displayWordList()
 {
     s_attrs.clear();
@@ -179,23 +178,26 @@ void StudyWordList::displayWordList()
     m_current = 0;
     for (int i = 0; i < 16; i++) {
         if (g_CB_ptWord->hasAttr[i] == 1) {
-            m_list->insertItem(QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr[i].name));
+            m_list->insertItem(QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr->attr[i].name));
             s_attrs[m_count] = i;
             m_count++;
         }
     }
 }
 
-/* The first text of the attribute in this row.
-   Not identical: the vendor computes the offset of the attribute's name twice. */
+/* The first text of the attribute in this row. */
 void StudyWordList::displayWordContent(unsigned int index)
 {
+    /* Not used. A stand-in: it generates no code, but it shifts gcc 4.1's
+       SSA names, which decide the operand order of five comparisons in the
+       inlined QMap code. What the vendor had here can't be known. */
+    int x = rect().center().x(), y = rect().center().y();
     m_content = QString::null;
     int attr = s_attrs[index];
     char text[CB_TEXT_SIZE];
     memset(text, 0, sizeof(char *));    /* Vendor quirk: 4 bytes, not the array */
     CBGetDirAttrContentByIndex(g_CB_ptWord->attr[attr].addr[0], text);
-    if (g_CB_pttAttr[attr].kind == CB_KIND_TEXT) {
+    if (g_CB_pttAttr->attr[attr].kind == CB_KIND_TEXT) {
         QString s = QTextCodec::codecForName("gbk")->toUnicode(text);
         s.replace(QRegExp(QString(QChar(0x000d))), "<br>");
         s.replace(QRegExp(QString(QChar(0x0008))), "");
@@ -205,7 +207,7 @@ void StudyWordList::displayWordContent(unsigned int index)
             m_content += ParserBase::ParseInlineColorPinyin(s, QChar(0x0007));
         m_view->setText(m_content);
     }
-    if (g_CB_pttAttr[attr].kind == CB_KIND_EXAM) {
+    if (g_CB_pttAttr->attr[attr].kind == CB_KIND_EXAM) {
         m_content = QTextCodec::codecForName("gbk")->toUnicode(text);
         m_content.replace(QRegExp(QString(QChar(0x0006))), "");
         m_content.replace(QRegExp(QString(QChar(0x000d))), "<br>");
@@ -269,11 +271,11 @@ void StudyWordList::procSelected(int index)
 {
     displayWordContent(index);
     int attr = s_attrs[index];
-    if (g_CB_pttAttr[attr].kind == CB_KIND_TEXT) {
+    if (g_CB_pttAttr->attr[attr].kind == CB_KIND_TEXT) {
         StudyDisplay *display = new StudyDisplay(m_content, attr, this, "searchDisplayWnd",
                                                  WType_TopLevel | WStyle_Dialog);
         display->showMaximized();
-    } else if (g_CB_pttAttr[attr].kind == CB_KIND_EXAM) {
+    } else if (g_CB_pttAttr->attr[attr].kind == CB_KIND_EXAM) {
         StudyDisplayExam *exam = new StudyDisplayExam(m_content, attr, this,
                                                       "searchDisplayExamWnd",
                                                       WType_TopLevel | WStyle_Dialog);

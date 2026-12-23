@@ -204,7 +204,7 @@ QString StudyDisplayExam::parseString(QString s)
     int pos = text.find('\t');
     question = text.left(pos);
     result += "[";
-    result += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr[m_attr].name);
+    result += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr->attr[m_attr].name);
     result += "]";
     result += "<br>";
     result += question.replace(QRegExp(QString(QChar(0x000d))), "<br>");

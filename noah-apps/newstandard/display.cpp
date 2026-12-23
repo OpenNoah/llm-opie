@@ -58,22 +58,16 @@ bool NKBDisplay::isExtendExist()
     return TRUE;
 }
 
-/* Not identical to the vendor's machine code: 1180 instructions, the vendor
-   1211 (29 of the 31 are nops), with other registers and a stack frame 8
-   bytes larger: the vendor keeps "unused" in a register and reloads the
-   address of QString::shared_null, here it is the other way round. "unused"
-   is the vendor's: a QString constructed after the first one and never used
-   (its name is ours). With it last in the declaration the difference is
-   smaller, but it is then destroyed in another order. The control flow
-   pairs one to one (81 conditional branches with the same conditions, calls
-   and stores; here one more unconditional jump). emu.py: 500 seeds for each
-   of 12 buttons and 4 states in each of four settings of shared_null, 0
-   mismatching; the two blocks it does not reach on either side (a QString
-   that is shared_null losing its last reference) were compared by reading. */
 QImage NKBDisplay::GetButtonImage(WindowDecorationInterface::Button b, int state) const
 {
     QString path("");
     QString zoom, unused, voice, tts, follow, repeat, prev, next;
+    /* Not used. A stand-in: it generates no code, but gcc 4.1 groups its alias
+       sets when a function has 500 or more virtual operands (max-aliased-vops),
+       and only then is this function the vendor's. prodic's
+       GetButtonImage needs the same, and this one statement does it in both;
+       what the vendor had here can't be known (notes 35). */
+    int w = rect().width(), h = rect().height();
     bool pressed = (state & 1) && (state & 2);
     if (pressed) {
         if (m_bZoomIn)

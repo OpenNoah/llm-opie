@@ -268,15 +268,7 @@ void OXWordList::displayWordContent(unsigned int index)
     free(buf);
 }
 
-/* The 8 headwords from index on (128 bytes each, GBK).
-   Not identical to the vendor code (15 lines, register allocation only):
-   the vendor keeps the row counter i in one register (s2) for the offset,
-   the entry index and the loop test; ours copies it to a second one
-   (andi s0 / move s2,s0) and uses another register for the parser
-   result. Same instructions otherwise; the other source forms tried
-   (unsigned or ushort n, a named QString, i declared outside, i + index,
-   &list[i * 128], ...) were further off. Equivalent under differential
-   emulation (emu.py, 300 seeds, 0 mismatching; notes 30). */
+/* The 8 headwords from index on (128 bytes each, GBK). */
 void OXWordList::displayWordList(unsigned int index)
 {
     char *list = (char *)malloc(0x400);
@@ -286,7 +278,7 @@ void OXWordList::displayWordList(unsigned int index)
     m_pList->clear();
     for (unsigned short i = 0; i != n; i++) {
         memset(word, 0, 0x80);
-        memcpy(word, list + i * 0x80, 0x80);
+        memcpy(word, list + (unsigned int)i * 0x80, 0x80);
         m_pList->insertItem(index + i, m_pParser->ParseHeadword(word), -1);
     }
     free(list);

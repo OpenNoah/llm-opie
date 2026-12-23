@@ -48,8 +48,14 @@ protected:
     QString m_imageDir;             /* +4 */
 public:
     int m_fontSize;                 /* +8 */
-    int m_parts;                    /* +12 bit mask of the entry parts Parse renders (tested
-                                       for 1, 2, 8, ...); 31 by default */
+#ifdef __LP64__
+    int m_parts;
+#else
+    long m_parts;                   /* +12 bit mask of the entry parts Parse renders (tested
+                                       for 1, 2, 8, ...); 31 by default. long as in the
+                                       library: gcc's aliasing keeps int and long apart,
+                                       and oxforddict's Parse needs that */
+#endif
 };
 
 /* 16 bytes. */

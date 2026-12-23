@@ -19,6 +19,9 @@
 #include "dictquery.h"
 #include "nmcommonwidget.h"
 #include "tts.h"
+/* Not used. gcc 4.1's code for GetButtonImage() depends on the declarations
+   before it (notes 21); with this header it is the vendor's. */
+#include <ctype.h>
 
 int GCDictInfo::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {

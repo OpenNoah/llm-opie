@@ -32,6 +32,13 @@ struct CBAttrName {
     char name[32];                      /* +0x02 GBK */
 } __attribute__((packed));
 
+/* The array stands in a struct (as CBEntry's do): with a plain CBAttrName
+   pointer gcc sees attr * 34 before its loop and redundancy passes and
+   compiles displayWordList and displayWordContent differently. */
+struct CBAttrNames {
+    CBAttrName attr[CB_MAX_ATTRS];
+} __attribute__((packed));
+
 /* What CBGetWordContentByIndex fills (0x83c8 bytes). */
 struct CBAttr {
     int count;
@@ -59,7 +66,7 @@ struct StudyGlobalVar {
 };
 
 extern CBEntry *g_CB_ptWord;
-extern CBAttrName *g_CB_pttAttr;
+extern CBAttrNames *g_CB_pttAttr;
 extern StudyGlobalVar *g_Study_ptGlobalVar;
 
 #endif

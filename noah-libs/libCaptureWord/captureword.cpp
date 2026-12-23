@@ -47,6 +47,9 @@ static const char s_buttonImages[4][2][50] = {
     { "truevoice.png", "truevoice_clk.png" },
 };
 
+/* Not identical: the place of some blocks (two string releases after the idiom
+   and 现代汉语 paths, the exits of the variant loop) and the registers that follow
+   from it. The calls, their order and the conditions are the same. */
 void CaptureWord::showWordDetail()
 {
     QString qpeDir = QPEApplication::qpeDir();
@@ -88,17 +91,15 @@ void CaptureWord::showWordDetail()
                     }
                 }
             }
+            unsigned int found = index;
             if (index != (unsigned int)-1) {
-                unsigned int found = index;
                 /* Up to 10 entries from there: the first whose
                    preprocessed headword equals the word. */
-                int n = 0;
-                while (1) {
+                for (int n = 0; n < 10; n++) {
                     if (!NEC_GetHeadwordByIndex(found, 128, head)) {
                         found = index;
                         break;
                     }
-                    n++;
                     int opt = GetSortHeadWordOption();
                     SetSortHeadWordOption(4);
                     if (WordCmp(word, head) != 0) {
@@ -112,50 +113,45 @@ void CaptureWord::showWordDetail()
                     if (strcmp(head, word) == 0)
                         break;
                     found++;
-                    if (n == 10)
-                        break;
                 }
-                index = found;
             }
-            if (index == (unsigned int)-1) {
-                /* Not index: try the base form of an inflected word. */
-                if (BxckInit((qpeDir + "/data/" + "Morphology.bin").ascii())) {
-                    if (Bxck_GetOrigiwordByHeadword(word, orig)) {
-                        index = NEC_GetEntryIndexByHeadword(orig, 1);
-                    } else if (strlen(word) >= 4) {
-                        memset(orig, 0, sizeof(orig));
-                        strcpy(orig, word);
-                        if (EndsWith(word, "s")) {
-                            orig[strlen(word) - 1] = 0;
-                            index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            if (index == (unsigned int)-1 && EndsWith(word, "es")) {
-                                orig[strlen(word) - 2] = 0;
-                                index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            }
-                        } else if (EndsWith(word, "er")) {
-                            orig[strlen(word) - 1] = 0;
-                            index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            if (index == (unsigned int)-1) {
-                                orig[strlen(word) - 2] = 0;
-                                index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            }
-                        } else if (EndsWith(word, "est")) {
+            /* No match: try the base form of an inflected word. */
+            if (found == (unsigned int)-1 && BxckInit((qpeDir + "/data/" + "Morphology.bin").ascii())) {
+                if (Bxck_GetOrigiwordByHeadword(word, orig)) {
+                    found = NEC_GetEntryIndexByHeadword(orig, 1);
+                } else if (strlen(word) >= 4) {
+                    memset(orig, 0, sizeof(orig));
+                    strcpy(orig, word);
+                    if (EndsWith(word, "s")) {
+                        orig[strlen(word) - 1] = 0;
+                        found = NEC_GetEntryIndexByHeadword(orig, 0);
+                        if (found == (unsigned int)-1 && EndsWith(word, "es")) {
                             orig[strlen(word) - 2] = 0;
-                            index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            if (index == (unsigned int)-1) {
-                                orig[strlen(word) - 3] = 0;
-                                index = NEC_GetEntryIndexByHeadword(orig, 0);
-                            }
+                            found = NEC_GetEntryIndexByHeadword(orig, 0);
+                        }
+                    } else if (EndsWith(word, "er")) {
+                        orig[strlen(word) - 1] = 0;
+                        found = NEC_GetEntryIndexByHeadword(orig, 0);
+                        if (found == (unsigned int)-1) {
+                            orig[strlen(word) - 2] = 0;
+                            found = NEC_GetEntryIndexByHeadword(orig, 0);
+                        }
+                    } else if (EndsWith(word, "est")) {
+                        orig[strlen(word) - 2] = 0;
+                        found = NEC_GetEntryIndexByHeadword(orig, 0);
+                        if (found == (unsigned int)-1) {
+                            orig[strlen(word) - 3] = 0;
+                            found = NEC_GetEntryIndexByHeadword(orig, 0);
                         }
                     }
                 }
-                if (index == (unsigned int)-1)
-                    index = NEC_GetEntryIndexByHeadword(word, 1);
-                if (index == (unsigned int)-1)
-                    index = 1;
             }
-            if (NEC_GetEntryByIndex(index, entry)) {
-                m_info->index = index;
+            if (found == (unsigned int)-1)
+                found = NEC_GetEntryIndexByHeadword(word, 1);
+            if (found == (unsigned int)-1)
+                found = 1;
+            if (NEC_GetEntryByIndex(found, entry)) {
+                m_info->index = found;
                 if (s_speakInit)
                     m_info->hasVoice = SpeakwordExistsByMp3Name(entry + NEC_ENTRY_MP3) != 0;
                 strcpy(m_info->mp3, entry + NEC_ENTRY_MP3);

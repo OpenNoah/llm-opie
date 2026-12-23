@@ -496,15 +496,7 @@ void NKBWordList::procScrollValueChanged(int value)
     }
 }
 
-/* Not identical to the vendor's machine code: only the order of the blocks
-   after the loop differs (the vendor continues with the branch that ends the
-   search, here the other one comes first) with the jumps that belong to it.
-   60 forms of the loop and 30 of the end were tried. The 23 basic blocks
-   pair one to one, with the same calls, stores and conditions. emu.py: 18000
-   seeds, 0 mismatching; the two blocks it does not reach on either side (a
-   QString that is shared_null losing its last reference) were compared by
-   reading.
-   The first 8 matches of the wildcard search in m_fuzzy, from the entry
+/* The first 8 matches of the wildcard search in m_fuzzy, from the entry
    index on. Only FuzzyGetDataAndDsp() calls it. */
 void NKBWordList::FuzzyDisplayWordList(unsigned int index)
 {
@@ -526,22 +518,19 @@ void NKBWordList::FuzzyDisplayWordList(unsigned int index)
         memcpy(m_words[i].word, word, sizeof(word));
         n++;
     }
-    unsigned int max;
+    unsigned int max = 8;
     if (m_bFuzzyEnd) {
         Nkb_FuzzySearchFinal(&m_fuzzy);
         max = n;
-    } else {
-        max = 8;
     }
     m_pList->clear();
     m_pScrollBar->setMaxValue(max);
-    if (n != 0) {
-        for (unsigned short j = 0; j < n; j++)
-            m_pList->insertItem(m_words[j].index, QTextCodec::codecForName("gbk")->toUnicode(m_words[j].word), -1);
+    for (unsigned short j = 0; j < n; j++)
+        m_pList->insertItem(m_words[j].index, QTextCodec::codecForName("gbk")->toUnicode(m_words[j].word), -1);
+    if (n != 0)
         displayWordContent(m_words[0].index);
-    } else {
+    else
         m_pView->setText(QString(""));
-    }
 }
 
 /* Wildcard search (vendor: no caller; procTextChanged() ignores an input

@@ -244,12 +244,12 @@ QImage NETDisplay::GetButtonImage(WindowDecorationInterface::Button b, int state
 {
     QString path("");
     QString zoom, unused;
-    /* Stand-ins for unused locals of the vendor's. They generate no code, but
-       gcc 4.1 groups its alias sets when a function has 500 or more virtual
-       operands (max-aliased-vops), and only then is this function the
-       vendor's. What the vendor really read here can't be known (notes 35). */
-    int font = m_fontIndex, height = m_headHeight;
-    bool toggle = m_bToggle, sound = m_bHasSound, init = m_bInitEngine;
+    /* Not used. A stand-in: it generates no code, but gcc 4.1 groups its alias
+       sets when a function has 500 or more virtual operands (max-aliased-vops),
+       and only then is this function the vendor's. newstandard's
+       GetButtonImage needs the same, and this one statement does it in both;
+       what the vendor had here can't be known (notes 35). */
+    int w = rect().width(), h = rect().height();
     if ((state & 1) && (state & 2)) {
         if (m_bZoomIn)
             zoom = "/pics/np1000/dict/zoomin_clk.png";

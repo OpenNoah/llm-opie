@@ -33,7 +33,7 @@ public:
     ~NTWordList();
 
     void setText(const QString &text);
-    bool IsSubString(QString input, QString headword);
+    int IsSubString(QString input, QString headword);
     QString loadBtnPic(WindowDecorationInterface::Button b, QString setting, QString review,
                        QString newword) const;
     void displayWordContent(unsigned int index);

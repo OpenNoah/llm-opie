@@ -104,7 +104,7 @@ void NTWordList::procSelectionChanged()
 /* Does the headword start with the input? English->Chinese compares the
    GBK strings as the engine sorts them (headword option 0x100 for the
    comparison); Chinese->English compares the strings. */
-bool NTWordList::IsSubString(QString input, QString headword)
+int NTWordList::IsSubString(QString input, QString headword)
 {
     char in[256];
     char hw[256];
@@ -380,10 +380,6 @@ void NTWordList::procPressed(QListBoxItem *item)
     procSelected(m_row);
 }
 
-/* Not identical to the vendor code (2 instructions, Enter case): the
-   vendor keeps !found in s0 (sltiu s0,v0,1) and branches with beqz; ours
-   keeps found (move s0,v0) and branches the other way. Same blocks and
-   order; equivalent under differential emulation (notes 29). */
 bool NTWordList::event(QEvent *e)
 {
     if (e->type() == QEvent::Accel) {
@@ -394,11 +390,8 @@ bool NTWordList::event(QEvent *e)
         case Key_Enter:
             m_pInput->clearFocus();
             Global::hideInputMethod();
-            {
-            bool found = TRUE;
-            if (m_bNotFound)
-                found = IsSubString(m_pInput->text(), m_pList->text(0));
-            if (!found) {
+            /* the conditional expression as compiled (vendor) */
+            if (m_bNotFound && (IsSubString(m_pInput->text(), m_pList->text(0)) ? FALSE : TRUE)) {
                 if (QMessageBox::information(this, QObject::tr("word not found"), QObject::tr("search all?"),
                                              QMessageBox::Yes, QMessageBox::No) == QMessageBox::Yes) {
                     QString word = m_pInput->text();
@@ -407,7 +400,6 @@ bool NTWordList::event(QEvent *e)
             } else {
                 m_row = m_pList->currentItem();
                 procSelected(m_row);
-            }
             }
             break;
         case Key_Up:

@@ -59,7 +59,7 @@ StudyDisplay::StudyDisplay(QString text, int attr, QWidget *parent, const char *
     /* Vendor bug: latin1() of the title: a Chinese word is not shown. */
     m_label->setText(tr(m_title.latin1()));
     m_text += "[";
-    m_text += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr[m_attr].name);
+    m_text += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr->attr[m_attr].name);
     m_text += "]";
     m_text += "<br>";
     m_text += text;
@@ -218,7 +218,7 @@ QString StudyDisplay::displayContent(unsigned int index)
 {
     m_content = QString("");
     m_content += "[";
-    m_content += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr[m_attr].name);
+    m_content += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr->attr[m_attr].name);
     m_content += "]";
     m_content += "<br>";
     memset(m_buf, 0, sizeof(char *));   /* Vendor quirk: 4 bytes, not the array */

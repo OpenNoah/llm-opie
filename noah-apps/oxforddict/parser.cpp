@@ -20,12 +20,6 @@ static inline bool HasPart(const ParserBase *p, long part)
     return (p->m_parts & part) == part;
 }
 
-/* Not identical to the vendor code (66 lines, the same instruction count):
-   the first block's loads (the shared-null reference count of ret, the
-   "000000" pieces, m_parts) come in another order and other registers, and
-   two .rodata addresses ("000000", "%06x") differ with the string order.
-   Aligned instruction by instruction the rest is the same up to a
-   consistent register renaming (notes 30). */
 QString OXParser::Parse(const void *entry) const
 {
     const OXEntry *e = (const OXEntry *)entry;
@@ -52,8 +46,8 @@ QString OXParser::Parse(const void *entry) const
         if (!s.isNull() && !s.isEmpty())
             ret += s;
     }
-    int n = 0;
     int pos = 0;
+    int n = 0;
     do {
         pos = ret.find(QRegExp(QString("\x05")), pos);
         if (pos == -1)
