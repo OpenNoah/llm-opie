@@ -6,6 +6,13 @@
 #include <qtextcodec.h>
 #include "formtextdefin.h"
 
+/* see MyQfileDialog::checkForTran() */
+#ifdef NOAH_HOST_PORT
+#define MAX_FILE "200"
+#else
+#define MAX_FILE "5"
+#endif
+
 formTextDefin::formTextDefin(int language)
 {
     codec = QTextCodec::codecForName("GBK");
@@ -18,7 +25,7 @@ formTextDefin::formTextDefin(int language)
         cancel = "Cancel";
         wait = "Please wait…";
         cannotRead = "The text can not be read, quit!";
-        tooBig = "File size is greater than 5 K, unable to complete translation!";
+        tooBig = "File size is greater than " MAX_FILE " K, unable to complete translation!";
         resultTitle = "Translation Text";
         save = "Save";
         exists = "The file already existed, do you want to cover it?";
@@ -36,7 +43,7 @@ formTextDefin::formTextDefin(int language)
         cancel = codec->toUnicode(QString("取消").latin1());
         wait = codec->toUnicode(QString("请等待.....").latin1());
         cannotRead = codec->toUnicode(QString("选择文件无法读入，退出翻译！").latin1());
-        tooBig = codec->toUnicode(QString("选择文件大小大于5K，无法完成翻译！").latin1());
+        tooBig = codec->toUnicode(QString("选择文件大小大于" MAX_FILE "K，无法完成翻译！").latin1());
         resultTitle = codec->toUnicode(QString("文章翻译结果").latin1());
         save = codec->toUnicode(QString("保存").latin1());
         exists = codec->toUnicode(QString("文件已经存在,是否要覆盖?").latin1());

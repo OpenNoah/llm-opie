@@ -36,6 +36,7 @@ public:
 #ifdef NOAH_HOST_PORT
     /* 0 English to Chinese, 1 Chinese to English */
     void setDirection(int direction);
+    void translateText(int direction);
 #endif
 
 protected:
