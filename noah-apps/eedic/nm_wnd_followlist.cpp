@@ -25,7 +25,12 @@
 #include "dictquery.h"
 
 /* Rows of the list. */
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS (d->list ? noahListRows(d->list) : 8)
+#else
 #define LIST_ROWS 8
+#endif
 
 /* Keeps PageUp and PageDown from the list box. */
 class FollowListKeyEater : public QObject
@@ -803,3 +808,53 @@ T_WndFlag NM_WND_FollowList::Flag() const
 {
     return d->flag;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void NM_WND_FollowList::resizeEvent(QResizeEvent *e)
+{
+    AbstractWnd::resizeEvent(e);
+    if (!d || !d->list || !noahRowsChanged(d->list))
+        return;
+    const int n = LIST_ROWS;
+    int row = d->list->currentItem();
+    const bool selected = row >= 0 && d->list->isSelected(row);
+    int top = 0;
+    if (row >= n) {
+        top = row - n + 1;
+        row = n - 1;
+    }
+    const int index = d->list->ID(d->list->item(top));
+    d->ignoreScroll = TRUE;
+    d->follow->scrollBar()->setSteps(1, n);
+    d->ignoreScroll = FALSE;
+    if (!d->fuzzyMode) {
+        showFollowWords(index);
+    } else if (d->fuzzy) {
+        d->fuzzyPos += top;
+        d->fuzzy->current = index - 1;
+        d->fuzzy->end = 0;
+        d->list->clear();
+        for (int i = 0; i < n; i++) {
+            char word[255];
+            memset(word, 0, 255);
+            int found = EE_FuzzySearchIndex(d->fuzzy, 0, 255, word);
+            if (found == -1)
+                break;
+            d->list->insertItem(found, d->parser->ParseHeadword(word));
+        }
+        d->fuzzyTotal = d->fuzzy->total;
+        d->fuzzyMax = d->fuzzyTotal * 2;
+        d->ignoreScroll = TRUE;
+        d->follow->scrollBar()->setMaxValue(d->fuzzyMax);
+        d->follow->setScrollBarValue(d->fuzzyPos);
+        d->ignoreScroll = FALSE;
+    }
+    if (selected)
+        d->list->setSelected(row, TRUE);
+    else
+        d->list->clearSelection();
+    showPreview();
+}
+#endif

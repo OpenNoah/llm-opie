@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <qpe/noahrootfs.h>
 #include "dmglobal.h"
 #include "nmdengine.h"
 #include "speakword.h"
@@ -40,7 +41,7 @@ char *GetPicDir()
 
 int CheckFileIsExist(char *file)
 {
-    if (access(file, W_OK) == 0) {
+    if (access(NOAH_PATH_C(file), W_OK) == 0) {
         printf("=======%s exist!=====\n", file);
         return 1;
     }
