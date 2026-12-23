@@ -1,0 +1,9 @@
+*.o
+*.d
+libNeplayerEngine.so
+glyphs.inc
+needed.*
+exports.*
+imports.*
+# hand-written, not qmake output: keep it despite the top-level "Makefile" rule
+!Makefile
