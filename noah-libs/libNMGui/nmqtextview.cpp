@@ -47,6 +47,7 @@
 #include "nmqstylesheet.h"
 #include "qtextcodec.h"
 #include <string.h>
+#include <sys/types.h>
 
 extern bool isBreakable( const QChar *c, bool checkNext = FALSE );
 
@@ -213,25 +214,40 @@ static int isGbkStop( const unsigned char *gbk )
 /* A character that GBK encodes in the hanzi rows (lead byte 0x81..0xa0 or
    0xaa..0xfe), or a full-width letter or digit; not the full-width comma or
    isGbkStop's marks. */
+static inline bool isGbkLetter( const unsigned char *p )
+{
+    return p[0] == 0xa3 && ( ( p[1] >= 0xc1 && p[1] <= 0xda ) || ( p[1] >= 0xe1 && p[1] <= 0xfa ) );
+}
+
+static inline bool isGbkDigit( const unsigned char *p )
+{
+    if ( p[0] != 0xa3 || p[1] < 0xb0 )
+	return FALSE;
+    if ( p[1] > 0xb9 )
+	return FALSE;
+    return TRUE;
+}
+
+static inline bool isGbkChar( const unsigned char *p )
+{
+    if ( p[0] >= 0x81 && p[0] <= 0xa0 )
+	return TRUE;
+    if ( p[0] >= 0xaa && p[0] <= 0xfe )
+	return TRUE;
+    return FALSE;
+}
+
 static bool isGbkHanzi( const QChar &c )
 {
     QString s( c );
-    unsigned char gbk[3] = "";
-    strcpy( (char *)gbk, QTextCodec::codecForName( "gbk" )->fromUnicode( s ).data() );
-    if ( gbk[0] == 0xa3 && gbk[1] == 0xac )
+    char gbk[3] = "";
+    const unsigned char *p = (unsigned char *)gbk;
+    strcpy( gbk, QTextCodec::codecForName( "gbk" )->fromUnicode( s ).data() );
+    if ( ( p[0] == 0xa3 && p[1] == 0xac ) || isGbkStop( p ) )
 	return FALSE;
-    if ( isGbkStop( gbk ) )
+    if ( isGbkLetter( p ) || isGbkDigit( p ) )
 	return FALSE;
-    if ( gbk[0] == 0xa3 ) {
-	if ( ( gbk[1] >= 0xc1 && gbk[1] <= 0xda ) || ( gbk[1] >= 0xe1 && gbk[1] <= 0xfa ) )
-	    return FALSE;
-	int d = gbk[1];
-	if ( d >= 0xb0 && d <= 0xb9 )
-	    return FALSE;
-    } else if ( gbk[0] >= 0x81 && gbk[0] <= 0xa0 ) {
-	return TRUE;
-    }
-    return gbk[0] >= 0xaa && gbk[0] <= 0xfe;
+    return isGbkChar( p );
 }
 
 /*!
@@ -417,6 +433,7 @@ QString NMQTextView::context() const
 }
 
 
+/* Not identical: gcc inlined other ones of the four equal ~QString pairs. */
 void NMQTextView::createRichText()
 {
     if ( d->mypapcolgrp != d->papcolgrp )
@@ -777,6 +794,7 @@ void NMQTextView::resizeEvent( QResizeEvent* e )
 /*!
   \reimp
 */
+/* Not identical: registers only (which of two addresses is kept on the stack). */
 void NMQTextView::viewportMousePressEvent( QMouseEvent* e )
 {
     if ( e->button() != LeftButton )
@@ -810,10 +828,12 @@ void NMQTextView::viewportMousePressEvent( QMouseEvent* e )
 		d->tap = TRUE;
 		d->dragged = FALSE;
 		NMQtTriple p( it.position().a, i, 0 );
+		NMQtTriple q( it.position().a, i + 1, 0 );
 		d->selorigin = p;
-		d->selstart = p;
-		d->selend = NMQtTriple( it.position().a, i + 1, 0 );
-		repaintContents( it.lineGeometry(), FALSE );
+		d->selstart = d->selorigin;
+		d->selend = q;
+		QRect lr = it.lineGeometry();
+		repaintContents( lr, FALSE );
 		return;
 	    }
 	}

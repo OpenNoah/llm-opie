@@ -1,6 +1,7 @@
 // TVViewWnd (see tvviewwnd.h): vendor object 3.
 
 #include "tvviewwnd.h"
+#include <qcombobox.h>
 #include "tvskinbutton.h"
 #include "tvoptionwnd.h"
 #include "tvinputwnd.h"
@@ -115,11 +116,11 @@ void TVViewWnd::procBookmarkClicked()
     QStringList keys = cfg.readGroupKeys(QString::null);
     if (keys.count() > 9) {
         printf("%d\n", keys.count());
-        cfg.removeEntry(keys.first());
+        cfg.removeEntry(keys.last());
         cfg.write(QString::null);
     }
-    uint cur = m_curLine;
     QString text;
+    uint cur = m_curLine;
     if (cur != m_lines.size() - 1)
         text = m_text.mid(m_lines.at(cur), m_lines.at(cur + 1) - m_lines.at(cur));
     else
@@ -400,7 +401,6 @@ void TVViewWnd::iniMember()
     m_textHeight = 194;
     m_textTop = 26;
     m_timerId = 0;
-    m_selEnd = -1;
     m_scrollBar = 0;
     m_bottomBar = 0;
     m_map = 0;
@@ -412,6 +412,7 @@ void TVViewWnd::iniMember()
     m_curLine = 0;
     m_lastLine = 0;
     m_selStart = -1;
+    m_selEnd = -1;
     m_pressed = FALSE;
     m_moved = FALSE;
     m_dblClicked = FALSE;
@@ -638,6 +639,7 @@ long tv_get_now_time()
     return (tv.tv_sec * 1000000 + tv.tv_usec) / 1000;
 }
 
+/* Not identical: two stack slots and the order of a few loads. */
 void TVViewWnd::drawScreen()
 {
     if (!m_ready)
@@ -859,6 +861,7 @@ void TVViewWnd::freshBottomBar()
     m_end->update();
 }
 
+/* Not identical: registers and the place of some blocks; the same instructions (read line by line). */
 int TVViewWnd::indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end, bool word)
 {
     uint ret = -1;
@@ -925,7 +928,7 @@ int TVViewWnd::indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end
             }
             w2 += fm.width(c);
         }
-        if (found || brow - arow >= 2) {
+        if (brow - arow >= 2 || found) {
             // Widen to whole words (tvIsWordChar written out).
             e--;
             char k = m_text[s].latin1();

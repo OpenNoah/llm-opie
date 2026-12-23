@@ -181,6 +181,7 @@ static void CBDecodeAttrs(char *data, struct CBEntry *entry, unsigned short bits
 /* The headword src in the form the input is compared with: small letters.
    Vendor quirk: dst is not terminated. */
 // Residual, 22 lines: registers only.
+/* Residual, 22 lines: registers only. */
 void CBConvertString(char *dst, const char *src)
 {
     char c;
@@ -416,6 +417,7 @@ static unsigned int CBGetEntryAddr(unsigned int index)
 /* Opens the last dictionary again. Vendor quirk: CBInit clears its copy of
    the path before it copies it, here from itself, so this never works. */
 // Residual, 4 lines: the order of two instructions around the call.
+/* Residual, 4 lines: the place of one branch between two argument loads. */
 static int CBCheckInit(void)
 {
     if (s_cbInited == 0) {

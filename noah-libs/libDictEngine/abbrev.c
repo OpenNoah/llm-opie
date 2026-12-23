@@ -51,10 +51,6 @@ struct AbbWord {
 
 static struct AbbDict *s_abb;
 
-/* What AbbPreprocHeadword drops: characters, and the second bytes after 0xa2. */
-static const char s_drop2[] = { '\xa2', 'h', 'i', 'j', 'k', 0 };
-static const unsigned char s_drop[] = { '&', '\'', '(', ')', '-', '.', '/', 0 };
-
 int AbbFuzzyMatch(const char *pattern, const char *word);
 void AbbPreprocHeadword(char *s);
 char *AbbstrFuzzystr(const char *s, const char *pattern);
@@ -113,21 +109,19 @@ void AbbPreprocFuzzyword(char *s)
 /* Matches word against pattern ('*': any characters, '?': one) without
    regard to ASCII case. Returns 0 (match), -1 or -2 (no memory). Vendor quirk:
    it calls ee.c's strFuzzystr, not the copy below. */
-/* Residual, 111 lines: the order of the blocks of the last loop, and
-   registers. Checked: 42 of 46 branch directions are run (the others cannot
-   occur) and the harness output is the same. */
+/* Residual, 2 lines: the place of one instruction. */
 int AbbFuzzyMatch(const char *pattern, const char *word)
 {
-    char *buf;
+    int stars;
+    char *t;
+    const char *s;
     char *p;
     char **part;
-    const char *s;
-    char *t;
-    int stars;
     unsigned int n;
     unsigned int m;
     int i;
     int ret;
+    char *buf;
 
     buf = malloc(strlen(pattern) + 1);
     if (buf == 0)
@@ -164,36 +158,32 @@ int AbbFuzzyMatch(const char *pattern, const char *word)
     s = word;
     ret = -1;
     for (i = 0; i <= stars; i++) {
-        if (memcmp(part[i], "", 1) == 0) {
+        if (strcmp(part[i], "") == 0) {
             if (i == stars) {
                 ret = 0;
                 break;
             }
+            continue;
+        }
+        if (i == 0) {
+            t = strFuzzystr(s, part[i]);
+        } else if (i == stars) {
+            n = strlen(s);
+            m = strlen(part[i]);
+            if (n > m)
+                s = s + n - m;
+            t = strFuzzystr(s, part[i]);
         } else {
-            if (i == 0) {
-                t = strFuzzystr(s, part[i]);
-                if (t != s)
-                    break;
-            } else {
-                if (i == stars) {
-                    n = strlen(s);
-                    m = strlen(part[i]);
-                    if (n > m)
-                        s = s + n - m;
-                    t = strFuzzystr(s, part[i]);
-                    if (stars == 0 && t != s)
-                        break;
-                } else {
-                    t = strFuzzystr(s, part[i]);
-                }
-            }
-            if (*t == 0)
-                break;
-            s = t + strlen(part[i]);
-            if (i == stars && *s == 0) {
-                ret = 0;
-                break;
-            }
+            t = strFuzzystr(s, part[i]);
+        }
+        if (i == 0 && t != s)
+            break;
+        if (*t == 0)
+            break;
+        s = t + strlen(part[i]);
+        if (i == stars && *s == 0) {
+            ret = 0;
+            break;
         }
     }
     free(part);
@@ -795,13 +785,16 @@ int ABBREV_EngineUninit(void)
    never equals '\xa2' (negative), so its bytes are handled as characters. */
 void AbbPreprocHeadword(char *s)
 {
+    /* What is dropped: characters, and the second bytes after 0xa2. */
+    static const unsigned char s_drop[] = { '&', '\'', '(', ')', '-', '.', '/', 0 };
+    static const char s_drop2[] = { '\xa2', 'h', 'i', 'j', 'k', 0 };
     int n1 = 0;
-    int n2 = 0;
     int len;
     int i = 0;
     int j;
     int k = 0;
     char c;
+    int n2 = 0;
     unsigned char u = 0;
 
     n1 = strlen((const char *)s_drop);

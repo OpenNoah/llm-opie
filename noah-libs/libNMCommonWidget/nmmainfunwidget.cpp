@@ -24,6 +24,7 @@ NMMainfunWidget::~NMMainfunWidget()
     }
 }
 
+/* Not identical: the operand order of one branch (also in the destructor). */
 NMMainfunWidget::NMMainfunWidget(QWidget *parent, const char *name, WFlags f)
     : QWidget(parent, name, f), m_itemSize(114, 25), m_origin(43, 5), m_pressed(-1)
 {

@@ -9,6 +9,7 @@
  */
 #include "engine.h"
 
+#include <assert.h>
 #include <ctype.h>
 
 /* ASCII lower case. */
@@ -107,9 +108,7 @@ void PreprocFuzzyword(char *s)
 
 /* Matches word against pattern ('*': any characters, '?': one) without
    regard to ASCII case. Returns 0 (match), -1 or -2 (no memory). */
-/* Residual, 66 lines: the order of the blocks of the last loop. Checked: 41
-   of 42 branch directions are run (the other cannot occur) and the harness
-   output is the same. */
+/* Residual, 4 lines: the order of two instructions and one register. */
 int XXFuzzyMatch(const char *pattern, const char *word)
 {
     char *buf;
@@ -158,7 +157,7 @@ int XXFuzzyMatch(const char *pattern, const char *word)
     s = word;
     ret = -1;
     for (i = 0; i <= stars; i++) {
-        if (memcmp(part[i], "", 1) == 0) {
+        if (strcmp(part[i], "") == 0) {
             if (i == stars) {
                 ret = 0;
                 break;
@@ -174,8 +173,9 @@ int XXFuzzyMatch(const char *pattern, const char *word)
                     m = strlen(part[i]);
                     if (n > m)
                         s = s + n - m;
-                }
-                t = strFuzzystr(s, part[i]);
+                    t = strFuzzystr(s, part[i]);
+                } else
+                    t = strFuzzystr(s, part[i]);
             }
             if (*t == 0)
                 break;

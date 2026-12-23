@@ -207,8 +207,9 @@ void WBUnInit(void)
 
 /* Vendor bug: only half of the old name is cleared: the end of a long one stays
    in the file behind the new one's 0. */
-/* Residual, 66 lines: registers; the vendor keeps the name's address on the
-   stack and the constant 1 in a register. Checked with the harness. */
+/* Residual, 138 lines (17 without the names of registers): the vendor keeps the
+   address of group.name on the stack and loads the constant 1 before the loop. Checked
+   with the harness: the files are the same; and by reading, every block paired. */
 int WBRenameAGroup(int dict, const char *oldName, const char *newName)
 {
     struct WBGroup group;
@@ -312,21 +313,33 @@ int WBGetDefaultGroup(int dict, char *name, unsigned short size)
     return WB_GET_DEFAULT_ERROR;
 }
 
+/* The first free slot of a book. */
+static int WBFreeSlot(const unsigned char *used)
+{
+    int i;
+
+    for (i = 0; i < WB_WORDS; i++) {
+        if (used[i] == 0)
+            return i;
+    }
+    return 0;
+}
+
 /* Vendor quirk: slots read from the file are not checked: a damaged one writes
    behind used[] (also in WBAddWordToGroup). */
-/* Residual, 89 lines: registers, and the counting of wordsPos (the vendor's
-   compiler adds up positions, here i * 1000). Checked with the harness: the
-   files are the same; and by reading, every block paired. */
+/* Residual, 175 lines (21 without the names of registers): where gcc loads the
+   constants -1, 42 and 0xffff, and a mask of the free slot to 16 bits. Checked
+   with the harness: the files are the same; and by reading, every block paired. */
 int WBCreateNewGroup(int dict, const char *name)
 {
     unsigned char used[100];
     struct WBGroup group;
     struct WBBook *book;
     unsigned short last;
-    unsigned short slot;
     int pos;
     unsigned short i;
     int ret;
+    int words;
     short n;
 
     book = malloc(sizeof(*book));
@@ -364,29 +377,24 @@ int WBCreateNewGroup(int dict, const char *name)
             used[last] = 1;
             pos = book->groupsPos + last * sizeof(struct WBGroup);
         }
-        slot = 0;
-        for (i = 0; i < (int)sizeof(used); i++) {
-            if (used[i] == 0) {
-                slot = i;
-                break;
-            }
-        }
-        ret = WBWriteNewGroup(dict, book, name, last, slot);
+        ret = WBWriteNewGroup(dict, book, name, last, WBFreeSlot(used));
     } else {
         /* The book's first group: writes all the empty groups. */
         pos = book->groupsPos;
         memset(&group, 0, sizeof(group));
         group.next = WB_NONE;
-        group.count = 0;
         group.first = WB_NONE;
+        group.count = 0;
         fseek(s_wbFile, pos, SEEK_SET);
+        words = pos + WB_GROUPS * sizeof(struct WBGroup);
         for (i = 0; i < WB_GROUPS; i++) {
-            group.wordsPos = book->groupsPos + WB_GROUPS * (int)sizeof(struct WBGroup) + i * (WB_WORDS * (int)sizeof(struct WBEntry));
+            group.wordsPos = words;
             n = fwrite(&group, 1, sizeof(group), s_wbFile);
             if (n != sizeof(group)) {
                 ret = WB_NEW_GROUP_ERROR;
                 goto out;
             }
+            words += WB_WORDS * sizeof(struct WBEntry);
         }
         book->def = WB_NONE;
         book->first = 0;
@@ -456,9 +464,9 @@ static int WBWriteNewGroup(int dict, struct WBBook *book, const char *name, unsi
 }
 
 /* If it is the default group, the first one becomes that. */
-/* Residual, 118 lines: registers, the same instructions but for reloads of
-   s_wbFile's address. Checked with the harness and by reading, every block
-   paired. */
+/* Residual, 118 lines (21 without the names of registers): the vendor loads the
+   constant 1 before the loop; reloads of s_wbFile's address. Checked
+   with the harness: the files are the same; and by reading, every block paired. */
 int WBDeleteAGroup(int dict, const char *name)
 {
     struct WBGroup group;
@@ -675,8 +683,8 @@ int WBDeleteWordFromGroup(int dict, const char *name, const struct WBWord *word)
     return WB_OK;
 }
 
-/* Residual, 46 lines: registers and the order of a few stores. Checked with the
-   harness: the files are the same. */
+/* Residual, 30 lines: registers, one mask to 16 bits and one jump. Checked
+   with the harness: the files are the same; and by reading, every block paired. */
 int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
 {
     unsigned char used[WB_WORDS];
@@ -687,8 +695,8 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
     unsigned short slot;
     int cur;
     int pos;
-    int i;
     short n;
+    int i;
     int gpos;       /* groupPos again: closer to the vendor's code */
 
     if (WBFindGroup(dict, name, &group, &groupPos) != WB_OK)
@@ -707,7 +715,7 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
             memset(&entry, 0, sizeof(entry));
             fseek(s_wbFile, pos, SEEK_SET);
             n = fread(&entry, sizeof(entry), 1, s_wbFile);
-            if (n != 1)
+            if (1 != n)
                 return WB_ADD_ERROR;
             if (memcmp(&entry, word, sizeof(*word)) == 0)
                 return WB_WORD_EXISTS;
@@ -729,19 +737,17 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
     }
     gpos = groupPos;
     memset(&entry, 0, sizeof(entry));
+    entry.next = WB_NONE;
     entry.word = *word;
     entry.prev = last;
-    entry.next = WB_NONE;
-    fseek(s_wbFile, group.wordsPos + slot * sizeof(struct WBEntry), SEEK_SET);
+    fseek(s_wbFile, slot * sizeof(struct WBEntry) + group.wordsPos, SEEK_SET);
     n = fwrite(&entry, 1, sizeof(entry), s_wbFile);
     if (n != sizeof(entry))
         return WB_ADD_ERROR;
-    if (last == WB_NONE) {
-        group.first = 0;
-    } else {
+    if (last != WB_NONE) {
+        memset(&entry, 0, sizeof(entry));
         pos = group.wordsPos + last * sizeof(struct WBEntry);
         fseek(s_wbFile, pos, SEEK_SET);
-        memset(&entry, 0, sizeof(entry));
         n = fread(&entry, sizeof(entry), 1, s_wbFile);
         if (n != 1)
             return WB_ADD_ERROR;
@@ -750,6 +756,8 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
         n = fwrite(&entry, 1, sizeof(entry), s_wbFile);
         if (n != sizeof(entry))
             return WB_ADD_ERROR;
+    } else {
+        group.first = 0;
     }
     group.count++;
     fseek(s_wbFile, gpos, SEEK_SET);

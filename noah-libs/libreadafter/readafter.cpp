@@ -128,25 +128,28 @@ void ReadAfter::accept()
     QDialog::accept();
 }
 
-/* The vendor's three NMQDialog::event calls are sibling calls (jr t9). Our
-   gcc 4.1.2 does not tail-call a member function returning bool (the result
-   is promoted to int first), so this function is the library's only
-   residual (notes 21). */
+/* Vendor quirk: no `return` before the last call. The result of NMQDialog::event
+   is still in v0 (the call is a jump), so callers get it; other compilers need
+   the return. Not identical (10 lines): the vendor has this call a second time
+   behind the timer's start. */
 bool ReadAfter::event(QEvent *e)
 {
-    if (e->type() == QEvent::WindowDeactivate || e->type() == QEvent::Close) {
+    int type = e->type();
+    if (type == QEvent::WindowDeactivate || type == QEvent::Close) {
         accept();
-        return NMQDialog::event(e);
-    }
-    if (e->type() == QEvent::Show) {
+    } else if (type == QEvent::Show) {
         m_speakTimer->start(500, TRUE);
-        return NMQDialog::event(e);
+    } else if (type == QEvent::Accel) {
+        if (((QKeyEvent *)e)->key() == Key_Escape) {
+            accept();
+            return TRUE;
+        }
     }
-    if (e->type() == QEvent::Accel && ((QKeyEvent *)e)->key() == Key_Escape) {
-        accept();
-        return TRUE;
-    }
+#if __GNUC__ == 4 && !defined(__clang__)
+    NMQDialog::event(e);
+#else
     return NMQDialog::event(e);
+#endif
 }
 
 void ReadAfter::readWord(const QString &word)

@@ -357,6 +357,7 @@ int ZD_GetSeeDataFromAddr(int addr, unsigned short i)
 
 /* The file position of an entry's record. */
 // Residual, 12 lines: the order of the load of s_xhDict and the shift (registers with it) and the operands of one addu.
+/* Residual, 12 lines: registers and the order of six instructions at the start. */
 static unsigned int XHGetEntryAddr(unsigned int index)
 {
     int length = 0;
@@ -528,6 +529,8 @@ static char XHDecode(const char *table, const char *data, unsigned int *pos)
 /* Fills entry from the record at addr. headOnly: the headword only. Only the
    last field read gets a terminator: the caller clears entry. */
 // Residual, 4 lines: the vendor has a return 1 of its own for a record without data after the loop, this shares one.
+/* Residual, 4 lines: one return of 1 has instructions of its own in the vendor's and
+   shares those of another here. */
 static int XHGetEntry(unsigned int addr, int headOnly, struct XHEntry *entry)
 {
     struct XHText *text;
@@ -1134,17 +1137,19 @@ int XH_CompareWord(const char *a, const char *b)
    one, -1, or with flag 0 the next one. Vendor quirk: 0 as well if a record
    can't be read. */
 // Residual, 24 lines: the place of the return -1 and which of two registers with the same value (mid, the result) is used.
+/* Residual, 22 lines: the vendor keeps the first place 0 in lo's register, this one in
+   that of the result; the place of the two blocks that return it. */
 static int XHSearch(const char *word, int flag, int count, const char *table)
 {
+    struct XHEntry entry;
     char head[XH_WORD_SIZE];
     char key[XH_WORD_SIZE];
-    struct XHEntry entry;
     int hi = count - 1;
+    unsigned int n = 0;
     int lo = 0;
     int mid;
-    int r;
     int ret;
-    unsigned int n = 0;
+    int r;
     unsigned int addr;
     unsigned short index;
     const char *p;
@@ -1178,8 +1183,8 @@ static int XHSearch(const char *word, int flag, int count, const char *table)
                 addr += base;
             }
         } else {
-            index = mid;
             p = table;
+            index = mid;
             p += index * 3;
             n = 0;
             memcpy(&n, p, 3);
@@ -1219,8 +1224,8 @@ static int XHSearch(const char *word, int flag, int count, const char *table)
                     addr += base;
                 }
             } else {
-                index = mid;
                 p = table;
+                index = mid;
                 p += index * 3;
                 n = 0;
                 memcpy(&n, p, 3);

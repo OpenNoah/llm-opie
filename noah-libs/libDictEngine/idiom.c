@@ -337,6 +337,7 @@ static unsigned int IdiomGetEntryAddr(unsigned int index)
 /* Binary search; returns whether the word was found. *index: the first entry
    with that headword, or the one where the search ended. */
 // Residual, 8 lines: which instruction fills the delay slot of one branch.
+/* Residual, 8 lines: the place of one zero (delay slot or end of the loop). */
 int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index)
 {
     unsigned int lo;

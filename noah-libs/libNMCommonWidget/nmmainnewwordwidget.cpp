@@ -23,6 +23,7 @@ void NMMainNewwordWidget::setTitle(const QString &title)
     update();
 }
 
+/* Not identical: the operand order of one instruction. */
 void NMMainNewwordWidget::mouseReleaseEvent(QMouseEvent *e)
 {
     int h = m_itemSize.height();

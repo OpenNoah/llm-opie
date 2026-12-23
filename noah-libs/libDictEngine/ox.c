@@ -96,23 +96,21 @@ int OXInit(const char *file);
 /* Decodes text up to endch. After the headword, the attribute position is
    written as a decimal number between two 1s. Vendor quirk: bits, the length
    of the record, is not used. */
-/* Residual, 226 lines, about 30 instructions and the registers: the vendor keeps
-   the addresses of num and buf in variables outside the loop, and pos is set in
-   another block. */
+/* Residual, 4 lines: the order of two instructions and one register. */
 static int OXDecodeText(const char *data, unsigned short endch, char *out, unsigned short bits)
 {
     struct OXNode *nodes;
     struct OXNode *tmp;
     unsigned int count;
-    unsigned int pos;
     int len;
-    unsigned int p;
+    unsigned int start;
     unsigned int k;
     unsigned int i;
-    unsigned short field;
+    unsigned int pos;
     struct OXNode *other;
     unsigned int num;
     char buf[12];
+    unsigned short field;
 
     nodes = g_ptGlbVar->nodes1;
     other = g_ptGlbVar->nodes2;
@@ -120,38 +118,38 @@ static int OXDecodeText(const char *data, unsigned short endch, char *out, unsig
     pos = 0;
     field = 0;
     while (1) {
-        p = pos;
+        start = pos;
         for (i = 0; i < count; i++) {
             const unsigned char *code = nodes[i].bits;
             char length = nodes[i].length;
 
-            p = pos;
+            pos = start;
             for (k = 0; k < length; k++) {
+                const char *d = data + (pos >> 3);
                 char a = bitbuf[k & 7] & code[k >> 3];
-                char m = bitbuf[~p & 7];
+                char m = bitbuf[~pos & 7];
 
-                if ((a && !(char)(m & data[p >> 3])) || (!a && (char)(m & data[p >> 3])))
+                if ((a && !(char)(m & *d)) || (!a && (char)(m & *d)))
                     break;
-                p++;
+                pos++;
             }
             if (k == length) {
                 *out = nodes[i].ch;
                 break;
             }
         }
-        pos = p;
-        if (*out == endch) {
+        if (endch == *out) {
             *out = 0;
             return 1;
         }
         if (*out == 2) {
-            if (other == g_ptGlbVar->nodes1)
-                count = g_ptGlbVar->nodes1Count;
-            else
-                count = g_ptGlbVar->nodes2Count;
             tmp = nodes;
             nodes = other;
             other = tmp;
+            if (nodes == g_ptGlbVar->nodes1)
+                count = g_ptGlbVar->nodes1Count;
+            else
+                count = g_ptGlbVar->nodes2Count;
         }
         out++;
         if (out[-1] == 9) {
@@ -382,6 +380,7 @@ unsigned int OXGetWordCount(void)
 
 /* Vendor quirk: the attribute position goes through a 10-byte buffer. */
 // Residual, 16 lines: the place of the block that ends the headword.
+/* Residual, 16 lines: the place of the block that ends the headword. */
 int OXGetWordContentByIndex(unsigned int index, struct OXEntry *entry)
 {
     struct OXRecord rec;
@@ -657,6 +656,7 @@ unsigned short OXGetWordListByIndex(unsigned int index, unsigned short count, ch
    memory. */
 // Residual, 44 lines: 4 instructions, the order of two stores and a load; the rest are registers.
 // The harness takes 28 of the 30 branch directions in the vendor's copy with the same output; the other two need a first offset of 0, which the loops have already skipped.
+/* Residual, 44 lines: registers, and the order of the stores into a node. */
 static int OXLoadNodes(const char *table, struct OXNode **nodes)
 {
     const char *p;

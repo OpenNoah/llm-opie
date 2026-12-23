@@ -1353,20 +1353,19 @@ static void MulStripWordAsian(char *word)
 /* MUL_ID_4F, Russian in GBK: up to the first comma (vendor quirk: that comma
    is kept), some other characters to letters, small letters, without
    punctuation. */
-/* Residual, 4 lines: the operand order of one addu, and the place of one
-   constant load. */
+/* Residual, 2 lines: the operand order of one addu. */
 static void MulStripWord4F(char *word)
 {
     char letters[] =            /* for 0xa1 and 0x6e..0x85 */
         "\xa7\xe5\xa7\xda\xa7\xe0\xa7\xed\xa7\xf1\xa7\xf0\xa7\xef\xa7\xd3\xa1\x76\xa7\xa1\xa7\xe4\xa7\xdd"
         "\xa7\xe0\xa7\xe3\xa7\xea\xa7\xe2\xa7\xe9\xa7\xde\xa7\xdc\xa7\xe1\xa7\xdf\xa7\xda\xa1\x84\xa7\xd6";
-    int len;
-    int i;
-    unsigned int n;
-    char c;
     char next;
     char prev;
+    unsigned int n;
+    char c;
     unsigned char letter;
+    int i;
+    int len;
 
     len = strlen(word) - 1;
     for (i = 0; i < len; i++) {

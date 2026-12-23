@@ -480,6 +480,7 @@ static inline int NTCompareWord(const char *a, const char *b)
 }
 
 // Residual, 8 lines: *index is stored after the test of flag, not before it.
+/* Residual, 8 lines: the place of one zero (delay slot or end of the loop). */
 int NTSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
 {
     unsigned int lo;

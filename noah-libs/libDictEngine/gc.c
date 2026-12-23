@@ -344,18 +344,19 @@ int GCSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
 /* Takes the characters a search ignores out of word, and cuts it at 7 or
    at 】. */
 // Residual, 6 lines: the vendor loads pcDelByte and pcDelWord after the test for an empty string, not before it.
+/* Residual, 6 lines: the test for an empty word is three instructions earlier. */
 static void GCStripWord(char *word)
 {
     char src[GC_TEXT_SIZE];
     char dst[GC_TEXT_SIZE];
-    char ch[3];
     short len;
     int i;
     int n;
     char *p;
     char c;
-    char *delByte;
+    char ch[3];
     char *delWord;
+    char *delByte;
 
     memset(src, 0, sizeof(src));
     memset(dst, 0, sizeof(dst));

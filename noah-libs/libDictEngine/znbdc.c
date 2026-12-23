@@ -392,10 +392,9 @@ int ZNBDC_DictFinal(void)
 
 /* Writes a new configuration to the existing file and opens it. Returns 1, 0
    on failure. */
-/* Residual, 26 lines: s_config is read again before the memset, two li, and a
-   mask of i that the vendor has. The harness takes 29 of the vendor's 32
-   branch directions; the others are s_config allocated without memory, and
-   two loops without teams. */
+/* Residual, 24 lines: s_config is read again before the memset, and the order of the
+   first stores into setting. The harness takes 29 of the vendor's 32 branch directions;
+   the others are s_config allocated without memory, and two loops without teams. */
 int WMResetConfig(const char *file)
 {
     unsigned short teams = 0;
@@ -460,7 +459,7 @@ int WMResetConfig(const char *file)
         fwrite(&addr, 4, 1, fp);
         fflush(fp);
         fseek(fp, addr, SEEK_SET);
-        teams = znbdc_GetFenzuCount((unsigned short)i);
+        teams = znbdc_GetFenzuCount(i & 0xffff);
         printf("dict id i  count is %d, %d\n", i, teams);
         s_teams += teams;
         fwrite(&teams, 2, 1, fp);
@@ -606,8 +605,6 @@ unsigned int znbdc_GetFenzuCountIndex(unsigned int grade, unsigned short *last)
     return teams;
 }
 
-/* Residual, 4 lines: the vendor masks i with 0xff before the call, not in the
-   store. */
 int userRemoveAllReview(void)
 {
     unsigned int addr = 0;
@@ -648,7 +645,7 @@ int userRemoveAllReview(void)
         }
     }
     for (i = 1; i <= GRADES; i++) {
-        team->grade = i;
+        team->grade = i & 0xff;
         n = znbdc_GetFenzuCount(team->grade);
         if (n == 0) {
             puts("ERR:获取分级分组数失败!");

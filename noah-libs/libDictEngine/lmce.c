@@ -473,7 +473,6 @@ unsigned int Lmce_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
 
 /* Returns 1, 0 on failure. Vendor quirks: a failed malloc is noticed only
    after the memory was cleared, and the texts are not checked for length. */
-/* Residual, 6 lines: the order of k = 0 and the state in two places. */
 int Lmce_GetEntryByIndex(unsigned int index, struct LmceEntry *entry)
 {
     unsigned int count = Lmce_GetEntryCount();
@@ -481,13 +480,13 @@ int Lmce_GetEntryByIndex(unsigned int index, struct LmceEntry *entry)
     unsigned int off = 0;
     unsigned char len[2] = {0};
     unsigned int pos = 0;
+    int i;
+    unsigned char *text;
     unsigned int size;
+    unsigned char *head;
     unsigned int n;
     unsigned char *data;
-    unsigned char *text;
-    unsigned char *head;
     unsigned int state;
-    int i;
     int k;
 
     if (!LmceIsInited() || index > count)
@@ -563,8 +562,8 @@ int Lmce_GetEntryByIndex(unsigned int index, struct LmceEntry *entry)
         switch (state) {
         case 0:
             if (text[i] == '\t') {
-                k = 0;
                 state = 1;
+                k = 0;
             } else {
                 entry->pinyin[k++] = text[i];
             }

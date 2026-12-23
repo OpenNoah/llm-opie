@@ -17,6 +17,7 @@ void NMCategoryList::keyReleaseEvent(QKeyEvent *e)
         e->ignore();
 }
 
+/* Not identical: the operand order of three instructions. */
 void NMCategoryList::mouseReleaseEvent(QMouseEvent *e)
 {
     QRect cr = contentsRect();
@@ -123,6 +124,7 @@ void NMCategoryList::clear()
     m_items.clear();
 }
 
+/* Not identical: the vendor adds the 2 to off once, before the loop; the rest is registers. */
 void NMCategoryList::drawContents(QPainter *p)
 {
     QRect cr = contentsRect();

@@ -113,8 +113,8 @@ private:
     QPainter     *m_painter;        // on this window, for the whole lifetime
     QString       m_text;
     std::vector<unsigned long> m_lines;    // index of the first character of each line
-    uint          m_curLine;        // first line on the screen
-    uint          m_lastLine;       // last line on the screen
+    unsigned long m_curLine;        // first line on the screen
+    unsigned long m_lastLine;       // last line on the screen
     int           m_pageLines;      // lines per screen
     int           m_textTop;        // text area: 26/304x194, full screen 0/320x240
     int           m_textWidth;

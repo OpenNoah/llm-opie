@@ -1844,6 +1844,7 @@ void NMQTextRichString::setLength( int l )
     }
 }
 
+/* Not identical: the operand order of one or two instructions. */
 NMQTextRichString::NMQTextRichString( const NMQTextRichString &other )
 {
     formats = other.formats;

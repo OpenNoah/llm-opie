@@ -51,6 +51,7 @@ AutoScreen::~AutoScreen()
     ttsfunc_dlclose();
 }
 
+/* Not identical: the vendor has the function's end twice. */
 bool ttsfunc_dlclose()
 {
     if ( !s_tts.lib )

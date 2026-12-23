@@ -71,9 +71,8 @@ int ClsfyInit(const char *file)
 /* Despite its name it takes an index (as ClsfyGetTextContAddrByIndex). The
    text is preceded by its 32-bit length, terminator included. Returns the
    end of the text in buf, 0 if it is over 0x24f5 bytes. */
-/* Residual, 13 lines: the vendor puts the error path after the epilogue, this
-   before it. Checked: both directions of its branch are run and the harness
-   output is the same. */
+/* Residual, 9 lines: the vendor returns an error through a second epilogue. Checked:
+   both directions of the branch are run and the harness output is the same. */
 char *ClsfyGetTextContByAddr(unsigned int index, char *buf)
 {
     unsigned int len = 0;

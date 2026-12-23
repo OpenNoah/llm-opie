@@ -268,41 +268,33 @@ int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
 /* index: from 1 on. Returns 1, 0 on failure. Vendor quirks: the length in
    bits is cut to 16; the texts are not limited; and without a line feed the
    loop ends only if a code ends exactly with the data, else it runs on. */
-/* Residual, 72 lines: register names only (data table, i and state in other
-   registers), and the vendor masks the length to 16 bits a second time, one
-   instruction. */
 int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
 {
-    unsigned short size;
-    unsigned int bitpos;
     unsigned int pos;
     unsigned short n;
-    short k;
-    unsigned char *data;
     unsigned char *table;
-    unsigned short state;
     short i;
     int c;
 
     index--;
     if (index >= s_head.count)
         return 0;
-    size = 0;
+    unsigned short size = 0;
     pos = NecAddGetEntryPos(index);
     fseek(s_fp, pos, SEEK_SET);
     n = fread(&size, 1, 2, s_fp);
     if (n != 2)
         return 0;
-    data = malloc(size + 1);
+    unsigned char *data = malloc(size + 1);
     if (data == 0)
         return 0;
     memset(data, 0, size + 1);
     fseek(s_fp, pos + 2, SEEK_SET);
     fread(data, 1, size, s_fp);
     table = s_table1;
-    bitpos = 0;
     size *= 8;
-    k = size;
+    short k = size;
+    unsigned int bitpos = 0;
     n = k;
     entry->hasLevel = 0;
     entry->level = 0;
@@ -326,7 +318,7 @@ int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
     entry->attr[8].off = 0;
     entry->attr[9].has = 0;
     entry->attr[9].off = 0;
-    state = 0;
+    unsigned short state = 0;
     i = 0;
     while (bitpos != n) {
         c = NecAddDecode(table, data, &bitpos);
@@ -335,48 +327,48 @@ int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
             break;
         }
         if (c == 2) {
-            if (table == s_table2)
-                table = s_table1;
-            else
+            if (table != s_table2)
                 table = s_table2;
+            else
+                table = s_table1;
             continue;
         }
-switch (state) {
-case 0:
-if (c == '\t') {
- entry->head[i] = 0;
- state = 1;
- i = 0;
- } else {
- entry->head[i] = c;
- i++;
- }
-break;
-case 1:
-if (c == '\t') {
- entry->head2[i] = 0;
- state = 2;
- i = 0;
- } else {
- entry->head2[i] = c;
- i++;
- }
-break;
-case 2:
-if (c == '\t') {
- entry->phonetic[i] = 0;
- state = 3;
- i = 0;
- } else {
- entry->phonetic[i] = c;
- i++;
- }
-break;
-case 3:
-entry->text[i] = c;
- i++;
-break;
-}
+        switch (state) {
+        case 0:
+            if (c != '\t') {
+                entry->head[i] = c;
+                i++;
+            } else {
+                entry->head[i] = 0;
+                state = 1;
+                i = 0;
+            }
+            break;
+        case 1:
+            if (c != '\t') {
+                entry->head2[i] = c;
+                i++;
+            } else {
+                entry->head2[i] = 0;
+                state = 2;
+                i = 0;
+            }
+            break;
+        case 2:
+            if (c != '\t') {
+                entry->phonetic[i] = c;
+                i++;
+            } else {
+                entry->phonetic[i] = 0;
+                state = 3;
+                i = 0;
+            }
+            break;
+        case 3:
+            entry->text[i] = c;
+            i++;
+            break;
+        }
     }
     free(data);
     return 1;
