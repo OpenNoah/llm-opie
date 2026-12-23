@@ -12,7 +12,6 @@ class PTree : public QCanvasPolygon
 {
 public:
     PTree(PTree *, QCanvas *);
-    virtual ~PTree();
     void reset(tag_CDMSPOINT, tag_CDMSPOINT);
     void offset(int, int);
     void UpdateByPointC(QPoint);

@@ -17,7 +17,7 @@ public:
     virtual void load(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
-    virtual int AdjustExist();
+    virtual bool AdjustExist();
 };
 
 #endif

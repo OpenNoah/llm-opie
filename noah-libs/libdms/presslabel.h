@@ -65,7 +65,6 @@ public:
     PressLabel(const QString &, QWidget *parent = 0, const char *name = 0, WFlags f = 0);
     PressLabel(QWidget *, const QString &, QWidget *parent = 0, const char *name = 0,
                WFlags f = 0);
-    virtual ~PressLabel();
     virtual void mousePressEvent(QMouseEvent *);
 
 signals:
@@ -78,7 +77,6 @@ class PressLineEdit : public QLineEdit
 public:
     PressLineEdit(QWidget *parent = 0, const char *name = 0);
     PressLineEdit(const QString &, QWidget *parent = 0, const char *name = 0);
-    virtual ~PressLineEdit();
     virtual void mousePressEvent(QMouseEvent *);
 
 signals:

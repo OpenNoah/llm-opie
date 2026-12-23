@@ -18,14 +18,14 @@ public:
     virtual void drawShape(QPainter &);
     void initPixmap();
     void initColorTable();
-    void getCurrentColor();
-    int getPixmap();
-    int getTracePainter();
+    QColor getCurrentColor();
+    QPixmap *getPixmap();
+    QPixmap *getTracePainter();
     int hit(const QPoint &) const;
 
 public:
     DMSHandle *             m_60;
-    int                     m_64;
+    QColor *                m_64;
     int                     m_68;
     int                     m_72;
     bool                    m_76;    // only written

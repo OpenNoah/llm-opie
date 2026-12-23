@@ -5,7 +5,7 @@
 
 #include "dmsconicbase.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qlist.h>
 #include <qpoint.h>
 #include <qstring.h>
@@ -37,15 +37,15 @@ public:
     void addPoint(DMSPoint *);
     void drawFiveConic();
     bool isOnFiveConic(QPoint &);
-    int getPoint(int);
+    tag_CDMSPOINT getPoint(int);
 
 public:
     QList<DMSPoint>         m_360;
-    QArray<QPoint>          m_392;
-    QArray<QPoint>          m_400;
-    QArray<QPoint>          m_408;
-    QArray<QPoint>          m_416;
-    QArray<QPoint>          m_424;
+    QPointArray             m_392;
+    QPointArray             m_400;
+    QPointArray             m_408;
+    QPointArray             m_416;
+    QPointArray             m_424;
     int                     m_432[368];    // not seen in use
     DMSPoint *              m_1904;
     DMSPoint *              m_1908;

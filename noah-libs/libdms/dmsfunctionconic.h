@@ -5,7 +5,7 @@
 
 #include "dmsconicbase.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qpoint.h>
 #include <qstring.h>
 
@@ -38,15 +38,15 @@ public:
     QString FormExpression(tag_CDMSCONIC);
     void drawFunctionConic();
     bool isOnFunctionConic(QPoint &);
-    int getPoint(int);
+    tag_CDMSPOINT getPoint(int);
 
 public:
     DMSPoint *              m_360;
-    QArray<QPoint>          m_364;
-    QArray<QPoint>          m_372;
-    QArray<QPoint>          m_380;
-    QArray<QPoint>          m_388;
-    QArray<QPoint>          m_396;
+    QPointArray             m_364;
+    QPointArray             m_372;
+    QPointArray             m_380;
+    QPointArray             m_388;
+    QPointArray             m_396;
     int                     m_404[369];    // not seen in use
     DMSPoint *              m_1880;
     DMSPoint *              m_1884;

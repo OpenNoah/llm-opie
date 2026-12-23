@@ -101,7 +101,6 @@ class DMSPropertyButtonDlg : public QFrame
 public:
     DMSPropertyButtonDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
                          const char *name = 0);
-    virtual ~DMSPropertyButtonDlg();
     void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
 
 private slots:

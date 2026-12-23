@@ -16,7 +16,7 @@ public:
     virtual ~DMSTwoLine();
     virtual void compute();
     virtual void save(QDataStream &);
-    virtual int AdjustExist();
+    virtual bool AdjustExist();
     virtual void load(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);

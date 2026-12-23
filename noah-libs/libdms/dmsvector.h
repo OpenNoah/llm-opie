@@ -16,7 +16,7 @@ public:
     DMSVector(QCanvas *);
     virtual ~DMSVector();
     virtual QString FormExpession0();
-    virtual int *getCopy();
+    virtual DMSLine *getCopy();
     virtual void draw(QPainter &);
     virtual void save(QDataStream &);
     virtual void ComputePoint();
@@ -26,8 +26,10 @@ public:
     virtual int rtti() const;
 
 public:
-    double                  m_480;
-    double                  m_488;
+    int                     m_480;    // the two points of the arrow head: x, y
+    int                     m_484;
+    int                     m_488;
+    int                     m_492;
     int                     m_496;
 };
 

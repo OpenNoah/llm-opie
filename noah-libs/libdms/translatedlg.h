@@ -21,7 +21,7 @@ class TranslateDlg : public NMQDialog
 public:
     TranslateDlg(QWidget *, const char *, bool, WFlags f = 0);
     virtual ~TranslateDlg();
-    void ShowMe(QString, QString, int, QString);
+    double ShowMe(QString, QString, int, QString);
     void setSender(QString);
     void setRefer(QString);
     double CheckValue(QString, int);

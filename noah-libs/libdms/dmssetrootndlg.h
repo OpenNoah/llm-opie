@@ -15,7 +15,6 @@ class DMSSetRootNDlg : public NMQDialog
     Q_OBJECT
 public:
     DMSSetRootNDlg(QWidget *, const char *, bool, WFlags f = 0);
-    virtual ~DMSSetRootNDlg();
     void iniUI();
 
 public slots:

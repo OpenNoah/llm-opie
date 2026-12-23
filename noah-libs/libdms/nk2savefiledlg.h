@@ -20,7 +20,6 @@ class MyLineEdit : public QLineEdit
     Q_OBJECT
 public:
     MyLineEdit(QString, QWidget *parent = 0, const char *name = 0);
-    virtual ~MyLineEdit();
     virtual void keyPressEvent(QKeyEvent *);
 };
 

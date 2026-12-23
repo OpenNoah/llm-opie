@@ -4,7 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qcanvas.h>
 #include <qcolor.h>
 #include <qlist.h>
@@ -50,7 +50,7 @@ public:
     int BindNum();
 
 public:
-    QArray<QPoint>          m_360;
+    QPointArray             m_360;
     QList<DMSPoint>         m_368;
     QList<QPoint>           m_400;
     QList<DMSLine>          m_432;

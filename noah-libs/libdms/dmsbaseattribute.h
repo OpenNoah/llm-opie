@@ -5,6 +5,7 @@
 
 #include <list>
 #include <qbrush.h>
+#include <qcanvas.h>
 #include <qcolor.h>
 #include <qlist.h>
 #include <qobject.h>
@@ -15,9 +16,6 @@
 class DMSExpressionText;
 class DMSFormulaImage;
 class DMSVariables;
-class QCanvas;
-class QCanvasItem;
-class QCanvasText;
 class QDataStream;
 class QTimerEvent;
 
@@ -64,7 +62,7 @@ public:
     void clearItemList();
     void setDmsHideNameAndEnable(bool);
     void RemoveFromRel(DMSBaseAttribute *);
-    void removeFromBaseItemList(DMSBaseAttribute *);
+    static void removeFromBaseItemList(DMSBaseAttribute *);
     void AddToRel(DMSBaseAttribute *);
     void setNameObject(QCanvasText *);
     void setRelModified(bool);
@@ -78,6 +76,25 @@ public:
     void setDmsHideAndEnable(bool);
     void setExpressForm(unsigned char);
     void setDmsID(int);
+    // inline in the vendor's header, names ours
+    QPen dmsPen() { return m_100; }
+    QBrush dmsBrush() { return m_112; }
+    QString dmsName() { return m_124; }
+    QColor dmsColor() { return m_92; }
+    bool dmsNameShown() { return m_116; }
+    QCanvasItem *dmsNameItem() { return m_128; }
+    double dmsNameX() { return m_56; }
+    double dmsNameY() { return m_64; }
+    unsigned char dmsHideExp() { return m_212; }
+    bool dmsShown() { return m_117; }
+    bool dmsTrace() { return m_132; }
+    bool dmsExist() { return m_165; }
+    void setDmsHideName(bool on)
+    {
+        m_116 = on;
+        if (m_128)
+            m_128->setVisible(on);
+    }
     void forceSetDmsID(int);
     void initObjectID();
     void resetID();
@@ -85,7 +102,7 @@ public:
 
     static int iAdjustID;    // 4 bytes
     static int objectId;    // 4 bytes
-    static QGList m_ItemIdList;    // 32 bytes
+    static QList<DMSBaseAttribute> m_ItemIdList;    // 32 bytes
     static int iTimeNumber;    // 4 bytes
 
 signals:
@@ -100,7 +117,7 @@ public:
     int                     m_52;    // not seen in use
     double                  m_56;
     double                  m_64;
-    bool                    m_72;
+    unsigned char           m_72;
     int                     m_76;
     int                     m_80;
     int                     m_84;
@@ -129,7 +146,7 @@ public:
     QColor                  m_168;
     int                     m_176;
     QList<DMSBaseAttribute> m_180;
-    bool                    m_212;
+    unsigned char           m_212;
     DMSExpressionText *     m_216;
     DMSFormulaImage *       m_220;
     bool                    m_224;
@@ -137,7 +154,7 @@ public:
     int                     m_232;
     int                     m_236;
     int                     m_240;
-    bool                    m_244;    // only written
+    signed char             m_244;    // only written: -1, then 1 for a formula, 0 for a plain text
     bool                    m_245;
     QList<DMSVariables>     m_248;
     std::vector<int>        m_280;

@@ -38,11 +38,8 @@ public:
     int                     m_76;
     int                     m_80;
     int                     m_84;    // not seen in use
-    double                  m_88;
-    double                  m_96;
-    double                  m_104;
-    double                  m_112;
-    double                  m_120;
+    double                  m_88[3];
+    double                  m_112[2];
     int                     m_128;
     int                     m_132;    // not seen in use
     double                  m_136;

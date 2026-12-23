@@ -5,7 +5,7 @@
 
 #include "dmsconicbase.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qpoint.h>
 #include <qstring.h>
 
@@ -37,14 +37,14 @@ public:
     QString FormExpression1(tag_CDMSCONIC);
     QString FormExpression(double *);
     void drawEllipse();
-    int getPoint(int);
+    tag_CDMSPOINT getPoint(int);
 
 public:
-    QArray<QPoint>          m_360;
-    QArray<QPoint>          m_368;
-    QArray<QPoint>          m_376;
-    QArray<QPoint>          m_384;
-    QArray<QPoint>          m_392;
+    QPointArray             m_360;
+    QPointArray             m_368;
+    QPointArray             m_376;
+    QPointArray             m_384;
+    QPointArray             m_392;
     bool                    m_400;
     int                     m_404;    // not seen in use
     double                  m_408;

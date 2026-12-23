@@ -27,6 +27,9 @@ public:
     void setlength(QString);
     void setOnEndPoint(double, double);
     void setLengthStartPoint(DMSPoint *);
+    // inline in the vendor's header, names ours
+    void setLengthText(QString text) { m_488 = text; }
+    void setLengthExpression(QString text) { m_492 = text; }
 
 public:
     double                  m_480;

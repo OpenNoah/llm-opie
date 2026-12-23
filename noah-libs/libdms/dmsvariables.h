@@ -38,6 +38,8 @@ public:
     double getvariablevalue();
     void setAngleLabel(int);
     void setvariablevalue(double);
+    // inline in the vendor's header, name ours
+    QString variableName() { return m_376; }
 
 public:
     QString                 m_376;

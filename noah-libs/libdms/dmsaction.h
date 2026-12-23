@@ -18,7 +18,6 @@ public:
     DMSAction(const QString &, const QIconSet &, const QString &, int, QObject *, const char *,
               bool);
     DMSAction(const QString &, const QString &, int, QObject *, const char *, bool);
-    virtual ~DMSAction();
     void activate();
 
 public slots:

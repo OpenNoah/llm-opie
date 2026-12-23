@@ -15,7 +15,6 @@ class DMSPopupMenu : public QPopupMenu
 public:
     DMSPopupMenu(QWidget *, QPoint, int);
     DMSPopupMenu(QString, QString, QWidget *parent = 0);
-    virtual ~DMSPopupMenu();
     void emitPopup();
     void SetChildMenu(DMSPopupMenu *, int, int);
     void emitHighlight(int);

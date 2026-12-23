@@ -12,10 +12,11 @@
 class QDataStream;
 class DMSBaseAttribute;
 
-struct tag_doublePoint
+struct tag_doublePoint          // DMSZLine
 {
     double x;
     double y;
+    double angle;
 };
 
 struct Vector
@@ -30,10 +31,11 @@ struct tag_CDMSAngle
     double m_0[21];
 };
 
+// the shape of a point: (2 * size - 1) squared bytes, 1 where a pixel is drawn
 struct PointeAttribute
 {
-    bool m_0;
-    int m_4;
+    unsigned char size;
+    unsigned char *pixels;
 };
 
 struct SearchValue

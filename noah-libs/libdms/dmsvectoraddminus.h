@@ -18,7 +18,7 @@ public:
     virtual void setDmsRelHide(bool);
     virtual void ComputePoint();
     virtual void draw(QPainter &);
-    virtual int AdjustExist();
+    virtual bool AdjustExist();
     virtual void save(QDataStream &);
     virtual void load(QDataStream &);
     virtual void SetFocus(bool);

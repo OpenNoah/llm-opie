@@ -4,7 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qcanvas.h>
 #include <qpoint.h>
 
@@ -34,7 +34,7 @@ public:
 public:
     DMSONPoint *            m_360;
     DMSPoint *              m_364;
-    QArray<QPoint>          m_368;
+    QPointArray             m_368;
 };
 
 #endif

@@ -5,7 +5,7 @@
 
 #include "dmsbaseattribute.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qcanvas.h>
 #include <qpoint.h>
 #include <qstring.h>
@@ -59,14 +59,14 @@ public:
     int getFunctionStruct();
 
 public:
-    QArray<QPoint>          m_360;
+    QPointArray             m_360;
     int                     m_368;
     int                     m_372;
     int                     m_376;
     int                     m_380;    // not seen in use
     double                  m_384;
     double                  m_392;
-    int                     m_400;
+    tag_CDMSPOINT *         m_400;    // the points of the graph in screen coordinates, as many as m_360 has
     int                     m_404;
     int                     m_408;
     int                     m_412;    // not seen in use

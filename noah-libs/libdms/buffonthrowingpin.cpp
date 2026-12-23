@@ -279,10 +279,14 @@ int BuffonThrowingPin::cross(double y1, double y2)
 }
 
 // The tangent of the function f with the derivative df at the x of the screen position p, over the whole window. If the
-// function has no value there, *ok is 0 and the line is not set (vendor).
+// function has no value there, *ok is 0 and the line is not set (vendor; all 0 in the host version).
 Tag_CDMSLine TangentFunPoint(char *f, char *df, tag_CDMSPOINT p, int *ok)
 {
+#ifdef __mips__
     Tag_CDMSLine line;
+#else
+    Tag_CDMSLine line = {0};
+#endif
     if (strcmp(f, "") == 0 || strcmp(df, "") == 0) {
         *ok = 0;
         return line;

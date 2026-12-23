@@ -5,6 +5,8 @@
 
 #include "dmsgeometry.h"
 
+#include "dmshostinit.h"
+
 double DetArea(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
     return p1.x * p2.y - p1.y * p2.x;
@@ -24,11 +26,11 @@ double CalcPolygonArea(tag_CDMSPOLYGON *polygon)
     return fabs(s) / 2;
 }
 
-/* Mean of the corners, but the last corner is left out of the sum (vendor). The original also never sets the pointer to the
- * corners and reads from address 0. */
+/* Mean of the corners, but the last corner is left out of the sum (vendor). Every system gives that result. The original also never
+ * sets the pointer to the corners and reads from address 0; other systems read the corners. */
 tag_CDMSPOINT CalcCentroid(tag_CDMSPOLYGON *polygon)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double x = 0, y = 0;
     int i, n = polygon->count;
 #ifdef __mips__
@@ -80,7 +82,7 @@ double CalcPolygonCircum(tag_CDMSPOLYGON *polygon)
 
 tag_CDMSPOINT VectorCordinate(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = p2.x - p1.x;
     r.y = p2.y - p1.y;
     return r;
@@ -88,7 +90,7 @@ tag_CDMSPOINT VectorCordinate(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 
 Tag_CDMSLine VectorSumFromSamePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = p1.x;
     r.y1 = p1.y;
     r.x2 = p2.x + p3.x - p1.x;
@@ -99,7 +101,7 @@ Tag_CDMSLine VectorSumFromSamePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMS
 
 Tag_CDMSLine VectorDifFromSamePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = p3.x;
     r.y1 = p3.y;
     r.x2 = p2.x;
@@ -111,8 +113,8 @@ Tag_CDMSLine VectorDifFromSamePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMS
 /* The vectors p1 p2 and p3 p4; the second one is moved to p1. */
 Tag_CDMSLine VectorSum(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CDMSPOINT p4)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p HOST_ZERO;
     p.x = p1.x + p4.x - p3.x;
     p.y = p1.y + p4.y - p3.y;
     r = VectorSumFromSamePoint(p1, p2, p);
@@ -122,8 +124,8 @@ Tag_CDMSLine VectorSum(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag
 
 Tag_CDMSLine VectorDif(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CDMSPOINT p4)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p HOST_ZERO;
     p.x = p1.x + p4.x - p3.x;
     p.y = p1.y + p4.y - p3.y;
     r = VectorDifFromSamePoint(p1, p2, p);
@@ -133,7 +135,7 @@ Tag_CDMSLine VectorDif(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag
 
 Tag_CDMSLine VectorAdd(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = p1.x + p2.x;
@@ -145,7 +147,7 @@ Tag_CDMSLine VectorAdd(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 /* p2 - p1 */
 Tag_CDMSLine VectorMinus(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = p2.x - p1.x;
@@ -175,8 +177,8 @@ double ConvertDegreeToArg(double degree)
 
 void _VectorLengthArg(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double *length, double *arg)
 {
-    Tag_CDMSLine axis, v;
-    tag_CDMSANGLEVALUE angle;
+    Tag_CDMSLine axis HOST_ZERO, v HOST_ZERO;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
     axis.x1 = 0;
     axis.y1 = 0;
     axis.x2 = 1;
@@ -193,7 +195,7 @@ void _VectorLengthArg(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double *length, double
 /* The n-th roots (allocated). */
 tag_CDMSPOINT *Evolution(tag_CDMSPOINT p, int n)
 {
-    tag_CDMSPOINT *r, o;
+    tag_CDMSPOINT *r, o HOST_ZERO;
     double length, arg, l, a;
     int i;
     o.x = 0;
@@ -217,8 +219,8 @@ tag_CDMSPOINT *Evolution(tag_CDMSPOINT p, int n)
 
 Tag_CDMSLine VectorPower(tag_CDMSPOINT p, int n)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT o;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT o HOST_ZERO;
     double length, arg, a, l;
     o.x = 0;
     o.y = 0;
@@ -235,8 +237,8 @@ Tag_CDMSLine VectorPower(tag_CDMSPOINT p, int n)
 
 void VectorCosangle(tag_CDMSPOINT p, tag_CDMSPOINT *r)
 {
-    Tag_CDMSLine v, line;
-    tag_CDMSPOINT o;
+    Tag_CDMSLine v HOST_ZERO, line HOST_ZERO;
+    tag_CDMSPOINT o HOST_ZERO;
     double length, arg, a;
     o.x = 0;
     o.y = 0;
@@ -254,8 +256,8 @@ void VectorCosangle(tag_CDMSPOINT p, tag_CDMSPOINT *r)
 
 Tag_CDMSLine VectorSquare(tag_CDMSPOINT p)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT o;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT o HOST_ZERO;
     double length, arg, l, a;
     o.x = 0;
     o.y = 0;
@@ -273,8 +275,8 @@ Tag_CDMSLine VectorSquare(tag_CDMSPOINT p)
 /* *ok 0: divisor too small, the result is not set (vendor). */
 Tag_CDMSLine VectorDivision(tag_CDMSPOINT p1, tag_CDMSPOINT p2, int *ok)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT o;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT o HOST_ZERO;
     double length1, length2, arg1, arg2;
     o.x = 0;
     o.y = 0;
@@ -295,8 +297,8 @@ Tag_CDMSLine VectorDivision(tag_CDMSPOINT p1, tag_CDMSPOINT p2, int *ok)
 
 Tag_CDMSLine VectorMultiply(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT o;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT o HOST_ZERO;
     double length1, length2, arg1, arg2, l, arg;
     o.x = 0;
     o.y = 0;
@@ -338,7 +340,7 @@ double VectorLength(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 
 tag_CDMSPOINT VectorPolar(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = _VectorLength(p1, p2);
     r.y = _VectorArg(p1, p2);
     return r;

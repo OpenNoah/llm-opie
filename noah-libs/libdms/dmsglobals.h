@@ -156,10 +156,10 @@ QDataStream &operator<<(QDataStream &, DMSBaseAttribute &);
 void onInitMain();
 int createUsrDiskDir(QString);
 
-void adjustAngleToPi(double);
+double adjustAngleToPi(double);
 void CalPointOnCircle(double, double, double, double, double, double &, double &);
 void intersectPointLineScreen(DMSLine *, tag_CDMSPOINT &, tag_CDMSPOINT &);
-void adjustAngleToPiA(double);
+double adjustAngleToPiA(double);
 void CalPointOnCircleA(double, double, double, double, double, double &, double &);
 void intersectPointLineScreenA(DMSLine *, tag_CDMSPOINT &, tag_CDMSPOINT &);
 bool testPointLink(DMSBaseAttribute *, DMSBaseAttribute *);

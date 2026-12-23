@@ -21,10 +21,10 @@ public:
     virtual int rtti() const;
 
 public:
-    int                     m_480;
-    int                     m_484;
-    int                     m_488;
-    int                     m_492;
+    DMSPoint *              m_480;    // the two points, for kind 1
+    DMSPoint *              m_484;
+    DMSLine *               m_488;    // the segment, for kind 2
+    int                     m_492;    // kind
 };
 
 #endif

@@ -5,7 +5,7 @@
 
 #include "dmsonpoint.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qlist.h>
 #include <qpoint.h>
 
@@ -42,7 +42,7 @@ public:
     int                     m_580;    // not seen in use
     double                  m_584;
     double                  m_592;
-    QArray<QPoint>          m_600;
+    QPointArray             m_600;
     int                     m_608;
     DMSPoint *              m_612;
 };

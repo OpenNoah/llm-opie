@@ -5,13 +5,16 @@
 #include <string.h>
 #include "strmap.h"
 
+// start of a record, the data follow; a structure so that they are aligned on 64-bit systems too
+struct RecHead { char *str; int len; };
+
 CStrMap::CStrMap(int extrabytes, int dup){
 	FList=NULL;
 	FCount=0;
 	FCapacity=0;
     FDoDuplicate = dup;
     FExtraLen = extrabytes;
-    FRecordLen = sizeof(char*) + sizeof(int) + extrabytes;
+    FRecordLen = sizeof(RecHead) + extrabytes;
 }
 
 void CStrMap::FillFromChain(char *strchain, void *data)
@@ -28,7 +31,7 @@ void CStrMap::CreateFromChain( int extrabytes, char *strchain, void *data )
 {
     FDoDuplicate = 0;
     FExtraLen = extrabytes;
-    FRecordLen = sizeof(char*) + sizeof(int) + extrabytes;
+    FRecordLen = sizeof(RecHead) + extrabytes;
     FillFromChain( strchain, data );
     ShrinkMem();
 }
@@ -58,7 +61,7 @@ void CStrMap::AddStrLen(char *str, int len, void *data ){
 	strncpy(*(char**)Rec,str,len);
     *(int*)(Rec + sizeof(char*)) = len;
     if (data) {
-	void *recdata = (Rec + sizeof(char*) + sizeof(int));
+	void *recdata = (Rec + sizeof(RecHead));
 	memcpy( recdata, data, FExtraLen );
     }
     ++ FCount;
@@ -105,7 +108,7 @@ int CStrMap::LenIndexOf( char *str, int len, void **data )
     for (i=0; i<FCount; i++) {
         int recLen = *(int*)(Rec + sizeof(char*));
 		if (recLen==len && strncmp( str, *(char**)Rec, recLen )==0 ) {
-			*data = (Rec + sizeof(char*) + sizeof(int));
+			*data = (Rec + sizeof(RecHead));
 			return i;
 		}
 		Rec += FRecordLen;
@@ -125,7 +128,7 @@ int CStrMap::LenReplace( char *str, int len, void *data )
     for (i=0; i<FCount; i++) {
         int recLen = *(int*)(Rec + sizeof(char*));
 		if (recLen==len && strncmp( str, *(char**)Rec, recLen )==0 ) {
-			void *recdata = (Rec + sizeof(char*) + sizeof(int));
+			void *recdata = (Rec + sizeof(RecHead));
 			memcpy( recdata, data, FExtraLen );			
 			return i;
 		}
@@ -139,6 +142,6 @@ char* CStrMap::GetString( int index, int *len, void **data )
     char *Rec = FList + index * FRecordLen;
     *len =  *(int*)(Rec + sizeof(char*));
     if (data!=NULL && FExtraLen>0)
-        *data = (Rec + sizeof(char*) + sizeof(int));
+        *data = (Rec + sizeof(RecHead));
     return *(char**)Rec;
 }

@@ -8,8 +8,15 @@
 /* The most frequent values (allocated), *count of them. */
 double *CalculatePlural(double *data, int n, int *count)
 {
+#ifdef __mips__
     double value[n];
     int times[n];
+#else
+    double *value = (double *)malloc((n > 0 ? n : 1) * sizeof(double));
+    int *times = (int *)malloc((n > 0 ? n : 1) * sizeof(int));
+#endif
+
+#include "dmshostinit.h"
     double *r;
     int i, j, k = 0, max = 1;
     for (i = 0; i < n; i++) {
@@ -36,6 +43,10 @@ double *CalculatePlural(double *data, int n, int *count)
     for (i = 0; i < k; i++)
         if (times[i] == max)
             r[j++] = value[i];
+#ifndef __mips__
+    free(value);
+    free(times);
+#endif
     return r;
 }
 

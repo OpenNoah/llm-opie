@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "dmshostinit.h"
+
 double _ArcToAngle(double arc)
 {
     return arc * 180.0 / M_PI;
@@ -28,7 +30,7 @@ double AngleToArc(double angle)
 
 tag_CDMSPOINT PointMoveByVector(tag_CDMSPOINT p, Tag_CDMSLine v)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = p.x + v.x2 - v.x1;
     r.y = p.y + v.y2 - v.y1;
     return r;
@@ -52,7 +54,7 @@ tag_CDMSCIRCLE CircleMoveByVector(tag_CDMSCIRCLE circle, Tag_CDMSLine v)
 
 Tag_CDMSLine VectorMoveToPoint(Tag_CDMSLine v, tag_CDMSPOINT p)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r = v;
     r.x1 = p.x;
     r.y1 = p.y;
@@ -72,7 +74,7 @@ void ConicFivePointMoveByVector(tag_CDMSPOINT *p, Tag_CDMSLine v, tag_CDMSPOINT 
 
 tag_CDMSCONIC _ConicMoveByVector(tag_CDMSCONIC conic, Tag_CDMSLine v)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double dx = v.x2 - v.x1;
     double dy = v.y2 - v.y1;
     r = conic;
@@ -219,8 +221,8 @@ char *FounctionMoveByVector(char *text, Tag_CDMSLine v)
 
 tag_CDMSANGLEVALUE _AngleSpinFormAngle(tag_CDMSPOINT p, tag_CDMSPOINT center, double angle)
 {
-    tag_CDMSANGLEVALUE r;
-    tag_CDMSPOINT q;
+    tag_CDMSANGLEVALUE r HOST_ZERO;
+    tag_CDMSPOINT q HOST_ZERO;
     double t5 = p.x - center.x;
     double t98 = p.y - center.y;
     double t27 = t98 * sin(angle);
@@ -240,7 +242,7 @@ tag_CDMSANGLEVALUE AngleSpinFormAngle(tag_CDMSPOINT p, tag_CDMSPOINT center, dou
 
 Tag_CDMSLine _AngleSpinFormLine(tag_CDMSPOINT p, tag_CDMSPOINT center, double angle)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.type = 0;
     double dx = p.x - center.x;
     double dy = p.y - center.y;
@@ -258,7 +260,7 @@ Tag_CDMSLine AngleSpinFormLine(tag_CDMSPOINT p, tag_CDMSPOINT center, double ang
 
 tag_CDMSPOINT _AngleSpinFormPoint(tag_CDMSPOINT p, tag_CDMSPOINT center, double angle)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double t81 = p.x - center.x;
     double t4 = p.y - center.y;
     r.x = (t81) * cos(angle) - sin(angle) * (t4) + center.x;
@@ -274,7 +276,7 @@ tag_CDMSPOINT AngleSpinFormPoint(tag_CDMSPOINT p, tag_CDMSPOINT center, double a
 // angle from p1 to p3 around p2, 0 .. 2 pi
 tag_CDMSANGLEVALUE _TreePointAngle(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSANGLEVALUE r;
+    tag_CDMSANGLEVALUE r HOST_ZERO;
     double s, area;
     double t54 = p3.x * p2.y;
     double t96 = p1.x * p2.y - p1.x * p3.y + p2.x * p3.y - p2.x * p1.y + p3.x * p1.y - t54;
@@ -309,7 +311,7 @@ void PolygonAngle(tag_CDMSPOLYGON polygon, tag_CDMSANGLEVALUE *angle)
 
 tag_CDMSANGLEVALUE XAxisWithPoint(tag_CDMSPOINT p)
 {
-    tag_CDMSPOINT x, o;
+    tag_CDMSPOINT x HOST_ZERO, o HOST_ZERO;
     x.x = 1;
     x.y = 0;
     o.x = 0;
@@ -319,8 +321,8 @@ tag_CDMSANGLEVALUE XAxisWithPoint(tag_CDMSPOINT p)
 
 int RayLineArcWithXAxis(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, double *a1, double *a2)
 {
-    tag_CDMSANGLEVALUE a;
-    tag_CDMSPOINT x;
+    tag_CDMSANGLEVALUE a HOST_ZERO;
+    tag_CDMSPOINT x HOST_ZERO;
     if (_CompareTwoPoint(p1, p2) == 1 || _CompareTwoPoint(p3, p2) == 1)
         return 0;
     x.x = p2.x + 1;
@@ -338,9 +340,9 @@ int TwoLineAngularNBisector(Tag_CDMSLine line1, Tag_CDMSLine line2, Tag_CDMSLine
 {
     int n = 1, i;
     tag_CDMSPOINT *q;
-    Tag_CDMSLine l1, l2;
-    tag_CDMSPOINT p1, p2, p3;
-    tag_CDMSANGLEVALUE a;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
+    tag_CDMSANGLEVALUE a HOST_ZERO;
     double dx2 = line2.x2 - line2.x1;
     l1 = _Coefficient(line1);
     l2 = _Coefficient(line2);
@@ -388,9 +390,9 @@ int TwoLineAngularBisector(Tag_CDMSLine line1, Tag_CDMSLine line2, Tag_CDMSLine 
 {
     int n;
     tag_CDMSPOINT *q;
-    Tag_CDMSLine l1, l2;
-    tag_CDMSPOINT p1, p2, p3;
-    tag_CDMSANGLEVALUE a;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
+    tag_CDMSANGLEVALUE a HOST_ZERO;
     double dx1 = line1.x2 - line1.x1;
     double t4 = line1.y2 - line1.y1;
     l1 = _Coefficient(line1);
@@ -429,8 +431,8 @@ int _TwoVectorAngle(Tag_CDMSLine line1, Tag_CDMSLine line2, tag_CDMSANGLEVALUE *
 {
     int n;
     tag_CDMSPOINT *q;
-    tag_CDMSPOINT p1, p2, p3;
-    Tag_CDMSLine l1, l2;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
 
     l1 = _Coefficient(line1);
     l2 = _Coefficient(line2);
@@ -471,7 +473,7 @@ int _TwoVectorAngle(Tag_CDMSLine line1, Tag_CDMSLine line2, tag_CDMSANGLEVALUE *
 
 int XAxisWithVector(Tag_CDMSLine v, tag_CDMSANGLEVALUE *angle)
 {
-    Tag_CDMSLine x;
+    Tag_CDMSLine x HOST_ZERO;
     x.x1 = 0;
     x.y1 = 0;
     x.x2 = 1;
@@ -488,8 +490,8 @@ int _TwoLineAngle(Tag_CDMSLine line1, Tag_CDMSLine line2, tag_CDMSANGLEVALUE *an
 {
     int n;
     tag_CDMSPOINT *q;
-    tag_CDMSPOINT p1, p2, p3;
-    Tag_CDMSLine l1, l2;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
 
     l1 = _Coefficient(line1);
     l2 = _Coefficient(line2);
@@ -536,7 +538,7 @@ int TwoLineAngle(Tag_CDMSLine line1, Tag_CDMSLine line2, tag_CDMSANGLEVALUE *ang
 
 tag_CDMSPOINT _GetPointMirrorPoint(tag_CDMSPOINT p, tag_CDMSPOINT center)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = 2 * center.x - p.x;
     r.y = 2 * center.y - p.y;
     return r;
@@ -544,7 +546,7 @@ tag_CDMSPOINT _GetPointMirrorPoint(tag_CDMSPOINT p, tag_CDMSPOINT center)
 
 tag_CDMSPOINT _GetLineMirrorPoint(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double a = line.y2 - line.y1;
     double c = (line.x2 - line.x1) * line.y1 - a * line.x1;
     double b = line.x1 - line.x2;
@@ -560,8 +562,8 @@ tag_CDMSPOINT _GetLineMirrorPoint(tag_CDMSPOINT p, Tag_CDMSLine line)
 
 Tag_CDMSLine _GetLineMirrorLine(Tag_CDMSLine l, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p1, p2, q1, q2;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     p1.x = l.x1;
     p1.y = l.y1;
     p2.x = l.x2;
@@ -622,7 +624,7 @@ tag_CDMSPOINT *GetRotateConic(tag_CDMSPOINT *p, tag_CDMSPOINT center, double ang
 tag_CDMSPOLYGON GetRotatePolygon(tag_CDMSPOLYGON polygon, tag_CDMSPOINT center, double angle)
 {
     int i;
-    tag_CDMSPOLYGON r;
+    tag_CDMSPOLYGON r HOST_ZERO;
 #ifdef __mips__
     tag_CDMSPOINT *q = (tag_CDMSPOINT *)polygon.count;
 #else
@@ -641,7 +643,7 @@ tag_CDMSPOLYGON GetRotatePolygon(tag_CDMSPOLYGON polygon, tag_CDMSPOINT center, 
 
 tag_CDMSPOINT _GetRotatePoint(tag_CDMSPOINT p, tag_CDMSPOINT center, double angle)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     angle = (360 - angle) * (M_PI / 180);
     r.x = (p.x - center.x) * cos(angle) - (p.y - center.y) * sin(angle) + center.x;
     r.y = (p.x - center.x) * sin(angle) + (p.y - center.y) * cos(angle) + center.y;
@@ -655,8 +657,8 @@ tag_CDMSPOINT GetRotatePoint(tag_CDMSPOINT p, tag_CDMSPOINT center, double angle
 
 Tag_CDMSLine _GetRotateLine(Tag_CDMSLine line, tag_CDMSPOINT center, double angle)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p1, p2, q1, q2;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     p1.x = line.x1;
     p1.y = line.y1;
     p2.x = line.x2;
@@ -758,7 +760,7 @@ int PointCircleMakeInnerCircle(tag_CDMSPOINT p, tag_CDMSCIRCLE circle, tag_CDMSC
 
 tag_CDMSCIRCLE CenterPSegmentCircle(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    tag_CDMSCIRCLE r;
+    tag_CDMSCIRCLE r HOST_ZERO;
     r.center = p;
     r.r = sqrt((line.x2 - line.x1) * (line.x2 - line.x1) + (line.y2 - line.y1) * (line.y2 - line.y1));
     return r;
@@ -766,7 +768,7 @@ tag_CDMSCIRCLE CenterPSegmentCircle(tag_CDMSPOINT p, Tag_CDMSLine line)
 
 tag_CDMSCIRCLE CenterPointPointCircle(tag_CDMSPOINT p, tag_CDMSPOINT q)
 {
-    tag_CDMSCIRCLE r;
+    tag_CDMSCIRCLE r HOST_ZERO;
     r.center = p;
     r.r = sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y));
     return r;
@@ -797,8 +799,8 @@ int TwoCircleMakeTangent(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2, Tag_CDMSLine *lin
 {
     tag_CDMSPOINT *p;
     double r1, r2, x1, d, y1, x2, y2;
-    tag_CDMSCIRCLE c;
-    tag_CDMSPOINT p1, p2, q1, q2;
+    tag_CDMSCIRCLE c HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     int n;
     if (_CompareTwoDoubleData(c1.r, c2.r) > 0) {
         x1 = c1.center.x;
@@ -915,8 +917,8 @@ int TwoCircleMakeOutTangent(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2, Tag_CDMSLine *
 {
     tag_CDMSPOINT *p;
     double r1, r2, x1, d, y1, x2, y2;
-    tag_CDMSCIRCLE c;
-    tag_CDMSPOINT p1, p2, q1, q2;
+    tag_CDMSCIRCLE c HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     int n = 0, i;
     if (_CompareTwoDoubleData(c1.r, c2.r) > 0) {
         x1 = c1.center.x;
@@ -1037,7 +1039,7 @@ int TwoCircleMakeOutTangent(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2, Tag_CDMSLine *
         n = 0;
     }
     for (i = 0; i < n; i++) {
-        tag_CDMSPOINT a, b;
+        tag_CDMSPOINT a HOST_ZERO, b HOST_ZERO;
         Line_two(line[i], &a, &b);
         line[i].x1 = a.x;
         line[i].y1 = a.y;
@@ -1051,8 +1053,8 @@ int TwoCircleMakeInnerTangent(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2, Tag_CDMSLine
 {
     tag_CDMSPOINT *p;
     double r1, r2, x1, d, y1, x2, y2;
-    tag_CDMSCIRCLE c;
-    tag_CDMSPOINT p1, p2, a, b;
+    tag_CDMSCIRCLE c HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, a HOST_ZERO, b HOST_ZERO;
     int n, i;
     if (_CompareTwoDoubleData(c1.r, c2.r) > 0) {
         x1 = c1.center.x;
@@ -1118,7 +1120,7 @@ int TwoCircleMakeInnerTangent(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2, Tag_CDMSLine
 int PointCircleMakeTangent(tag_CDMSPOINT p, tag_CDMSCIRCLE circle, Tag_CDMSLine *line)
 {
     int i;
-    tag_CDMSPOINT a, b;
+    tag_CDMSPOINT a HOST_ZERO, b HOST_ZERO;
     int n = _PointCircleMakeTangent(p, circle, line);
     for (i = 0; i < n; i++) {
         Line_two(line[i], &a, &b);
@@ -1137,7 +1139,7 @@ int TangentPointToConic(tag_CDMSCONIC conic, tag_CDMSPOINT p, Tag_CDMSLine *line
     case CONIC_CIRCLE:
     case CONIC_HYPERBOLA:
     case CONIC_PARABOLA: {
-        Tag_CDMSLine polar;
+        Tag_CDMSLine polar HOST_ZERO;
         tag_CDMSPOINT *q;
         if (_CompareTwoDoubleData(conic.a[0] * conic.a[0] + conic.a[1] * conic.a[1] + conic.a[3] * conic.a[3], 0) == 0)
             return -1;
@@ -1233,7 +1235,7 @@ tag_CDMSCIRCLE *TreePointCircle(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOIN
 double *CenterPiontAndTwoPointMakeArc(tag_CDMSPOINT center, tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
     double *r;
-    tag_CDMSANGLEVALUE a;
+    tag_CDMSANGLEVALUE a HOST_ZERO;
     if (_CompareTwoPoint(center, p2) == 1)
         return 0;
     r = (double *)malloc(sizeof(double));
@@ -1247,7 +1249,7 @@ double *CenterPiontAndTwoPointMakeArc(tag_CDMSPOINT center, tag_CDMSPOINT p1, ta
 tag_CDMSPOINT *CenterPiontAndTwoPointMakeArcPiont(tag_CDMSPOINT center, tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
     tag_CDMSPOINT *r;
-    tag_CDMSANGLEVALUE a;
+    tag_CDMSANGLEVALUE a HOST_ZERO;
     if (_CompareTwoPoint(center, p2) == 1)
         return 0;
     r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
@@ -1260,8 +1262,8 @@ tag_CDMSPOINT *CenterPiontAndTwoPointMakeArcPiont(tag_CDMSPOINT center, tag_CDMS
 
 tag_CDMSCIRCLE TowPathPointCircle(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    tag_CDMSCIRCLE r;
-    tag_CDMSPOINT m;
+    tag_CDMSCIRCLE r HOST_ZERO;
+    tag_CDMSPOINT m HOST_ZERO;
     r.center = _CTwoPointMidPoint(p1, p2);
     m = r.center;
     r.r = sqrt((m.x - p1.x) * (m.x - p1.x) + (m.y - p1.y) * (m.y - p1.y));
@@ -1300,7 +1302,7 @@ static tag_CDMSPOINT eigenvec[2] = { { 1, 0 }, { 0, 1 } };
 
 tag_CDMSPOINTLIST GetTowLine(void)
 {
-    tag_CDMSPOINTLIST r;
+    tag_CDMSPOINTLIST r HOST_ZERO;
     double a1 = lines[0].x, b1 = lines[0].y, c1 = lines[0].z;
     double a2 = lines[1].x, b2 = lines[1].y, c2 = lines[1].z;
     double x1, y1, x2, y2, x3, y3, x4, y4;
@@ -1421,7 +1423,7 @@ int KernelIsZero(double x)
 // from the expansion of the focus-directrix equation
 tag_CDMSCONIC _Matrix_of_parabolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y, x3 = p3.x, y3 = p3.y;
     r.a[0] = x2 * x2 - 2 * x2 * x3 + x3 * x3;
     r.a[1] = y2 * y2 - 2 * y2 * y3 + y3 * y3;
@@ -1441,7 +1443,7 @@ tag_CDMSCONIC _Matrix_of_parabolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSP
 // p1 focus, p2 and p3 on the directrix; *ok is 0 if they are too close
 tag_CDMSCONIC Matrix_of_parabolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, int *ok)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     *ok = 1;
     if ((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y) < 0.05
         || (p1.x - p3.x) * (p1.x - p3.x) + (p1.y - p3.y) * (p1.y - p3.y) < 0.05
@@ -1459,8 +1461,8 @@ tag_CDMSCONIC Matrix_of_parabolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPO
 // divides by the first coefficient that is not 0
 tag_CDMSCONIC SymplifyCoeffOfConic(tag_CDMSCONIC conic)
 {
-    tag_CDMSCONIC r;
-    double a[6];
+    tag_CDMSCONIC r HOST_ZERO;
+    double a[6] HOST_ZERO;
     int i, j;
     r = conic;
     a[0] = conic.a[1];
@@ -1518,7 +1520,7 @@ void GetCircleParametersEquation(tag_CDMSCONIC conic, double *radius, tag_CDMSPO
 // end points and control points of the four Bezier curves
 tag_CDMSPOINTLIST GetPointOnStandardEllipseConic(tag_CDMSCONIC conic)
 {
-    tag_CDMSPOINTLIST r;
+    tag_CDMSPOINTLIST r HOST_ZERO;
     double a = sqrt(-conic.a[2] / conic.a[0]);
     double c = sqrt(-conic.a[2] / conic.a[1]);
     double k = 0.5522847498307935;      // 4 * (sqrt(2) - 1) / 3
@@ -1575,7 +1577,7 @@ void ConvertToOrignalPointCoordinate(tag_CDMSPOINTLIST *list, double angle, tag_
 tag_CDMSPOINTLIST GetPointOnStandardParabolaConic(tag_CDMSCONIC conic, double angle, tag_CDMSPOINT center,
                                                   tag_CDMSPOINT *p, int count)
 {
-    tag_CDMSPOINTLIST r;
+    tag_CDMSPOINTLIST r HOST_ZERO;
     int i, k = 0;
     double c0, s0, x, y;
     for (i = 0; i < count; i++) {
@@ -1634,7 +1636,7 @@ tag_CDMSPOINTLIST GetPointOnStandardParabolaConic(tag_CDMSCONIC conic, double an
 void GetIntersectOfConicWithScreen(tag_CDMSCONIC conic, double left, double bottom, double right, double top,
                                    tag_CDMSPOINT *p, int *count)
 {
-    Tag_CDMSLine line;
+    Tag_CDMSLine line HOST_ZERO;
     tag_CDMSPOINT *q;
     int n = 0;
     line.x1 = left;
@@ -1727,7 +1729,7 @@ void GetIntersectOfConicWithScreen(tag_CDMSCONIC conic, double left, double bott
 // foci p1, p2, distance difference d
 tag_CDMSCONIC _Matrix_of_hyperbolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y, a = d / 2;
     r.a[0] = -4 * x2 * x2 - 4 * x1 * x1 + 16 * a * a + 8 * x1 * x2;
     r.a[1] = 16 * a * a + (-4 * y2 * y2 - 4 * y1 * y1) + 8 * y1 * y2;
@@ -1746,7 +1748,7 @@ tag_CDMSCONIC _Matrix_of_hyperbolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d
 // foci p1, p2, a point p3; *ok is 0 if there is no hyperbola
 tag_CDMSCONIC Hyperbolic_3_points(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, int *ok)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double d1, d2, d;
     *ok = 1;
     d1 = sqrt((p3.x - p1.x) * (p3.x - p1.x) + (p3.y - p1.y) * (p3.y - p1.y));
@@ -1770,7 +1772,7 @@ tag_CDMSCONIC Hyperbolic_3_points(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPO
 
 tag_CDMSCONIC Matrix_of_hyperbolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d1, int *ok)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double d;
     *ok = 1;
     d = sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
@@ -1792,7 +1794,7 @@ tag_CDMSCONIC Matrix_of_hyperbolic(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d1
 // foci p1, p2, distance sum d
 tag_CDMSCONIC _Matrix_of_ellipse(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y, a = d / 2;
     r.a[0] = 8 * x1 * x2 - 4 * x2 * x2 - 4 * x1 * x1 + 16 * a * a;
     r.a[1] = 16 * a * a + (-4 * y2 * y2 - 4 * y1 * y1) + 8 * y1 * y2;
@@ -1810,7 +1812,7 @@ tag_CDMSCONIC _Matrix_of_ellipse(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d)
 
 tag_CDMSCONIC Ellipse_3_points(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, int *ok)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double d1, d2, d;
     *ok = 1;
     d1 = sqrt((p3.x - p1.x) * (p3.x - p1.x) + (p3.y - p1.y) * (p3.y - p1.y));
@@ -1834,7 +1836,7 @@ tag_CDMSCONIC Ellipse_3_points(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT
 
 tag_CDMSCONIC Matrix_of_ellipse(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double d1, int *ok)
 {
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     double d;
     *ok = 1;
     d = sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
@@ -2125,7 +2127,7 @@ tag_CDMSCONIC FivePointcomputeConic(tag_CDMSPOINT *point)
 {
     double A[9], B[9], C[9];
     double (*pa)[3] = (double (*)[3])A, (*pb)[3] = (double (*)[3])B, (*pc)[3] = (double (*)[3])C;
-    tag_CDMSCONIC r;
+    tag_CDMSCONIC r HOST_ZERO;
     GeoVec3D line[4];
     GeoVec3D p[5];
     double l, m;
@@ -2273,9 +2275,9 @@ int _ConvertConicToStandardConic(tag_CDMSCONIC *conic, double *r, double *angle,
 
 tag_CDMSPOINT _GetCenterPointOfConic(tag_CDMSCONIC conic)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
     return center;
@@ -2300,9 +2302,9 @@ tag_CDMSPOINT GetCenterPointOfConic(tag_CDMSCONIC conic)
 
 tag_CDMSPOINT *GetPointOnEllipse(tag_CDMSCONIC conic, int count)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double rx, ry, t, step, x, y, c, s;
     int i;
     tag_CDMSPOINT *p;
@@ -2333,9 +2335,9 @@ tag_CDMSPOINT *GetPointOnEllipse(tag_CDMSCONIC conic, int count)
 
 void GetFocusOfEllipse(tag_CDMSCONIC conic, tag_CDMSPOINT *p)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double f, x, y;
     int i;
     type = conic.type;
@@ -2362,9 +2364,9 @@ void GetFocusOfEllipse(tag_CDMSCONIC conic, tag_CDMSPOINT *p)
 // sic: half axis / focal distance, the reciprocal
 double GetEccentricityEOfEllipse(tag_CDMSCONIC conic)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double f;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
@@ -2377,9 +2379,9 @@ double GetEccentricityEOfEllipse(tag_CDMSCONIC conic)
 
 void GetAlignmentLineOfEllipse(tag_CDMSCONIC conic, Tag_CDMSLine *line)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double f, k, x, y;
     int i;
     type = conic.type;
@@ -2420,9 +2422,9 @@ void GetAlignmentLineOfEllipse(tag_CDMSCONIC conic, Tag_CDMSLine *line)
 // half axes
 double GetShortAxisOfEllipse(tag_CDMSCONIC conic)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
     if (a[2] / a[0] < a[2] / a[1])
@@ -2433,9 +2435,9 @@ double GetShortAxisOfEllipse(tag_CDMSCONIC conic)
 
 double GetLongAxisOfEllipse(tag_CDMSCONIC conic)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
     if (a[2] / a[0] < a[2] / a[1])
@@ -2446,9 +2448,9 @@ double GetLongAxisOfEllipse(tag_CDMSCONIC conic)
 
 void GetAsymptoteLineOfHyperbolic(tag_CDMSCONIC conic, Tag_CDMSLine *line)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double x, y;
     int i;
     type = conic.type;
@@ -2484,9 +2486,9 @@ void GetAsymptoteLineOfHyperbolic(tag_CDMSCONIC conic, Tag_CDMSLine *line)
 
 void GetFocusOfHyperbolic(tag_CDMSCONIC conic, tag_CDMSPOINT *p)
 {
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO;
     double x, y;
     int i;
     type = conic.type;
@@ -2511,11 +2513,11 @@ void GetFocusOfHyperbolic(tag_CDMSCONIC conic, tag_CDMSPOINT *p)
 
 Tag_CDMSLine GetAlignmentLineOfparabolic(tag_CDMSCONIC conic)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p[2];
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle, c, s;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p[2] HOST_ZERO;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO, c, s;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
     if (CompareTwoDoubleData(a[0], 0) != 0) {
@@ -2540,10 +2542,10 @@ Tag_CDMSLine GetAlignmentLineOfparabolic(tag_CDMSCONIC conic)
 
 tag_CDMSPOINT GetFocusOfparabolic(tag_CDMSCONIC conic)
 {
-    tag_CDMSPOINT r;
-    double a[6];
-    tag_CDMSPOINT center;
-    double angle, c, s;
+    tag_CDMSPOINT r HOST_ZERO;
+    double a[6] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO, c, s;
     double x, y;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
@@ -2565,10 +2567,10 @@ tag_CDMSPOINT GetFocusOfparabolic(tag_CDMSCONIC conic)
 void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Tag_CDMSLine *line, tag_CDMSPOINT *center,
                                    int *form)
 {
-    double a[6];
-    double angle, c, s;
+    double a[6] HOST_ZERO;
+    double angle HOST_ZERO, c, s;
     double x, y;
-    tag_CDMSPOINT p[2];
+    tag_CDMSPOINT p[2] HOST_ZERO;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, center);
     if (CompareTwoDoubleData(a[0], 0) != 0) {
@@ -2612,8 +2614,8 @@ void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Ta
 void GetHyperbolaParametersEquation(tag_CDMSCONIC conic, double *ra, double *rb, tag_CDMSPOINT *focus, Tag_CDMSLine *line,
                                     tag_CDMSPOINT *center, int *form)
 {
-    double a[6];
-    double angle;
+    double a[6] HOST_ZERO;
+    double angle HOST_ZERO;
     double x, y;
     int i;
     type = conic.type;
@@ -2677,8 +2679,8 @@ void GetHyperbolaParametersEquation(tag_CDMSCONIC conic, double *ra, double *rb,
 void GetEllipseParametersEquation(tag_CDMSCONIC conic, double *ra, double *rb, tag_CDMSPOINT *center, tag_CDMSPOINT *focus,
                                   int *form)
 {
-    double a[6];
-    double angle;
+    double a[6] HOST_ZERO;
+    double angle HOST_ZERO;
     double f, x, y;
     int i;
     type = conic.type;
@@ -2728,7 +2730,7 @@ int ConvertConicToStandardConic(tag_CDMSCONIC *conic, double *r, double *angle, 
 tag_CDMSPOINTLIST GetPointOnStandardHyperbolicConic(tag_CDMSCONIC conic, double angle, tag_CDMSPOINT center, tag_CDMSPOINT *p,
                                                     int count)
 {
-    tag_CDMSPOINTLIST r;
+    tag_CDMSPOINTLIST r HOST_ZERO;
     int i;
     double x, y, xm = 0, ym = 0, a, c, t, k1, k2, x0;
     double px, py, qx, qy;
@@ -2837,12 +2839,12 @@ tag_CDMSPOINTLIST GetPointOnStandardHyperbolicConic(tag_CDMSCONIC conic, double 
 // points of the Bezier curves or lines that draw the conic; may change conic->type
 tag_CDMSPOINTLIST GetPointOnConic(tag_CDMSCONIC *conic)
 {
-    tag_CDMSPOINTLIST r;
-    double a[6];
-    tag_CDMSCONIC k;
-    tag_CDMSPOINT p[8];
-    tag_CDMSPOINT center;
-    double angle, left, bottom, right, top;
+    tag_CDMSPOINTLIST r HOST_ZERO;
+    double a[6] HOST_ZERO;
+    tag_CDMSCONIC k HOST_ZERO;
+    tag_CDMSPOINT p[8] HOST_ZERO;
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle HOST_ZERO, left, bottom, right, top;
     int n, i;
     type = conic->type;
     if (conic->type == CONIC_PARABOLA || conic->type == CONIC_HYPERBOLA || conic->type == CONIC_ELLIPSE

@@ -10,6 +10,7 @@
 
 class DMSBaseAttribute;
 class DMSCircle;
+class DMSLine;
 class DMSPoint;
 class QCanvasItem;
 class QDataStream;
@@ -58,9 +59,9 @@ public:
     DMSPoint *              m_468;
     DMSCircle *             m_472;
     DMSCircle *             m_476;
-    int                     m_480;
-    int                     m_484;
-    int                     m_488;
+    DMSLine *               m_480;
+    DMSLine *               m_484;
+    DMSLine *               m_488;
     int                     m_492;
     QCanvasItem *           m_496;
     QCanvasItem *           m_500;

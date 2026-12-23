@@ -8,6 +8,9 @@
 #include <qcanvas.h>
 #include <qcolor.h>
 #include <qlist.h>
+#include <qpoint.h>
+#include <qvaluelist.h>
+#include <vector>
 
 class QCanvasItem;
 class QDataStream;
@@ -42,10 +45,10 @@ public slots:
     virtual void drawMoveCartoon();
 
 public:
-    int *getCopy();
+    DMSPoint *getCopy();
     void AddToList(DMSBaseAttribute *);
-    double getCurrrntPoint(unsigned char);
-    uchar *CreatePoint(unsigned char);
+    PointeAttribute *getCurrrntPoint(unsigned char);
+    PointeAttribute *CreatePoint(unsigned char);
     void draw(QPainter &, int, int, PointeAttribute *, QColor);
     void setRightXY(double, double);
     void RectifyXY();
@@ -53,8 +56,14 @@ public:
     void ModifyItems();
     void FreePointVector();
     void updateItem();
+    // inline in the vendor's header, name ours: a point computed from others
+    void setComputed()
+    {
+        m_416 = true;
+        m_412 = 0;
+    }
 
-    static int m_pPointList;    // 4 bytes
+    static std::vector<PointeAttribute *> *m_pPointList;    // the shapes of the point sizes
 
 public:
     int                     m_364;    // not seen in use
@@ -69,7 +78,7 @@ public:
     int                     m_420;    // not seen in use
     double                  m_424;
     double                  m_432;
-    int                     m_440;
+    QValueList<QPoint>      m_440;
     int                     m_444;
     int                     m_448;
     QList<DMSBaseAttribute> m_452;

@@ -12,7 +12,6 @@ class DMSRectangle : public DMS4P
 {
 public:
     DMSRectangle(QCanvas *);
-    virtual ~DMSRectangle();
     virtual int rtti() const { return 1841; }
     virtual void ComputePoint();
     virtual void save(QDataStream &);

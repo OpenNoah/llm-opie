@@ -12,7 +12,6 @@ class DMSDiamond : public DMS4P
 {
 public:
     DMSDiamond(QCanvas *);
-    virtual ~DMSDiamond();
     virtual int rtti() const { return 1844; }
     virtual void ComputePoint();
     virtual void save(QDataStream &);

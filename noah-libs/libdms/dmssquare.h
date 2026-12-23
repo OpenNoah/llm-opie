@@ -10,7 +10,6 @@ class DMSSquare : public DMS4P
 {
 public:
     DMSSquare(QCanvas *);
-    virtual ~DMSSquare();
     virtual int rtti() const { return 1842; }
     virtual void ComputePoint();
     virtual void save(QDataStream &);

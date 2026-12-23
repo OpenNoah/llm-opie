@@ -253,6 +253,11 @@ char* CMathParser::ParseFormula( double *result ){
 
     ToTi = Lexer.GetNextToken();
     for (;;) {
+#ifndef __mips__
+	// Vendor (and upstream): more than 64 open operations write behind the stacks. The host version returns an error.
+	if (OpTop >= MAX_STACK_SIZE - 2 || ValTop >= MAX_STACK_SIZE - 1)
+	    return eInternal;
+#endif
 	--ObrDist;
 	switch (ToTi) {
 	    case TOK_ERROR:
@@ -278,6 +283,10 @@ formulaend:	if ( (ErrorMsg = CalcToObr()) != NULL )
 			Operation *pOp;
 			if ( (ErrorMsg = CalcToObr()) != NULL )
 			    return ErrorMsg;
+#ifndef __mips__
+			if (OpTop < 0)	// "1,2": the vendor reads in front of OpStack here
+			    return eSyntax;
+#endif
 			if ( (pOp = &OpStack[OpTop])->OperType
 			     == OP_FUNC_MULTIARG ) {
 			    OpStack[++OpTop] = BrOp;
@@ -330,7 +339,7 @@ formulaend:	if ( (ErrorMsg = CalcToObr()) != NULL )
 		
 		char *SS = Lexer.Name;
 		for (i = namelen; i>0; --i)
-		    *SS++ = Win1251UpcaseTbl[ (int)*SS ];
+		    *SS++ = Win1251UpcaseTbl[ CHAR_INDEX(*SS) ];
 
 		// vendor: only these names (X is the variable)
 		static const char *const names[] = {
@@ -644,6 +653,10 @@ char* CMathParser::Calc()
 		if (OpTop < 0
 		    || OpStack[OpTop--].OperType != OP_LOGIC)
 		    return eLogicErr;
+#ifndef __mips__
+		if (ValTop < 0)
+		    return eExtraOp;
+#endif
 		ValLL = ValStack[ ValTop-- ];
 		Res = ValLL ? ValL : ValR;
 		break;

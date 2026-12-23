@@ -41,7 +41,7 @@ public:
     virtual void draw(QPainter &);
     virtual void drawShape(QPainter &);
     void setCenter(DMSPoint *);
-    int getCenter();
+    DMSPoint *getCenter();
     void setFirstPoint(DMSPoint *);
     void setSecondPoint(DMSPoint *);
     void setSecondPoint(double, double);
@@ -51,7 +51,8 @@ public:
     void SwapFirstAndSecondPoints();
 
 public:
-    double                  m_368;
+    int                     m_368;    // start angle, degrees
+    int                     m_372;    // extent, degrees
     int                     m_376;
     int                     m_380;    // not seen in use
     double                  m_384;

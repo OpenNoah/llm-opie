@@ -5,7 +5,7 @@
 
 #include "dmsconicbase.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qpoint.h>
 #include <qstring.h>
 
@@ -41,11 +41,11 @@ public:
     void drawParabola();
     void updateItem();
     void setParabolaStruct(tag_CDMSCONIC *);
-    int getPoint(int);
+    tag_CDMSPOINT getPoint(int);
 
 public:
-    QArray<QPoint>          m_360;
-    QArray<QPoint>          m_368;
+    QPointArray             m_360;
+    QPointArray             m_368;
     tag_CDMSPOINT           m_376;
     int                     m_392[12];    // not seen in use
     tag_CDMSPOINT           m_440;

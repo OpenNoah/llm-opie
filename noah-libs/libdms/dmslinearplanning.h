@@ -5,7 +5,7 @@
 
 #include "dmsbaseattribute.h"
 #include "dmstypes.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qcanvas.h>
 #include <qlist.h>
 #include <qpoint.h>
@@ -50,7 +50,7 @@ public:
     QList<DMSCoffList>      m_388;
     QList<QPoint>           m_420;
     int                     m_452;    // not seen in use
-    QArray<QPoint>          m_456;
+    QPointArray             m_456;
     DMSPanelPushbutton *    m_464;
     DMSPanelPushbutton *    m_468;
     DMSText *               m_472;

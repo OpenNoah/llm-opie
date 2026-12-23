@@ -31,7 +31,8 @@ public:
     virtual void loadBaseAttr(QDataStream &);
 
 public:
-    double                  m_448;
+    int                     m_448;    // start angle, degrees
+    int                     m_452;    // extent, degrees
     double                  m_456;
 };
 

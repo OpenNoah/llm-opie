@@ -15,7 +15,7 @@ class DMSObjectList
 public:
     DMSObjectList();
     virtual ~DMSObjectList();
-    int find(int);
+    DMSBaseAttribute *find(int);
     int find(const QString &);
     void addToList(DMSBaseAttribute *);
     bool loadAllObjectFormFile(QDataStream &);
@@ -25,7 +25,7 @@ public:
     void removeAllItem();
     void removeColorVariable(DMSVariables *);
     void saveAllObjectToFile(QDataStream &);
-    void insertFrontObject(DMSBaseAttribute *, DMSBaseAttribute *);
+    bool insertFrontObject(DMSBaseAttribute *, DMSBaseAttribute *);
     void removeFormAllList(DMSBaseAttribute *);
     int getLastObjId();
     void redo();

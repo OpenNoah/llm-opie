@@ -35,10 +35,6 @@ PTree::PTree(PTree *p, QCanvas *canvas)
     count++;
 }
 
-PTree::~PTree()
-{
-}
-
 // a: the corner at the bottom right, b: at the bottom left
 void PTree::reset(tag_CDMSPOINT a, tag_CDMSPOINT b)
 {

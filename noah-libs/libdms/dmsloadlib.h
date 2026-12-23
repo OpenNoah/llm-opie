@@ -7,7 +7,7 @@ class DMSLoadLib
 {
 public:
     void unloadso();
-    int dmsCreateGifFromEq(char *);
+    static char *dmsCreateGifFromEq(char *);
     bool loadsoMitex();
     int dmsTTS_GetCurrentState();
     int dmsTTS_Init(signed char *);

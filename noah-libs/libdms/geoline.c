@@ -1,4 +1,5 @@
 #include "dmsgeometry.h"
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +10,8 @@
 #include <sys/vfs.h>
 #include <unistd.h>
 #endif
+
+#include "dmshostinit.h"
 
 /* coordinate system: origin and scale in pixels, size of the drawing area */
 double DmsSysX = 144;
@@ -40,7 +43,7 @@ double eigenvecX, eigenvecY;
 /* Coefficients a, b, c of a line from its two points. */
 Tag_CDMSLine _Coefficient(Tag_CDMSLine line)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = line.x1;
     r.y1 = line.y1;
     r.x2 = line.x2;
@@ -79,7 +82,7 @@ Tag_CDMSLine LineToPoints(Tag_CDMSLine line)
 
 Tag_CDMSLine _Coefficient_two(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     double t3 = p1.y - p2.y;
     r.x1 = p1.x;
     r.y1 = p1.y;
@@ -102,7 +105,7 @@ double _Slope(Tag_CDMSLine line)
 
 Tag_CDMSLine _Vector(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = p2.x - p1.x;
@@ -113,7 +116,7 @@ Tag_CDMSLine _Vector(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 
 Tag_CDMSLine _VectorPoint(tag_CDMSPOINT p)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = p.x;
@@ -126,7 +129,7 @@ Tag_CDMSLine _VectorPoint(tag_CDMSPOINT p)
 Tag_CDMSLine _Direction(Tag_CDMSLine line)
 {
     Tag_CDMSLine l = _Coefficient(line);
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = l.b;
@@ -138,7 +141,7 @@ Tag_CDMSLine _Direction(Tag_CDMSLine line)
 Tag_CDMSLine _PerpendicularVector(Tag_CDMSLine line)
 {
     Tag_CDMSLine l = _Coefficient(line);
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = l.a;
@@ -149,7 +152,7 @@ Tag_CDMSLine _PerpendicularVector(Tag_CDMSLine line)
 
 Tag_CDMSLine _PerpendicularVectorPoint(tag_CDMSPOINT p)
 {
-    Tag_CDMSLine r;
+    Tag_CDMSLine r HOST_ZERO;
     r.x1 = 0;
     r.y1 = 0;
     r.x2 = -p.y;
@@ -160,7 +163,7 @@ Tag_CDMSLine _PerpendicularVectorPoint(tag_CDMSPOINT p)
 
 tag_CDMSPOINT _SegmentLength(tag_CDMSPOINT p, double length)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = length + p.x;
     r.y = p.y;
     return r;
@@ -195,7 +198,7 @@ Tag_CDMSLine _CoefficientPoint_two(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
  * point is taken from p.y instead of p.x (as in the original); the result is still right. */
 Tag_CDMSLine _Perpendicular(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     l = _Coefficient(line);
     if (fabs(l.a) < 1e-9 && fabs(l.b) < 1e-9) {
@@ -240,7 +243,7 @@ int _PointOn(tag_CDMSPOINT p, Tag_CDMSLine line)
 /* Parallel to a line through a point. */
 Tag_CDMSLine _Line(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l, l2;
+    Tag_CDMSLine r HOST_ZERO, l HOST_ZERO, l2 HOST_ZERO;
     double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
     int on = _PointOn(p, line);
     l = _Coefficient(line);
@@ -314,7 +317,7 @@ int PointOn(tag_CDMSPOINT p, Tag_CDMSLine line)
 /* The two points where a line leaves the screen. */
 void Line_two(Tag_CDMSLine line, tag_CDMSPOINT *p1, tag_CDMSPOINT *p2)
 {
-    tag_CDMSPOINT p[4];
+    tag_CDMSPOINT p[4] HOST_ZERO;
     Tag_CDMSLine l = _Coefficient(line);
     int i, found;
     if (fabs(l.a) > 1e-6 && fabs(l.b) > 1e-6) {
@@ -360,7 +363,7 @@ void Line_two(Tag_CDMSLine line, tag_CDMSPOINT *p1, tag_CDMSPOINT *p2)
 void Ray(Tag_CDMSLine line, tag_CDMSPOINT *p)
 {
     double a, b, c;
-    tag_CDMSPOINT q[4];
+    tag_CDMSPOINT q[4] HOST_ZERO;
     Tag_CDMSLine l = _Coefficient(line);
     a = l.a;
     b = l.b;
@@ -429,7 +432,7 @@ void Ray(Tag_CDMSLine line, tag_CDMSPOINT *p)
 /* Segment from a point to its foot on a line. */
 Tag_CDMSLine PerpendicularSegment(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     l = Coefficient(line);
     if (fabs(l.a) < 1e-9 && fabs(l.b) < 1e-9) {
         r.x2 = p.x;
@@ -458,7 +461,7 @@ Tag_CDMSLine PerpendicularSegment(tag_CDMSPOINT p, Tag_CDMSLine line)
 
 Tag_CDMSLine Perpendicular(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     l = _Coefficient(line);
     r.x1 = p.x;
     r.y1 = p.y;
@@ -481,8 +484,8 @@ Tag_CDMSLine Perpendicular(tag_CDMSPOINT p, Tag_CDMSLine line)
 void Linevector(Tag_CDMSLine line, tag_CDMSPOINT *p1, tag_CDMSPOINT *p2)
 {
     double a, b;
-    tag_CDMSPOINT q1, q2, p, c;
-    Tag_CDMSLine l, l2;
+    tag_CDMSPOINT q1 HOST_ZERO, q2 HOST_ZERO, p HOST_ZERO, c HOST_ZERO;
+    Tag_CDMSLine l HOST_ZERO, l2 HOST_ZERO;
     l = Coefficient(line);
     a = l.a;
     b = l.b;
@@ -518,7 +521,7 @@ void Linevector(Tag_CDMSLine line, tag_CDMSPOINT *p1, tag_CDMSPOINT *p2)
 
 Tag_CDMSLine _UnitPerpendicularVector(Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     l = _Coefficient(line);
     if (fabs(l.b) > 1e-9) {
         l2 = _CoefficientLine(line);
@@ -552,7 +555,7 @@ Tag_CDMSLine _UnitPerpendicularVector(Tag_CDMSLine line)
 
 Tag_CDMSLine _UnitVector(Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     l = _Coefficient(line);
     if (fabs(l.b) < 1e-9) {
         if (l.a < 1e-9) {
@@ -580,7 +583,7 @@ Tag_CDMSLine _UnitVector(Tag_CDMSLine line)
 
 Tag_CDMSLine PerpendicularBisector(Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     tag_CDMSPOINT *p, *q;
     l = Coefficient(line);
     if (fabs(l.a) < 1e-9 && fabs(l.b) < 1e-9) {
@@ -623,7 +626,7 @@ Tag_CDMSLine PerpendicularBisector(Tag_CDMSLine line)
 
 Tag_CDMSLine PerpendicularBisector_two(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    Tag_CDMSLine r, l2, l;
+    Tag_CDMSLine r HOST_ZERO, l2 HOST_ZERO, l HOST_ZERO;
     tag_CDMSPOINT *p, *q;
     l = Coefficient_two(p1, p2);
     if (fabs(l.a) < 1e-9 && fabs(l.b) < 1e-9) {
@@ -666,7 +669,7 @@ Tag_CDMSLine PerpendicularBisector_two(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 
 Tag_CDMSLine Line(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    Tag_CDMSLine r, l, l2, l3;
+    Tag_CDMSLine r HOST_ZERO, l HOST_ZERO, l2 HOST_ZERO, l3 HOST_ZERO;
     tag_CDMSPOINT *q1, *q2;
     double x1, y1, x2, y2;
     int on = PointOn(p, line);
@@ -718,7 +721,7 @@ Tag_CDMSLine Line(tag_CDMSPOINT p, Tag_CDMSLine line)
 
 void _Line_two(Tag_CDMSLine line, tag_CDMSPOINT *p1, tag_CDMSPOINT *p2)
 {
-    Tag_CDMSLine l, l2;
+    Tag_CDMSLine l HOST_ZERO, l2 HOST_ZERO;
     double w, h;
     l = _Coefficient(line);
     w = _ScreenXtoX(DmsWidth);
@@ -783,7 +786,7 @@ double _Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
     double y1 = line1.y1;
     double x2 = line1.x2;
     double y2 = line1.y2;
-    Tag_CDMSLine l1, l2;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
     l1 = _Coefficient(line1);
     a1 = l1.a;
     b1 = l1.b;
@@ -799,6 +802,9 @@ double _Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
                / sqrt(pow(y2 - y1, 2) + pow(x2 - x1, 2));
     else
         return 0;
+#ifndef __mips__
+    return 0;           /* two vertical lines: the vendor returns no value */
+#endif
 }
 
 double Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
@@ -821,7 +827,7 @@ double Linelength(Tag_CDMSLine line)
 Tag_CDMSLine ParallelSegment(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
     double a, b;
-    Tag_CDMSLine r, l, l2;
+    Tag_CDMSLine r HOST_ZERO, l HOST_ZERO, l2 HOST_ZERO;
     double length = Linelength(line);
     l = Coefficient(line);
     a = l.a;
@@ -883,8 +889,8 @@ void PerpendicularVector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT *r, t
 {
     double x1 = p1.x;
     double y1 = p1.y;
-    Tag_CDMSLine l, v;
-    tag_CDMSPOINT q;
+    Tag_CDMSLine l HOST_ZERO, v HOST_ZERO;
+    tag_CDMSPOINT q HOST_ZERO;
     double a, d, b;
     l = Coefficient_two(p1, p2);
     a = l.a;
@@ -919,7 +925,7 @@ void PerpendicularVector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT *r, t
 void Parallelvector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CDMSPOINT *r,
                     tag_CDMSPOINT *r1, tag_CDMSPOINT *r2)
 {
-    Tag_CDMSLine l, v, l2;
+    Tag_CDMSLine l HOST_ZERO, v HOST_ZERO, l2 HOST_ZERO;
     double a, d, b;
     l = Coefficient_two(p1, p2);
     a = l.a;
@@ -953,7 +959,7 @@ void Parallelvector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CD
 void RayParallelvector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CDMSPOINT *r,
                        tag_CDMSPOINT *r1, tag_CDMSPOINT *r2, tag_CDMSPOINT *end)
 {
-    Tag_CDMSLine v;
+    Tag_CDMSLine v HOST_ZERO;
     Parallelvector(p1, p2, p3, r, r1, r2);
     v.x1 = p3.x;
     v.y1 = p3.y;
@@ -974,7 +980,7 @@ double Segment(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 
 tag_CDMSPOINT _CTwoPointMidPoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = (p1.x + p2.x) / 2;
     r.y = (p1.y + p2.y) / 2;
     return r;
@@ -991,7 +997,7 @@ tag_CDMSPOINT CSegmentMidPoint(Tag_CDMSLine line)
     double y1 = line.y1;
     double x2 = line.x2;
     double y2 = line.y2;
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = (x2 + x1) / 2;
     r.y = (y2 + y1) / 2;
     return r;
@@ -1245,8 +1251,8 @@ tag_CDMSPOINT *CTwoPointRatioPoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double ra
 int compositor(tag_CDMSPOINT *p, int n)
 {
     double *angle = (double *)malloc(n * sizeof(double));
-    tag_CDMSPOINT q[2], c, t;
-    Tag_CDMSLine line;
+    tag_CDMSPOINT q[2] HOST_ZERO, c HOST_ZERO, t HOST_ZERO;
+    Tag_CDMSLine line HOST_ZERO;
     double x, y, a;
     int i, j, k;
     if (n < 3)
@@ -1316,9 +1322,9 @@ int rooty(tag_CDMSCONIC conic, double x, double *y)
 
 int _PointOnConic(tag_CDMSPOINT p, tag_CDMSCONIC conic)
 {
-    Tag_CDMSLine line;
-    tag_CDMSCONIC k;
-    tag_CDMSPOINT q;
+    Tag_CDMSLine line HOST_ZERO;
+    tag_CDMSCONIC k HOST_ZERO;
+    tag_CDMSPOINT q HOST_ZERO;
     double *r = (double *)malloc(2 * sizeof(double));
     int i, n, on = 0;
     if (conic.a[0] == 0 && conic.a[1] == 0 && conic.a[3] == 0) {
@@ -1631,7 +1637,7 @@ int solvecubic(double a, double b, double c, double d, double *r)
 
 int IntersectConicsWithEqualSubmatrixS(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *r)
 {
-    Tag_CDMSLine line;
+    Tag_CDMSLine line HOST_ZERO;
     tag_CDMSPOINT *p;
     line.a = 2 * (conic1.a[4] - conic2.a[4]);
     line.b = 2 * (conic1.a[5] - conic2.a[5]);
@@ -1801,7 +1807,7 @@ tag_CDMSPOINT *IntersectLineCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circle)
 tag_CDMSPOINT *_IntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
 {
     tag_CDMSPOINT *p, *q;
-    Tag_CDMSLine line2;
+    Tag_CDMSLine line2 HOST_ZERO;
     double a1 = line.a, b1 = line.b, c1 = line.c;
     double a0 = conic.a[0], a11 = conic.a[1], a2 = conic.a[2], a3 = conic.a[3], a4 = conic.a[4], a5 = conic.a[5];
     double a, b, c, d, e;
@@ -1902,8 +1908,8 @@ tag_CDMSPOINT *_IntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
 int _IntersectConics(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *p)
 {
     tag_CDMSPOINT *q;
-    Tag_CDMSLine lines[2];
-    tag_CDMSCONIC k;
+    Tag_CDMSLine lines[2] HOST_ZERO;
+    tag_CDMSCONIC k HOST_ZERO;
     double root[3];
     double a, b, c, d, e, f, A, B, C, D, E, F;
     double a1, b1, c1, d1, e1, f1, A1, B1, C1, D1, E1, F1;
@@ -2081,7 +2087,7 @@ int _IntersectConics(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *
 
 int IntersectCircleConic(tag_CDMSCIRCLE circle, tag_CDMSCONIC conic, tag_CDMSPOINT *p)
 {
-    tag_CDMSCONIC k;
+    tag_CDMSCONIC k HOST_ZERO;
     double a[6];
     a[0] = 1;
     a[1] = 1;
@@ -2127,7 +2133,7 @@ tag_CDMSPOINT *TangentPoint(Tag_CDMSLine line, tag_CDMSCONIC conic)
 
 tag_CDMSPOINT PolarToDirector(tag_CDMSPOINT p)
 {
-    tag_CDMSPOINT r, o;
+    tag_CDMSPOINT r HOST_ZERO, o HOST_ZERO;
     double len, arg;
     o.x = 0;
     o.y = 0;
@@ -2139,7 +2145,7 @@ tag_CDMSPOINT PolarToDirector(tag_CDMSPOINT p)
 
 tag_CDMSPOINT DirectorToPolar(tag_CDMSPOINT p)
 {
-    tag_CDMSPOINT r, o;
+    tag_CDMSPOINT r HOST_ZERO, o HOST_ZERO;
     o.x = 0;
     o.y = 0;
     r.x = _VectorLength(o, p);
@@ -2149,8 +2155,8 @@ tag_CDMSPOINT DirectorToPolar(tag_CDMSPOINT p)
 
 double _ThreePointRatio(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    Tag_CDMSLine line1, line2;
-    tag_CDMSANGLEVALUE angle;
+    Tag_CDMSLine line1 HOST_ZERO, line2 HOST_ZERO;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
     double ratio;
     if (_CompareTwoPoint(p3, p2) == 1)
         return 1e8;
@@ -2179,7 +2185,7 @@ double ThreePointRatio(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 
 tag_CDMSPOINT _TangentIntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double a0 = conic.a[0], a1 = conic.a[1], a2 = conic.a[2], a3 = conic.a[3], a4 = conic.a[4], a5 = conic.a[5];
     double a, b, c, d;
     line = _Coefficient(line);
@@ -2199,7 +2205,7 @@ tag_CDMSPOINT TangentIntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
 
 tag_CDMSPOINT TangentIntersectLineCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circle)
 {
-    tag_CDMSCONIC k;
+    tag_CDMSCONIC k HOST_ZERO;
     k.a[0] = 1;
     k.a[1] = 1;
     k.a[2] = circle.center.x * circle.center.x + circle.center.y * circle.center.y - circle.r * circle.r;
@@ -2211,7 +2217,7 @@ tag_CDMSPOINT TangentIntersectLineCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circl
 
 tag_CDMSPOINT FocusOfPolygon(tag_CDMSPOLYGON polygon)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double x = 0, y = 0;
     int i;
     for (i = 0; i < polygon.count; i++) {
@@ -2225,7 +2231,7 @@ tag_CDMSPOINT FocusOfPolygon(tag_CDMSPOLYGON polygon)
 
 tag_CDMSPOINT FocusOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = (p1.x + p2.x + p3.x) / 3;
     r.y = (p1.y + p2.y + p3.y) / 3;
     return r;
@@ -2233,7 +2239,7 @@ tag_CDMSPOINT FocusOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT
 
 tag_CDMSPOINT DilatePoint(tag_CDMSPOINT p, double k, tag_CDMSPOINT center)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     r.x = (p.x - center.x) * k + p.x;
     r.y = (p.y - center.y) * k + p.y;
     return r;
@@ -2260,7 +2266,7 @@ void DilateConic(tag_CDMSPOINT *p, tag_CDMSPOINT *r, int n, double k, tag_CDMSPO
 
 tag_CDMSPOINT PointMirrorPoint(tag_CDMSPOINT p, tag_CDMSPOINT center)
 {
-    tag_CDMSPOINT r;
+    tag_CDMSPOINT r HOST_ZERO;
     double t57 = center.x + (center.x - p.x);
     double t67 = t57;
     r.x = t67;
@@ -2292,9 +2298,9 @@ void ConicMirrorPoint(tag_CDMSPOINT *p, tag_CDMSPOINT *r, int n, tag_CDMSPOINT c
 int SimilarTriangle(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, tag_CDMSPOINT p4, tag_CDMSPOINT p5,
                     tag_CDMSPOINT *r)
 {
-    tag_CDMSPOINT *t, q;
-    tag_CDMSPOINT s;
-    tag_CDMSANGLEVALUE angle;
+    tag_CDMSPOINT *t, q HOST_ZERO;
+    tag_CDMSPOINT s HOST_ZERO;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
     double d12, d13, d45, d;
     if (CompareTwoPoint(p1, p3) == 1) {
         r->x = p4.x;
@@ -2421,8 +2427,8 @@ tag_CDMSPOLYGON *ThreePointFormTriangle(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_
 
 tag_CDMSPOINT _PointMirrorLine(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
-    tag_CDMSPOINT r, q, *t;
-    Tag_CDMSLine l;
+    tag_CDMSPOINT r HOST_ZERO, q HOST_ZERO, *t;
+    Tag_CDMSLine l HOST_ZERO;
     int n;
     l = _Coefficient(line);
     line.a = l.a;
@@ -2431,6 +2437,10 @@ tag_CDMSPOINT _PointMirrorLine(tag_CDMSPOINT p, Tag_CDMSLine line)
     l = _Perpendicular(p, line);
     l = _Coefficient(l);
     t = _IntersectLines(l, line, &n);
+#ifndef __mips__
+    if (t == 0)         /* line has no direction; the vendor reads address 0. Here the result is p itself. */
+        return p;
+#endif
     q.x = t->x;
     q.y = t->y;
     free(t);
@@ -2466,8 +2476,8 @@ void ConicMirrorLine(tag_CDMSPOINT *p, tag_CDMSPOINT *r, int n, Tag_CDMSLine lin
 
 Tag_CDMSLine LineMirrorLine(Tag_CDMSLine line, Tag_CDMSLine axis)
 {
-    Tag_CDMSLine r;
-    tag_CDMSPOINT p, q1, q2;
+    Tag_CDMSLine r HOST_ZERO;
+    tag_CDMSPOINT p HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     p.x = line.x1;
     p.y = line.y1;
     q1 = _PointMirrorLine(p, axis);
@@ -2489,7 +2499,7 @@ tag_CDMSPOINT PointMirrorLine(tag_CDMSPOINT p, Tag_CDMSLine line)
 tag_CDMSPOLYGON *CenterAndTopPointFormPolygon(tag_CDMSPOINT center, tag_CDMSPOINT top, int n)
 {
     tag_CDMSPOLYGON *r;
-    tag_CDMSPOINT *p, q;
+    tag_CDMSPOINT *p, q HOST_ZERO;
     int i;
     p = (tag_CDMSPOINT *)malloc(n * sizeof(tag_CDMSPOINT));
     if (p == 0)
@@ -2513,7 +2523,7 @@ tag_CDMSPOLYGON *CenterAndTopPointFormPolygon(tag_CDMSPOINT center, tag_CDMSPOIN
 
 tag_CDMSPOLYGON *ThreePointFormRhombu(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double angle)
 {
-    tag_CDMSPOINT p3, p4, q1, q2;
+    tag_CDMSPOINT p3 HOST_ZERO, p4 HOST_ZERO, q1 HOST_ZERO, q2 HOST_ZERO;
     double d;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p3 = p1;
@@ -2533,7 +2543,7 @@ tag_CDMSPOLYGON *ThreePointFormRhombu(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double
 tag_CDMSPOLYGON *TwoAdjacentPointFormPolygon(tag_CDMSPOINT p1, tag_CDMSPOINT p2, int n)
 {
     tag_CDMSPOLYGON *r;
-    tag_CDMSPOINT *p, *t, q1, q2;
+    tag_CDMSPOINT *p, *t, q1 HOST_ZERO, q2 HOST_ZERO;
     double angle;
     int i;
     p = (tag_CDMSPOINT *)malloc(n * sizeof(tag_CDMSPOINT));
@@ -2565,7 +2575,7 @@ tag_CDMSPOLYGON *TwoAdjacentPointFormPolygon(tag_CDMSPOINT p1, tag_CDMSPOINT p2,
 /* Rectangle on the side p1 p2; ratio is that of the sides. Vendor bug: both new corners go to p4, p3 is never set. */
 tag_CDMSPOLYGON *_TwoPointFormRectangular(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double ratio)
 {
-    tag_CDMSPOINT p3, p4, *t;
+    tag_CDMSPOINT p3 HOST_ZERO, p4 HOST_ZERO, *t;
     double d;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p3 = p1;
@@ -2598,8 +2608,8 @@ tag_CDMSPOLYGON *TwoPointFormRectangular(tag_CDMSPOINT p1, tag_CDMSPOINT p2, dou
 
 tag_CDMSPOLYGON *ThreePointFormIsoscelesTrapezoid(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSPOINT p4, *t;
-    tag_CDMSANGLEVALUE angle;
+    tag_CDMSPOINT p4 HOST_ZERO, *t;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
     double d1, d2;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p4 = p3;
@@ -2618,7 +2628,7 @@ tag_CDMSPOLYGON *ThreePointFormIsoscelesTrapezoid(tag_CDMSPOINT p1, tag_CDMSPOIN
 
 tag_CDMSPOLYGON *TwoPointFormIsoscelesTrapezoid(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double angle, double ratio)
 {
-    tag_CDMSPOINT p3, p4, *t;
+    tag_CDMSPOINT p3 HOST_ZERO, p4 HOST_ZERO, *t;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p3 = p1;
         p4 = p1;
@@ -2635,8 +2645,8 @@ tag_CDMSPOLYGON *TwoPointFormIsoscelesTrapezoid(tag_CDMSPOINT p1, tag_CDMSPOINT 
 
 tag_CDMSPOLYGON *ThreePointFormTrapezoidal(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3, double ratio)
 {
-    tag_CDMSANGLEVALUE angle;
-    tag_CDMSPOINT p4, *t;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
+    tag_CDMSPOINT p4 HOST_ZERO, *t;
     double d1, d2;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p4 = p3;
@@ -2658,8 +2668,8 @@ tag_CDMSPOLYGON *ThreePointFormTrapezoidal(tag_CDMSPOINT p1, tag_CDMSPOINT p2, t
 
 tag_CDMSPOLYGON *ThreePointFormRectangularTrapezoid(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSPOINT p4, *t;
-    Tag_CDMSLine line, l2, l1;
+    tag_CDMSPOINT p4 HOST_ZERO, *t;
+    Tag_CDMSLine line HOST_ZERO, l2 HOST_ZERO, l1 HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p4 = p3;
@@ -2683,8 +2693,8 @@ tag_CDMSPOLYGON *ThreePointFormRectangularTrapezoid(tag_CDMSPOINT p1, tag_CDMSPO
 
 tag_CDMSPOLYGON *_ThreePointFormParallelogram(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
-    tag_CDMSPOINT p4, *t;
-    Tag_CDMSLine line1, line2, l2, l1;
+    tag_CDMSPOINT p4 HOST_ZERO, *t;
+    Tag_CDMSLine line1 HOST_ZERO, line2 HOST_ZERO, l2 HOST_ZERO, l1 HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p4 = p3;
@@ -2716,7 +2726,7 @@ tag_CDMSPOLYGON *_ThreePointFormParallelogram(tag_CDMSPOINT p1, tag_CDMSPOINT p2
 
 tag_CDMSPOLYGON *TwoPointFormParallelogram(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double angle, double ratio)
 {
-    tag_CDMSPOINT p3, p4, *t;
+    tag_CDMSPOINT p3 HOST_ZERO, p4 HOST_ZERO, *t;
     if (_CompareTwoPoint(p1, p2) == 1) {
         p3 = p2;
         p4 = p1;
@@ -2737,8 +2747,8 @@ tag_CDMSPOLYGON *ThreePointFormParallelogram(tag_CDMSPOINT p1, tag_CDMSPOINT p2,
 tag_CDMSPOINT *PedalOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
     tag_CDMSPOINT *r;
-    tag_CDMSANGLEVALUE angle;
-    Tag_CDMSLine line, l;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
+    Tag_CDMSLine line HOST_ZERO, l HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1 && _CompareTwoPoint(p3, p2) == 1) {
         r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
@@ -2765,8 +2775,8 @@ tag_CDMSPOINT *PedalOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOIN
 tag_CDMSPOINT *OrthocenterOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
     tag_CDMSPOINT *r;
-    tag_CDMSANGLEVALUE angle;
-    Tag_CDMSLine line1, line2, l1, l2;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
+    Tag_CDMSLine line1 HOST_ZERO, line2 HOST_ZERO, l1 HOST_ZERO, l2 HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1 && _CompareTwoPoint(p3, p2) == 1) {
         r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
@@ -2798,8 +2808,8 @@ tag_CDMSPOINT *OrthocenterOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CD
 tag_CDMSPOINT *_InOrthocenterOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT p3)
 {
     tag_CDMSPOINT *r;
-    tag_CDMSANGLEVALUE angle;
-    Tag_CDMSLine l1, l2;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1 && _CompareTwoPoint(p3, p2) == 1) {
         r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
@@ -2829,8 +2839,8 @@ tag_CDMSCIRCLE *InnerCircleOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_C
 {
     tag_CDMSCIRCLE *r = (tag_CDMSCIRCLE *)malloc(sizeof(tag_CDMSCIRCLE));
     tag_CDMSPOINT *t;
-    tag_CDMSANGLEVALUE angle;
-    Tag_CDMSLine line, l1, l2;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
+    Tag_CDMSLine line HOST_ZERO, l1 HOST_ZERO, l2 HOST_ZERO;
     int n;
     if (_CompareTwoPoint(p1, p2) == 1 && _CompareTwoPoint(p3, p2) == 1) {
         r->center.x = p1.x;
@@ -2867,7 +2877,7 @@ tag_CDMSPOINT *OutCircumcenterOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, ta
 {
     tag_CDMSPOINT *r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
     tag_CDMSCIRCLE *c;
-    tag_CDMSANGLEVALUE angle;
+    tag_CDMSANGLEVALUE angle HOST_ZERO;
     if (_CompareTwoPoint(p1, p2) == 1 && _CompareTwoPoint(p3, p2) == 1) {
         r->x = p1.x;
         r->y = p1.y;
@@ -2892,8 +2902,8 @@ tag_CDMSPOINT *OutCircumcenterOfTreePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, ta
 tag_CDMSPOLYGON *_TwoPointTwoAngleFormTriangle(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double angle1, double angle2)
 {
     tag_CDMSPOLYGON *r;
-    tag_CDMSPOINT q, *t;
-    Tag_CDMSLine line;
+    tag_CDMSPOINT q HOST_ZERO, *t;
+    Tag_CDMSLine line HOST_ZERO;
     double d, len;
     int mirror = 0;
     if (_CompareTwoDoubleData(angle1 + angle2, M_PI) > 0) {
@@ -2942,8 +2952,8 @@ tag_CDMSPOLYGON *TwoPointTwoAngleFormTriangle(tag_CDMSPOINT p1, tag_CDMSPOINT p2
 
 tag_CDMSPOINT *TwoPointTwoAngleFormTrianglePoint(tag_CDMSPOINT p1, tag_CDMSPOINT p2, double angle1, double angle2)
 {
-    tag_CDMSPOINT *r, q, *t;
-    Tag_CDMSLine line;
+    tag_CDMSPOINT *r, q HOST_ZERO, *t;
+    Tag_CDMSLine line HOST_ZERO;
     double d, len;
     int mirror = 0;
     if (_CompareTwoDoubleData(angle1 + angle2, M_PI) > 0) {
@@ -3072,16 +3082,23 @@ char *ChangeMinusstring(char **out, char *s)
     return *out;
 }
 
+/* Free bytes. The vendor's product overflows at 2 GB; elsewhere INT_MAX is the most. The callers ask for 1 MB. */
 int GetDiskFreeSize(char *path)
 {
 #ifdef _WIN32
     ULARGE_INTEGER n;
-    return GetDiskFreeSpaceExA(path, 0, 0, &n) ? (int)n.LowPart : 0;
+    if (!GetDiskFreeSpaceExA(path, 0, 0, &n))
+        return 0;
+    return n.QuadPart > INT_MAX ? INT_MAX : (int)n.QuadPart;
 #else
     struct statfs st;
     sync();
     if (statfs(path, &st) == 0)
-        return st.f_bsize * st.f_bfree;     /* overflows above 2 GB (vendor) */
+#ifdef __mips__
+        return st.f_bsize * st.f_bfree;
+#else
+        return (double)st.f_bsize * st.f_bfree > INT_MAX ? INT_MAX : (int)(st.f_bsize * st.f_bfree);
+#endif
     return 0;
 #endif
 }

@@ -4,6 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "nmqdialog.h"
+#include <qlineedit.h>
 #include <qstring.h>
 
 class QComboBox;
@@ -11,7 +12,6 @@ class QEvent;
 class QGroupBox;
 class QKeyEvent;
 class QLabel;
-class QLineEdit;
 class QObject;
 class QPushButton;
 class QWidget;
@@ -55,6 +55,9 @@ public:
     void SetSegment(bool, bool);
     void setLabelName(QString);
     void setLabelText(QString);
+    // inline in the vendor's header, name ours
+    void setValueText(QString text) { m_216->setText(text); }
+    void setValue(const QString &text) { setValueText(text); }
 
 public slots:
     void enterBtnClicked();

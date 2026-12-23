@@ -32,7 +32,7 @@ void CSymTable::PrepareSymTable( char *symbols )
 	    nchars = *++symbols;
 	    ++symbols;
 	} else {
-	    SymbolRec **RecList = &table [*symbols];
+	    SymbolRec **RecList = &table [CHAR_INDEX(*symbols)];
 	    SymbolRec *Rec = *RecList;
 	    int count = 0;
 	    while ( Rec ) {
@@ -64,7 +64,7 @@ void CSymTable::PrepareSymTable( char *symbols )
 
 int CSymTable::FindSymbol( char *str, int *nchars )
 {
-    SymbolRec *Rec = table[ (int)*str ];
+    SymbolRec *Rec = table[ CHAR_INDEX(*str) ];
     while ( Rec ) {
 	if ( (Rec->Len == 1 && Rec->Sym[0] == str[0])
 	     ||

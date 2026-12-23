@@ -27,7 +27,7 @@ public:
     virtual void setEndPoint(DMSPoint *);
     virtual void setEndPoint(double, double);
     virtual void SetFocus(bool);
-    virtual int *getCopy();
+    virtual DMSLine *getCopy();
     virtual int getRTTI() { return rtti(); }
     virtual QCanvasItem *getThisPointer() { return this; }
     virtual void save(QDataStream &);
@@ -40,7 +40,7 @@ public:
     virtual void timerEvent(QTimerEvent *);
     virtual void setDetXY(double, double);
     virtual void ComputePoint();
-    virtual int AdjustExist();
+    virtual bool AdjustExist();
     virtual QString FormExpession0();
     virtual QString FormExpession1();
     virtual QString FormExpession2();

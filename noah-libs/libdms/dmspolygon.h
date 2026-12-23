@@ -17,7 +17,7 @@ class QCanvasLine;
 class QCanvasPolygon;
 class QDataStream;
 class QPainter;
-class QPointArray;
+
 
 class DMSPolygon : public QCanvasPolygon, public DMSBaseAttribute
 {
@@ -56,7 +56,7 @@ public:
     QList<DMSLine>          m_360;
     QList<DMSPoint>         m_392;
     int                     m_424;
-    QArray<QPoint>          m_428;
+    QPointArray             m_428;
     QCanvasLine *           m_436;
     int                     m_440;
 };

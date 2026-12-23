@@ -1,0 +1,129 @@
+// The canvas of a drawing: computes and draws all objects into a pixmap and shows it.
+
+#include <iostream>     // vendor: not used
+#include "dmspublic.h"
+
+#include <semaphore.h>
+
+#include <qgfx_qws.h>
+#include <qpainter.h>
+#include <qscrollview.h>
+
+#include "dmsbaseattribute.h"
+#include "dmscanvas.h"
+#include "dmsglobals.h"
+#include "dmsvariables.h"
+#include "mainwindow.h"
+
+DMSCanvas::DMSCanvas(QPixmap pixmap, int h, int v, int tilewidth, int tileheight)
+    : QCanvas(pixmap, h, v, tilewidth, tileheight)
+{
+    m_180 = 0;
+    CreatePixmap();
+    sem_init(&eventSem, 0, 1);
+}
+
+DMSCanvas::DMSCanvas(QObject *parent, const char *name)
+    : QCanvas(parent, name)
+{
+    m_180 = 0;
+    CreatePixmap();
+    m_132.setAutoDelete(false);
+    sem_init(&eventSem, 0, 1);
+}
+
+DMSCanvas::DMSCanvas(int w, int h)
+    : QCanvas(w, h)
+{
+    m_180 = 0;
+    CreatePixmap();
+    sem_init(&eventSem, 0, 1);
+}
+
+DMSCanvas::~DMSCanvas()
+{
+    m_pCanvas = 0;
+    if (m_168)
+        m_168->end();
+    if (m_164) {
+        delete m_164;
+        m_164 = 0;
+    }
+    if (m_168) {
+        delete m_168;
+        m_168 = 0;
+    }
+    sem_destroy(&eventSem);
+}
+
+void DMSCanvas::CreatePixmap()
+{
+    m_164 = new QPixmap(gScreenWidth, gScreenHeight, qt_screen->depth());
+    m_164->fill(Qt::white);
+    m_168 = new QPainter;
+    m_168->begin(m_164);
+}
+
+void DMSCanvas::setSize(int w, int h)
+{
+    m_172 = w;
+    m_176 = h;
+}
+
+QPixmap *DMSCanvas::getDMSPixmap()
+{
+    return m_164;
+}
+
+QPainter *DMSCanvas::getDMSPainter()
+{
+    return m_168;
+}
+
+int DMSCanvas::InList(const DMSBaseAttribute *item)
+{
+    QListIterator<DMSBaseAttribute> it(m_132);
+    for (DMSBaseAttribute *p = it.toFirst(); p; p = ++it) {
+        if (item == p)
+            return 1;
+    }
+    return 0;
+}
+
+void DMSCanvas::AddUpdateItem(const DMSBaseAttribute *item)
+{
+    if (!InList(item))
+        m_132.append(item);
+}
+
+void DMSCanvas::RemoveUpdateItem(const DMSBaseAttribute *item)
+{
+    m_132.remove(item);
+}
+
+void DMSCanvas::update()
+{
+    sem_wait(&eventSem);
+    QListIterator<DMSBaseAttribute> it(m_132);
+    for (DMSBaseAttribute *p = it.toFirst(); p; p = ++it) {
+        if (ComputeAll || p->getModified()) {
+            p->compute();
+            p->setModified(false);
+        }
+        if ((p->getRTTI() & 0xff00) == 0xa00)
+            ((DMSVariables *)p)->execStat();
+    }
+    ComputeAll = 0;
+    m_168->fillRect(0, 0, m_172, m_176, QBrush(Qt::white));
+    drawArea(QRect(0, 0, m_172, m_176), m_168, true);
+    bitBlt(m_180->viewport(), 0, 0, m_164);
+    if (!bCartoonUpdate && m_pMainWin)
+        m_pMainWin->UpdateTitlebar();
+    bCartoonUpdate = false;
+    sem_post(&eventSem);
+}
+
+void DMSCanvas::UpdatePixmap()
+{
+    bitBlt(m_180->viewport(), 0, 0, m_164);
+}

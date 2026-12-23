@@ -10,7 +10,6 @@ class DMSParallelogram : public DMS4P
 {
 public:
     DMSParallelogram(QCanvas *);
-    virtual ~DMSParallelogram();
     virtual int rtti() const { return 1843; }
     virtual void ComputePoint();
     virtual void save(QDataStream &);

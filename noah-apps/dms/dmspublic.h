@@ -9,10 +9,12 @@
 #include <qstring.h>
 #include <qcolor.h>
 
+#ifndef DMSPUBLIC_NO_COLORS      // some sources of libdms carry only the names
 static QColor s_dmsColors[] = {
     Qt::blue, Qt::red, Qt::green, Qt::cyan, Qt::darkYellow,
     Qt::darkMagenta, Qt::darkGray, Qt::darkGreen, Qt::darkBlue, Qt::yellow
 };
+#endif
 
 // "noahv07" is missing in the vendor's list: "PI" stands in its place.
 static const QString s_dmsNames[] = {

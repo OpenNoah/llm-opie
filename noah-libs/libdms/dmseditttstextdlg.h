@@ -78,7 +78,6 @@ class MyQLineEdit : public QLineEdit
     Q_OBJECT
 public:
     MyQLineEdit(int, DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
-    virtual ~MyQLineEdit();
 
 public slots:
     void changeText();
@@ -93,7 +92,6 @@ class MyTextView : public QTextView
     Q_OBJECT
 public:
     MyTextView(DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
-    virtual ~MyTextView();
     virtual void viewportMousePressEvent(QMouseEvent *);
 
 signals:

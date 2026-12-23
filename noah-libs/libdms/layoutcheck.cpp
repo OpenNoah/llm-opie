@@ -315,6 +315,7 @@ OFFS(DMSAngleMark, m_416, 416)
 OFFS(DMSAngleMark, m_420, 420)
 SIZE(DMSArc, 464)
 OFFS(DMSArc, m_368, 368)
+OFFS(DMSArc, m_372, 372)
 OFFS(DMSArc, m_376, 376)
 OFFS(DMSArc, m_380, 380)
 OFFS(DMSArc, m_384, 384)
@@ -335,10 +336,7 @@ OFFS(DMSAxesAndGridItem, m_76, 76)
 OFFS(DMSAxesAndGridItem, m_80, 80)
 OFFS(DMSAxesAndGridItem, m_84, 84)
 OFFS(DMSAxesAndGridItem, m_88, 88)
-OFFS(DMSAxesAndGridItem, m_96, 96)
-OFFS(DMSAxesAndGridItem, m_104, 104)
 OFFS(DMSAxesAndGridItem, m_112, 112)
-OFFS(DMSAxesAndGridItem, m_120, 120)
 OFFS(DMSAxesAndGridItem, m_128, 128)
 OFFS(DMSAxesAndGridItem, m_132, 132)
 OFFS(DMSAxesAndGridItem, m_136, 136)
@@ -764,6 +762,7 @@ OFFS(DMSExpressionText, m_88, 88)
 OFFS(DMSExpressionText, m_92, 92)
 SIZE(DMSFan, 464)
 OFFS(DMSFan, m_448, 448)
+OFFS(DMSFan, m_452, 452)
 OFFS(DMSFan, m_456, 456)
 SIZE(DMSFiveConic, 1920)
 OFFS(DMSFiveConic, m_360, 360)
@@ -1765,6 +1764,7 @@ SIZE(DMSPerBisector, 496)
 OFFS(DMSPerBisector, m_480, 480)
 OFFS(DMSPerBisector, m_484, 484)
 OFFS(DMSPerBisector, m_488, 488)
+OFFS(DMSPerBisector, m_492, 492)
 OFFS(DMSPerBisector, m_492, 492)
 SIZE(DMSPerpendicularLine, 488)
 SIZE(DMSPerSegment, 496)
@@ -2880,7 +2880,7 @@ OFFS(DMSTwoLine, m_479, 479)
 OFFS(DMSTwoLine, m_480, 480)
 OFFS(DMSTwoLine, m_484, 484)
 SIZE(tag_CDMSPOINT, 16)
-SIZE(tag_doublePoint, 16)
+SIZE(tag_doublePoint, 24)
 SIZE(Tag_CDMSLine, 80)
 SIZE(tag_CDMSCONIC, 72)
 OFFS(tag_CDMSCONIC, center, 48)
@@ -2891,8 +2891,8 @@ SIZE(tag_CDMSPOINTLIST, 264)
 SIZE(tag_CDMSAngle, 168)
 OFFS(tag_CDMSAngle, m_0, 0)
 SIZE(PointeAttribute, 8)
-OFFS(PointeAttribute, m_0, 0)
-OFFS(PointeAttribute, m_4, 4)
+OFFS(PointeAttribute, size, 0)
+OFFS(PointeAttribute, pixels, 4)
 OFFS(SearchValue, m_0, 0)
 OFFS(SearchValue, m_4, 4)
 OFFS(SearchValue, m_8, 8)
@@ -2966,7 +2966,9 @@ OFFS(DMSVariables, m_433, 433)
 OFFS(DMSVariables, m_436, 436)
 SIZE(DMSVector, 504)
 OFFS(DMSVector, m_480, 480)
+OFFS(DMSVector, m_484, 484)
 OFFS(DMSVector, m_488, 488)
+OFFS(DMSVector, m_492, 492)
 OFFS(DMSVector, m_496, 496)
 SIZE(DMSVectorAddMinus, 528)
 OFFS(DMSVectorAddMinus, m_500, 500)
@@ -3135,7 +3137,7 @@ const char *DMSCtrlButton::className() const { return 0; }
 const char *DMSDialog::className() const { return 0; }
 DMSDiameterArc::~DMSDiameterArc() {}
 DMSDiameterCircle::~DMSDiameterCircle() {}
-DMSDiamond::~DMSDiamond() {}
+void DMSDiamond::ComputePoint() {}
 const char *DMSDrawFuncHelpDlg::className() const { return 0; }
 const char *DMSDrawFunctionDlg::className() const { return 0; }
 const char *DMSEditTTStextDlg::className() const { return 0; }
@@ -3212,7 +3214,7 @@ DMSParabola::~DMSParabola() {}
 DMSParabolaFocusLine::~DMSParabolaFocusLine() {}
 DMSParabolaFocusOnLinePoint::~DMSParabolaFocusOnLinePoint() {}
 DMSParallelLine::~DMSParallelLine() {}
-DMSParallelogram::~DMSParallelogram() {}
+void DMSParallelogram::ComputePoint() {}
 DMSParallelSegment::~DMSParallelSegment() {}
 DMSParallelVector::~DMSParallelVector() {}
 const char *DMSParameterPoint::className() const { return 0; }
@@ -3248,7 +3250,7 @@ DMSRadiusCircle::~DMSRadiusCircle() {}
 DMSRadiusFan::~DMSRadiusFan() {}
 DMSRay::~DMSRay() {}
 const char *DMSRecord::className() const { return 0; }
-DMSRectangle::~DMSRectangle() {}
+void DMSRectangle::ComputePoint() {}
 DMSRegion::~DMSRegion() {}
 DMSRelatePoint::~DMSRelatePoint() {}
 const char *DMSSetMapDlg::className() const { return 0; }
@@ -3262,7 +3264,7 @@ const char *DMSShowWidget::className() const { return 0; }
 const char *DMSSimulateDlg::className() const { return 0; }
 const char *DmsSkinButton::className() const { return 0; }
 DMSSolveFunctionRoot::~DMSSolveFunctionRoot() {}
-DMSSquare::~DMSSquare() {}
+void DMSSquare::ComputePoint() {}
 const char *DMSStatCalculatordlg::className() const { return 0; }
 const char *DMSStateMess::className() const { return 0; }
 const char *DMSStatFindDataSettingDlg::className() const { return 0; }
@@ -3321,9 +3323,9 @@ DMSTwoPointConstAngle::~DMSTwoPointConstAngle() {}
 DMSThreePointsBow::~DMSThreePointsBow() {}
 DMSTrace::~DMSTrace() {}
 DMSTracePixmap::~DMSTracePixmap() {}
-DMSTrapezoid::~DMSTrapezoid() {}
-DMSTrapezoidIS::~DMSTrapezoidIS() {}
-DMSTrapezoidRA::~DMSTrapezoidRA() {}
+void DMSTrapezoid::ComputePoint() {}
+void DMSTrapezoidIS::ComputePoint() {}
+void DMSTrapezoidRA::ComputePoint() {}
 DMSTriangle::~DMSTriangle() {}
 DMSTriangleWithCenter::~DMSTriangleWithCenter() {}
 DMSTwoLine::~DMSTwoLine() {}
@@ -3344,7 +3346,9 @@ const char *MyLineEdit::className() const { return 0; }
 const char *ImeDigit::className() const { return 0; }
 const char *PressLabel::className() const { return 0; }
 const char *PressLineEdit::className() const { return 0; }
-PTree::~PTree() {}
 const char *TranslateDlg::className() const { return 0; }
 
 #endif
+
+// only inline virtual functions: used once
+void layoutcheckPTree(PTree *p) { p->PTree::~PTree(); }

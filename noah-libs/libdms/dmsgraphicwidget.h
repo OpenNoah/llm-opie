@@ -23,7 +23,6 @@ class DMSGraphicWidget : public QDialog
     Q_OBJECT
 public:
     DMSGraphicWidget(QWidget *parent = 0);
-    virtual ~DMSGraphicWidget();
     virtual void paintEvent(QPaintEvent *);
     virtual void closeEvent(QCloseEvent *);
 

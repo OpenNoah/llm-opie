@@ -4,7 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsline.h"
-#include <qarray.h>
+#include <qpointarray.h>
 #include <qpoint.h>
 
 class QCanvas;
@@ -23,14 +23,14 @@ public:
     virtual void load(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
-    virtual int AdjustExist();
+    virtual bool AdjustExist();
     virtual int rtti() const;
     int getLineFillType();
     void setLineFillType(char);
 
 public:
     char                    m_478;
-    QArray<QPoint>          m_480;
+    QPointArray             m_480;
     QCanvasPolygon *        m_488;
 };
 

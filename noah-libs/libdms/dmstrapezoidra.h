@@ -10,7 +10,6 @@ class DMSTrapezoidRA : public DMS4P
 {
 public:
     DMSTrapezoidRA(QCanvas *);
-    virtual ~DMSTrapezoidRA();
     virtual int rtti() const { return 1847; }
     virtual void ComputePoint();
     virtual void save(QDataStream &);

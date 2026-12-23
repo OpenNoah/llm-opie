@@ -40,7 +40,7 @@ public:
     double                  m_488;
     bool                    m_496;
     bool                    m_497;
-    DMSLine *               m_500;
+    QCanvasItem *           m_500;    // the object the point is on
     bool                    m_504;    // only written
     int                     m_508;    // not seen in use
     double                  m_512;
