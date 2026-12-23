@@ -21,6 +21,13 @@
 #include "cwengine.h"
 #include "mulparser.h"
 #include "nmmessagedialog.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qfile.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 #define CB_ENGLISH_FILE "/mnt/UsrDisk/辞典/诺亚词霸/诺亚词霸（英）.bin"
 #define CB_CHINESE_FILE "/mnt/UsrDisk/辞典/诺亚词霸/诺亚词霸（汉）.bin"
@@ -74,6 +81,11 @@ KSSearchDict::KSSearchDict(QWidget *parent, const char *name, WFlags f, bool has
     m_view->setFrameStyle(QFrame::NoFrame);
     m_view->viewport()->setDisabled(TRUE);
     qt_vendor_reserved = TRUE;
+#ifdef NOAH_HOST_RESIZE
+    /* the list above keeps its share of the height */
+    m_page = new NoahPage(this);
+    m_page->add(m_view, 2, NoahPage::Mid + 5, NoahPage::End - 2, NoahPage::End - 2);
+#endif
 }
 
 /* Vendor quirk: the records in m_paths are not freed. */
@@ -157,12 +169,12 @@ void KSSearchDict::SearchInOtherDict()
     strcpy(m_dir, LAN_DIR);
     QDir dir(QString::fromLocal8Bit(m_dir));
     if (dir.isReadable())
-        ftw(m_dir, fn, 20);
+        ftw(NOAH_PATH_C(m_dir), fn, 20);
     memset(m_dir, 0, sizeof(m_dir));
     strcpy(m_dir, LAN_CARD_DIR);
     QDir cardDir(QString::fromLocal8Bit(m_dir));
     if (cardDir.isReadable())
-        ftw(m_dir, fn, 20);
+        ftw(NOAH_PATH_C(m_dir), fn, 20);
     printf("%s,%d,\n", __PRETTY_FUNCTION__, 431);
     QMap<long, QString>::Iterator it;
     for (it = s_lanFiles.begin(); it != s_lanFiles.end(); ++it) {
@@ -226,7 +238,9 @@ int fn(const char *path, const struct stat *, int flag)
         return 0;
     FILE *f = fopen(path, "rb");
     if (f == 0) {
+#ifndef NOAH_HOST_PORT
         fclose(f);                      /* Vendor bug: crashes */
+#endif
         return 0;
     }
     fseek(f, 0, SEEK_SET);
@@ -236,8 +250,15 @@ int fn(const char *path, const struct stat *, int flag)
         return 0;
     }
     fread(&version, 4, 1, f);
+#ifdef NOAH_HOST_PORT       /* closing it twice ends a host program */
+    if (version != 0) {
+        fclose(f);
+        return 0;
+    }
+#else
     if (version != 0)
         fclose(f);                      /* Vendor bug: and goes on */
+#endif
     fseek(f, 0x40, SEEK_SET);
     fread(&language, 1, 1, f);
     if (language < MUL_CHI_JAP || language > MUL_GER_CHI) {
@@ -245,7 +266,11 @@ int fn(const char *path, const struct stat *, int flag)
         return 0;
     }
     fclose(f);
+#ifdef NOAH_HOST_ROOTFS     /* back to the device path, for the engine */
+    s_lanFiles[language] = (const char *)QFile::decodeName(path).local8Bit();
+#else
     s_lanFiles[language] = path;
+#endif
     return 0;
 }
 
@@ -564,6 +589,9 @@ void KSSearchDict::ProcAddWidget(int mode)
         connect(m_list, SIGNAL(selectionChanged(QListViewItem *)),
                 this, SLOT(procSelectionChanged(QListViewItem *)));
         connect(m_list, SIGNAL(clicked(QListViewItem *)), this, SLOT(procClicked(QListViewItem *)));
+#ifdef NOAH_HOST_RESIZE
+        m_page->add(m_list, 0, 0, NoahPage::End, NoahPage::Mid + 3);
+#endif
         break;
     case KS_SHOW_ATTRS:
         m_attrList = new QListBox(this);
@@ -594,6 +622,10 @@ void KSSearchDict::ProcAddWidget(int mode)
         connect(m_list, SIGNAL(clicked(QListViewItem *)), this, SLOT(procClicked(QListViewItem *)));
         m_attrList = new QListBox(this);
         m_attrList->setGeometry(196, 0, 124, 110);
+#ifdef NOAH_HOST_RESIZE
+        m_page->add(m_list, 0, 0, NoahPage::End - 124, NoahPage::Mid + 3);
+        m_page->add(m_attrList, NoahPage::End - 124, 0, NoahPage::End, NoahPage::Mid + 3);
+#endif
         m_attrList->setVScrollBarMode(QScrollView::AlwaysOn);
         m_attrList->setHScrollBarMode(QScrollView::AlwaysOff);
         m_attrList->setFrameStyle(QFrame::NoFrame);
@@ -700,14 +732,22 @@ void KSSearchDict::procCBSelected(int i)
             m_displayWnd = 0;
         }
         m_displayWnd = new CBDisplay(attr, this, "searchDisplayWnd", WType_TopLevel | WStyle_Dialog);
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(m_displayWnd);
+#else
         m_displayWnd->showMaximized();
+#endif
     } else if (g_CB_pttAttr->attr[attr].kind == CB_KIND_EXAM) {
         if (m_examWnd) {
             delete m_examWnd;
             m_examWnd = 0;
         }
         m_examWnd = new CBDisplayExam(attr, this, "searchDisplayExamWnd", WType_TopLevel | WStyle_Dialog);
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(m_examWnd);
+#else
         m_examWnd->showMaximized();
+#endif
     }
 }
 
@@ -748,6 +788,17 @@ void KSSearchDict::paintEvent(QPaintEvent *)
     QPainter p;
     p.begin(this);
     p.setPen(QColor(188, 217, 253));
+#ifdef NOAH_HOST_RESIZE
+    const int w = width(), h = height(), y = h / 2 + 3;
+    p.drawLine(0, y + 1, w, y + 1);
+    p.drawLine(0, y, w, y);
+    p.drawLine(0, h - 1, w, h - 1);
+    p.drawLine(0, h - 2, w, h - 2);
+    p.drawLine(0, y + 2, 0, h);
+    p.drawLine(1, y + 2, 1, h);
+    p.drawLine(w - 1, y + 2, w - 1, h);
+    p.drawLine(w - 2, y + 2, w - 2, h);
+#else
     p.drawLine(0, 111, 320, 111);
     p.drawLine(0, 110, 320, 110);
     p.drawLine(0, 213, 320, 213);
@@ -756,6 +807,7 @@ void KSSearchDict::paintEvent(QPaintEvent *)
     p.drawLine(1, 112, 1, 216);
     p.drawLine(319, 112, 319, 216);
     p.drawLine(318, 112, 318, 216);
+#endif
     p.end();
 }
 
@@ -811,3 +863,13 @@ void KSSearchDict::OverAgainConnect()
     disconnect(m_list, SIGNAL(clicked(QListViewItem *)), 0, 0);
     connect(m_list, SIGNAL(clicked(QListViewItem *)), this, SLOT(procClicked(QListViewItem *)));
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The headwords' column takes the list's extra width. */
+void KSSearchDict::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (m_list)
+        m_list->setColumnWidth(2, m_list->width() - 16 - m_list->columnWidth(1));
+}
+#endif

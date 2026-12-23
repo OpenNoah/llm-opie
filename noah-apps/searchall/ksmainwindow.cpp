@@ -20,8 +20,15 @@
 #include "nmcommonwidget.h"
 
 /* The picture buttons of the start window: search and settings. */
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#include <qpe/noahpage.h>
+#define SEARCH_X    (227 + m_dx)
+#define SET_X       (274 + m_dx)
+#else
 #define SEARCH_X    227
 #define SET_X       274
+#endif
 #define BUTTON_Y    50
 #define BUTTON_W    34
 #define BUTTON_H    20
@@ -38,6 +45,10 @@ KSMainWindow::KSMainWindow(QWidget *parent, const char *name, WFlags f, bool has
 {
     setCaption(tr("诺亚词霸"));
     setFixedSize(320, 214);
+#ifdef NOAH_HOST_RESIZE
+    m_dx = 0;
+    m_edit = 0;
+#endif
     m_searchPressed = FALSE;
     m_setPressed = FALSE;
     m_isList = FALSE;
@@ -79,6 +90,9 @@ KSMainWindow::KSMainWindow(QWidget *parent, const char *name, WFlags f, bool has
     m_attrListWnd = 0;
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
     setFocusProxy(m_edit);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);         /* laid out in resizeEvent */
+#endif
     showMaximized();
 }
 
@@ -312,3 +326,39 @@ void KSMainWindow::procBoundGroupChange(int id)
     if (id < KS_KIND_COUNT)
         g_KS_ptGlobalVar->kind = id;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The content keeps its size, centred at the top; the stripes of the
+   background, 10 pixels each, go on around it. */
+void KSMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_edit)
+        return;
+    const QImage bg = QImage(Dict_qembed_findData("/pics/np1000/dict/NP_UDSTECH_BG.png")).convertDepth(32);
+    if (bg.isNull())
+        return;
+    const int dx = QMAX((width() - bg.width()) / 20, 0) * 10;
+    if (dx == m_dx && width() == 320 && height() == 214)
+        return;
+    m_dx = dx;
+    QImage img(width(), height(), 32);
+    for (int y = 0; y < img.height(); y++) {
+        const QRgb *from = (const QRgb *)bg.scanLine(QMIN(y, bg.height() - 1));
+        QRgb *to = (QRgb *)img.scanLine(y);
+        for (int x = 0; x < img.width(); x++) {
+            const int sx = x - dx;
+            to[x] = from[sx < 0 ? x % 10 : sx < bg.width() ? sx : bg.width() - 10 + sx % 10];
+        }
+    }
+    QPixmap pm;
+    pm.convertFromImage(img);
+    setBackgroundPixmap(pm);
+    m_edit->move(24 + dx, 48);
+    setSubControlBG(m_edit);
+    for (int i = 0; i < KS_KIND_COUNT; i++) {
+        m_kind[i]->move(s_kindPos[i].x + dx, s_kindPos[i].y);
+        setSubControlBG(m_kind[i]);
+    }
+}
+#endif

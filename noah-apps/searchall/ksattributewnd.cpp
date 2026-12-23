@@ -59,6 +59,10 @@ void KSAttributeWnd::ShowSentenceData()
     QString text;
     char word[128];
     int opt = GetSortHeadWordOption();
+#ifdef NOAH_HOST_PORT
+    memset(word, 0, sizeof(word));
+    strcpy(word, g_KS_ptGlobalVar->word.ascii());
+#endif
     if (KSFindSelected(DICT_LMDD)) {
         memset(word, 0, sizeof(word));
         strcpy(word, g_KS_ptGlobalVar->word.ascii());
@@ -145,7 +149,16 @@ QString KSAttributeWnd::GetExampleDataFrmNewNEC(unsigned int, unsigned int addr)
         NEC_GetExample(addr, i + 1, NEC_EXAMPLE_SIZE, buf);
         text += QString(buf) + "<br>";
     }
+#ifdef NOAH_HOST_PORT
+    if (text.isEmpty()) {
+        free(buf);
+        return result;
+    }
+    if (text.length() >= (unsigned int)(count * NEC_EXAMPLE_SIZE))
+        buf = (char *)realloc(buf, text.length() + 1);
+#else
     memset(buf, 0, count * NEC_EXAMPLE_SIZE);
+#endif
     strcpy(buf, text.latin1());
     NECEntryParser parser(QString::null, 16);
     result += parser.NecParseAttribute(buf);

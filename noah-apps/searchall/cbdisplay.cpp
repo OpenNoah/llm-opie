@@ -17,12 +17,22 @@
 #include "tts.h"
 #include "mycaptureword.h"
 #include "cbdisplay.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 CBDisplay::CBDisplay(int attr, QWidget *parent, const char *name, WFlags f, bool)
     : NMQWidget(parent, name, f), m_title("")
 {
     setCaption(tr("诺亚词霸"));
+#ifdef NOAH_HOST_RESIZE
+    setFixedSize(320, 214);     /* what shows of it */
+#else
     setFixedSize(320, 240);
+#endif
     qt_vendor_reserved = TRUE;
     m_attr = attr;
     m_label = new QLabel(this);
@@ -54,6 +64,11 @@ CBDisplay::CBDisplay(int attr, QWidget *parent, const char *name, WFlags f, bool
     SetCustomButtons(2);
     setFocusProxy(m_view);
     clearWFlags(WStyle_Minimize);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_label, 8, 1, NoahPage::End, 26);
+    page->add(m_view, 0, 25, NoahPage::End, NoahPage::End);
+#endif
     m_text = displayContent(m_current);
     display(m_text);
 }
@@ -136,6 +151,10 @@ void CBDisplay::procTranslate()
 
 void CBDisplay::proSelTextTTS()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported(this);
+    return;
+#endif
     if (g_KS_ptGlobalVar->ttsReady)
         soundTTS(m_selected, 0);
 }

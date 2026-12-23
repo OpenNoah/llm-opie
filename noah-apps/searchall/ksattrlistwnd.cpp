@@ -79,7 +79,11 @@ void KSAttrListWnd::init()
 void KSAttrListWnd::procSearchByPhrase()
 {
     char word[128];
+#ifdef NOAH_HOST_PORT       /* 256 bytes of it are written below */
+    char next[256];
+#else
     char next[128];
+#endif
     memset(word, 0, sizeof(word));
     memset(next, 0, sizeof(next));
     int opt = GetSortHeadWordOption();
@@ -494,3 +498,12 @@ void KSAttrListWnd::paintEvent(QPaintEvent *)
 void KSAttrListWnd::procSelectionChanged(QListViewItem *)
 {
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The column fills the list. */
+void KSAttrListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    m_list->setColumnWidth(1, width() - 14);
+}
+#endif

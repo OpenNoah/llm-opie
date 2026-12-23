@@ -69,6 +69,9 @@ protected:
     virtual bool event(QEvent *e);
     virtual void closeEvent(QCloseEvent *e);
     virtual void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     QList<tagKSDictPathList> m_paths;       /* +0x0c8 */
@@ -84,6 +87,9 @@ private:
     CBDisplay *m_displayWnd;                /* +0x20c */
     int m_attrCount;                        /* +0x210 */
     int m_mode;                             /* +0x214 KS_SHOW_* */
+#ifdef NOAH_HOST_RESIZE
+    class NoahPage *m_page;
+#endif
 };
 
 #endif

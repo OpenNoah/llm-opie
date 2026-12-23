@@ -17,6 +17,9 @@
 #include "mybutton.h"
 #include "cbdisplayexam.h"
 #include "cbdisplaytext.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 /* libNMCommonWidget; its header cannot be used together with nmqtextview.h. */
 QString Dict_qembed_findData(const char *name);
@@ -27,7 +30,11 @@ CBDisplayExam::CBDisplayExam(int attr, QWidget *parent, const char *name, WFlags
     setCaption(tr("诺亚词霸"));
     qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);
+#ifdef NOAH_HOST_RESIZE
+    setFixedSize(320, 214);     /* what shows of it */
+#else
     setFixedSize(320, 240);
+#endif
     m_label = new QLabel(this);
     m_label->setGeometry(8, 1, 312, 25);
     char color[7] = "000000";
@@ -51,6 +58,12 @@ CBDisplayExam::CBDisplayExam(int attr, QWidget *parent, const char *name, WFlags
     createWidget();
     SetCustomButtons(3);
     DisplayContext();
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_label, 8, 1, NoahPage::End, 26);
+    page->add(m_view, 0, 25, NoahPage::End, NoahPage::End - 20);
+    page->add(m_frame, 0, NoahPage::End - 20, NoahPage::End, NoahPage::End);
+#endif
 }
 
 void CBDisplayExam::createWidget()
@@ -196,7 +209,11 @@ void CBDisplayExam::ButtonClicked(WindowDecorationInterface::Button b)
 void CBDisplayExam::DisplayAnalyse(QString text)
 {
     CBDisplayText *window = new CBDisplayText(text, this, "searchExamAnswer");
+#ifdef NOAH_HOST_RESIZE
+    noahShowPage(window);
+#else
     window->showMaximized();
+#endif
     window->exec(FALSE);
     delete window;
 }

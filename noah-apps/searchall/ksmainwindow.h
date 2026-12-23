@@ -44,6 +44,10 @@ protected:
     virtual bool event(QEvent *e);
     virtual void closeEvent(QCloseEvent *e);
     virtual void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+    int m_dx;                               /* the content is centred */
+#endif
     virtual void mousePressEvent(QMouseEvent *e);
     virtual void mouseReleaseEvent(QMouseEvent *e);
 

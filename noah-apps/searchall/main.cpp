@@ -13,6 +13,7 @@
 #include <qtranslator.h>
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>
 #include "ksglobal.h"
 #include "ksmainwindow.h"
 #include "ksextmsg.h"
@@ -263,9 +264,9 @@ int KSInit()
         QCString path = config.local8Bit();
         const char *name = path;
         unsigned char c = 1;
-        s_config = fopen(name, "rb+");
+        s_config = fopen(NOAH_PATH_C(name), "rb+");
         if (s_config == 0) {
-            s_config = fopen(name, "wb+");
+            s_config = fopen(NOAH_PATH_C(name), "wb+");
             if (s_config) {
                 c = KS_MODE_DEFAULT;
                 fseek(s_config, 0, SEEK_SET);
