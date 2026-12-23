@@ -1,0 +1,10 @@
+clucene-0.9.10/ is the library part of the CLucene 0.9.10 release
+(clucene-0.9.10.tar.gz, 2005-11-08, SourceForge project "clucene",
+sha256 85fcc9f3ddf2135254f5a915b6b7534cd1c3e14ee0496e3177f1256c6235fc92),
+unmodified: src/CLucene, src/CLucene.h and the licence files. The release's
+build files, demos, documentation and tests are left out.
+
+Licence: LGPL 2.1 or Apache 2.0 (COPYING, APACHE.license).
+
+Do not edit these files: changes go into ../patches/, which the Makefile
+applies to a copy in objs/src.

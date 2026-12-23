@@ -1,17 +1,16 @@
 # libbtsoft.so reconstruction (NP1501, JZ4740, MIPS o32, gcc 4.1.2): the search engine of the
 # book packs, CLucene 0.9.10 with the vendor's changes, see ../../../np1501/notes/46-libbtsoft.md.
 #
-#   make CLUCENE=<dir>        build libbtsoft.so (needs the MIPS toolchain on PATH, or TC=<prefix>)
-#   make CLUCENE=<dir> host   build host/libbtsoft.so with the host compiler (x86-64)
-#   make CLUCENE=<dir> check  compare NEEDED, SONAME, RPATH, exports and imports with the vendor
+#   make                      build libbtsoft.so (needs the MIPS toolchain on PATH, or TC=<prefix>)
+#   make host                 build host/libbtsoft.so with the host compiler (x86-64)
+#   make check                compare NEEDED, SONAME, RPATH, exports and imports with the vendor
 #                             library (VENDOR=<path>)
-#   make CLUCENE=<dir> fd F=sym   strict diff of one function against the vendor
+#   make fd F=sym             strict diff of one function against the vendor
 #   make tests                build the search test for both (tests/btsearch.cpp)
 #
-# CLUCENE is the unpacked upstream release clucene-0.9.10.tar.gz (2005-11-08, SourceForge,
-# md5 1401b73a17ae098ab1d67a9ae36a4397; LGPL 2.1 or Apache 2.0). It is not in this tree. It is
-# copied to objs/src and patched there; configure is not run (the release has the
-# clucene-config.h that the vendor used).
+# CLUCENE is the upstream release clucene-0.9.10 (2005-11-08, SourceForge; LGPL 2.1 or Apache
+# 2.0); its library sources are in upstream/, unmodified. They are copied to objs/src and patched
+# there; configure is not run (the release has the clucene-config.h that the vendor used).
 #
 # patches/ (in brackets: what the vendor changed)
 #   01 tokenizer: 0.9.16a's StandardTokenizer with the vendor's changes, 900 character words,
@@ -24,6 +23,7 @@
 TC       ?= mipsel-linux-
 HOSTCXX  ?= g++
 CXXFLAGS ?= -g -O2
+CLUCENE  ?= upstream/clucene-0.9.10
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libbtsoft.so
 FDIFF    ?= ../../../np1501/scripts/fdiff.sh
 RPATH    ?= /opt/mipseltools-gcc4-lnx26/mipsel-linux/lib
@@ -44,7 +44,7 @@ host: host/libbtsoft.so
 
 # The patched source tree.
 objs/src.stamp: $(OURS) $(PATCHES)
-	@test -f "$(CLUCENE)/src/CLucene/StdHeader.h" || { echo "set CLUCENE=<unpacked clucene-0.9.10>"; exit 1; }
+	@test -f "$(CLUCENE)/src/CLucene/StdHeader.h" || { echo "no CLucene 0.9.10 in $(CLUCENE)"; exit 1; }
 	rm -rf objs/src && mkdir -p objs/src
 	cp -r "$(CLUCENE)/src/CLucene" "$(CLUCENE)/src/CLucene.h" objs/src/
 	for p in $(PATCHES); do patch -s -d objs/src -p1 < $$p || exit 1; done
