@@ -1,0 +1,15 @@
+*.o
+*.d
+moc_*.cpp
+translate
+needed.*
+imports.*
+exports.*
+rpath.*
+# hand-written, not qmake output: keep it despite the top-level "Makefile" rule
+!Makefile
+# The translation engines are not part of the repository (see the Makefile)
+transce.c
+transce.h
+transec*.c
+transec.h
