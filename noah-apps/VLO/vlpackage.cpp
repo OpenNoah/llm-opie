@@ -19,6 +19,9 @@
 #include <stdio.h>      /* fopen/fseek/ftell/fread/fclose — parseRubric */
 #include <string.h>     /* memset */
 #include <qpe/noahrootfs.h>
+#ifdef NOAH_NO_LOOP_MOUNT
+#include <qpe/noahfileops.h>
+#endif
 
 /* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0 .data, size
  * 20): {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK).
@@ -153,6 +156,9 @@ void VLPackage::mountISO()
             system(NOAH_SHELL_C( buf ));
         }
     }
+#else
+    if (!QFileInfo(m_strMountDir + "/" + PACK_CONFIG_INFO_NAME).exists())
+        noahUnpackIso(m_strPath, m_strMountDir);
 #endif
 }
 
@@ -481,8 +487,9 @@ void VLNodeItem::setNode(QDomNode& node)
     }
 }
 
-/* NOAH_NO_LOOP_MOUNT: no loop mounting of the ISO courseware packages
- * (mount -o loop, umount, losetup need root; host-native builds) */
+/* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
+ * mounted (mount, umount, losetup need root; host-native builds).  The files
+ * stay until the program exits. */
 void VLPackage::umountISO()
 {
 #ifndef NOAH_NO_LOOP_MOUNT

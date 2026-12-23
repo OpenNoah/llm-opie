@@ -26,6 +26,7 @@ static QRect   s_nk2Rect( 57, 67, 205, 79 );
 #include <qpopupmenu.h>
 #include <qbitmap.h>
 #include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 extern QPixmap nk2LoadPixmap(const QString&); /* the vendor image loader */
 
@@ -156,6 +157,15 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
 {
     QDir d(dir, QString::null, 16, 7);
     m_info180 = getShortPathInfo(d.absPath());
+#ifdef NOAH_HOST_ROOTFS
+    /* find(1) would give the host's paths */
+    const QStringList found = noahFind(dir, "*" + m_ext192);
+    for (uint i = 0; i < found.count() && m_state204 != 3; i++) {
+        m_info180 = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+        qApp->processEvents();
+    }
+#else
     QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
                       .arg(dir, 0).arg(m_ext192, 0);
     printf("cmd: %s\n", QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
@@ -174,6 +184,7 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
         }
         f.close();
     }
+#endif
 }
 
 void NK2SearchFileDialog::run()

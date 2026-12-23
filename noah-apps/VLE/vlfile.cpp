@@ -41,6 +41,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <qpe/noahrootfs.h>
+#ifdef NOAH_NO_LOOP_MOUNT
+#include <qpe/noahfileops.h>
+#endif
 
 /* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
@@ -67,7 +70,11 @@ QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
 QString gs_PackageFlag = "dx"; /* 0x647e2c */
 QString gs_ModuleFlag = "wl"; /* 0x647e30 */
 QString gs_PackageExt = ".dtb"; /* 0x647e34 */
+#ifdef NOAH_NO_LOOP_MOUNT
+QString gs_isonode = noahUnpackBase("/mnt/vleiso/");
+#else
 QString gs_isonode = "/mnt/vleiso/"; /* 0x647e38 */
+#endif
 QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);
     /* 0x647e3c: 电学帮助.nwf (GBK \xb5\xe7\xd1\xa7\xb0\xef\xd6\xfa.nwf) */
 
@@ -92,8 +99,8 @@ QStringList* getRecentList()          /* @0x4c26a0 — returns &s_recentList */
     return &s_recentList;
 }
 
-/* NOAH_NO_LOOP_MOUNT: no loop mounting of the ISO courseware packages
- * (mount -o loop, umount, losetup need root; host-native builds) */
+/* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
+ * mounted (mount, umount, losetup need root; host-native builds) */
 void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 */
 {
 #ifndef NOAH_NO_LOOP_MOUNT
