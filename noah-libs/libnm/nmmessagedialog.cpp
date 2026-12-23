@@ -38,6 +38,7 @@ NMMessageDialog::NMMessageDialog( QWidget *parent, bool modal, const char *name,
 }
 
 // Vendor D2 0x18e90 (768 B).
+// Not identical: registers in the two inlined QValueList<int> destructors.
 NMMessageDialog::~NMMessageDialog()
 {
     NMMessageDialogPrivate *p = d;
@@ -233,12 +234,28 @@ void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
 void NMMessageDialog::keyPressEvent( QKeyEvent *e )
 {
     int b = -1;
-    if ( d->buttonCount == 0 )
+    int i;
+    if ( d->buttonCount == 0 ) {
         b = Button0;
-    else if ( m_cancelKeys.contains( e->key() ) )
-        b = d->button[ 2 ] ? 2 : d->button[ 1 ] ? 1 : d->button[ 0 ] ? 0 : 2;
-    else if ( m_okKeys.contains( e->key() ) )
-        b = d->button[ 0 ] ? 0 : d->button[ 1 ] ? 1 : d->button[ 2 ] ? 2 : 0;
+    } else if ( m_cancelKeys.contains( e->key() ) ) {   // the last button, else 2
+        for ( i = 2; i >= 0; i-- ) {
+            if ( d->button[ i ] ) {
+                b = i;
+                break;
+            }
+        }
+        if ( i < 0 )
+            b = 2;
+    } else if ( m_okKeys.contains( e->key() ) ) {       // the first button, else 0
+        for ( i = 0; i < 3; i++ ) {
+            if ( d->button[ i ] ) {
+                b = i;
+                break;
+            }
+        }
+        if ( i == 3 )
+            b = 0;
+    }
     if ( b >= 0 && e->key() != Key_F4 ) {
         e->accept();
         procButtonEvent( (Button) b );
@@ -292,9 +309,8 @@ void NMMessageDialog::procButton2Clicked()
 // limit is hit or a character that fits ends the text. If the text runs out right after a
 // '\n' or a wrap, the result is returned as it is: the pending line is empty there, so only
 // the degenerate width < 0 case differs from always finishing.
-// Status: behaviour re-traced from the vendor branch by branch. The code shape is close but
-// not identical: GCC threads our space/tab path (c = ' ' makes the later row() test
-// constant) where the vendor's compile jumps back to the shared width call.
+// Not identical: gcc copies the rest of the loop body for the blank case (c = ' ' is a known
+// value there), the vendor object has one copy; and registers. Same calls and tests.
 QString NMMessageDialog::adjustString( const QString &str, QFont font, int width, int height )
 {
     QString result;
@@ -432,6 +448,7 @@ static const int buttonX[ 4 ] = { 0, 7, 7, 7 };
 static const int buttonWidth[ 4 ] = { 0, 200, 100, 67 };
 
 // Vendor 0x1ba08 (2352 B). The dialog takes the size of msgdlg_bg0.png, centred on 320x240.
+// Not identical: registers only.
 void NMMessageDialog::adjustForm()
 {
     int layout = ( d->buttonCount != 0 ) | ( d->text != 0 ) << 1 | ( d->image != 0 ) << 2;

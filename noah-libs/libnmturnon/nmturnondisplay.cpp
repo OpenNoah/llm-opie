@@ -146,10 +146,7 @@ void NMTurnonDisplay::showImage( const QImage &img )
 {
     QImage copy( img );
     QPixmap pix;
-    {
-	QImage scaled = copy.smoothScale( 320, 240 );
-	pix.convertFromImage( scaled, QPixmap::Auto );
-    }
+    pix.convertFromImage( copy.smoothScale( 320, 240 ), QPixmap::Auto );
     m_label->setPixmap( pix );
     m_label->showFullScreen();
 }
@@ -187,6 +184,7 @@ void NMTurnonDisplay::showCarton()
 }
 
 
+// Not identical: two argument moves in the image path swap places.
 void NMTurnonDisplay::showFile( QString file )
 {
     // RE: m_file is compared with operator!= but never assigned in the vendor code.
@@ -222,34 +220,22 @@ void NMTurnonDisplay::showFile( QString file )
 void NMTurnonDisplay::showText( const QString &text )
 {
     QString out( "" );
-    QFontMetrics fm( m_label->font() );
+    QFontMetrics fm = m_label->fontMetrics();
     int start = 0;
-    if ( text.length() != 0 ) {
-	int end = 0;
-	int next = 0;
-	do {
-	    end = next;
-	    int w = fm.width( text.mid( start, end - start ), -1 );
-	    if ( w > 300 ) {
-		QString piece = text.mid( start, end - start );
-		QString line( piece );
-		line += QString::fromLatin1( "\n", -1 );
-		out += line;
-		start = end;
-	    }
-	    next = end + 1;
-	} while ( next < text.length() );
+    for ( int end = 0; end < text.length(); end++ ) {
+	if ( fm.width( text.mid( start, end - start ) ) > 300 ) {
+	    out += text.mid( start, end - start ) + "\n";
+	    start = end;
+	}
     }
-    {
-	QString rest = text.mid( start, 0xffffffff );
-	out += rest;
-    }
+    out += text.mid( start );
     m_label->setBackgroundColor( m_label->colorGroup().background() );
     m_label->setText( out );
     m_label->showFullScreen();
 }
 
 
+// Not identical: stack slots of the string temporaries, and registers.
 void NMTurnonDisplay::gotoPlayCarton()
 {
     m_stop->stop();
@@ -299,74 +285,53 @@ void NMTurnonDisplay::gotoPlayCarton()
 
 bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
 {
-    // RE: the vendor has two stopAll() call sites (the !m_carton mouse/key path at
-    // 0x8450 and the FocusOut path at 0x8484) and one gotoPlayCarton() site (0x8408,
-    // the KeyRelease/Enter path); the goto labels below mirror that. The vendor's
-    // static block order (gotoPlayCarton first) is pure layout by GCC 3.3.1 -- each
-    // site is guarded by a different branch, so the runtime order cannot differ
-    // (round 4 analysis; the hit-test constants 136/242/212/236/317 and the key
-    // constants 0x1000/0x1005 match the vendor exactly).
-    int type = e->type();
-    if ( m_label == o ) {
-	if ( type == QEvent::FocusOut ) {
+    if ( m_label == o && e->type() == QEvent::FocusOut ) {
+	stopAll();
+	return TRUE;
+    }
+    if ( !m_carton ) {
+	if ( e->type() == QEvent::MouseButtonPress ||
+	     e->type() == QEvent::MouseButtonRelease ||
+	     e->type() == QEvent::MouseButtonDblClick ||
+	     e->type() == QEvent::KeyPress ||
+	     e->type() == QEvent::KeyRelease ||
+	     ( m_label == o && e->type() == QEvent::WindowDeactivate ) ) {
 	    stopAll();
 	    return TRUE;
 	}
-    }
-    if ( !m_carton ) {
-	if ( type != QEvent::MouseButtonPress && type != QEvent::MouseButtonRelease &&
-	     type != QEvent::MouseButtonDblClick && type != QEvent::KeyPress &&
-	     type != QEvent::KeyRelease ) {
-	    if ( m_label != o )
-		return FALSE;
-	    if ( type != QEvent::WindowDeactivate )
-		return FALSE;
+    } else {
+	if ( e->type() == QEvent::KeyRelease ) {
+	    QKeyEvent *ke = (QKeyEvent *)e;
+	    if ( ke->key() == Key_Escape ) {
+		stopAll();
+		return TRUE;
+	    }
+	    if ( ke->key() == Key_Enter ) {
+		gotoPlayCarton();
+		return TRUE;
+	    }
 	}
-	goto stop;
-    }
-    if ( type == QEvent::KeyRelease ) {
-	QKeyEvent *ke = (QKeyEvent *)e;
-	if ( ke->key() == Key_Escape )
-	    goto stop;
-	if ( ke->key() == Key_Enter )
-	    goto play;
-	return FALSE;
-    }
-    if ( type != QEvent::MouseButtonRelease )
-	return FALSE;
-    {
-	QMouseEvent *me = (QMouseEvent *)e;
-	int x = me->x();
-	int y = me->y();
-	if ( x < 0x88 || y < 0xd4 || x > 0xeb ) {
-	    if ( x < 0xf2 )
-		return FALSE;
-	    if ( y < 0xd4 )
-		return FALSE;
-	    if ( x > 0x13c )
-		return FALSE;
-	    if ( y > 0xeb )
-		return FALSE;
-	    goto stop;
+	if ( e->type() == QEvent::MouseButtonRelease ) {
+	    QMouseEvent *me = (QMouseEvent *)e;
+	    if ( me->x() >= 136 && me->y() >= 212 && me->x() < 236 && me->y() < 236 ) {
+		gotoPlayCarton();
+		return TRUE;
+	    }
+	    if ( me->x() >= 242 && me->y() >= 212 && me->x() < 317 && me->y() < 236 ) {
+		stopAll();
+		return TRUE;
+	    }
 	}
-	if ( y < 0xec )
-	    goto play;
-	return FALSE;
     }
-play:
-    gotoPlayCarton();
-    return TRUE;
-stop:
-    stopAll();
-    return TRUE;
+    return FALSE;
 }
 
 
 void NMTurnonDisplay::exec()
 {
     qApp->processEvents();
-    Global::Np1000_restartScreenSaver();
     m_carton = FALSE;
+    Global::Np1000_restartScreenSaver();
     if ( m_busy )
 	return;
     m_busy = TRUE;
@@ -378,34 +343,35 @@ void NMTurnonDisplay::exec()
     QString picture = cfg.readEntryDirect( QString( "PICTURE" ), QString::null );
     QString greeting = cfg.readEntryDirect( QString( "GREETING" ), QString::null );
 
-    // vendor (2026-12-18): one QTimer::start(4000) call site shared by the
-    // greeting (type 3) and picture (type 1) paths.
-    if ( type == 3 ) {
-	if ( greeting.isEmpty() ) {
-	    m_busy = FALSE;
-	    return;
+    // vendor: isNull() and isEmpty() are both tested (logically the same as isEmpty())
+    switch ( type ) {
+    case 1:
+	if ( !picture.isNull() && !picture.isEmpty() ) {
+	    if ( !music.isNull() && !music.isEmpty() )
+		playMp3( QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music ).data() );
+	    showFile( QString( QTextCodec::codecForName( "gbk", 0 )->fromUnicode( picture ).data() ) );
+	    m_timer->start( 4000, TRUE );
+	    break;
 	}
-	if ( !music.isEmpty() ) {
-	    QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
-	    playMp3( cs.data() );
+	m_busy = FALSE;
+	return;
+    case 3:
+	if ( !greeting.isNull() && !greeting.isEmpty() ) {
+	    if ( !music.isNull() && !music.isEmpty() )
+		playMp3( QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music ).data() );
+	    showText( greeting );
+	    m_timer->start( 4000, TRUE );
+	    break;
 	}
-	showText( greeting );
-    } else if ( type == 4 ) {
+	m_busy = FALSE;
+	return;
+    case 4:
 	showCarton();
-	goto show;                    // vendor: shares the filter/fullscreen tail
-    } else if ( type == 1 && !picture.isEmpty() ) {
-	if ( !music.isEmpty() ) {
-	    QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
-	    playMp3( cs.data() );
-	}
-	QCString cs2 = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( picture );
-	showFile( QString( cs2.data() ) );
-    } else {
+	break;
+    default:
 	m_busy = FALSE;
 	return;
     }
-    m_timer->start( 4000, TRUE );
-show:
     qApp->installEventFilter( this );
     m_label->showFullScreen();
 }

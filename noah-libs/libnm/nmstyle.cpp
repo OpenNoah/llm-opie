@@ -249,6 +249,7 @@ void NMStyle::drawPanel( QPainter *p, int x, int y, int w, int h, const QColorGr
 // RE: vendor drawPopupPanelMask(QRegion&). The mask is the popup rectangle with the corner
 // and edge bands cut out. The vendor assigns the rectangle first (operator=), then subtracts
 // each band; the bands are listed in the vendor's order.
+// Not identical: registers only.
 void NMStyle::drawPopupPanelMask( QRegion &mask, int x, int y, int w, int h, bool shadow )
 {
     mask = QRegion( QRect( x, y, w, h ), QRegion::Rectangle );
@@ -466,6 +467,7 @@ void NMStyle::drawPushButton( QPushButton *btn, QPainter *p )
 }
 
 // RE: vendor drawFocusRect. The pen is left set on the painter (as in the vendor).
+// Not identical: the order of the loads and subtractions for the two drawRect calls.
 void NMStyle::drawFocusRect( QPainter *p, const QRect &r, const QColorGroup &cg,
                              const QColor *bg, bool atBorder )
 {
@@ -533,6 +535,7 @@ void NMStyle::drawPushButtonMask( QPushButton *btn, QPainter *p )
 
 // RE: vendor drawTabMask. Non-rounded-above tabs use the Windows mask; rounded tabs get the
 // bevelled corners (outside a QTabWidget) or a flat polygon (inside one).
+// Not identical: registers only.
 void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selected )
 {
     if ( tb->shape() != QTabBar::RoundedAbove ) {
@@ -581,6 +584,7 @@ void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selec
 // RE: vendor drawIndicator. The box is drawn through the virtual drawPanel (vendor slot 0x78,
 // nine arguments); the check mark is seven line segments. The "on" background handling is
 // the vendor's (transparent mode, Qt::green background, dense hatch of the base colour).
+// Not identical: registers only.
 void NMStyle::drawIndicator( QPainter *p, int x, int y, int w, int h, const QColorGroup &g,
                              int s, bool down, bool enabled )
 {
@@ -663,6 +667,7 @@ void NMStyle::drawExclusiveIndicator( QPainter *p, int x, int y, int w, int h,
 // set, the vendor then also fills the item with the Dark brush and draws a small triangle
 // (rows y+7..y+12, centred) in RGB (25,64,85). All colours come from the palette's active
 // group; the group picked from `enabled` is copied and never used (as in the vendor).
+// Not identical: operand order of five additions and one shared `lw gp`.
 void NMStyle::drawPopupMenuItem( QPainter *p, bool, int, int, QMenuItem *mi,
                                  const QPalette &pal, bool act, bool enabled,
                                  int x, int y, int w, int h )
@@ -763,6 +768,7 @@ void NMStyle::drawComboButton( QPainter *p, int x, int y, int w, int h, const QC
 // - the cramped-arrow source rect for the up arrow uses addB.height();
 // - the vertical slider middle length is clamped at 0, the horizontal one is not and
 //   has an extra -1.
+// Not identical: registers and the order of two argument moves.
 #define HORIZONTAL ( sb->orientation() == QScrollBar::Horizontal )
 void NMStyle::drawScrollBarControls( QPainter *p, const QScrollBar *sb, int sliderStart,
                                      uint controls, uint )

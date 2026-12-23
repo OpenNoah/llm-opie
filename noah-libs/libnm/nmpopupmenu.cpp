@@ -31,6 +31,7 @@ struct NMPopupMenuData
     int itemCount;      // +0x04
     bool flag;          // +0x08
     bool numbering;     // +0x09
+    NMPopupMenuData() : displayCount( -1 ), itemCount( 0 ), numbering( FALSE ) {}
     int top;            // +0x0c: never written; contentsRect() uses it as the y
     int unused10;       // +0x10
     int left;           // +0x14: never written; contentsRect() uses it as the x
@@ -42,9 +43,6 @@ NMPopupMenu::NMPopupMenu( QWidget *parent, const char *name, bool flag )
 {
     m_data = new NMPopupMenuData;
     m_data->flag = flag;
-    m_data->displayCount = -1;
-    m_data->itemCount = 0;
-    m_data->numbering = FALSE;
 
     setImage( "", "" );
     connect( this, SIGNAL( aboutToShow() ), this, SLOT( procAboutToShow() ) );

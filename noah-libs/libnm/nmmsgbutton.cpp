@@ -22,9 +22,9 @@ void NMMsgButton::drawButton( QPainter *p )
 {
     QImage image;
     if ( isDown() )
-        image = Resource::loadImage( "public/control/msgdlg_bt1.png" );
-    else
         image = Resource::loadImage( "public/control/msgdlg_bt0.png" );
+    else
+        image = Resource::loadImage( "public/control/msgdlg_bt1.png" );
 
     if ( image.width() != width() || image.height() != height() )
         image = image.smoothScale( width(), height() );

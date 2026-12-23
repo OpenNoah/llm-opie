@@ -47,11 +47,11 @@ void NMPushButton::init()
 {
     m_data = new NMPushButtonData;
     m_data->align = AlignCenter;
-    m_data->shape = 0;
     m_data->mask = 0;
     m_data->pressed = 0;
     m_data->pixOn = 0;
     m_data->pixOff = 0;
+    m_data->shape = 0;
     setWFlags( WRepaintNoErase );
     setFocusPolicy( StrongFocus );
     setAutoMask( TRUE );
@@ -122,10 +122,13 @@ void NMPushButton::setSelected( bool on )
         setToggleType( Toggle );
     setOn( on );
 
-    QPixmap *pix = on ? m_data->pixOn : m_data->pixOff;
-    if ( !pix || pix->isNull() )
-        return;
-    setBackgroundPixmap( *pix );
+    if ( on ) {
+        if ( m_data->pixOn && !m_data->pixOn->isNull() )
+            setBackgroundPixmap( *m_data->pixOn );
+    } else {
+        if ( m_data->pixOff && !m_data->pixOff->isNull() )
+            setBackgroundPixmap( *m_data->pixOff );
+    }
 }
 
 void NMPushButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )

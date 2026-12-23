@@ -63,10 +63,11 @@ void NMSlider::mouseReleaseEvent( QMouseEvent *e )
 
 void NMSlider::paintEvent( QPaintEvent *e )
 {
-    int x = e->rect().x();
-    int y = e->rect().y();
-    int w = ( e->rect().right() - x ) + 1;
-    int h = ( e->rect().bottom() - y ) + 1;
+    QRect r = e->rect();
+    int x = r.x();
+    int y = r.y();
+    int w = r.width();
+    int h = r.height();
 
     QPixmap buffer( QSize( w, h ), -1, QPixmap::DefaultOptim );
     buffer.fill( this, x, y );
@@ -79,6 +80,7 @@ void NMSlider::paintEvent( QPaintEvent *e )
     bitBlt( this, x, y, &buffer, 0, 0, -1, -1, CopyROP, FALSE );
 }
 
+// Not identical: registers only.
 void NMSlider::paintContent( QPainter &p )
 {
     QPixmap groove0 = Resource::loadPixmap( "/np1000/systemsettings/slider_groove_0.png" );

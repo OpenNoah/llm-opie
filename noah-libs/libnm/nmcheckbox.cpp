@@ -158,7 +158,7 @@ QRect NMCheckBox::buttonRect()
 {
     // Vendor: m_data is re-read after each call (no cached pointer).
     if ( m_data->buttonRect.isNull() ) {
-        QFontMetrics fm( font() );
+        QFontMetrics fm = fontMetrics();
         QSize ts = fm.size( 0x200, text() );
         int pw = m_data->pix2.width();
         int ph = m_data->pix2.height();

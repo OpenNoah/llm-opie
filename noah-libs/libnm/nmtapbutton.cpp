@@ -48,11 +48,11 @@ void NMTapButton::init()
 {
     m_data = new NMTapButtonData;
     m_data->align = AlignCenter;
-    m_data->shape = 0;
     m_data->mask = 0;
     m_data->pressed = 0;
     m_data->pixOn = 0;
     m_data->pixOff = 0;
+    m_data->shape = 0;
     setWFlags( WRepaintNoErase );
     setFocusPolicy( StrongFocus );
     setAutoMask( TRUE );
@@ -122,10 +122,13 @@ void NMTapButton::setSelected( bool on )
         setToggleType( Toggle );
     setOn( on );
 
-    QPixmap *pix = on ? m_data->pixOn : m_data->pixOff;
-    if ( !pix || pix->isNull() )
-        return;
-    setBackgroundPixmap( *pix );
+    if ( on ) {
+        if ( m_data->pixOn && !m_data->pixOn->isNull() )
+            setBackgroundPixmap( *m_data->pixOn );
+    } else {
+        if ( m_data->pixOff && !m_data->pixOff->isNull() )
+            setBackgroundPixmap( *m_data->pixOff );
+    }
 }
 
 void NMTapButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
@@ -239,8 +242,9 @@ void NMTapButton::drawButton( QPainter *p )
         p->drawText( 0, 0, width(), height(), AlignCenter, text() );
     } else {
         // RE: the label is shifted right by 26/92 of the width in the off state.
-        int x = width() * 0x1a / 0x5c;
-        p->drawText( x, 0, width() - x, height(), AlignCenter, text() );
+        QRect r = rect();
+        r.setLeft( r.width() * 26 / 92 );
+        p->drawText( r, AlignCenter, text() );
     }
 }
 

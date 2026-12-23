@@ -355,6 +355,7 @@ void RingConfirmBox::mouseReleaseEvent( QMouseEvent *e )
 // Vendor 0x2d154. Every key asks to stop the ring. Return presses the default button
 // (button 1 cancels, anything else confirms); F1 confirms; Escape/Backspace/F8 cancel;
 // Left/Right move the default button between the first two buttons.
+// Not identical: only the place of the procCancel() block.
 void RingConfirmBox::keyPressEvent( QKeyEvent *e )
 {
     preClose( "stopAudioPlay()" );
@@ -482,6 +483,7 @@ static const int buttonX[ 4 ] = { 0, 61, 18, 8 };
 static const int buttonWidth[ 4 ] = { 0, 98, 85, 65 };
 
 // Vendor 0x2e120 (3200 B).
+// Not identical: registers (the vendor spills the button width, ours the background pixmap).
 void RingConfirmBox::adjustForm()
 {
     QPixmap unused;     // constructed and destroyed, never used (as in the vendor)

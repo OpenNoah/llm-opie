@@ -40,6 +40,8 @@ void RCBButton::setGeometry( int x, int y, int w, int h )
     }
 }
 
+// Not identical: the vendor keeps j, a and b in registers of their own, gcc derives them here
+// from i, wm and hm; same coordinates.
 void RCBButton::drawButton( QPainter *p )
 {
     // Audit 2026-12-15 (libnm, RCBButton lead -- now verified): the vendor's
