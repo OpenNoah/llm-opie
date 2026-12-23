@@ -270,10 +270,10 @@ double powx(double x, double y)
  * (restitution (1-a.d128)(1-b.d128)); else b is pushed out of a. */
 void bump(int a, int b)
 {
-    double dx = s_obj[b].d152 - s_obj[a].d152;
-    double ny, nx;
     double dy = s_obj[b].d160 - s_obj[a].d160;
+    double dx = s_obj[b].d152 - s_obj[a].d152;
     double d = sqrt(pow2(dx, 2) + pow2(dy, 2));
+    double nx, ny;
     if (fabs(d) > LITTLE_D) {
         ny = dy / d;
         nx = dx / d;
@@ -281,23 +281,23 @@ void bump(int a, int b)
         nx = 0.0;
         ny = 0.0;
     }
-    double va = s_obj[a].d176 * ny + s_obj[a].d168 * nx;
+    double va = nx * s_obj[a].d168 + ny * s_obj[a].d176;
     double vb = nx * s_obj[b].d168 + ny * s_obj[b].d176;
     if (va < vb) {
-        s_obj[b].d152 = s_obj[a].d152 + 1.001 * (nx * (s_obj[b].d288 + s_obj[a].d288));
+        s_obj[b].d152 = s_obj[a].d152 + nx * (s_obj[b].d288 + s_obj[a].d288) * 1.001;
         s_obj[b].d160 = s_obj[a].d160 + ny * (s_obj[b].d288 + s_obj[a].d288) * 1.001;
         return;
     }
     double e = fabs((1.0 - s_obj[a].d128) * (1.0 - s_obj[b].d128));
-    double ta = nx * s_obj[a].d176 - s_obj[a].d168 * ny;
-    double tb = nx * s_obj[b].d176 - ny * s_obj[b].d168;
-    double ub = (s_obj[b].d216 * vb + va * s_obj[a].d216 - s_obj[a].d216 * (vb * e) + e * va * s_obj[a].d216)
-                / (s_obj[b].d216 + s_obj[a].d216);
-    s_obj[b].d176 = nx * tb + ub * ny;
+    double ub = (vb * s_obj[b].d216 + va * s_obj[a].d216 - vb * e * s_obj[a].d216 + e * va * s_obj[a].d216)
+                / (s_obj[a].d216 + s_obj[b].d216);
+    double ua = ub + (vb - va) * e;
+    double tb = s_obj[b].d176 * nx - s_obj[b].d168 * ny;
+    double ta = s_obj[a].d176 * nx - ny * s_obj[a].d168;
     s_obj[b].d168 = nx * ub - ny * tb;
-    double ua = e * (vb - va) + ub;
-    s_obj[a].d168 = ua * nx - ta * ny;
-    s_obj[a].d176 = ta * nx + ny * ua;
+    s_obj[b].d176 = ny * ub + tb * nx;
+    s_obj[a].d176 = ta * nx + ua * ny;
+    s_obj[a].d168 = nx * ua - ta * ny;
 }
 
 /* The relativistic mass of n at its speed. */
@@ -402,113 +402,69 @@ int about_obj_lian_sheng_gan(int n)
  * back across it. The 270 is compared with radians (vendor). */
 int set_sheng_ding_enable(int n)
 {
-    int k, o;
-    double len, py, px;
-
-    if (sh_ding[n].i400 == 0) {
-        px = SH[n][0];
-        o = (int)SH[n][5];
-        py = SH[n][1];
-    } else {
-        o = (int)SH[n][5];
-        DING_ZI* d = &ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]];
-        px = d->d8;
-        py = d->d16;
-    }
-    len = sqrt(pow2(s_obj[o].d152 - px, 2) + pow2(s_obj[o].d160 - py, 2));
-    for (k = 0; ding_zi[k].i0 != 0; k++) {
-        double a1, a2;
-        if (!(sh_ding[n].i400 == 0)) {
-            int last = sh_ding[n].i0[sh_ding[n].i400 - 1];
-            if (last == k)
-                continue;
-            o = (int)SH[n][5];
-            a1 = xy_to_rad(s_obj[o].d152 - ding_zi[last].d8, s_obj[o].d160 - ding_zi[last].d16);
-        } else {
-            o = (int)SH[n][5];
-            a1 = xy_to_rad(s_obj[o].d152 - SH[n][0], s_obj[o].d160 - SH[n][1]);
-        }
+    double len;
+    if (sh_ding[n].i400 == 0)
+        len = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - SH[n][0], 2) + pow2(s_obj[(int)SH[n][5]].d160 - SH[n][1], 2));
+    else
+        len = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, 2) + pow2(s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16, 2));
+    for (int k = 0; ding_zi[k].i0 != 0; k++) {
+        if (sh_ding[n].i400 != 0 && sh_ding[n].i0[sh_ding[n].i400 - 1] == k)
+            continue;
+        double a1, a2, l1, l2;
+        if (sh_ding[n].i400 == 0)
+            a1 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - SH[n][0], s_obj[(int)SH[n][5]].d160 - SH[n][1]);
+        else
+            a1 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16);
         if (sh_ding[n].i400 == 0)
             a2 = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
-        else {
-            int last = sh_ding[n].i0[sh_ding[n].i400 - 1];
-            a2 = xy_to_rad(ding_zi[k].d8 - ding_zi[last].d8, ding_zi[k].d16 - ding_zi[last].d16);
-        }
-        o = (int)SH[n][5];
-        double dpd;
-        double dod = sqrt(pow2(s_obj[o].d152 - ding_zi[k].d8, 2)
-                          + pow2(s_obj[o].d160 - ding_zi[k].d16, 2));
+        else
+            a2 = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16);
+        l1 = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - ding_zi[k].d8, 2) + pow2(s_obj[(int)SH[n][5]].d160 - ding_zi[k].d16, 2));
         if (sh_ding[n].i400 == 0)
-            dpd = sqrt(pow2(ding_zi[k].d8 - SH[n][0], 2) + pow2(ding_zi[k].d16 - SH[n][1], 2));
-        else {
-            int last = sh_ding[n].i0[sh_ding[n].i400 - 1];
-            dpd = sqrt(pow2(ding_zi[k].d8 - ding_zi[last].d8, 2)
-                       + pow2(ding_zi[k].d16 - ding_zi[last].d16, 2));
-        }
-        if (len > dod && len > dpd) {
+            l2 = sqrt(pow2(ding_zi[k].d8 - SH[n][0], 2) + pow2(ding_zi[k].d16 - SH[n][1], 2));
+        else
+            l2 = sqrt(pow2(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, 2) + pow2(ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16, 2));
+        if (len > l1 && len > l2) {
             double da = a1 - a2;
-            if ((0.0 > sh_ding[n].d576[k] * da || fabs(da - sh_ding[n].d576[k]) > 270.0)
+            if ((da * sh_ding[n].d576[k] < 0.0 || fabs(da - sh_ding[n].d576[k]) > 270.0)
                 && (fabs(da) < 0.02 || fabs(da) > 6.263185) && sh_ding[n].i400 < 100) {
-                int c = sh_ding[n].i400 + 1;
-                sh_ding[n].i0[c - 1] = k;
-                sh_ding[n].d1064[c - 1] = da;
-                sh_ding[n].i400 = c;
+                sh_ding[n].i400 = sh_ding[n].i400 + 1;
+                sh_ding[n].i0[sh_ding[n].i400 - 1] = k;
+                sh_ding[n].d1064[sh_ding[n].i400 - 1] = da;
                 return 0;
             }
         }
     }
-    if (sh_ding[n].i400 != 0) {
-        for (k = 0; ding_zi[k].i0 != 0; k++) {
-            int last = sh_ding[n].i0[sh_ding[n].i400 - 1];
-            if (last != k)
-                continue;
-            double qx, qy;
-            o = (int)SH[n][5];
-            if (!(sh_ding[n].i400 == 1)) {
-                int prev = sh_ding[n].i0[sh_ding[n].i400 - 2];
-                qx = ding_zi[prev].d8;
-                qy = ding_zi[prev].d16;
-            } else {
-                qx = SH[n][0];
-                qy = SH[n][1];
-            }
-            double l2 = sqrt(pow2(s_obj[o].d152 - qx, 2) + pow2(s_obj[o].d160 - qy, 2));
-            double dpd;
-            o = (int)SH[n][5];
-            double dod = sqrt(pow2(s_obj[o].d152 - ding_zi[last].d8, 2)
-                              + pow2(s_obj[o].d160 - ding_zi[last].d16, 2));
+    if (sh_ding[n].i400 == 0)
+        return 0;
+    for (int k = 0; ding_zi[k].i0 != 0; k++) {
+        if (sh_ding[n].i0[sh_ding[n].i400 - 1] != k)
+            continue;
+        double a1, a2, l1, l2;
+        double len;
+        if (sh_ding[n].i400 == 1)
+            len = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - SH[n][0], 2) + pow2(s_obj[(int)SH[n][5]].d160 - SH[n][1], 2));
+        else
+            len = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, 2) + pow2(s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16, 2));
+        l1 = sqrt(pow2(s_obj[(int)SH[n][5]].d152 - ding_zi[k].d8, 2) + pow2(s_obj[(int)SH[n][5]].d160 - ding_zi[k].d16, 2));
+        if (sh_ding[n].i400 == 1)
+            l2 = sqrt(pow2(ding_zi[k].d8 - SH[n][0], 2) + pow2(ding_zi[k].d16 - SH[n][1], 2));
+        else
+            l2 = sqrt(pow2(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, 2) + pow2(ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16, 2));
+        if (len > l1 && len > l2) {
             if (sh_ding[n].i400 == 1)
-                dpd = sqrt(pow2(ding_zi[last].d8 - SH[n][0], 2)
-                           + pow2(ding_zi[last].d16 - SH[n][1], 2));
-            else {
-                int prev = sh_ding[n].i0[sh_ding[n].i400 - 2];
-                dpd = sqrt(pow2(ding_zi[last].d8 - ding_zi[prev].d8, 2)
-                           + pow2(ding_zi[last].d16 - ding_zi[prev].d16, 2));
-            }
-            if (!(l2 > dod && l2 > dpd))
-                continue;
-            double a1, a2;
-            o = (int)SH[n][5];
+                a1 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - SH[n][0], s_obj[(int)SH[n][5]].d160 - SH[n][1]);
+            else
+                a1 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16);
             if (sh_ding[n].i400 == 1)
-                a1 = xy_to_rad(s_obj[o].d152 - SH[n][0], s_obj[o].d160 - SH[n][1]);
-            else {
-                int prev = sh_ding[n].i0[sh_ding[n].i400 - 2];
-                a1 = xy_to_rad(s_obj[o].d152 - ding_zi[prev].d8,
-                               s_obj[o].d160 - ding_zi[prev].d16);
-            }
-            if (sh_ding[n].i400 == 1)
-                a2 = xy_to_rad(ding_zi[last].d8 - SH[n][0], ding_zi[last].d16 - SH[n][1]);
-            else {
-                int prev = sh_ding[n].i0[sh_ding[n].i400 - 2];
-                a2 = xy_to_rad(ding_zi[last].d8 - ding_zi[prev].d8,
-                               ding_zi[last].d16 - ding_zi[prev].d16);
-            }
+                a2 = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
+            else
+                a2 = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16);
             double da = a1 - a2;
-            if ((da * sh_ding[n].d904[last] < 0.0 || fabs(da - sh_ding[n].d904[last]) > 270.0)
+            if ((da * sh_ding[n].d904[k] < 0.0 || fabs(da - sh_ding[n].d904[k]) > 270.0)
                 && (fabs(da) < 0.02 || fabs(da) > 6.263185)) {
-                if (0.0 > da * sh_ding[n].d1064[sh_ding[n].i400 - 1]
-                    || fabs(da - sh_ding[n].d1064[sh_ding[n].i400 - 1]) > 270.0) {
-                    sh_ding[n].i400 -= 1;
+                if (da * sh_ding[n].d1064[sh_ding[n].i400 - 1] < 0.0 || fabs(da - sh_ding[n].d1064[sh_ding[n].i400 - 1]) > 270.0) {
+                    sh_ding[n].i400 = sh_ding[n].i400 - 1;
                     return 0;
                 }
             }
@@ -523,61 +479,43 @@ int set_sheng_ding_enable(int n)
  * the last nail (d736, d744[], d904[]). mode 0 also unwinds it. */
 int jisuan_sheng_ding_c(int n, int mode)
 {
-    int k, o;
-    double px, py;
-
     if (mode == 0)
         sh_ding[n].i400 = 0;
-    for (k = 0; k < 20; k++) {
-        sh_ding[n].d416[k] = 0;
-        sh_ding[n].d576[k] = 0;
-        sh_ding[n].d744[k] = 0;
-        sh_ding[n].d904[k] = 0;
+    for (int i = 0; i < 20; i++) {
+        sh_ding[n].d416[i] = 0;
+        sh_ding[n].d576[i] = 0;
+        sh_ding[n].d744[i] = 0;
+        sh_ding[n].d904[i] = 0;
     }
     if (mode == 0) {
-        for (k = 0; k < 100; k++) {
-            sh_ding[n].i0[k] = 0;
-            sh_ding[n].d1064[k] = 0;
+        for (int i = 0; i < 100; i++) {
+            sh_ding[n].i0[i] = 0;
+            sh_ding[n].d1064[i] = 0;
         }
     }
-    if (sh_ding[n].i400 == 0) {
-        o = (int)SH[n][5];
-        py = SH[n][1];
-        px = SH[n][0];
-    } else {
-        o = (int)SH[n][5];
-        py = ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16;
-        px = ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8;
-    }
-    sh_ding[n].d408 = xy_to_rad(s_obj[o].d152 - px, s_obj[o].d160 - py);
-    for (k = 0; ding_zi[k].i0 != 0; k++) {
+    if (sh_ding[n].i400 == 0)
+        sh_ding[n].d408 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - SH[n][0], s_obj[(int)SH[n][5]].d160 - SH[n][1]);
+    else
+        sh_ding[n].d408 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16);
+    for (int k = 0; ding_zi[k].i0 != 0; k++) {
         if (sh_ding[n].i400 == 0)
             sh_ding[n].d416[k] = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
         else
-            sh_ding[n].d416[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8,
-                                   ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16);
+            sh_ding[n].d416[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d8, ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 1]].d16);
         sh_ding[n].d576[k] = sh_ding[n].d408 - sh_ding[n].d416[k];
     }
-    int c = sh_ding[n].i400;
-    if (c != 0) {
-        if (c == 1) {
-            px = SH[n][0];
-            o = (int)SH[n][5];
-            py = s_obj[o].d160 - SH[n][1];
-        } else {
-            o = (int)SH[n][5];
-            py = s_obj[o].d160 - ding_zi[sh_ding[n].i0[c - 2]].d16;
-            px = ding_zi[sh_ding[n].i0[c - 2]].d8;
-        }
-        sh_ding[n].d736 = xy_to_rad(s_obj[o].d152 - px, py);
-        for (k = 0; ding_zi[k].i0 != 0; k++) {
-            if (sh_ding[n].i400 == 1)
-                sh_ding[n].d744[k] = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
-            else
-                sh_ding[n].d744[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8,
-                                       ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16);
-            sh_ding[n].d904[k] = sh_ding[n].d736 - sh_ding[n].d744[k];
-        }
+    if (sh_ding[n].i400 == 0)
+        return 0;
+    if (sh_ding[n].i400 == 1)
+        sh_ding[n].d736 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - SH[n][0], s_obj[(int)SH[n][5]].d160 - SH[n][1]);
+    else
+        sh_ding[n].d736 = xy_to_rad(s_obj[(int)SH[n][5]].d152 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, s_obj[(int)SH[n][5]].d160 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16);
+    for (int k = 0; ding_zi[k].i0 != 0; k++) {
+        if (sh_ding[n].i400 == 1)
+            sh_ding[n].d744[k] = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
+        else
+            sh_ding[n].d744[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d8, ding_zi[k].d16 - ding_zi[sh_ding[n].i0[sh_ding[n].i400 - 2]].d16);
+        sh_ding[n].d904[k] = sh_ding[n].d736 - sh_ding[n].d744[k];
     }
     return 0;
 }
@@ -591,142 +529,92 @@ int jisuan_sheng_ding_c(int n, int mode)
  * rising to the right (i76 0), d64 for one rising to the left. */
 void deal_mukuai_positoin(int n, int mode)
 {
-    int k;
-    S_OBJ* o = &s_obj[n];
-    double r, x;
-    S_OBJ* p;
-
-    if (mode != 0) {
-        if (mode != 1)
-            return;
-        if (o->i0 != 2)
-            return;
-        p = &s_obj[o->i72];
-        if (p->i0 == 3) {
-            if (o->i80 == -1)
-                return;
-            o->d160 = p->d16 * 0.5 + p->d160 + 0.5 * o->d16;
-            return;
-        }
-        if (p->i0 != 4)
-            return;
-        if (o->i80 == -1)
-            return;
-        double y0 = p->d16 / -3.0 + p->d160;
-        if (o->i76 != 0) {
-            if (o->i76 != 1)
-                return;
-            double a = o->d64;
-            if (!(a < 45.0)) {
-                r = (a / 180.0) * 3.141592653589793;
-                double b = (p->d8 + p->d8) / 3.0 + p->d152;
-                o->d152 = b - (o->d16 * -0.5 / cos(r) + (o->d160 - y0)) / tan(r);
-                return;
+    if (mode == 0) {
+        if (s_obj[n].i0 == 2) {
+            if (s_obj[s_obj[n].i72].i0 == 3) {
+                s_obj[n].d240 = s_obj[s_obj[n].i72].d240 + s_obj[s_obj[n].i72].d16 / 2.0 + s_obj[n].d16 / 2.0;
+                if (adjust_key == 1 && PHY_NO == s_obj[n].i72)
+                    s_obj[n].d232 = s_obj[s_obj[n].i72].d232 + s_obj[n].d96;
+                else
+                    s_obj[n].d96 = s_obj[n].d232 - s_obj[s_obj[n].i72].d232;
+                if (s_obj[n].d232 < s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 / 2.0)
+                    s_obj[n].d232 = s_obj[n].d8 / 50.0 + s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 / 2.0;
+                if (s_obj[n].d232 > s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 / 2.0)
+                    s_obj[n].d232 = -s_obj[n].d8 / 50.0 + s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 / 2.0;
+                s_obj[n].i348 = (int)(CENTRX + s_obj[n].d232 / ENLARGE + 0.5);
+                s_obj[n].i352 = (int)(CENTRY - s_obj[n].d240 / ENLARGE + 0.5);
+                s_obj[n].d152 = s_obj[n].d232;
+                s_obj[n].d160 = s_obj[n].d240;
+            } else if (s_obj[s_obj[n].i72].i0 == 4) {
+                if (adjust_key == 1 && s_obj[n].i72 == PHY_NO) {
+                    s_obj[n].d232 = s_obj[s_obj[n].i72].d232 + s_obj[n].d96;
+                    s_obj[n].d240 = s_obj[s_obj[n].i72].d240 + s_obj[n].d104;
+                } else
+                    s_obj[n].d96 = s_obj[n].d232 - s_obj[s_obj[n].i72].d232;
+                if (s_obj[n].i76 == 0) {
+                    double r = s_obj[n].d56 / 180.0 * 3.141592653589793;
+                    if (s_obj[n].d232 + s_obj[n].d16 / 2.0 * sin(r) < s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0)
+                        s_obj[n].d232 = s_obj[n].d8 / 100.0 - s_obj[n].d16 / 2.0 * sin(r) + s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                    if (s_obj[n].d232 + s_obj[n].d16 / 2.0 * sin(r) > s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 / 3.0)
+                        s_obj[n].d232 = -s_obj[n].d8 / 100.0 - s_obj[n].d16 / 2.0 * sin(r) + s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 / 3.0;
+                } else if (s_obj[n].i76 == 1) {
+                    double r = s_obj[n].d64 / 180.0 * 3.141592653589793;
+                    if (s_obj[n].d232 - s_obj[n].d16 / 2.0 * sin(r) < s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 / 3.0)
+                        s_obj[n].d232 = s_obj[n].d8 / 100.0 + s_obj[n].d16 / 2.0 * sin(r) + s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 / 3.0;
+                    if (s_obj[n].d232 - s_obj[n].d16 / 2.0 * sin(r) > s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0)
+                        s_obj[n].d232 = -s_obj[n].d8 / 100.0 + s_obj[n].d16 / 2.0 * sin(r) + s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                }
+                double y0 = s_obj[s_obj[n].i72].d240 - s_obj[s_obj[n].i72].d16 / 3.0;
+                if (s_obj[n].i76 == 0) {
+                    double x0 = s_obj[s_obj[n].i72].d232 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                    double r = s_obj[n].d56 / 180.0 * 3.141592653589793;
+                    s_obj[n].d240 = y0 + (s_obj[n].d232 - x0) * tan(r) + s_obj[n].d16 / 2.0 / cos(r);
+                } else if (s_obj[n].i76 == 1) {
+                    double x0 = s_obj[s_obj[n].i72].d232 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                    double r = s_obj[n].d64 / 180.0 * 3.141592653589793;
+                    s_obj[n].d240 = y0 + (x0 - s_obj[n].d232) * tan(r) + s_obj[n].d16 / 2.0 / cos(r);
+                }
+                s_obj[n].d104 = s_obj[n].d240 - s_obj[s_obj[n].i72].d240;
+                s_obj[n].i348 = (int)(CENTRX + s_obj[n].d232 / ENLARGE + 0.5);
+                s_obj[n].i352 = (int)(CENTRY - s_obj[n].d240 / ENLARGE + 0.5);
+                s_obj[n].d152 = s_obj[n].d232;
+                s_obj[n].d160 = s_obj[n].d240;
             }
-            double b = (p->d8 + p->d8) / 3.0 + p->d152;
-            r = (a / 180.0) * 3.141592653589793;
-            o->d160 = (b - o->d152) * tan(r) + y0 + o->d16 * 0.5 / cos(r);
-        } else {
-            double a = o->d56;
-            if (!(a < 45.0)) {
-                r = (a / 180.0) * 3.141592653589793;
-                double b = (p->d8 + p->d8) / -3.0 + p->d152;
-                o->d152 = b + ((o->d160 - y0) + o->d16 * -0.5 / cos(r)) / tan(r);
-                return;
+        }
+    }
+    if (mode == 1) {
+        if (s_obj[n].i0 == 2) {
+            if (s_obj[s_obj[n].i72].i0 == 3) {
+                if (s_obj[n].i80 == -1)
+                    return;
+                s_obj[n].d160 = s_obj[s_obj[n].i72].d160 + s_obj[s_obj[n].i72].d16 / 2.0 + s_obj[n].d16 / 2.0;
+            } else if (s_obj[s_obj[n].i72].i0 == 4) {
+                if (s_obj[n].i80 == -1)
+                    return;
+                double y0 = s_obj[s_obj[n].i72].d160 - s_obj[s_obj[n].i72].d16 / 3.0;
+                if (s_obj[n].i76 == 0) {
+                    if (s_obj[n].d56 < 45.0) {
+                        double x0 = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                        double r = s_obj[n].d56 / 180.0 * 3.141592653589793;
+                        s_obj[n].d160 = y0 + (s_obj[n].d152 - x0) * tan(r) + s_obj[n].d16 / 2.0 / cos(r);
+                    } else {
+                        double x0 = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                        double r = s_obj[n].d56 / 180.0 * 3.141592653589793;
+                        s_obj[n].d152 = x0 + (s_obj[n].d160 - y0 - s_obj[n].d16 / 2.0 / cos(r)) / tan(r);
+                    }
+                } else if (s_obj[n].i76 == 1) {
+                    if (s_obj[n].d64 < 45.0) {
+                        double x0 = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                        double r = s_obj[n].d64 / 180.0 * 3.141592653589793;
+                        s_obj[n].d160 = y0 + (x0 - s_obj[n].d152) * tan(r) + s_obj[n].d16 / 2.0 / cos(r);
+                    } else {
+                        double x0 = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                        double r = s_obj[n].d64 / 180.0 * 3.141592653589793;
+                        s_obj[n].d152 = x0 - (s_obj[n].d160 - y0 - s_obj[n].d16 / 2.0 / cos(r)) / tan(r);
+                    }
+                }
             }
-            double b = (p->d8 + p->d8) / -3.0 + p->d152;
-            r = (a / 180.0) * 3.141592653589793;
-            o->d160 = (o->d152 - b) * tan(r) + y0 + o->d16 * 0.5 / cos(r);
         }
-        return;
-    }
-
-    if (o->i0 != 2)
-        return;
-    k = o->i72;
-    p = &s_obj[k];
-    if (p->i0 == 3) {
-        o->d240 = 0.5 * p->d16 + p->d240 + o->d16 * 0.5;
-        if (adjust_key == 1 && PHY_NO == k)
-            o->d232 = p->d232 + o->d96;
-        else
-            s_obj[n].d96 = s_obj[n].d232 - s_obj[s_obj[n].i72].d232;
-        x = s_obj[n].d232;
-        k = s_obj[n].i72;
-        if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
-            x = s_obj[k].d232 + s_obj[n].d8 / 50.0 + s_obj[k].d8 * -0.5;
-            s_obj[n].d232 = x;
-        }
-        if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
-            x = s_obj[k].d8 * 0.5 + (s_obj[k].d232 + s_obj[n].d8 / -50.0);
-            s_obj[n].d232 = x;
-        }
-        double y = s_obj[n].d240;
-        s_obj[n].d160 = y;
-        s_obj[n].d152 = x;
-        s_obj[n].i348 = (int)(CENTRX + x / ENLARGE + 0.5);
-        s_obj[n].i352 = (int)(CENTRY - y / ENLARGE + 0.5);
-        return;
-    }
-    if (p->i0 != 4)
-        return;
-    if (adjust_key == 1 && PHY_NO == k) {
-        o->d232 = p->d232 + o->d96;
-        o->d240 = p->d240 + o->d104;
-    } else
-        s_obj[n].d96 = s_obj[n].d232 - s_obj[k].d232;
-    if (s_obj[n].i76 == 0) {
-        double h = s_obj[n].d16;
-        r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
-        k = s_obj[n].i72;
-        x = s_obj[n].d232;
-        double lim = (s_obj[k].d8 + s_obj[k].d8) / -3.0;
-        double hh = h * 0.5;
-        if (x + hh * sin(r) < s_obj[k].d232 + lim) {
-            x = lim + (s_obj[k].d232 + (s_obj[n].d8 / 100.0 + sin(r) * (h * -0.5)));
-            s_obj[n].d232 = x;
-        }
-        if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < hh * sin(r) + x)
-            s_obj[n].d232 = s_obj[k].d8 / 3.0
-                            + (s_obj[k].d232
-                               + (sin(r) * (h * -0.5) + s_obj[n].d8 / -100.0));
-    } else if (s_obj[n].i76 == 1) {
-        x = s_obj[n].d232;
-        r = 3.141592653589793 * (s_obj[n].d64 / 180.0);
-        double h = s_obj[n].d16;
-        k = s_obj[n].i72;
-        if (sin(r) * (h * -0.5) + x < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
-            x = s_obj[k].d8 / -3.0
-                + (s_obj[k].d232 + (s_obj[n].d8 / 100.0 + sin(r) * (h * 0.5)));
-            s_obj[n].d232 = x;
-        }
-        double lim = (s_obj[k].d8 + s_obj[k].d8) / 3.0;
-        if (s_obj[k].d232 + lim < h * -0.5 * sin(r) + x)
-            s_obj[n].d232 = lim + (s_obj[k].d232
-                                   + (s_obj[n].d8 / -100.0 + sin(r) * (h * 0.5)));
-    } else
-        goto pixels;
-    k = s_obj[n].i72;
-    if (s_obj[n].i76 == 0) {
-        double y0 = s_obj[k].d16 / -3.0 + s_obj[k].d240;
-        double b = s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / -3.0;
-        r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
-        s_obj[n].d240 = (s_obj[n].d232 - b) * tan(r) + y0 + s_obj[n].d16 * 0.5 / cos(r);
-    } else if (s_obj[n].i76 == 1) {
-        r = (s_obj[n].d64 / 180.0) * 3.141592653589793;
-        double y0 = s_obj[k].d16 / -3.0 + s_obj[k].d240;
-        double b = (s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232;
-        s_obj[n].d240 = y0 + (b - s_obj[n].d232) * tan(r) + s_obj[n].d16 * 0.5 / cos(r);
-    }
-pixels:
-    {
-        double y = s_obj[n].d240;
-        x = s_obj[n].d232;
-        s_obj[n].i348 = (int)(x / ENLARGE + CENTRX + 0.5);
-        s_obj[n].d160 = y;
-        s_obj[n].d152 = x;
-        s_obj[n].d104 = y - s_obj[s_obj[n].i72].d240;
-        s_obj[n].i352 = (int)(CENTRY - y / ENLARGE + 0.5);
     }
 }
 
@@ -835,189 +723,185 @@ void deal_mukuai_sudu(int n, int mode)
  * the step stops (v_stopped), unless it hangs on a rod or rope. */
 int tb_moca_f(int n)
 {
-    double fx = s_obj[n].d200;
     double fy = s_obj[n].d208;
+    double fx = s_obj[n].d200;
     double vx = s_obj[n].d168;
     double vy = s_obj[n].d176;
-    double f, mu, fs;
-
     if (tb_have != 1)
         return 0;
-    int k = tb_adj_n;
-    double a = TB[k][4];
-    S_OBJ_FORCE* F;
-    if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-        /* horizontal */
-        if (s_obj[n].d160 + s_obj[n].d288 * -0.99 > TB[k][6] && s_obj[n].d176 > 0.0)
+    /* level track */
+    if (fabs(TB[tb_adj_n][4]) < LITTLE_RAD || fabs(TB[tb_adj_n][4] - 3.141592653589793) < LITTLE_RAD) {
+        if (s_obj[n].d160 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][6] && s_obj[n].d176 > 0.0)
             return 0;
-        if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < TB[k][6] && s_obj[n].d176 < 0.0)
+        if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][6] && s_obj[n].d176 < 0.0)
             return 0;
-        F = &s_obj_force[n];
-        mu = TB[k][9];
-        f = fabs(s_obj[n].d208 * mu);
-        if (s_obj[n].d168 > 0.0)
-            F->d1968 = -f;
-        else if (s_obj[n].d168 < 0.0)
-            F->d1968 = f;
-        F->d848[k] = -fy;
-        F->d8 = F->d8 - fy;
-        F->d1976 = 0;
-        F->d1984 = 0;
-        F->i1992 = 1;
+        double mu = TB[tb_adj_n][9];
+        double f = fabs(fy * mu);
+        if (vx > 0.0)
+            s_obj_force[n].d1968 = -f;
+        else if (vx < 0.0)
+            s_obj_force[n].d1968 = f;
+        s_obj_force[n].i1992 = 1;
+        s_obj_force[n].d1976 = 0;
+        s_obj_force[n].d848[tb_adj_n] = -fy;
+        s_obj_force[n].d1984 = 0;
+        double mus = TB[tb_adj_n][10];
+        s_obj_force[n].d8 -= fy;
         if (fabs(vx) < LITTLE_D) {
-            fs = fabs(fy * TB[k][10]);
-            F->i1992 = 2;
-            if (f < fs)
-                f = fs;
+            double q;
+            s_obj_force[n].i1992 = 2;
+            if (f < fabs(mus * fy))
+                q = fabs(mus * fy);
+            else
+                q = f;
             if (fx > 0.0) {
-                f = fx - f;
-                if (f <= 0.0) {
-                    s_obj[n].d200 = 0;
-                    return 0;
-                }
+                if (fx - q <= 0.0)
+                    s_obj[n].d200 = 0.0;
+                else
+                    s_obj[n].d200 = fx - q;
             } else {
-                f += fx;
-                if (f >= 0.0) {
-                    s_obj[n].d200 = 0;
-                    return 0;
-                }
+                if (fx + q >= 0.0)
+                    s_obj[n].d200 = 0.0;
+                else
+                    s_obj[n].d200 = fx + q;
             }
-            s_obj[n].d200 = f;
             return 0;
         }
         if (vx > 0.0)
             s_obj[n].d200 = fx - f;
         else if (vx < 0.0)
             s_obj[n].d200 = fx + f;
-        if ((vx + S_movin * (s_obj[n].d200 / s_obj[n].d216)) * vx < -LITTLE_D && mu > LITTLE_D) {
+        if (vx * (vx + S_movin * (s_obj[n].d200 / s_obj[n].d216)) < -LITTLE_D && mu > LITTLE_D) {
             if (about_obj_lian_sheng_gan(n) == 0) {
-                v_stopped = 1;
-                s_obj[n].d168 = 0;
-                F->i1992 = 2;
                 s_obj[n].d200 = 0;
-            }
-        }
-        use_tb = 1;
-        return 0;
-    }
-    if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD
-        || fabs(fabs(a) - 4.71238898038469) < LITTLE_RAD) {
-        /* vertical */
-        if (TB[k][5] < s_obj[n].d152 + s_obj[n].d288 * -0.99 && s_obj[n].d168 > 0.0)
-            return 0;
-        if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < TB[k][5] && s_obj[n].d168 < 0.0)
-            return 0;
-        mu = TB[k][9];
-        F = &s_obj_force[n];
-        f = fabs(s_obj[n].d200 * mu);
-        if (s_obj[n].d176 > 0.0)
-            F->d1976 = -f;
-        else if (s_obj[n].d176 < 0.0)
-            F->d1976 = f;
-        F->d688[k] = -fx;
-        F->d1984 = 1.5707963267948966;
-        F->d0 = F->d0 - fx;
-        F->d1968 = 0;
-        F->i1992 = 1;
-        if (fabs(vy) < LITTLE_D) {
-            fs = fabs(fx * TB[k][10]);
-            F->i1992 = 2;
-            if (fs > f)
-                f = fs;
-            if (fy > 0.0) {
-                f = fy - f;
-                if (f <= 0.0) {
-                    s_obj[n].d208 = 0;
-                    return 0;
-                }
-            } else {
-                f = f + fy;
-                if (f >= 0.0) {
-                    s_obj[n].d208 = 0;
-                    return 0;
-                }
-            }
-            s_obj[n].d208 = f;
-            return 0;
-        }
-        if (vy > 0.0)
-            s_obj[n].d208 = fy - f;
-        else if (vy < 0.0)
-            s_obj[n].d208 = fy + f;
-        if (vy * ((s_obj[n].d208 / s_obj[n].d216) * S_movin + vy) < -LITTLE_D && mu > LITTLE_D) {
-            if (about_obj_lian_sheng_gan(n) == 0) {
-                v_stopped = 1;
-                s_obj[n].d176 = 0;
-                F->i1992 = 2;
-                s_obj[n].d208 = 0;
-            }
-        }
-        use_tb = 1;
-        return 0;
-    }
-    /* sloping */
-    double s = sin(a);
-    mu = TB[k][9];
-    double c = cos(a);
-    double N = fy * c - fx * s;
-    F = &s_obj_force[n];
-    double fr = fabs(N * mu);
-    F->d848[k] = c * -N;
-    F->d0 = F->d0 + s * N;
-    F->d8 += c * -N;
-    F->d688[k] = s * N;
-    double vt = vx * c + vy * s;
-    double ft = fx * c + fy * s;
-    fs = TB[k][10];
-    double frx = fabs(c * fr);
-    double fry = fabs(s * fr);
-    if (vx > LITTLE_D)
-        F->d1968 = -frx;
-    else if (vx < -LITTLE_D)
-        F->d1968 = frx;
-    if (vy > LITTLE_D)
-        F->d1976 = -fry;
-    else if (vy < -LITTLE_D)
-        F->d1976 = fry;
-    F->d1984 = a;
-    F->i1992 = 1;
-    if (!(fabs(vt) < LITTLE_D)) {
-        if (vx > 0.0)
-            s_obj[n].d200 = fx - frx;
-        else if (vx < 0.0)
-            s_obj[n].d200 = fx + frx;
-        if (s_obj[n].d176 > 0.0)
-            s_obj[n].d208 = s_obj[n].d208 - fry;
-        else if (s_obj[n].d176 < 0.0)
-            s_obj[n].d208 = fry + s_obj[n].d208;
-        if (vt * (vt + ((c * s_obj[n].d200 + s * s_obj[n].d208) / s_obj[n].d216) * S_movin) < -LITTLE_D
-            && mu > LITTLE_D) {
-            if (about_obj_lian_sheng_gan(n) == 0) {
-                v_stopped = 1;
-                F->i1992 = 2;
-                s_obj[n].d200 = fx - c * ft;
-                s_obj[n].d208 = fy - s * ft;
-                s_obj[n].d176 = 0;
                 s_obj[n].d168 = 0;
+                v_stopped = 1;
+                s_obj_force[n].i1992 = 2;
             }
         }
         use_tb = 1;
         return 0;
     }
-    F->i1992 = 2;
-    if (fabs(N * fs) > fr)
-        fr = fabs(N * fs);
-    if (ft > 0.0) {
-        fr = ft - fr;
-        if (fr <= 0.0)
-            fr = 0.0;
-    } else {
-        fr = ft + fr;
-        if (fr >= 0.0)
-            fr = 0.0;
+    /* vertical track */
+    if (fabs(fabs(TB[tb_adj_n][4]) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(TB[tb_adj_n][4]) - 4.71238898038469) < LITTLE_RAD) {
+        if (s_obj[n].d152 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][5] && s_obj[n].d168 > 0.0)
+            return 0;
+        if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][5] && s_obj[n].d168 < 0.0)
+            return 0;
+        double mu = TB[tb_adj_n][9];
+        double f = fabs(mu * fx);
+        if (vy > 0.0)
+            s_obj_force[n].d1976 = -f;
+        else if (vy < 0.0)
+            s_obj_force[n].d1976 = f;
+        s_obj_force[n].d1984 = 1.5707963267948966;
+        s_obj_force[n].i1992 = 1;
+        s_obj_force[n].d688[tb_adj_n] = -fx;
+        s_obj_force[n].d1968 = 0;
+        s_obj_force[n].d0 -= fx;
+        double mus = TB[tb_adj_n][10];
+        if (!(fabs(vy) < LITTLE_D)) {
+            if (vy > 0.0)
+                s_obj[n].d208 = fy - f;
+            else if (vy < 0.0)
+                s_obj[n].d208 = f + fy;
+            if (vy * (S_movin * (s_obj[n].d208 / s_obj[n].d216) + vy) < -LITTLE_D && mu > LITTLE_D) {
+                if (about_obj_lian_sheng_gan(n) == 0) {
+                    v_stopped = 1;
+                    s_obj[n].d176 = 0;
+                    s_obj_force[n].i1992 = 2;
+                    s_obj[n].d208 = 0;
+                }
+            }
+            use_tb = 1;
+        } else {
+            s_obj_force[n].i1992 = 2;
+            double q;
+            if (f < fabs(mus * fx))
+                q = fabs(mus * fx);
+            else
+                q = f;
+            if (fy > 0.0) {
+                if (fy - q <= 0.0)
+                    s_obj[n].d208 = 0.0;
+                else
+                    s_obj[n].d208 = fy - q;
+            } else {
+                if (fy + q >= 0.0)
+                    s_obj[n].d208 = 0.0;
+                else
+                    s_obj[n].d208 = fy + q;
+            }
+        }
+        return 0;
     }
-    s_obj[n].d208 = fy - (ft - fr) * s;
-    s_obj[n].d200 = fx - c * (ft - fr);
+    double c = cos(TB[tb_adj_n][4]);
+    /* sloping track */
+    double s = sin(TB[tb_adj_n][4]);
+    double N = fy * c - fx * s;
+    double vt = vy * s + vx * c;
+    double ft = fx * c + s * fy;
+    double mu = TB[tb_adj_n][9];
+    double f = fabs(N * mu);
+    s_obj_force[n].d688[tb_adj_n] = s * N;
+    s_obj_force[n].d848[tb_adj_n] = c * -N;
+    s_obj_force[n].d0 = s_obj_force[n].d0 + N * s;
+    double gx = fabs(f * c);
+    s_obj_force[n].d8 = c * -N + s_obj_force[n].d8;
+    double gy = fabs(f * s);
+    if (vx > LITTLE_D)
+        s_obj_force[n].d1968 = -gx;
+    else if (vx < -LITTLE_D)
+        s_obj_force[n].d1968 = gx;
+    if (vy > LITTLE_D)
+        s_obj_force[n].d1976 = -gy;
+    else if (vy < -LITTLE_D)
+        s_obj_force[n].d1976 = gy;
+    s_obj_force[n].d1984 = TB[tb_adj_n][4];
+    s_obj_force[n].i1992 = 1;
+    double mus = TB[tb_adj_n][10];
+    if (fabs(vt) < LITTLE_D) {
+        s_obj_force[n].i1992 = 2;
+        double q;
+        if (fabs(mus * N) > f)
+            q = fabs(N * mus);
+        else
+            q = f;
+        double r;
+        if (ft > 0.0) {
+            if (ft - q <= 0.0)
+                r = 0.0;
+            else
+                r = ft - q;
+        } else {
+            if (ft + q >= 0.0)
+                r = 0.0;
+            else
+                r = q + ft;
+        }
+        s_obj[n].d208 = fy - (ft - r) * s;
+        s_obj[n].d200 = fx - c * (ft - r);
+        return 0;
+    }
+    if (vx > 0.0)
+        s_obj[n].d200 = fx - gx;
+    else if (vx < 0.0)
+        s_obj[n].d200 = fx + gx;
+    if (s_obj[n].d176 > 0.0)
+        s_obj[n].d208 -= gy;
+    else if (s_obj[n].d176 < 0.0)
+        s_obj[n].d208 += gy;
+    if (vt * (S_movin * ((s_obj[n].d200 * c + s * s_obj[n].d208) / s_obj[n].d216) + vt) < -LITTLE_D && mu > LITTLE_D) {
+        if (about_obj_lian_sheng_gan(n) == 0) {
+            v_stopped = 1;
+            s_obj_force[n].i1992 = 2;
+            s_obj[n].d168 = 0;
+            s_obj[n].d208 = fy - ft * s;
+            s_obj[n].d200 = fx - c * ft;
+            s_obj[n].d176 = 0;
+        }
+    }
+    use_tb = 1;
     return 0;
 }
 
@@ -1034,45 +918,338 @@ int f_moca_with_mukuai(int n)
 {
     double fx = s_obj[n].d200;
     double fy = s_obj[n].d208;
-    double vy = s_obj[n].d176;
     double vx = s_obj[n].d168;
-    double vn, s, r, fr, N, c;
-    int i, k;
-    S_OBJ_FORCE* F;
-
-    if (s_obj[n].i0 == 4) {
-        for (i = 0; i < 50; i++) {
-            S_OBJ* b = &s_obj[i];
-            if (b->i0 == 0)
+    double vy = s_obj[n].d176;
+    if (s_obj[n].i0 == 2) {
+        if (s_obj[s_obj[n].i72].i0 == 3) {
+            if (s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 / 2.0 - s_obj[n].d8 / 5.0 > s_obj[n].d152 || s_obj[n].d8 / 5.0 + (s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 / 2.0) < s_obj[n].d152
+                || s_obj[n].d160 - s_obj[n].d16 / 2.0 > s_obj[s_obj[n].i72].d160 + s_obj[s_obj[n].i72].d16 / 2.0 + s_obj[n].d16 / 20.0 || s_obj[n].d160 - s_obj[n].d16 / 2.0 < s_obj[s_obj[n].i72].d160 + s_obj[s_obj[n].i72].d16 / 2.0 - s_obj[n].d16 / 20.0) {
+                if (s_obj[n].i92 != 1) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+            }
+            if (vy > LITTLE_D && s_obj[n].i92 != 1) {
+                s_obj[n].i80 = -1;
+                return -1;
+            }
+            if (s_obj[n].d208 > -1e-10)
                 return 0;
-            if (b->i0 != 2 || n != b->i72)
-                continue;
-            if (b->i80 == 0) {
-                if (s_obj[n].i76 == 0) {
-                    r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
-                    s = sin(r);
-                    c = cos(r);
-                    double ny = s_obj[n].d208 - c * mukuai_ya[n];
-                    s_obj[n].d200 = fx + s * mukuai_ya[n] + c * mukuai_moca[n];
-                    s_obj[n].d208 = ny + mukuai_moca[n] * s;
+            if (s_obj[n].d208 > 0.0 && s_obj[n].i92 != 1) {
+                s_obj[n].i80 = -1;
+                return -1;
+            }
+            if (s_obj[n].d208 <= 0.0) {
+                if (!(s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 / 2.0 - s_obj[n].d8 / 5.0 > s_obj[n].d152 || s_obj[n].d152 > s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 / 2.0 + s_obj[n].d8 / 5.0
+                    || s_obj[n].d160 - s_obj[n].d16 / 2.0 > s_obj[s_obj[n].i72].d160 + s_obj[s_obj[n].i72].d16 / 2.0 + s_obj[n].d16 / 20.0 || s_obj[n].d160 - s_obj[n].d16 / 2.0 < s_obj[s_obj[n].i72].d160 + s_obj[s_obj[n].i72].d16 / 2.0 - s_obj[n].d16 / 20.0)) {
+                    if (s_obj[n].i80 == -1 && s_obj[n].i92 != 1)
+                        s_obj[n].i80 = 0;
+                }
+            }
+            s_obj_force[n].d1488[s_obj[n].i72] = -s_obj[n].d208;
+            s_obj_force[n].d8 -= s_obj[n].d208;
+            if (s_obj[s_obj[n].i72].d32 < 1e-10)
+                return 0;
+            if (s_obj[n].i92 == 1) {
+                s_obj[n].d200 = fx;
+                s_obj[n].i80 = 1;
+                return 0;
+            }
+            double f = fabs(s_obj[s_obj[n].i72].d32 * fy);
+            if (s_obj[n].d168 > s_obj[s_obj[n].i72].d168)
+                s_obj_force[n].d1968 = -f;
+            else if (s_obj[n].d168 < s_obj[s_obj[n].i72].d168)
+                s_obj_force[n].d1968 = f;
+            s_obj_force[n].d1976 = 0;
+            s_obj_force[n].d1984 = 0;
+            s_obj_force[n].i1992 = 1;
+            if (fabs(s_obj[n].d168 - s_obj[s_obj[n].i72].d168) < LITTLE_D && s_obj[s_obj[n].i72].d32 > LITTLE_D) {
+                if (fabs(s_obj[n].d200 / s_obj[n].d264) < LITTLE_D && about_obj_lian_sheng_gan(n) == 0) {
+                    s_obj_force[n].d1968 = 0;
+                    s_obj_force[n].i1992 = 1;
+                    s_obj[n].i80 = 1;
+                    return 0;
+                }
+                if (start_key == 0 && about_obj_lian_sheng_gan(n) == 0)
+                    s_obj[n].i80 = 1;
+                if (s_obj[n].d200 > 0.0) {
+                    if (s_obj[n].d200 - f <= 0.0) {
+                        s_obj[n].d200 = 0;
+                        s_obj_force[n].d1968 = -fx;
+                        if (about_obj_lian_sheng_gan(n) == 0)
+                            s_obj[n].i80 = 1;
+                    } else {
+                        s_obj[n].d200 = s_obj[n].d200 - f;
+                        s_obj_force[n].d1968 = -f;
+                    }
                 } else {
-                    if (s_obj[n].i76 != 1)
+                    if (s_obj[n].d200 + f >= 0.0) {
+                        s_obj_force[n].d1968 = -fx;
+                        s_obj[n].d200 = 0;
+                        if (about_obj_lian_sheng_gan(n) == 0)
+                            s_obj[n].i80 = 1;
+                    } else {
+                        s_obj[n].d200 += f;
+                        s_obj_force[n].d1968 = f;
+                    }
+                }
+                s_obj_force[n].i1992 = 1;
+                return 3;
+            }
+            double vn = s_obj[n].d200 / s_obj[n].d216 * S_movin + vx;
+            if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 > 0.0 && vn - s_obj[s_obj[n].i72].d168 < 0.0) {
+                s_obj_force[n].i1992 = 2;
+                return 3;
+            }
+            if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 < 0.0 && vn - s_obj[s_obj[n].i72].d168 > 0.0) {
+                s_obj_force[n].i1992 = 2;
+                return 3;
+            }
+            double g = 0.0;
+            if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 > 0.0)
+                g = g - f;
+            else if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 < 0.0)
+                g = f + g;
+            s_obj_force[n].d1968 = g;
+            s_obj[n].d200 += g;
+            s_obj_force[n].d1976 = 0;
+            s_obj_force[n].d1984 = 0;
+            s_obj_force[n].i1992 = 1;
+            vn = vx + S_movin * (s_obj[n].d200 * 8.0 / s_obj[n].d216);
+            if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 > 0.0) {
+                if (vn - s_obj[s_obj[n].i72].d168 < 0.0) {
+                    if (about_obj_lian_sheng_gan(n) == 0) {
+                        s_obj[n].d200 = fx;
+                        s_obj_force[n].i1992 = 2;
+                        s_obj[n].i80 = 1;
                         return 0;
-                    r = (s_obj[n].d64 / 180.0) * 3.141592653589793;
-                    c = cos(r);
-                    s = sin(r);
-                    s_obj[n].d200 = (fx - s * mukuai_ya[n]) - mukuai_moca[n] * c;
-                    double ny = s_obj[n].d208 - c * mukuai_ya[n];
-                    s_obj[n].d208 = ny + s * mukuai_moca[n];
+                    }
+                }
+                s_obj[n].i80 = 0;
+                return 0;
+            }
+            if (s_obj[n].d168 - s_obj[s_obj[n].i72].d168 < 0.0) {
+                if (vn - s_obj[s_obj[n].i72].d168 > 0.0) {
+                    if (about_obj_lian_sheng_gan(n) == 0) {
+                        s_obj_force[n].i1992 = 2;
+                        s_obj[n].d200 = fx;
+                        s_obj[n].i80 = 1;
+                        return 0;
+                    }
+                }
+                s_obj[n].i80 = 0;
+                return 0;
+            }
+            return 0;
+        }
+        if (s_obj[s_obj[n].i72].i0 == 4) {
+            double pa = s_obj[s_obj[n].i72].d328;
+            if (s_obj[s_obj[n].i72].i76 == 0) {
+                double r = s_obj[s_obj[n].i72].d56 / 180.0 * 3.141592653589793;
+                double s = sin(r);
+                double x = s_obj[n].d152 + s_obj[n].d16 / 2.0 * s;
+                double c = cos(r);
+                double xr = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 / 3.0;
+                double xl = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                if (x < xl || x > xr) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                double y = s_obj[s_obj[n].i72].d160 - s_obj[s_obj[n].i72].d16 / 3.0 + s * (s_obj[n].d152 - xl) / c + s_obj[n].d16 / 2.0 / c;
+                if (s_obj[n].d160 > y + s_obj[n].d16 / 20.0 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                if (s * (s_obj[s_obj[n].i72].d168 - vx) + c * vy > LITTLE_D) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                double N = s * fx - c * (fy + pa * s / c * s_obj[n].d216);
+                double ny = N * c;
+                double nx = -N * s;
+                s_obj_force[n].d1984 = r;
+                s_obj_force[n].d1648[s_obj[n].i72] = nx;
+                s_obj_force[n].d1808[s_obj[n].i72] = ny;
+                s_obj_force[n].d0 = s_obj_force[n].d0 + nx;
+                s_obj_force[n].d8 += ny;
+                if (N < 0.0) {
+                    s_obj_force[n].d0 -= nx;
+                    s_obj_force[n].d8 -= ny;
+                    s_obj_force[n].d1648[s_obj[n].i72] = 0;
+                    s_obj[n].i80 = -1;
+                    s_obj_force[n].d1808[s_obj[n].i72] = 0;
+                    return -1;
+                }
+                if (N > 0.0 && !(x < xl || x > xr || s_obj[n].d160 > y + s_obj[n].d8 / 20.0 || y - s_obj[n].d8 / 20.0 > s_obj[n].d160)) {
+                    if (s_obj[n].i80 == -1 && s_obj[n].i92 != 1)
+                        s_obj[n].i80 = 0;
+                }
+                mukuai_ya[s_obj[n].i72] = N;
+                s_obj[n].d200 = s_obj[n].d200 - s * N;
+                s_obj[n].d208 = s_obj[n].d208 + ny;
+                mukuai_xiemian_fy[n] = s_obj[n].d208;
+                double f = 0.0;
+                if (fabs(s_obj[n].d176) < LITTLE_D) {
+                    f = fabs(s_obj[s_obj[n].i72].d32 * N);
+                    if (fabs(s_obj[n].d208) <= s * f && about_obj_lian_sheng_gan(n) == 0) {
+                        s_obj[n].i80 = 1;
+                        s_obj[n].d200 = fx;
+                        s_obj[n].d208 = fy;
+                        s_obj_force[n].i1992 = 2;
+                        return 0;
+                    }
+                }
+                double vn = s_obj[n].d208 / s_obj[n].d216 * S_movin + vy;
+                if (s_obj[n].d176 > 0.0 && vn < 0.0) {
+                    s_obj_force[n].i1992 = 2;
+                    return 3;
+                }
+                if (s_obj[n].d176 < 0.0 && vn > 0.0) {
+                    s_obj_force[n].i1992 = 2;
+                    return 3;
+                }
+                if (s_obj[n].d176 < 0.0)
+                    f = fabs(s_obj[s_obj[n].i72].d32 * N);
+                else if (s_obj[n].d176 > 0.0)
+                    f = -fabs(s_obj[s_obj[n].i72].d32 * N);
+                s_obj[n].d200 = s_obj[n].d200 + f * c;
+                s_obj[n].d208 = s_obj[n].d208 + f * s;
+                s_obj_force[n].d1968 = f * c;
+                mukuai_moca[s_obj[n].i72] = -f;
+                s_obj_force[n].d1984 = r;
+                s_obj_force[n].d1976 = f * s;
+                vn = s_obj[n].d208 * 0.8 / s_obj[n].d216 * S_movin + vy;
+                s_obj_force[n].i1992 = 1;
+                if (s_obj[n].d176 > 0.0) {
+                    if (vn < 0.0) {
+                        if (about_obj_lian_sheng_gan(n) == 0) {
+                            s_obj[n].i80 = 1;
+                            s_obj_force[n].i1992 = 2;
+                            s_obj[n].d200 = fx;
+                            s_obj[n].d208 = fy;
+                            return 0;
+                        }
+                    }
+                    s_obj[n].i80 = 0;
+                    return 0;
+                }
+                if (s_obj[n].d176 < 0.0) {
+                    if (vn > 0.0) {
+                        if (about_obj_lian_sheng_gan(n) == 0) {
+                            s_obj[n].i80 = 1;
+                            s_obj[n].d200 = fx;
+                            s_obj_force[n].i1992 = 2;
+                            s_obj[n].d208 = fy;
+                            return 0;
+                        }
+                    }
+                    s_obj[n].i80 = 0;
+                    return 0;
                 }
                 return 0;
             }
-            if (b->i80 == 1) {
-                double bf = s_obj[i].d200;
-                double m = s_obj[i].d216;
-                s_obj[n].d208 = s_obj[n].d208 + s_obj[i].d208;
-                s_obj[n].d216 += m;
-                s_obj[n].d200 += bf;
+            if (s_obj[s_obj[n].i72].i76 == 1) {
+                double r = s_obj[s_obj[n].i72].d64 / 180.0 * 3.141592653589793;
+                double s = sin(r);
+                double c = cos(r);
+                double x = s_obj[n].d152 - s_obj[n].d16 / 2.0 * s;
+                double xl = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 / 3.0;
+                double xr = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
+                if (x < xl || x > xr) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                double y = s_obj[s_obj[n].i72].d160 - s_obj[s_obj[n].i72].d16 / 3.0 + s * (xr - s_obj[n].d152) / c + s_obj[n].d16 / 2.0 / c;
+                if (y + s_obj[n].d16 / 20.0 < s_obj[n].d160 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                if (s * (vx - s_obj[s_obj[n].i72].d168) + vy * c > LITTLE_D) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+                double N = s * -fx - c * (fy + -pa * s / c * s_obj[n].d216);
+                s_obj_force[n].d1984 = 3.141592653589793 - r;
+                double nx = s * N;
+                s_obj_force[n].d1648[s_obj[n].i72] = nx;
+                double ny = c * N;
+                s_obj_force[n].d1808[s_obj[n].i72] = ny;
+                s_obj_force[n].d8 = ny + s_obj_force[n].d8;
+                s_obj_force[n].d0 = s_obj_force[n].d0 + nx;
+                if (N < 0.0) {
+                    s_obj[n].i80 = -1;
+                    s_obj_force[n].d0 = s_obj_force[n].d0 - nx;
+                    s_obj_force[n].d8 = s_obj_force[n].d8 - ny;
+                    s_obj_force[n].d1648[s_obj[n].i72] = 0;
+                    s_obj_force[n].d1808[s_obj[n].i72] = 0;
+                    return -1;
+                }
+                if (N > 0.0 && !(x < xl || x > xr || y + s_obj[n].d16 / 20.0 < s_obj[n].d160)) {
+                    if (s_obj[n].i80 == -1 && s_obj[n].i92 != 1)
+                        s_obj[n].i80 = 0;
+                }
+                mukuai_ya[s_obj[n].i72] = N;
+                s_obj[n].d200 = s_obj[n].d200 + nx;
+                s_obj[n].d208 = s_obj[n].d208 + ny;
+                mukuai_xiemian_fy[n] = s_obj[n].d208;
+                double f = 0.0;
+                if (fabs(s_obj[n].d176) < LITTLE_D) {
+                    f = fabs(N * s_obj[s_obj[n].i72].d32);
+                    if (fabs(s_obj[n].d208) <= f * s && about_obj_lian_sheng_gan(n) == 0) {
+                        s_obj[n].i80 = 1;
+                        s_obj[n].d200 = fx;
+                        s_obj[n].d208 = fy;
+                        s_obj_force[n].i1992 = 2;
+                        return 0;
+                    }
+                }
+                double vn = vy + s_obj[n].d208 / s_obj[n].d216 * S_movin;
+                if (s_obj[n].d176 > 0.0 && vn < 0.0) {
+                    s_obj_force[n].i1992 = 2;
+                    return 3;
+                }
+                if (s_obj[n].d176 < 0.0 && vn > 0.0) {
+                    s_obj_force[n].i1992 = 2;
+                    return 3;
+                }
+                if (s_obj[n].d176 < 0.0)
+                    f = fabs(N * s_obj[s_obj[n].i72].d32);
+                else if (s_obj[n].d176 > 0.0)
+                    f = -fabs(N * s_obj[s_obj[n].i72].d32);
+                mukuai_moca[s_obj[n].i72] = -f;
+                s_obj[n].d200 = s_obj[n].d200 - c * f;
+                s_obj[n].d208 += s * f;
+                s_obj_force[n].d1968 = c * -f;
+                s_obj_force[n].d1976 = f * s;
+                s_obj_force[n].i1992 = 1;
+                vn = vy + S_movin * (s_obj[n].d208 * 0.8 / s_obj[n].d216);
+                s_obj_force[n].d1984 = r;
+                if (s_obj[n].d176 > 0.0) {
+                    if (vn < 0.0) {
+                        if (about_obj_lian_sheng_gan(n) == 0) {
+                            s_obj_force[n].i1992 = 2;
+                            s_obj[n].d200 = fx;
+                            s_obj[n].d208 = fy;
+                            s_obj[n].i80 = 1;
+                            return 0;
+                        }
+                    }
+                    s_obj[n].i80 = 0;
+                    return 0;
+                }
+                if (s_obj[n].d176 < 0.0) {
+                    if (vn > 0.0) {
+                        if (about_obj_lian_sheng_gan(n) == 0) {
+                            s_obj_force[n].i1992 = 2;
+                            s_obj[n].i80 = 1;
+                            s_obj[n].d200 = fx;
+                            s_obj[n].d208 = fy;
+                            return 0;
+                        }
+                    }
+                    s_obj[n].i80 = 0;
+                    return 0;
+                }
                 return 0;
             }
         }
@@ -1080,372 +1257,59 @@ int f_moca_with_mukuai(int n)
     }
     if (s_obj[n].i0 == 3) {
         double sum = 0.0;
-        /* vendor: the loop goes on while s_obj[n] (not s_obj[i]) exists */
-        i = 0;
-        do {
-            S_OBJ* b = &s_obj[i];
-            if (b->i0 == 2 && n == b->i72) {
-                if (b->i80 == 0) {
-                    if (b->d168 - s_obj[n].d168 > LITTLE_D)
-                        sum = fabs(s_obj[n].d32 * b->d208) + sum;
-                    else if (b->d168 - s_obj[n].d168 < -LITTLE_D)
-                        sum = sum - fabs(b->d208 * s_obj[n].d32);
-                } else if (b->i80 == 1) {
-                    s_obj[n].d216 = s_obj[n].d216 + b->d216;
-                    if (b->i92 == 1)
-                        s_obj[n].d200 = s_obj[n].d200 + b->d200;
-                    else
-                        s_obj[n].d200 -= s_obj_force[i].d1968;
-                }
-            }
-            if (i == 49)
+        for (int i = 0; i < 50; i++) {
+            /* vendor: ends when s_obj[n], not s_obj[i], is empty */
+            if (s_obj[n].i0 == 0)
                 break;
-            i++;
-        } while (s_obj[n].i0 != 0);
-        s_obj[n].d200 = sum + s_obj[n].d200;
-        return 0;
-    }
-    if (s_obj[n].i0 != 2)
-        return 0;
-
-    k = s_obj[n].i72;
-    S_OBJ* p = &s_obj[k];
-    if (p->i0 == 4) {
-        double vxx, xb, y, yf, xr, vy2, xl;
-        double pa = p->d328;
-        F = &s_obj_force[n];
-        if (p->i76 == 0) {
-            r = 3.141592653589793 * (p->d56 / 180.0);
-            double h = s_obj[n].d16;
-            s = sin(r);
-            double pw = p->d8;
-            c = cos(r);
-            xl = p->d152 + (pw + pw) / -3.0;
-            xb = s_obj[n].d152 + s * (0.5 * h);
-            if (xl > xb)
-                goto off;
-            xr = p->d152 + pw / 3.0;
-            if (xr < xb)
-                goto off;
-            y = s_obj[n].d160;
-            yf = p->d160 + p->d16 / -3.0 + (s * (s_obj[n].d152 - xl)) / c + (h * 0.5) / c;
-            if (yf + h / 20.0 < y || y < h / -20.0 + yf)
-                goto off;
-            if (LITTLE_D < vy * c + s * (p->d168 - vx))
-                goto leave;
-            double m = s_obj[n].d216;
-            F->d1984 = r;
-            N = fx * s - c * (fy + m * ((pa * s) / c));
-            double nx = s * -N;
-            double ny = c * N;
-            F->d1648[k] = nx;
-            F->d1808[k] = ny;
-            F->d0 += nx;
-            F->d8 += ny;
-            if (N < 0.0) {
-                F->d8 = F->d8 - ny;
-                F->d1808[k] = 0;
-                s_obj[n].i80 = -1;
-                F->d0 = F->d0 - nx;
-                F->d1648[k] = 0;
-                return -1;
-            }
-            if (N > 0.0 && !(xb < xl) && !(xb > xr) && !(yf + s_obj[n].d8 / 20.0 < y)
-                && !(y < yf + s_obj[n].d8 / -20.0) && s_obj[n].i80 == -1 && s_obj[n].i92 != 1)
-                s_obj[n].i80 = 0;
-            int k2 = s_obj[n].i72;
-            double v = s_obj[n].d176;
-            double f = s_obj[n].d200;
-            ny = ny + s_obj[n].d208;
-            mukuai_ya[k2] = N;
-            s_obj[n].d200 = f - s * N;
-            mukuai_xiemian_fy[n] = ny;
-            s_obj[n].d208 = ny;
-            if (fabs(v) < LITTLE_D) {
-                fr = fabs(N * s_obj[k2].d32);
-                if (fabs(ny) <= s * fr && about_obj_lian_sheng_gan(n) == 0)
-                    goto stick;
-            } else
-                fr = 0.0;
-            v = s_obj[n].d176;
-            vn = vy + S_movin * (s_obj[n].d208 / s_obj[n].d216);
-            if (v > 0.0 && vn < 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            if (v < 0.0 && vn > 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            if (v < 0.0)
-                fr = fabs(N * s_obj[s_obj[n].i72].d32);
-            else if (v > 0.0)
-                fr = -fabs(N * s_obj[s_obj[n].i72].d32);
-            m = s_obj[n].d216;
-            double ny2 = s_obj[n].d208 + fr * s;
-            mukuai_moca[s_obj[n].i72] = -fr;
-            vxx = s_obj[n].d176;
-            s_obj[n].d200 += fr * c;
-            F->i1992 = 1;
-            F->d1968 = fr * c;
-            F->d1976 = fr * s;
-            F->d1984 = r;
-            s_obj[n].d208 = ny2;
-            vy2 = S_movin * ((ny2 * 0.8) / m) + vy;
-        } else {
-            if (p->i76 != 1)
-                return 0;
-            r = (p->d64 / 180.0) * 3.141592653589793;
-            c = cos(r);
-            double pw = p->d8;
-            s = sin(r);
-            double h = s_obj[n].d16;
-            xb = s_obj[n].d152 + s * (h * -0.5);
-            xl = p->d152 + pw / -3.0;
-            if (xb < xl)
-                goto off;
-            xr = p->d152 + (pw + pw) / 3.0;
-            if (xb > xr)
-                goto off;
-            y = s_obj[n].d160;
-            yf = p->d160 + p->d16 / -3.0 + (s * (xr - s_obj[n].d152)) / c + (h * 0.5) / c;
-            double yhi = yf + h / 20.0;
-            if (yhi < y || y < yf + h / -20.0)
-                goto off;
-            if (s * (vx - p->d168) + c * vy > LITTLE_D)
-                goto leave;
-            double m = s_obj[n].d216;
-            F->d1984 = 3.141592653589793 - r;
-            N = s * -fx - c * (fy + ((s * -pa) / c) * m);
-            double ny = c * N;
-            double nx = s * N;
-            F->d1808[k] = ny;
-            F->d1648[k] = nx;
-            F->d0 = F->d0 + nx;
-            F->d8 = F->d8 + ny;
-            if (N < 0.0) {
-                F->d8 -= ny;
-                F->d1808[k] = 0;
-                s_obj[n].i80 = -1;
-                F->d0 = F->d0 - nx;
-                F->d1648[k] = 0;
-                return -1;
-            }
-            if (N > 0.0 && !(xb < xl) && !(xr < xb) && !(yhi < y) && s_obj[n].i80 == -1 && s_obj[n].i92 != 1)
-                s_obj[n].i80 = 0;
-            double v = s_obj[n].d176;
-            double f = s_obj[n].d200;
-            int k2 = s_obj[n].i72;
-            ny = ny + s_obj[n].d208;
-            mukuai_ya[k2] = N;
-            s_obj[n].d200 = nx + f;
-            mukuai_xiemian_fy[n] = ny;
-            s_obj[n].d208 = ny;
-            if (fabs(v) < LITTLE_D) {
-                fr = fabs(N * s_obj[k2].d32);
-                if (fabs(ny) <= s * fr && about_obj_lian_sheng_gan(n) == 0)
-                    goto stick;
-            } else
-                fr = 0.0;
-            vn = vy + (s_obj[n].d208 / s_obj[n].d216) * S_movin;
-            v = s_obj[n].d176;
-            if (v > 0.0 && vn < 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            if (v < 0.0 && vn > 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            if (v < 0.0)
-                fr = fabs(N * s_obj[s_obj[n].i72].d32);
-            else if (v > 0.0)
-                fr = -fabs(s_obj[s_obj[n].i72].d32 * N);
-            m = s_obj[n].d216;
-            mukuai_moca[s_obj[n].i72] = -fr;
-            double ny2 = s_obj[n].d208 + fr * s;
-            s_obj[n].d200 -= fr * c;
-            vxx = s_obj[n].d176;
-            F->d1968 = c * -fr;
-            F->d1976 = fr * s;
-            F->d1984 = r;
-            F->i1992 = 1;
-            s_obj[n].d208 = ny2;
-            vy2 = S_movin * ((ny2 * 0.8) / m) + vy;
-        }
-        if (vxx > 0.0) {
-            if (!(vy2 < 0.0))
-                goto moving;
-        } else {
-            if (!(vxx < 0.0))
-                return 0;
-            if (!(vy2 > 0.0))
-                goto moving;
-        }
-        if (about_obj_lian_sheng_gan(n) == 0) {
-            s_obj[n].i80 = 1;
-            s_obj[n].d200 = fx;
-            F->i1992 = 2;
-            s_obj[n].d208 = fy;
-            return 0;
-        }
-        goto moving;
-    stick:
-        F->i1992 = 2;
-        s_obj[n].i80 = 1;
-        s_obj[n].d200 = fx;
-        s_obj[n].d208 = fy;
-        return 0;
-    off:
-        s_obj[n].i80 = -1;
-        return -1;
-    leave:
-        s_obj[n].i80 = -1;
-        return -1;
-    }
-    if (p->i0 != 3)
-        return 0;
-
-    /* on a board */
-    {
-        double w = s_obj[n].d8;
-        double px = p->d152;
-        double pw = p->d8;
-        double x = s_obj[n].d152;
-        double xl = px + pw * -0.5 + w / -5.0;
-        if (!(x < xl || px + pw * 0.5 + w / 5.0 < x)) {
-            double h = s_obj[n].d16;
-            double yb = h * -0.5 + s_obj[n].d160;
-            double ytop = p->d16 * 0.5 + p->d160;
-            if (ytop + h / 20.0 < yb || yb < ytop + h / -20.0) {
-                if (s_obj[n].i92 != 1) {
-                    s_obj[n].i80 = -1;
-                    return -1;
+            if (s_obj[i].i0 == 2 && s_obj[i].i72 == n) {
+                if (s_obj[i].i80 == 0) {
+                    if (s_obj[i].d168 - s_obj[n].d168 > LITTLE_D)
+                        sum = sum + fabs(s_obj[i].d208 * s_obj[n].d32);
+                    if (s_obj[i].d168 - s_obj[n].d168 < -LITTLE_D)
+                        sum = sum - fabs(s_obj[n].d32 * s_obj[i].d208);
+                } else if (s_obj[i].i80 == 1) {
+                    s_obj[n].d216 = s_obj[n].d216 + s_obj[i].d216;
+                    if (s_obj[i].i92 == 1)
+                        s_obj[n].d200 = s_obj[n].d200 + s_obj[i].d200;
+                    else
+                        s_obj[n].d200 = s_obj[n].d200 - s_obj_force[i].d1968;
                 }
             }
-        } else {
-            if (s_obj[n].i92 != 1) {
-                s_obj[n].i80 = -1;
-                return -1;
-            }
         }
-        if (vy > LITTLE_D && s_obj[n].i92 != 1) {
-            s_obj[n].i80 = -1;
-            return -1;
-        }
-        if (s_obj[n].d208 > -1e-10)
-            return 0;
-        if (s_obj[n].d208 > 0.0 && s_obj[n].i92 != 1) {
-            s_obj[n].i80 = -1;
-            return -1;
-        }
-        if (s_obj[n].d208 <= 0.0 && !(x < xl) && !(px + pw * 0.5 + w / 5.0 < x)) {
-            double ytop = s_obj[k].d16 * 0.5 + s_obj[k].d160;
-            double h = s_obj[n].d16;
-            double yb = h * -0.5 + s_obj[n].d160;
-            if (!(ytop + h / 20.0 < yb) && !(ytop + h / -20.0 > yb) && s_obj[n].i80 == -1
-                && s_obj[n].i92 != 1)
-                s_obj[n].i80 = 0;
-        }
-        k = s_obj[n].i72;
-        F = &s_obj_force[n];
-        double f = s_obj[n].d208;
-        double mu = s_obj[k].d32;
-        F->d1488[k] = -f;
-        F->d8 = F->d8 - f;
-        if (mu < 1e-10)
-            return 0;
-        if (s_obj[n].i92 == 1) {
-            s_obj[n].i80 = 1;
-            s_obj[n].d200 = fx;
-            return 0;
-        }
-        double pv = s_obj[k].d168;
-        double v = s_obj[n].d168;
-        fr = fabs(fy * mu);
-        if (pv < v)
-            F->d1968 = -fr;
-        else if (v < pv)
-            F->d1968 = fr;
-        double dv = v - pv;
-        F->d1976 = 0;
-        F->d1984 = 0;
-        F->i1992 = 1;
-        if (fabs(dv) < LITTLE_D && mu > LITTLE_D) {
-            if (fabs(s_obj[n].d200 / s_obj[n].d264) < LITTLE_D && about_obj_lian_sheng_gan(n) == 0) {
-                s_obj[n].i80 = 1;
-                F->d1968 = 0;
-                F->i1992 = 1;
-                return 0;
-            }
-            if (start_key == 0 && about_obj_lian_sheng_gan(n) == 0)
-                s_obj[n].i80 = 1;
-            f = s_obj[n].d200;
-            if (f > 0.0) {
-                if (!(f - fr <= 0.0)) {
-                    s_obj[n].d200 = f - fr;
-                    F->d1968 = -fr;
-                    F->i1992 = 1;
-                    return 3;
-                }
-            } else if (!(fr + f >= 0.0)) {
-                s_obj[n].d200 = fr + f;
-                F->d1968 = fr;
-                F->i1992 = 1;
-                return 3;
-            }
-            F->d1968 = -fx;
-            s_obj[n].d200 = 0;
-            if (about_obj_lian_sheng_gan(n) == 0)
-                s_obj[n].i80 = 1;
-            F->i1992 = 1;
-            return 3;
-        }
-        vn = (s_obj[n].d200 / s_obj[n].d216) * S_movin + vx;
-        if (!(dv > 0.0)) {
-            if (dv < 0.0 && vn - pv > 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            if (!(dv < 0.0))
-                fr = 0.0;
-            else
-                fr = fr + 0.0;
-        } else {
-            if (vn - pv < 0.0) {
-                F->i1992 = 2;
-                return 3;
-            }
-            fr = 0.0 - fr;
-        }
-        double pv2 = s_obj[s_obj[n].i72].d168;
-        double v2 = s_obj[n].d168;
-        f = fr + s_obj[n].d200;
-        double m = s_obj[n].d216;
-        F->d1968 = fr;
-        F->i1992 = 1;
-        s_obj[n].d200 = f;
-        vn = vx + S_movin * ((f * 8.0) / m);
-        F->d1976 = 0;
-        F->d1984 = 0;
-        if (!(v2 - pv2 > 0.0)) {
-            if (!(v2 - pv2 < 0.0))
-                return 0;
-            if (!(vn - pv2 > 0.0))
-                goto moving;
-        } else {
-            if (!(0.0 > vn - pv2))
-                goto moving;
-        }
-        if (about_obj_lian_sheng_gan(n) == 0) {
-            s_obj[n].i80 = 1;
-            s_obj[n].d200 = fx;
-            F->i1992 = 2;
-            return 0;
-        }
+        s_obj[n].d200 = s_obj[n].d200 + sum;
+        return 0;
     }
-moving:
-    s_obj[n].i80 = 0;
+    if (s_obj[n].i0 == 4) {
+        for (int i = 0; i < 50; i++) {
+            if (s_obj[i].i0 == 0)
+                return 0;
+            if (s_obj[i].i0 == 2 && s_obj[i].i72 == n) {
+                if (s_obj[i].i80 == 0) {
+                    if (s_obj[n].i76 == 0) {
+                        double r = 3.141592653589793 * (s_obj[n].d56 / 180.0);
+                        double s = sin(r);
+                        double c = cos(r);
+                        s_obj[n].d200 = mukuai_ya[n] * s + fx + c * mukuai_moca[n];
+                        s_obj[n].d208 = s_obj[n].d208 - mukuai_ya[n] * c + s * mukuai_moca[n];
+                    } else if (s_obj[n].i76 == 1) {
+                        double r = s_obj[n].d64 / 180.0 * 3.141592653589793;
+                        double s = sin(r);
+                        double c = cos(r);
+                        s_obj[n].d200 = fx - mukuai_ya[n] * s - mukuai_moca[n] * c;
+                        s_obj[n].d208 = s_obj[n].d208 - c * mukuai_ya[n] + s * mukuai_moca[n];
+                    }
+                    return 0;
+                }
+                if (s_obj[i].i80 == 1) {
+                    s_obj[n].d200 = s_obj[i].d200 + s_obj[n].d200;
+                    s_obj[n].d208 += s_obj[i].d208;
+                    s_obj[n].d216 += s_obj[i].d216;
+                    return 0;
+                }
+            }
+        }
+        return 0;
+    }
     return 0;
 }
 
@@ -1464,73 +1328,78 @@ int bump_mukuai(int n)
     if (s_obj[n].i92 == 1)
         return 0;
     double m1 = s_obj[n].d264;
-    double tp = 6.283185307179586;
-    double h = 1.5707963267948966;
     for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             return 0;
-        if (i == n || s_obj[i].i116 == 0 || s_obj[i].i0 != 2 || k != s_obj[i].i72)
+        if (i == n)
+            continue;
+        if (s_obj[i].i116 == 0)
+            continue;
+        if (s_obj[i].i0 != 2)
+            continue;
+        if (s_obj[i].i72 != k)
             continue;
         double m2;
-        if (s_obj[i].i92 == 1) {
+        if (!(s_obj[i].i92 == 1)) {
+            m2 = s_obj[i].d264;
+        } else {
             m2 = s_obj[k].d264;
             for (int j = 0; j < 50; j++) {
                 if (s_obj[j].i0 == 0)
                     break;
-                if (s_obj[j].i92 == 1 && k == s_obj[j].i72)
-                    m2 += s_obj[j].d264;
+                if (s_obj[j].i92 == 1 && s_obj[j].i72 == k)
+                    m2 = m2 + s_obj[j].d264;
             }
-        } else
-            m2 = s_obj[i].d264;
+        }
         double dx = s_obj[i].d152 - s_obj[n].d152;
         double d = fabs(dx);
-        if (!(d < s_obj[i].d8 * 0.5 + s_obj[n].d8 * 0.5) || !(d > LITTLE_D))
-            continue;
-        if (s_obj[n].i92 == 0)
-            s_obj[n].i80 = 0;
-        if (s_obj[i].i92 == 0)
-            s_obj[i].i80 = 0;
-        double a = asin(0.0 / d);
-        if (dx < 0.0)
-            a = 3.141592653589793 - a;
-        if (a < 0.0)
-            a = a + 6.283185307179586;
-        double a2 = h + a;
-        if (tp <= a2)
-            a2 -= tp;
-        double c2 = cos(a);
-        double c1 = cos(a2);
-        double c3 = cos(a2 - h);
-        double c4 = cos(h - a);
-        double wb = s_obj[i].d8;
-        double vb = s_obj[i].d176 * c4 + c2 * s_obj[i].d168;
-        double e = fabs((1.0 - s_obj[i].d128) * (1.0 - s_obj[n].d128));
-        double va = c2 * s_obj[n].d168 + c4 * s_obj[n].d176;
-        double xb0 = s_obj[i].d152;
-        double u = (e * va * m1 + ((m2 * vb + m1 * va) - e * vb * m1)) / (m2 + m1);
-        double xo = s_obj[n].d152;
-        double va2 = c2 * (u + e * (vb - va)) + (c1 * s_obj[n].d168 + s_obj[n].d176 * c3) * c1;
-        double wo = s_obj[n].d8;
-        s_obj[i].d168 = c2 * u + (s_obj[i].d168 * c1 + s_obj[i].d176 * c3) * c1;
-        s_obj[n].d168 = va2;
-        double vbx = s_obj[i].d168;
-        s_obj[i].d312 = vbx;
-        double xb = xo + c2 * (0.5 * wo + 0.5 * wb) + vbx * S_movin;
-        s_obj[n].d312 = va2;
-        s_obj[i].d152 = xb;
-        if (s_obj[i].i92 != 1)
+        if (d < s_obj[i].d8 / 2.0 + s_obj[n].d8 / 2.0 && d > LITTLE_D) {
+            if (s_obj[n].i92 == 0)
+                s_obj[n].i80 = 0;
+            if (s_obj[i].i92 == 0)
+                s_obj[i].i80 = 0;
+            double a = asin(0.0 / d);
+            if (dx < 0.0)
+                a = 3.141592653589793 - a;
+            if (a < 0.0)
+                a = a + 6.283185307179586;
+            double b = 1.5707963267948966 + a;
+            if (b >= 6.283185307179586)
+                b = b - 6.283185307179586;
+            double c1 = cos(b);
+            double c2 = cos(a);
+            double c3 = cos(b - 1.5707963267948966);
+            double c4 = cos(1.5707963267948966 - a);
+            double x0 = s_obj[i].d152;
+            double v1 = s_obj[n].d168 * c2 + c4 * s_obj[n].d176;
+            double t2 = c1 * s_obj[i].d168 + c3 * s_obj[i].d176;
+            double v2 = s_obj[i].d168 * c2 + c4 * s_obj[i].d176;
+            double e = fabs((1.0 - s_obj[n].d128) * (1.0 - s_obj[i].d128));
+            double t1 = c1 * s_obj[n].d168 + s_obj[n].d176 * c3;
+            double u2 = (v2 * m2 + m1 * v1 - m1 * (v2 * e) + m1 * (v1 * e)) / (m2 + m1);
+            s_obj[i].d168 = c1 * t2 + u2 * c2;
+            double u1 = u2 + (v2 - v1) * e;
+            s_obj[n].d168 = c1 * t1 + c2 * u1;
+            s_obj[i].d312 = s_obj[i].d168;
+            s_obj[n].d312 = s_obj[n].d168;
+            s_obj[i].d152 = s_obj[n].d152 + c2 * (s_obj[i].d8 / 2.0 + s_obj[n].d8 / 2.0) + s_obj[i].d168 * S_movin;
+            double dd = s_obj[i].d152 - x0;
+            if (s_obj[i].i92 == 1) {
+                int q = s_obj[i].i72;
+                s_obj[q].d168 = s_obj[i].d168;
+                s_obj[q].d312 = s_obj[i].d168;
+                s_obj[q].d152 = s_obj[i].d152 - s_obj[i].d96;
+                for (int j = 0; j < 50; j++) {
+                    if (s_obj[j].i0 == 0)
+                        return 0;
+                    if (j == i)
+                        continue;
+                    if (s_obj[j].i92 == 1 && s_obj[j].i72 == s_obj[i].i72)
+                        s_obj[j].d152 = s_obj[j].d152 + dd;
+                }
+            }
             return 0;
-        int k2 = s_obj[i].i72;
-        s_obj[k2].d152 = xb - s_obj[i].d96;
-        s_obj[k2].d168 = vbx;
-        s_obj[k2].d312 = s_obj[i].d168;
-        for (int j = 0; j < 50; j++) {
-            if (s_obj[j].i0 == 0)
-                return 0;
-            if (i != j && s_obj[j].i92 == 1 && s_obj[j].i72 == s_obj[i].i72)
-                s_obj[j].d152 += xb - xb0;
         }
-        return 0;
     }
     return 0;
 }
@@ -1541,51 +1410,28 @@ int bump_mukuai(int n)
  * E_SH_name[20], until an empty name.) */
 void deal_hua_lun_data()
 {
-    int idx, r, j, m, cnt;
-
-    for (idx = 0; hua_lun[idx].i0 != 0; ) {
-        idx++;
-        if (idx == 19)
-            return;
-    }
-    for (r = 0; r < 50; r++) {
-        if (E_SH_name[r] == "")
-            break;
-        E_SH_HUA_LUN* h = &e_sh_hua_lun[r];
-        cnt = h->i80;
-        if (cnt <= 0)
-            continue;
-        for (j = 0; j < 19; j++) {
-            if (h->i0[j] == idx) {
-                m = j + 1;
-                if (j < 19) {
-                    h->i0[j] = h->i0[m];
-                    while (m < cnt) {
-                        if (m == 19)
-                            break;
-                        m++;
-                        h->i0[m - 1] = h->i0[m];
-                    }
-                    h->i80 = cnt - 1;
-                } else
-                    h->i80 = cnt - 1;
-                cnt--;
-                if (cnt <= j + 1)
+    for (int i = 0; i < 19; i++) {
+        if (hua_lun[i].i0 == 0) {
+            for (int k = 0; k < 50; k++) {
+                if (E_SH_name[k] == "")
                     break;
-            } else if (cnt <= j + 1)
-                break;
+                for (int m = 0; m < e_sh_hua_lun[k].i80 && m < 19; m++) {
+                    if (e_sh_hua_lun[k].i0[m] == i) {
+                        for (int l = m; l < e_sh_hua_lun[k].i80 && l < 19; l++)
+                            e_sh_hua_lun[k].i0[l] = e_sh_hua_lun[k].i0[l + 1];
+                        e_sh_hua_lun[k].i80 = e_sh_hua_lun[k].i80 - 1;
+                    }
+                }
+                for (int m = 0; m < e_sh_hua_lun[k].i80; m++) {
+                    if (e_sh_hua_lun[k].i0[m] > i)
+                        e_sh_hua_lun[k].i0[m] = e_sh_hua_lun[k].i0[m] - 1;
+                }
+            }
+            for (int j = i; j < 19; j++) {
+                hua_lun[j] = hua_lun[j + 1];
+            }
+            return;
         }
-        for (m = 0; m < cnt; m++)
-            if (idx < h->i0[m])
-                h->i0[m]--;
-    }
-    for (; idx < 19; idx++) {
-        hua_lun[idx].d8 = hua_lun[idx + 1].d8;
-        hua_lun[idx].d16 = hua_lun[idx + 1].d16;
-        hua_lun[idx].i24 = hua_lun[idx + 1].i24;
-        hua_lun[idx].i0 = hua_lun[idx + 1].i0;
-        hua_lun[idx].s28 = hua_lun[idx + 1].s28;
-        hua_lun[idx].s32 = hua_lun[idx + 1].s32;
     }
 }
 
@@ -1593,15 +1439,12 @@ void deal_hua_lun_data()
 void deal_ding_zi_data()
 {
     for (int i = 0; i < 19; i++) {
-        if (ding_zi[i].i0 != 0)
-            continue;
-        for (; i < 19; i++) {
-            ding_zi[i].i0 = ding_zi[i + 1].i0;
-            ding_zi[i].d8 = ding_zi[i + 1].d8;
-            ding_zi[i].d16 = ding_zi[i + 1].d16;
-            ding_zi[i].s24 = ding_zi[i + 1].s24;
+        if (ding_zi[i].i0 == 0) {
+            for (int j = i; j < 19; j++) {
+                ding_zi[j] = ding_zi[j + 1];
+            }
+            return;
         }
-        return;
     }
 }
 
@@ -1609,23 +1452,10 @@ void deal_ding_zi_data()
 void deal_zhu_shi()
 {
     for (int i = 0; i < 100; i++) {
-        if (zhu_shi[i].i40 != 0 || i >= 99)
-            continue;
-        for (int j = i; j != 99; j++) {
-            zhu_shi[j].i4 = zhu_shi[j + 1].i4;
-            zhu_shi[j].i8 = zhu_shi[j + 1].i8;
-            zhu_shi[j].i12 = zhu_shi[j + 1].i12;
-            zhu_shi[j].i0 = zhu_shi[j + 1].i0;
-            zhu_shi[j].s16 = zhu_shi[j + 1].s16;
-            zhu_shi[j].i20 = zhu_shi[j + 1].i20;
-            zhu_shi[j].i24 = zhu_shi[j + 1].i24;
-            zhu_shi[j].s28 = zhu_shi[j + 1].s28;
-            zhu_shi[j].i32 = zhu_shi[j + 1].i32;
-            zhu_shi[j].s36 = zhu_shi[j + 1].s36;
-            zhu_shi[j].i40 = zhu_shi[j + 1].i40;
-            zhu_shi[j].s44 = zhu_shi[j + 1].s44;
-            zhu_shi[j].s48 = zhu_shi[j + 1].s48;
-            zhu_shi[j].s52 = zhu_shi[j + 1].s52;
+        if (zhu_shi[i].i40 == 0) {
+            for (int j = i; j < 99; j++) {
+                zhu_shi[j] = zhu_shi[j + 1];
+            }
         }
     }
 }
@@ -1763,176 +1593,36 @@ void deal_ee_data()
 void deal_obj_data()
 {
     int i, j;
-    for (i = 0; s_obj[i].i0 != 0; ) {
-        i++;
-        if (i == 49)
+    for (i = 0; i < 49; i++) {
+        if (s_obj[i].i0 == 0) {
+            if (DATA_OUT == i)
+                DATA_OUT = -1;
+            for (j = i; j < 49; j++) {
+                s_obj[j] = s_obj[j + 1];
+                now_gif_frame[j] = now_gif_frame[j + 1];
+                now_gif_clock[j] = now_gif_clock[j + 1];
+            }
+            for (j = 0; j < 50; j++) {
+                if (s_obj[j].i0 == 0)
+                    break;
+                if (s_obj[j].i0 == 2 && s_obj[j].i72 >= i)
+                    s_obj[j].i72 = s_obj[j].i72 - 1;
+            }
             return;
-    }
-    if (DATA_OUT == i)
-        DATA_OUT = -1;
-    for (j = i; ; ) {
-        s_obj[j].i0 = s_obj[j + 1].i0;
-        s_obj[j].d8 = s_obj[j + 1].d8;
-        s_obj[j].d16 = s_obj[j + 1].d16;
-        s_obj[j].d24 = s_obj[j + 1].d24;
-        s_obj[j].d32 = s_obj[j + 1].d32;
-        s_obj[j].d40 = s_obj[j + 1].d40;
-        s_obj[j].d48 = s_obj[j + 1].d48;
-        s_obj[j].d56 = s_obj[j + 1].d56;
-        s_obj[j].d64 = s_obj[j + 1].d64;
-        s_obj[j].i72 = s_obj[j + 1].i72;
-        s_obj[j].i76 = s_obj[j + 1].i76;
-        s_obj[j].i80 = s_obj[j + 1].i80;
-        s_obj[j].i84 = s_obj[j + 1].i84;
-        s_obj[j].i88 = s_obj[j + 1].i88;
-        s_obj[j].i92 = s_obj[j + 1].i92;
-        s_obj[j].d96 = s_obj[j + 1].d96;
-        s_obj[j].d104 = s_obj[j + 1].d104;
-        s_obj[j].i112 = s_obj[j + 1].i112;
-        s_obj[j].i116 = s_obj[j + 1].i116;
-        s_obj[j].i120 = s_obj[j + 1].i120;
-        s_obj[j].d128 = s_obj[j + 1].d128;
-        s_obj[j].d136 = s_obj[j + 1].d136;
-        s_obj[j].d144 = s_obj[j + 1].d144;
-        s_obj[j].d152 = s_obj[j + 1].d152;
-        s_obj[j].d160 = s_obj[j + 1].d160;
-        s_obj[j].d168 = s_obj[j + 1].d168;
-        s_obj[j].d176 = s_obj[j + 1].d176;
-        s_obj[j].d184 = s_obj[j + 1].d184;
-        s_obj[j].d192 = s_obj[j + 1].d192;
-        s_obj[j].d200 = s_obj[j + 1].d200;
-        s_obj[j].d208 = s_obj[j + 1].d208;
-        s_obj[j].d216 = s_obj[j + 1].d216;
-        s_obj[j].d224 = s_obj[j + 1].d224;
-        s_obj[j].d232 = s_obj[j + 1].d232;
-        s_obj[j].d240 = s_obj[j + 1].d240;
-        s_obj[j].d248 = s_obj[j + 1].d248;
-        s_obj[j].d256 = s_obj[j + 1].d256;
-        s_obj[j].d264 = s_obj[j + 1].d264;
-        s_obj[j].d272 = s_obj[j + 1].d272;
-        s_obj[j].d280 = s_obj[j + 1].d280;
-        s_obj[j].d288 = s_obj[j + 1].d288;
-        s_obj[j].d296 = s_obj[j + 1].d296;
-        s_obj[j].d304 = s_obj[j + 1].d304;
-        s_obj[j].d312 = s_obj[j + 1].d312;
-        s_obj[j].d320 = s_obj[j + 1].d320;
-        s_obj[j].d328 = s_obj[j + 1].d328;
-        s_obj[j].d336 = s_obj[j + 1].d336;
-        s_obj[j].c344 = s_obj[j + 1].c344;
-        s_obj[j].i348 = s_obj[j + 1].i348;
-        s_obj[j].i352 = s_obj[j + 1].i352;
-        s_obj[j].i356 = s_obj[j + 1].i356;
-        s_obj[j].i360 = s_obj[j + 1].i360;
-        s_obj[j].i364[0] = s_obj[j + 1].i364[0];
-        s_obj[j].i364[1] = s_obj[j + 1].i364[1];
-        s_obj[j].i364[2] = s_obj[j + 1].i364[2];
-        s_obj[j].i376 = s_obj[j + 1].i376;
-        s_obj[j].i380 = s_obj[j + 1].i380;
-        s_obj[j].i384 = s_obj[j + 1].i384;
-        s_obj[j].i388 = s_obj[j + 1].i388;
-        s_obj[j].i392 = s_obj[j + 1].i392;
-        s_obj[j].i396 = s_obj[j + 1].i396;
-        s_obj[j].i400 = s_obj[j + 1].i400;
-        s_obj[j].i404 = s_obj[j + 1].i404;
-        s_obj[j].i408 = s_obj[j + 1].i408;
-        s_obj[j].c412 = s_obj[j + 1].c412;
-        s_obj[j].d416 = s_obj[j + 1].d416;
-        s_obj[j].d424 = s_obj[j + 1].d424;
-        s_obj[j].c432 = s_obj[j + 1].c432;
-        s_obj[j].c433 = s_obj[j + 1].c433;
-        s_obj[j].c434 = s_obj[j + 1].c434;
-        s_obj[j].c435 = s_obj[j + 1].c435;
-        s_obj[j].c436 = s_obj[j + 1].c436;
-        s_obj[j].c437 = s_obj[j + 1].c437;
-        s_obj[j].c438 = s_obj[j + 1].c438;
-        s_obj[j].c439 = s_obj[j + 1].c439;
-        s_obj[j].c440 = s_obj[j + 1].c440;
-        s_obj[j].c441 = s_obj[j + 1].c441;
-        s_obj[j].c442 = s_obj[j + 1].c442;
-        s_obj[j].c443 = s_obj[j + 1].c443;
-        s_obj[j].c444 = s_obj[j + 1].c444;
-        s_obj[j].c445 = s_obj[j + 1].c445;
-        s_obj[j].c446 = s_obj[j + 1].c446;
-        s_obj[j].c447 = s_obj[j + 1].c447;
-        s_obj[j].c448 = s_obj[j + 1].c448;
-        s_obj[j].c449 = s_obj[j + 1].c449;
-        s_obj[j].c450 = s_obj[j + 1].c450;
-        s_obj[j].c451 = s_obj[j + 1].c451;
-        s_obj[j].c452 = s_obj[j + 1].c452;
-        s_obj[j].c453 = s_obj[j + 1].c453;
-        s_obj[j].c454 = s_obj[j + 1].c454;
-        s_obj[j].c455 = s_obj[j + 1].c455;
-        s_obj[j].c456 = s_obj[j + 1].c456;
-        s_obj[j].c457 = s_obj[j + 1].c457;
-        s_obj[j].c458 = s_obj[j + 1].c458;
-        s_obj[j].c459 = s_obj[j + 1].c459;
-        s_obj[j].c460 = s_obj[j + 1].c460;
-        s_obj[j].c461 = s_obj[j + 1].c461;
-        s_obj[j].c462 = s_obj[j + 1].c462;
-        s_obj[j].c463 = s_obj[j + 1].c463;
-        s_obj[j].c464 = s_obj[j + 1].c464;
-        s_obj[j].c465 = s_obj[j + 1].c465;
-        s_obj[j].c466 = s_obj[j + 1].c466;
-        s_obj[j].c467 = s_obj[j + 1].c467;
-        s_obj[j].c468 = s_obj[j + 1].c468;
-        s_obj[j].c469 = s_obj[j + 1].c469;
-        s_obj[j].c470 = s_obj[j + 1].c470;
-        s_obj[j].c471 = s_obj[j + 1].c471;
-        s_obj[j].c472 = s_obj[j + 1].c472;
-        s_obj[j].c473 = s_obj[j + 1].c473;
-        s_obj[j].c474 = s_obj[j + 1].c474;
-        s_obj[j].c475 = s_obj[j + 1].c475;
-        s_obj[j].c476 = s_obj[j + 1].c476;
-        s_obj[j].s480 = s_obj[j + 1].s480;
-        s_obj[j].s484 = s_obj[j + 1].s484;
-        now_gif_frame[j] = now_gif_frame[j + 1];
-        now_gif_clock[j] = now_gif_clock[j + 1];
-        j++;
-        if (j > 48)
-            break;
-    }
-    for (j = 0; j < 50; j++) {
-        if (s_obj[j].i0 == 0)
-            return;
-        if (s_obj[j].i0 == 2 && i <= s_obj[j].i72)
-            s_obj[j].i72--;
+        }
     }
 }
 
 /* Closes up the fixed-point table at its first unused entry. */
 void deal_gu_ding_dian()
 {
-    int i;
-    for (i = 0; i < 100; i++) {
-        if (gu_ding_dian[i].i0 != 0)
-            continue;
-        for (; i < 99; i++) {
-            gu_ding_dian[i].i0 = gu_ding_dian[i + 1].i0;
-            gu_ding_dian[i].d8 = gu_ding_dian[i + 1].d8;
-            gu_ding_dian[i].d16 = gu_ding_dian[i + 1].d16;
-            gu_ding_dian[i].i24 = gu_ding_dian[i + 1].i24;
-            gu_ding_dian[i].i28 = gu_ding_dian[i + 1].i28;
-            gu_ding_dian[i].d32 = gu_ding_dian[i + 1].d32;
-            gu_ding_dian[i].i40 = gu_ding_dian[i + 1].i40;
-            gu_ding_dian[i].i44 = gu_ding_dian[i + 1].i44;
-            gu_ding_dian[i].i48 = gu_ding_dian[i + 1].i48;
-            gu_ding_dian[i].i52 = gu_ding_dian[i + 1].i52;
-            gu_ding_dian[i].i56 = gu_ding_dian[i + 1].i56;
-            gu_ding_dian[i].s60 = gu_ding_dian[i + 1].s60;
-            gu_ding_dian[i].i64 = gu_ding_dian[i + 1].i64;
-            gu_ding_dian[i].i68 = gu_ding_dian[i + 1].i68;
-            gu_ding_dian[i].s72 = gu_ding_dian[i + 1].s72;
-            gu_ding_dian[i].i76 = gu_ding_dian[i + 1].i76;
-            gu_ding_dian[i].s80 = gu_ding_dian[i + 1].s80;
-            gu_ding_dian[i].c84 = gu_ding_dian[i + 1].c84;
-            gu_ding_dian[i].c85 = gu_ding_dian[i + 1].c85;
-            gu_ding_dian[i].s88 = gu_ding_dian[i + 1].s88;
-            gu_ding_dian[i].s92 = gu_ding_dian[i + 1].s92;
-            gu_ding_dian[i].s96 = gu_ding_dian[i + 1].s96;
-            gu_ding_dian[i].s100 = gu_ding_dian[i + 1].s100;
-            gu_ding_dian[i].s104 = gu_ding_dian[i + 1].s104;
+    for (int i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 == 0) {
+            for (int j = i; j < 99; j++) {
+                gu_ding_dian[j] = gu_ding_dian[j + 1];
+            }
+            return;
         }
-        return;
     }
 }
 
@@ -2020,49 +1710,50 @@ int sub_struct_name_to_index(QString name)
  * of it, so that they start taut. */
 void set_sh_e_sh()
 {
-    double len;
-    int k, i;
+    int i, k;
 
     for (i = 0; i < 20; i++) {
         if (SH[i][3] == 0.0)
             break;
         int o = (int)SH[i][5];
-        len = vlsqrt(pow2(SH[i][0] - s_obj[o].d232, 2) + pow2(SH[i][1] - s_obj[o].d240, 2));
-        SH[i][3] = 1.0;
+        double len = vlsqrt(pow2(SH[i][0] - s_obj[o].d232, 2) + pow2(SH[i][1] - s_obj[o].d240, 2));
         SH[i][2] = len * 0.99999999;
+        SH[i][3] = 1.0;
     }
     for (i = 0; i < 20; i++) {
         if (E_SH[i][3] == 0.0)
             break;
-        if (!(e_sh_hua_lun[i].i80 == 0)) {
+        double len;
+        if (e_sh_hua_lun[i].i80 == 0) {
+            int a = (int)E_SH[i][0];
+            int b = (int)E_SH[i][1];
+            len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2) + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
+        }
+        if (e_sh_hua_lun[i].i80 != 0) {
+            len = 0.0;
             int a = (int)E_SH[i][0];
             int p = e_sh_hua_lun[i].i0[0];
-            len = 0.0 + vlsqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+            len = len + vlsqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
                          + pow2(s_obj[a].d160 - hua_lun[p].d16, 2));
             for (k = 0; k < e_sh_hua_lun[i].i80 - 1; k++) {
-                int p1 = e_sh_hua_lun[i].i0[k + 1];
                 int p0 = e_sh_hua_lun[i].i0[k];
-                len += vlsqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
-                                   + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+                int p1 = e_sh_hua_lun[i].i0[k + 1];
+                len = len + vlsqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                             + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
             }
             p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
             int b = (int)E_SH[i][1];
-            len += vlsqrt(pow2(s_obj[b].d152 - hua_lun[p].d8, 2)
-                         + pow2(s_obj[b].d160 - hua_lun[p].d16, 2));
-        } else {
-            int a = (int)E_SH[i][0];
-            int b = (int)E_SH[i][1];
-            len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2)
-                         + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
+            len = vlsqrt(pow2(s_obj[b].d152 - hua_lun[p].d8, 2)
+                         + pow2(s_obj[b].d160 - hua_lun[p].d16, 2)) + len;
         }
-        E_SH[i][3] = 1.0;
         E_SH[i][2] = len * 0.99999999;
+        E_SH[i][3] = 1.0;
     }
     for (i = 0; i < 20; i++) {
         if (GAN[i][3] == 0.0)
             break;
         int o = (int)GAN[i][5];
-        len = vlsqrt(pow2(GAN[i][0] - s_obj[o].d232, 2) + pow2(GAN[i][1] - s_obj[o].d240, 2));
+        double len = vlsqrt(pow2(GAN[i][0] - s_obj[o].d232, 2) + pow2(GAN[i][1] - s_obj[o].d240, 2));
         GAN[i][2] = len;
         GAN[i][3] = 1.0;
     }
@@ -2071,8 +1762,7 @@ void set_sh_e_sh()
             break;
         int a = (int)E_GAN[i][0];
         int b = (int)E_GAN[i][1];
-        len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2)
-                     + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
+        double len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2) + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
         E_GAN[i][2] = len;
         E_GAN[i][3] = 1.0;
     }
@@ -2463,116 +2153,111 @@ void deal_th_data()
  * TB[tb_adj_n][4], indexing the track table with an object index.) */
 int Tb_fun_in_position(int n)
 {
-    S_OBJ* o;
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-
     if (tb_have == 1) {
-        double* t = TB[tb_adj_n];
-        double a = t[4];
-        double aa = fabs(a);
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            o = &s_obj[n];
-            if (t[6] < -0.99 * o->d288 + o->d160 && o->d176 > 0.0)
+        if (fabs(TB[tb_adj_n][4]) < LITTLE_RAD || fabs(TB[tb_adj_n][4] - 3.141592653589793) < LITTLE_RAD) {
+            if (s_obj[n].d160 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][6] && s_obj[n].d176 > 0.0)
                 return 0;
-            if (t[6] > o->d160 + 0.99 * o->d288 && o->d176 < 0.0)
+            if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][6] && s_obj[n].d176 < 0.0)
                 return 0;
-            use_tb = 1;
-            o->d160 = o->d304;
+            s_obj[n].d160 = s_obj[n].d304;
+            use_tb = tb_have;
             return 0;
         }
-        o = &s_obj[n];
-        if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
-            if (o->d288 * -0.99 + o->d152 > t[5] && o->d168 > 0.0)
+        if (fabs(fabs(TB[tb_adj_n][4]) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(TB[tb_adj_n][4]) - 4.71238898038469) < LITTLE_RAD) {
+            if (s_obj[n].d152 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][5] && s_obj[n].d168 > 0.0)
                 return 0;
-            if (t[5] > o->d288 * 0.99 + o->d152 && o->d168 < 0.0)
+            if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][5] && s_obj[n].d168 < 0.0)
                 return 0;
-            use_tb = 1;
-            o->d152 = o->d296;
+            s_obj[n].d152 = s_obj[n].d296;
+            use_tb = tb_have;
             return 0;
         }
-        double A = t[0];
-        double c = cos(a);
-        double B = t[1];
-        double s = sin(a);
-        double v = c * o->d168 + s * o->d176;
-        o->d168 = v * c;
-        o->d176 = s * v;
-        double e = t[2] + (A * o->d296 + B * o->d304);
-        t = TB[tb_adj_n];
-        double l = vlsqrt(A * A + B * B);
-        double dist = fabs(e) / l;
-        double ba = (t[1] * t[1]) / t[0];
-        double px = ((ba * o->d152 - o->d160 * t[1]) - t[2]) / (ba + t[0]);
-        double py = o->d160 + t[1] / t[0] * (px - o->d152);
-        if (o->d288 * 0.0001 > dist) {
-            o->d160 = py;
-            o->d152 = px;
+        double s = sin(TB[tb_adj_n][4]);
+        double c = cos(TB[tb_adj_n][4]);
+        double v = c * s_obj[n].d168 + s * s_obj[n].d176;
+        s_obj[n].d168 = c * v;
+        s_obj[n].d176 = s * v;
+        double d = fabs(TB[tb_adj_n][0] * s_obj[n].d296 + TB[tb_adj_n][1] * s_obj[n].d304 + TB[tb_adj_n][2]) / vlsqrt(TB[tb_adj_n][0] * TB[tb_adj_n][0] + TB[tb_adj_n][1] * TB[tb_adj_n][1]);
+        double px = (TB[tb_adj_n][1] * TB[tb_adj_n][1] / TB[tb_adj_n][0] * s_obj[n].d152 - TB[tb_adj_n][1] * s_obj[n].d160 - TB[tb_adj_n][2]) / (TB[tb_adj_n][0] + TB[tb_adj_n][1] * TB[tb_adj_n][1] / TB[tb_adj_n][0]);
+        double py = s_obj[n].d160 + TB[tb_adj_n][1] / TB[tb_adj_n][0] * (px - s_obj[n].d152);
+        if (d < s_obj[n].d288 * 0.0001) {
+            s_obj[n].d152 = px;
+            s_obj[n].d160 = py;
         } else {
-            double d = vlsqrt(pow2(o->d160 - py, 2) + pow2(o->d152 - px, 2));
-            o->d152 = dist * ((o->d152 - px) / d) + px;
-            o->d160 = (o->d160 - py) / d * dist + py;
+            double L = vlsqrt(pow2(s_obj[n].d152 - px, 2) + pow2(s_obj[n].d160 - py, 2));
+            s_obj[n].d152 = px + d * ((s_obj[n].d152 - px) / L);
+            s_obj[n].d160 = py + d * ((s_obj[n].d160 - py) / L);
         }
         use_tb = 1;
     }
-    if (2 > (unsigned)(tb_have - 3)) {
-        VLM_TB_BASE_LINE((&s_obj[tb_adj_n]), x1, y1, x2, y2)
-        double dx = x2 - x1;
-        double ndx = -dx;
-        if (fabs(dx) < LITTLE_D) {
-            ndx = -1e-70;
-            dx = 1e-70;
+    if (tb_have == 3 || tb_have == 4) {
+        double x1, y1, x2, y2;
+        if (s_obj[tb_adj_n].i0 == 3) {
+            x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 2.0;
+            y2 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 2.0;
+            x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 2.0;
+            y1 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 2.0;
         }
-        double dy = y2 - y1;
-        double dd = dy;
-        if (fabs(dy) < LITTLE_D)
-            dd = 1e-70;
-        double k = ndx / dd;
-        double k2 = k * k;
-        double q = k2 + 1.0;
-        double a = atan(-1.0 / k);
-        vlsqrt(q);      /* vendor: the result is not used */
-        double aa = fabs(a);
-        o = &s_obj[n];
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            if (y2 < -0.99 * o->d288 + o->d160 && o->d176 > 0.0)
-                return 0;
-            if (y2 > o->d288 * 0.99 + o->d160 && o->d176 < 0.0)
-                return 0;
-            o->d160 = o->d304;
-            use_tb = tb_have;
-        } else if (!(fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD)) {
-            double ta = TB[tb_adj_n][4];
-            double m = x2 * (dy / dx);
-            double s = sin(ta);
-            double c = cos(ta);
-            double v = o->d168 * c + o->d176 * s;
-            o->d176 = v * s;
-            o->d168 = c * v;
-            double C = (m - y2) * k;
-            double e = o->d296 + o->d304 * k;
-            double l = vlsqrt(q);
-            double y = o->d160;
-            double x = o->d152;
-            double px = ((x * k2 - k * y) - C) / q;
-            double dist = fabs(C + e) / l;
-            double py = (px - x) * k + y;
-            if (!(dist < o->d288 * 0.0001)) {
-                double d = vlsqrt(pow2(x - px, 2) + pow2(y - py, 2));
-                o->d152 = (o->d152 - px) / d * dist + px;
-                o->d160 = py + (o->d160 - py) / d * dist;
-            } else {
-                o->d160 = py;
-                o->d152 = px;
+        if (s_obj[tb_adj_n].i0 == 4) {
+            if (s_obj[tb_adj_n].i76 == 0) {
+                x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 3.0 * 2.0;
+                y2 = s_obj[tb_adj_n].d160 - s_obj[tb_adj_n].d16 / 3.0;
+                x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 3.0;
+                y1 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 3.0 * 2.0;
             }
-            use_tb = tb_have;
-        } else {
-            if (-0.99 * o->d288 + o->d152 > x2 && o->d168 > 0.0)
-                return 0;
-            if (o->d152 + o->d288 * 0.99 < x2 && o->d168 < 0.0)
-                return 0;
-            o->d152 = o->d296;
-            use_tb = tb_have;
+            if (s_obj[tb_adj_n].i76 == 1) {
+                x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 3.0;
+                y2 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 3.0 * 2.0;
+                x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 3.0 * 2.0;
+                y1 = s_obj[tb_adj_n].d160 - s_obj[tb_adj_n].d16 / 3.0;
+            }
         }
+        double dx = x2 - x1;
+        if (fabs(dx) < LITTLE_D)
+            dx = 1e-70;
+        double dy = y2 - y1;
+        if (fabs(dy) < LITTLE_D)
+            dy = 1e-70;
+        /* vendor: dy too small becomes 1e-70 here, LITTLE_D in the other track functions */
+        double B = -dx / dy;
+        double C = B * ((y2 - y1) / dx * x2 - y2);
+        double a = atan(-1.0 / B);
+        double L = vlsqrt(1.0 + B * B);
+        if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            if (s_obj[n].d160 - s_obj[n].d288 * 0.99 > y2 && s_obj[n].d176 > 0.0)
+                return 0;
+            if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < y2 && s_obj[n].d176 < 0.0)
+                return 0;
+            s_obj[n].d160 = s_obj[n].d304;
+            use_tb = tb_have;
+            return 0;
+        }
+        if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(a) - 4.71238898038469) < LITTLE_RAD) {
+            if (s_obj[n].d152 - s_obj[n].d288 * 0.99 > x2 && s_obj[n].d168 > 0.0)
+                return 0;
+            if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < x2 && s_obj[n].d168 < 0.0)
+                return 0;
+            s_obj[n].d152 = s_obj[n].d296;
+            use_tb = tb_have;
+            return 0;
+        }
+        double s = sin(TB[tb_adj_n][4]);
+        double c = cos(TB[tb_adj_n][4]);
+        double v = c * s_obj[n].d168 + s * s_obj[n].d176;
+        s_obj[n].d168 = c * v;
+        s_obj[n].d176 = s * v;
+        double d = fabs(s_obj[n].d296 + B * s_obj[n].d304 + C) / vlsqrt(1.0 + B * B);
+        double px = (B * B * s_obj[n].d152 - B * s_obj[n].d160 - C) / (1.0 + B * B);
+        double py = s_obj[n].d160 + B * (px - s_obj[n].d152);
+        if (d < s_obj[n].d288 * 0.0001) {
+            s_obj[n].d152 = px;
+            s_obj[n].d160 = py;
+        } else {
+            double L = vlsqrt(pow2(s_obj[n].d152 - px, 2) + pow2(s_obj[n].d160 - py, 2));
+            s_obj[n].d152 = px + d * ((s_obj[n].d152 - px) / L);
+            s_obj[n].d160 = py + d * ((s_obj[n].d160 - py) / L);
+        }
+        use_tb = tb_have;
     }
     return 0;
 }
@@ -2582,77 +2267,87 @@ int Tb_fun_in_position(int n)
  * component across it is zeroed. */
 int Tb_fun_in(int n)
 {
-    S_OBJ* o;
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-
     if (tb_have == 1) {
-        int k = tb_adj_n;
-        double a = TB[k][4];
-        double aa = fabs(a);
-        double c = cos(a);
-        o = &s_obj[n];
-        double s = sin(a);
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            double y = TB[k][6];
-            if (y < o->d160 + -0.99 * o->d288 && o->d176 > 0.0)
+        double s = sin(TB[tb_adj_n][4]);
+        double c = cos(TB[tb_adj_n][4]);
+        if (fabs(TB[tb_adj_n][4]) < LITTLE_RAD || fabs(TB[tb_adj_n][4] - 3.141592653589793) < LITTLE_RAD) {
+            if (s_obj[n].d160 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][6] && s_obj[n].d176 > 0.0)
                 return 0;
-            if (0.99 * o->d288 + o->d160 < y && o->d176 < 0.0)
+            if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][6] && s_obj[n].d176 < 0.0)
                 return 0;
-            o->d176 = 0;
+            s_obj[n].d176 = 0;
             use_tb = 1;
             return 0;
         }
-        if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
-            double x = TB[k][5];
-            if (x < o->d152 + o->d288 * -0.99 && o->d168 > 0.0)
+        if (fabs(fabs(TB[tb_adj_n][4]) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(TB[tb_adj_n][4]) - 4.71238898038469) < LITTLE_RAD) {
+            if (s_obj[n].d152 - s_obj[n].d288 * 0.99 > TB[tb_adj_n][5] && s_obj[n].d168 > 0.0)
                 return 0;
-            if (0.99 * o->d288 + o->d152 < x && o->d168 < 0.0)
+            if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < TB[tb_adj_n][5] && s_obj[n].d168 < 0.0)
                 return 0;
-            o->d168 = 0;
+            s_obj[n].d168 = 0;
             use_tb = 1;
             return 0;
         }
-        double v = o->d176 * s + c * o->d168;
+        double v = c * s_obj[n].d168 + s * s_obj[n].d176;
+        s_obj[n].d168 = c * v;
+        s_obj[n].d176 = s * v;
         use_tb = 1;
-        o->d176 = v * s;
-        o->d168 = v * c;
-        return 0;
     }
-    if ((unsigned)(tb_have - 3) < 2) {
-        VLM_TB_BASE_LINE((&s_obj[tb_adj_n]), x1, y1, x2, y2)
-        double ndx = -(x2 - x1);
-        if (fabs(x2 - x1) < LITTLE_D)
-            ndx = -1e-70;
+    if (tb_have == 3 || tb_have == 4) {
+        double x1, y1, x2, y2;
+        if (s_obj[tb_adj_n].i0 == 3) {
+            x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 2.0;
+            y2 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 2.0;
+            x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 2.0;
+            y1 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 2.0;
+        }
+        if (s_obj[tb_adj_n].i0 == 4) {
+            if (s_obj[tb_adj_n].i76 == 0) {
+                x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 3.0 * 2.0;
+                y2 = s_obj[tb_adj_n].d160 - s_obj[tb_adj_n].d16 / 3.0;
+                x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 3.0;
+                y1 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 3.0 * 2.0;
+            }
+            if (s_obj[tb_adj_n].i76 == 1) {
+                x2 = s_obj[tb_adj_n].d152 - s_obj[tb_adj_n].d8 / 3.0;
+                y2 = s_obj[tb_adj_n].d160 + s_obj[tb_adj_n].d16 / 3.0 * 2.0;
+                x1 = s_obj[tb_adj_n].d152 + s_obj[tb_adj_n].d8 / 3.0 * 2.0;
+                y1 = s_obj[tb_adj_n].d160 - s_obj[tb_adj_n].d16 / 3.0;
+            }
+        }
+        double dx = x2 - x1;
+        if (fabs(dx) < LITTLE_D)
+            dx = 1e-70;
         double dy = y2 - y1;
         if (fabs(dy) < LITTLE_D)
             dy = 1e-70;
-        double k = ndx / dy;
-        double a = atan(-1.0 / k);
-        vlsqrt(k * k + 1.0);    /* vendor: the result is not used */
-        o = &s_obj[n];
-        double aa = fabs(a);
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            if (y2 < o->d160 + -0.99 * o->d288 && o->d176 > 0.0)
+        double B = -dx / dy;
+        double a = atan(-1.0 / B);
+        double L = vlsqrt(B * B + 1.0);
+        if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            if (s_obj[n].d160 - s_obj[n].d288 * 0.99 > y2 && s_obj[n].d176 > 0.0)
                 return 0;
-            if (y2 > o->d160 + o->d288 * 0.99 && o->d176 < 0.0)
+            if (s_obj[n].d160 + s_obj[n].d288 * 0.99 < y2 && s_obj[n].d176 < 0.0)
                 return 0;
+            s_obj[n].d176 = 0;
             use_tb = 1;
-            o->d176 = 0;
-        } else if (!(fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD)) {
-            double s = sin(a);
-            double c = cos(a);
-            use_tb = 1;
-            double v = o->d168 * c + s * o->d176;
-            o->d176 = s * v;
-            o->d168 = c * v;
-        } else {
-            if (x2 < o->d152 + o->d288 * -0.99 && o->d168 > 0.0)
-                return 0;
-            if (o->d152 + o->d288 * 0.99 < x2 && o->d168 < 0.0)
-                return 0;
-            use_tb = 1;
-            o->d168 = 0;
+            return 0;
         }
+        if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(a) - 4.71238898038469) < LITTLE_RAD) {
+            if (s_obj[n].d152 - s_obj[n].d288 * 0.99 > x2 && s_obj[n].d168 > 0.0)
+                return 0;
+            if (s_obj[n].d152 + s_obj[n].d288 * 0.99 < x2 && s_obj[n].d168 < 0.0)
+                return 0;
+            s_obj[n].d168 = 0;
+            use_tb = 1;
+            return 0;
+        }
+        double s = sin(a);
+        double c = cos(a);
+        double v = c * s_obj[n].d168 + s * s_obj[n].d176;
+        s_obj[n].d168 = c * v;
+        s_obj[n].d176 = s * v;
+        use_tb = 1;
     }
     return 0;
 }
@@ -2732,106 +2427,92 @@ void f_Newton(int n)
  * other kinds; the loop ends at an empty name only.) */
 int force_z(int n)
 {
-    double f = 0.0;
     double vx0 = s_obj[n].d168;
     double vy0 = s_obj[n].d176;
+    double f = 0.0;
+    double a, fx, fy;
     for (int i = 0; ZZ_name[i] != ""; i++) {
         int k = sub_struct_name_to_index(ZZ_name[i]);
         if (sub_struct[k]->i4 == 0)
             continue;
-        if (!(ZZ[i][0] <= s_obj[n].d152 && ZZ[i][2] >= s_obj[n].d152 && ZZ[i][1] <= s_obj[n].d160 && s_obj[n].d160 <= ZZ[i][3]))
-            continue;
-        double F = sqrt(pow2(s_obj[n].d200, 2) + pow2(s_obj[n].d208, 2));
-        double v = sqrt(pow2(s_obj[n].d168, 2) + pow2(s_obj[n].d176, 2));
-        if (fabs(v) < LITTLE_D) {
-            if (ZZ[i][5] != 0.0)
+        if (s_obj[n].d152 >= ZZ[i][0] && s_obj[n].d152 <= ZZ[i][2] && s_obj[n].d160 >= ZZ[i][1] && s_obj[n].d160 <= ZZ[i][3]) {
+            double v = sqrt(pow2(s_obj[n].d168, 2) + pow2(s_obj[n].d176, 2));
+            double F = sqrt(pow2(s_obj[n].d200, 2) + pow2(s_obj[n].d208, 2));
+            if (fabs(v) < LITTLE_D) {
+                if (ZZ[i][5] != 0.0)
+                    return 0;
+                if ((int)ZZ[i][6] == 0)
+                    f = -ZZ[i][4];
+                else if ((int)ZZ[i][6] == 1)
+                    f = -ZZ[i][4] * s_obj[n].d216;
+                else if ((int)ZZ[i][6] == 2)
+                    f = -ZZ[i][4] * 4.0 / 3.0 * 3.141592653589793 * pow3(s_obj[n].d288, 3);
+                if (F < LITTLE_D) {
+                    a = 0.0;
+                } else {
+                    a = asin(s_obj[n].d208 / F);
+                    if (s_obj[n].d200 < 0.0)
+                        a = 3.141592653589793 - a;
+                }
+                if (fabs(fabs(a) - 3.1415926) < LITTLE_RAD || fabs(a) < LITTLE_RAD) {
+                    fx = f * cos(a);
+                    fy = 0.0;
+                } else if (fabs(fabs(a) - 1.5707963) < LITTLE_RAD || fabs(fabs(a) - 4.7123889000000005) < LITTLE_RAD) {
+                    fx = 0.0;
+                    fy = f * sin(a);
+                } else {
+                    fx = f * cos(a);
+                    fy = f * sin(a);
+                }
+                if (s_obj[n].d200 > 0.0) {
+                    if (s_obj[n].d200 + fx <= 0.0)
+                        s_obj[n].d200 = 0;
+                    else
+                        s_obj[n].d200 = s_obj[n].d200 + fx;
+                } else {
+                    if (s_obj[n].d200 + fx >= 0.0)
+                        s_obj[n].d200 = 0;
+                    else
+                        s_obj[n].d200 = s_obj[n].d200 + fx;
+                }
+                if (s_obj[n].d208 > 0.0) {
+                    if (s_obj[n].d208 + fy <= 0.0)
+                        s_obj[n].d208 = 0;
+                    else
+                        s_obj[n].d208 = s_obj[n].d208 + fy;
+                } else {
+                    if (s_obj[n].d208 + fy >= 0.0)
+                        s_obj[n].d208 = 0;
+                    else
+                        s_obj[n].d208 = s_obj[n].d208 + fy;
+                }
                 return 0;
-            int t = (int)ZZ[i][6];
-            if (t == 0)
-                f = -ZZ[i][4];
-            else if (t == 1)
-                f = s_obj[n].d216 * -ZZ[i][4];
-            else if (t == 2)
-                f = ((ZZ[i][4] * -4.0) / 3.0) * 3.141592653589793 * pow3(s_obj[n].d288, 3);
-            double ap, a, aa;
-            if (F < LITTLE_D) {
+            }
+            if (ZZ[i][6] == 0.0)
+                f = -ZZ[i][4] * powx(fabs(v), ZZ[i][5]);
+            if (ZZ[i][6] == 1.0)
+                f = -ZZ[i][4] * pow2(v, ZZ[i][5]) * s_obj[n].d216;
+            if (ZZ[i][6] == 2.0)
+                f = -ZZ[i][4] * powx(v, ZZ[i][5]) * 4.0 / 3.0 * 3.141592653589793 * pow3(s_obj[n].d288, 3);
+            if (v < LITTLE_D) {
                 a = 0.0;
-                aa = 0.0;
-                ap = 3.1415926;
             } else {
-                a = asin(s_obj[n].d208 / F);
-                if (s_obj[n].d200 < 0.0)
+                a = asin(s_obj[n].d176 / v);
+                if (s_obj[n].d168 < 0.0)
                     a = 3.141592653589793 - a;
-                aa = fabs(a);
-                ap = fabs(aa - 3.1415926);
             }
-            double fy, fx;
-            if (ap < LITTLE_RAD || aa < LITTLE_RAD) {
-                fy = 0.0;
-                fx = cos(a) * f;
-            } else if (fabs(aa - 1.5707963) < LITTLE_RAD || fabs(aa - 4.7123889000000005) < LITTLE_RAD) {
-                fy = f * sin(a);
-                fx = 0.0;
-            } else {
-                fx = f * cos(a);
-                fy = f * sin(a);
-            }
-            double g = s_obj[n].d200;
-            if (g > 0.0) {
-                if (!(fx + g <= 0.0))
-                    s_obj[n].d200 = g + fx;
-                else
-                    s_obj[n].d200 = 0;
-            } else if (g + fx >= 0.0)
-                s_obj[n].d200 = 0;
-            else
-                s_obj[n].d200 = g + fx;
-            g = s_obj[n].d208;
-            if (!(g > 0.0)) {
-                if (!(fy + g >= 0.0))
-                    s_obj[n].d208 = fy + g;
-                else
-                    s_obj[n].d208 = 0;
-                return 0;
-            }
-            if (g + fy <= 0.0)
+            if (!(fabs(fabs(a) - 3.1415926) < 1e-07 || fabs(a) < 1e-07 || v < LITTLE_D))
+                s_obj[n].d208 = s_obj[n].d208 + f * s_obj[n].d176 / v;
+            if (!(fabs(fabs(a) - 1.5707963) < LITTLE_RAD || fabs(fabs(a) - 4.7123889000000005) < LITTLE_RAD || v < LITTLE_D))
+                s_obj[n].d200 = s_obj[n].d200 + f * s_obj[n].d168 / v;
+            double ax = s_obj[n].d200 / s_obj[n].d216;
+            double ay = s_obj[n].d208 / s_obj[n].d216;
+            if (vx0 * (vx0 + ax * S_movin) < -LITTLE_D
+                && vy0 * (vy0 + ay * S_movin) < -LITTLE_D) {
                 s_obj[n].d208 = 0;
-            else
-                s_obj[n].d208 = fy + g;
-            return 0;
-        }
-        double c = ZZ[i][6];
-        if (c == 0.0) {
-            f = -ZZ[i][4] * powx(fabs(v), ZZ[i][5]);
-            c = ZZ[i][6];
-        }
-        if (c == 1.0)
-            f = -ZZ[i][4] * pow2(v, ZZ[i][5]) * s_obj[n].d216;
-        else if (c == 2.0)
-            f = ((-ZZ[i][4] * powx(v, ZZ[i][5]) * 4.0) / 3.0) * 3.141592653589793 * pow3(s_obj[n].d288, 3);
-        double aa, d;
-        if (v < LITTLE_D) {
-            aa = 0.0;
-            d = 1.5707963;
-        } else {
-            double a = asin(s_obj[n].d176 / v);
-            if (s_obj[n].d168 < 0.0)
-                a = 3.141592653589793 - a;
-            aa = fabs(a);
-            if (fabs(aa - 3.1415926) < 1e-07 || aa < 1e-07 || v < LITTLE_D)
-                d = fabs(aa - 1.5707963);
-            else {
-                d = fabs(aa - 1.5707963);
-                s_obj[n].d208 += (s_obj[n].d176 * f) / v;
+                s_obj[n].d176 = 0;
+                v_stopped = 1;
             }
-        }
-        if (!(d < LITTLE_RAD) && !(fabs(aa - 4.7123889000000005) < LITTLE_RAD) && !(v < LITTLE_D))
-            s_obj[n].d200 += (s_obj[n].d168 * f) / v;
-        if (vx0 * (vx0 + (s_obj[n].d200 / s_obj[n].d216) * S_movin) < -LITTLE_D
-            && -LITTLE_D > vy0 * ((s_obj[n].d208 / s_obj[n].d216) * S_movin + vy0)) {
-            s_obj[n].d208 = 0;
-            v_stopped = 1;
-            s_obj[n].d176 = 0;
         }
     }
     return 0;
@@ -2842,15 +2523,14 @@ int force_z(int n)
 void deal_sub_struct_data()
 {
     for (int i = 0; i < sub_struct_count; i++) {
-        if (sub_struct[i]->i0 != 0 && !(sub_struct[i]->s124 == ""))
-            continue;
-        delete sub_struct[i];
-        int last = sub_struct_count - 1;
-        sub_struct[i] = 0;
-        for (int j = i; j < last; j++)
-            sub_struct[j] = sub_struct[j + 1];
-        sub_struct_count = last;
-        i--;
+        if (sub_struct[i]->i0 == 0 || sub_struct[i]->s124 == "") {
+            delete sub_struct[i];
+            sub_struct[i] = 0;
+            for (int j = i; j < sub_struct_count - 1; j++)
+                sub_struct[j] = sub_struct[j + 1];
+            sub_struct_count--;
+            i--;
+        }
     }
 }
 
@@ -2858,11 +2538,12 @@ void deal_sub_struct_data()
 void deal_zhu_shi_s_data()
 {
     for (int i = 0; i < 100; i++) {
-        if (zhu_shi_s[i].i0 != 0)
-            continue;
-        for (; i < 99; i++)
-            zhu_shi_s[i] = zhu_shi_s[i + 1];
-        return;
+        if (zhu_shi_s[i].i0 == 0) {
+            for (int j = i; j < 99; j++) {
+                zhu_shi_s[j] = zhu_shi_s[j + 1];
+            }
+            return;
+        }
     }
 }
 
@@ -2880,194 +2561,174 @@ void ji_suan_jing_ding()
 {
     int dis[20];
     int kind[20];
-    int i, mode, j, k;
-    double a, dx, L, dy;
-
-    for (i = 0; i < 50; i++) {
-        S_OBJ_FORCE* F = &s_obj_force[i];
+    for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             return;
         if (s_obj[i].i116 == 0)
             continue;
-        if (s_obj[i].c457 == 0 && s_obj[i].c458 == 0 && s_obj[i].c459 == 0
-            && s_obj[i].c474 == 0 && s_obj[i].c475 == 0 && s_obj[i].c476 == 0)
+        if (s_obj[i].c457 == 0 && s_obj[i].c458 == 0 && s_obj[i].c459 == 0 && s_obj[i].c474 == 0 && s_obj[i].c475 == 0 && s_obj[i].c476 == 0)
             continue;
-        for (j = 0; j < 20; j++) {
+        for (int j = 0; j < 20; j++) {
             dis[j] = 0;
             kind[j] = 0;
         }
 restart:
-        F->i2024 = 0;
-        F->d2016 = 0;
-        F->d2000 = 0;
-        F->d2008 = 0;
-        F->i2056 = 0;
-        F->d2048 = 0;
-        F->d2032 = 0;
-        F->d2040 = 0;
-        for (j = 0; j < 20; j++)
+        s_obj_force[i].i2024 = 0;
+        s_obj_force[i].d2016 = 0;
+        s_obj_force[i].d2000 = 0;
+        s_obj_force[i].d2008 = 0;
+        s_obj_force[i].i2056 = 0;
+        s_obj_force[i].d2048 = 0;
+        s_obj_force[i].d2032 = 0;
+        s_obj_force[i].d2040 = 0;
+        for (int j = 0; j < 20; j++)
             kind[j] = 0;
-        for (j = 0; j < 20; j++) {
+        for (int j = 0; j < 20; j++) {
             if ("" == SH_name[j])
                 break;
             if (dis[j] == 1)
                 continue;
-            k = sub_struct_name_to_index(SH_name[j]);
-            if (SH[j][5] != (double)i || sub_struct[k]->i4 != 1)
-                continue;
-            double len = 0;
-            int cnt = sh_ding[j].i400;
-            if (cnt == 0) {
-                dy = s_obj[i].d160 - SH[j][1];
-                dx = s_obj[i].d152 - SH[j][0];
-                L = sqrt(pow2(dx, 2) + pow2(dy, 2));
-            } else {
-                int p = sh_ding[j].i0[cnt - 1];
-                dy = s_obj[i].d160 - ding_zi[p].d16;
-                dx = s_obj[i].d152 - ding_zi[p].d8;
-                p = sh_ding[j].i0[sh_ding[j].i400 - 1];
-                L = sqrt(pow2(dy, 2) + pow2(dx, 2));
-                len = sqrt(pow2(SH[j][0] - ding_zi[p].d8, 2) + pow2(SH[j][1] - ding_zi[p].d16, 2)) + L;
-                for (int m = 0; m < sh_ding[j].i400 - 1; m++) {
-                    int p0 = sh_ding[j].i0[m];
-                    int p1 = sh_ding[j].i0[m + 1];
-                    len = len + sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
-                                     + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
+            int k = sub_struct_name_to_index(SH_name[j]);
+            if (SH[j][5] == i && sub_struct[k]->i4 == 1) {
+                double dx, dy, L, a;
+                double len = 0;
+                if (sh_ding[j].i400 == 0) {
+                    dx = s_obj[i].d152 - SH[j][0];
+                    dy = s_obj[i].d160 - SH[j][1];
+                    L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+                } else {
+                    dx = s_obj[i].d152 - ding_zi[sh_ding[j].i0[sh_ding[j].i400 - 1]].d8;
+                    dy = s_obj[i].d160 - ding_zi[sh_ding[j].i0[sh_ding[j].i400 - 1]].d16;
+                    L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+                    len = L + sqrt(pow2(SH[j][0] - ding_zi[sh_ding[j].i0[sh_ding[j].i400 - 1]].d8, 2) + pow2(SH[j][1] - ding_zi[sh_ding[j].i0[sh_ding[j].i400 - 1]].d16, 2));
+                    for (int m = 0; m < sh_ding[j].i400 - 1; m++)
+                        len = len + sqrt(pow2(ding_zi[sh_ding[j].i0[m]].d8 - ding_zi[sh_ding[j].i0[m + 1]].d8, 2) + pow2(ding_zi[sh_ding[j].i0[m]].d16 - ding_zi[sh_ding[j].i0[m + 1]].d16, 2));
+                }
+                if ((L - SH[j][2] > -0.0001 * SH[j][2] && sh_ding[j].i400 == 0) || (len - SH[j][2] > -0.0001 * SH[j][2] && sh_ding[j].i400 != 0)) {
+                    if (fabs(dy) < LITTLE_D) {
+                        if (dx >= 0.0)
+                            a = 0.0;
+                        else
+                            a = 3.141592653589793;
+                    } else {
+                        a = asin(dy / L);
+                        if (dx < 0.0)
+                            a = 3.141592653589793 - a;
+                        if (a < 0.0)
+                            a = 6.283185307179586 + a;
+                    }
+                    if (s_obj_force[i].i2024 == 0) {
+                        s_obj_force[i].i2024 = 1;
+                        kind[j] = 1;
+                        s_obj_force[i].d2016 = a;
+                    } else if (s_obj_force[i].i2056 == 0) {
+                        s_obj_force[i].i2056 = 1;
+                        kind[j] = 2;
+                        s_obj_force[i].d2048 = a;
+                    }
                 }
             }
-            double r = SH[j][2];
-            if (r * -0.0001 < L - r && sh_ding[j].i400 == 0)
-                ;
-            else if (len - r > -0.0001 * r && sh_ding[j].i400 != 0)
-                ;
-            else
-                continue;
-            if (!(fabs(dy) < LITTLE_D)) {
-                a = asin(dy / L);
-                if (dx < 0.0)
-                    a = 3.141592653589793 - a;
-                if (a < 0.0)
-                    a = 6.283185307179586 + a;
-            } else {
-                if (dx >= 0.0)
-                    a = 0.0;
-                else
-                    a = 3.141592653589793;
-            }
-            if (F->i2024 != 0) {
-                if (F->i2056 == 0) {
-                    kind[j] = 2;
-                    F->d2048 = a;
-                    F->i2056 = 1;
-                }
-                continue;
-            }
-            F->i2024 = 1;
-            kind[j] = 1;
-            F->d2016 = a;
         }
-        for (j = 0; j < 20; j++) {
+        for (int j = 0; j < 20; j++) {
             if (GAN_name[j] == "")
                 break;
-            k = sub_struct_name_to_index(GAN_name[j]);
-            if ((double)i != GAN[j][5] || sub_struct[k]->i4 != 1)
-                continue;
-            dx = s_obj[i].d152 - GAN[j][0];
-            dy = s_obj[i].d160 - GAN[j][1];
-            L = sqrt(pow2(dy, 2) + pow2(dx, 2));
-            if (!(fabs(dy) < LITTLE_D)) {
-                a = asin(dy / L);
-                if (dx < 0.0)
-                    a = 3.141592653589793 - a;
-                if (a < 0.0)
-                    a = 6.283185307179586 + a;
-            } else {
-                if (dx >= 0.0)
-                    a = 0.0;
-                else
-                    a = 3.141592653589793;
-            }
-            if (F->i2024 == 0) {
-                F->d2016 = a;
-                F->i2024 = 1;
-            } else if (F->i2056 == 0) {
-                F->d2048 = a;
-                F->i2056 = 1;
+            int k = sub_struct_name_to_index(GAN_name[j]);
+            if (GAN[j][5] == i && sub_struct[k]->i4 == 1) {
+                double a;
+                double dx = s_obj[i].d152 - GAN[j][0];
+                double dy = s_obj[i].d160 - GAN[j][1];
+                double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+                if (fabs(dy) < LITTLE_D) {
+                    if (dx >= 0.0)
+                        a = 0.0;
+                    else
+                        a = 3.141592653589793;
+                } else {
+                    a = asin(dy / L);
+                    if (dx < 0.0)
+                        a = 3.141592653589793 - a;
+                    if (a < 0.0)
+                        a = 6.283185307179586 + a;
+                }
+                if (s_obj_force[i].i2024 == 0) {
+                    s_obj_force[i].d2016 = a;
+                    s_obj_force[i].i2024 = 1;
+                } else if (s_obj_force[i].i2056 == 0) {
+                    s_obj_force[i].d2048 = a;
+                    s_obj_force[i].i2056 = 1;
+                }
             }
         }
-        mode = 0;
-        if (F->i1992 == 2) {
-            if (F->i2024 == 0) {
+        int mode = 0;
+        if (s_obj_force[i].i1992 == 2) {
+            if (s_obj_force[i].i2024 == 0) {
+                s_obj_force[i].d2016 = s_obj_force[i].d1984;
+                s_obj_force[i].i2024 = 1;
                 mode = 1;
-                F->i2024 = 1;
-                F->d2016 = F->d1984;
-            } else if (F->i2056 == 0) {
+            } else if (s_obj_force[i].i2056 == 0) {
+                s_obj_force[i].d2048 = s_obj_force[i].d1984;
+                s_obj_force[i].i2056 = 1;
                 mode = 2;
-                F->d2048 = F->d1984;
-                F->i2056 = 1;
             }
         }
-        {
-            double fx = s_obj[i].d184 * s_obj[i].d216 - F->d0;
-            double fy = s_obj[i].d216 * s_obj[i].d192 - F->d8;
-            sqrt(pow2(fx, 2) + pow2(fy, 2));    /* vendor: not used */
-            xy_to_rad(fx, fy);          /* vendor: not used */
-            if (F->i2024 == 1) {
-                if (F->i2056 == 1) {
-                    double t1 = tan(F->d2016);
-                    double t2 = tan(F->d2048);
-                    double x = (fy - fx * t2) / (t1 - t2);
-                    double x2 = fx - x;
-                    F->d2000 = x;
-                    F->d2032 = x2;
-                    F->d2040 = t2 * x2;
-                    F->d2008 = t1 * x;
-                    double r1 = xy_to_rad(x, t1 * x);
-                    double r2 = xy_to_rad(F->d2032, F->d2040);
-                    for (j = 0; j < 20; j++) {
-                        if (kind[j] == 1) {
-                            if (fabs(r1 - F->d2016) < 1.0) {
-                                dis[j] = 1;
-                                goto restart;
-                            }
-                        } else if (kind[j] == 2 && fabs(r2 - F->d2048) < 1.0) {
-                            dis[j] = 1;
-                            goto restart;
-                        }
+        double fx = s_obj[i].d216 * s_obj[i].d184 - s_obj_force[i].d0;
+        double fy = s_obj[i].d216 * s_obj[i].d192 - s_obj_force[i].d8;
+        double T = sqrt(pow2(fx, 2) + pow2(fy, 2));     /* vendor: not used */
+        double b = xy_to_rad(fx, fy);                   /* vendor: not used */
+        if (s_obj_force[i].i2024 == 1 && s_obj_force[i].i2056 == s_obj_force[i].i2024) {
+            double t1 = tan(s_obj_force[i].d2016);
+            double t2 = tan(s_obj_force[i].d2048);
+            s_obj_force[i].d2000 = (fy - fx * t2) / (t1 - t2);
+            s_obj_force[i].d2008 = t1 * s_obj_force[i].d2000;
+            s_obj_force[i].d2032 = fx - s_obj_force[i].d2000;
+            s_obj_force[i].d2040 = t2 * s_obj_force[i].d2032;
+            double r1 = xy_to_rad(s_obj_force[i].d2000, s_obj_force[i].d2008);
+            double r2 = xy_to_rad(s_obj_force[i].d2032, s_obj_force[i].d2040);
+            for (int j = 0; j < 20; j++) {
+                if (kind[j] == 1) {
+                    if (fabs(r1 - s_obj_force[i].d2016) < 1.0) {
+                        dis[j] = 1;
+                        goto restart;
                     }
-                } else if (F->i2056 == 0) {
-                    F->d2008 = fy;
-                    F->d2000 = fx;
-                    double t = F->d2016;
-                    double b = xy_to_rad(F->d2000, F->d2008);
-                    double T = sqrt(pow2(F->d2008, 2) + pow2(F->d2000, 2));
-                    double T1 = cos(t - b) * T;
-                    F->d2000 = cos(t) * T1;
-                    F->d2008 = T1 * sin(t);
-                    double r1 = xy_to_rad(F->d2000, F->d2008);
-                    for (j = 0; j < 20; j++) {
-                        if (kind[j] == 1 && fabs(r1 - F->d2016) < 1.0) {
-                            dis[j] = kind[j];
-                            goto restart;
-                        }
+                } else if (kind[j] == 2) {
+                    if (fabs(r2 - s_obj_force[i].d2048) < 1.0) {
+                        dis[j] = 1;
+                        goto restart;
+                    }
+                }
+            }
+        } else if (s_obj_force[i].i2024 == 1 && s_obj_force[i].i2056 == 0) {
+            s_obj_force[i].d2000 = fx;
+            s_obj_force[i].d2008 = fy;
+            double T = sqrt(pow2(s_obj_force[i].d2000, 2) + pow2(s_obj_force[i].d2008, 2));
+            double b = xy_to_rad(s_obj_force[i].d2000, s_obj_force[i].d2008);
+            T = T * cos(s_obj_force[i].d2016 - b);
+            s_obj_force[i].d2000 = T * cos(s_obj_force[i].d2016);
+            s_obj_force[i].d2008 = T * sin(s_obj_force[i].d2016);
+            double r1 = xy_to_rad(s_obj_force[i].d2000, s_obj_force[i].d2008);
+            for (int j = 0; j < 20; j++) {
+                if (kind[j] == 1) {
+                    if (fabs(r1 - s_obj_force[i].d2016) < 1.0) {
+                        dis[j] = 1;
+                        goto restart;
                     }
                 }
             }
         }
         if (mode == 1) {
-            F->d1968 = F->d2000;
-            F->d1976 = F->d2008;
-            F->i1992 = 1;
-            F->d2000 = 0;
-            F->d2008 = 0;
-            F->i2024 = 0;
+            s_obj_force[i].d1968 = s_obj_force[i].d2000;
+            s_obj_force[i].d1976 = s_obj_force[i].d2008;
+            s_obj_force[i].i1992 = 1;
+            s_obj_force[i].d2000 = 0;
+            s_obj_force[i].d2008 = 0;
+            s_obj_force[i].i2024 = 0;
         } else if (mode == 2) {
-            F->d1968 = F->d2032;
-            F->d1976 = F->d2040;
-            F->i1992 = 1;
-            F->d2032 = 0;
-            F->d2040 = 0;
-            F->i2056 = 0;
+            s_obj_force[i].d1968 = s_obj_force[i].d2032;
+            s_obj_force[i].d1976 = s_obj_force[i].d2040;
+            s_obj_force[i].i1992 = 1;
+            s_obj_force[i].d2032 = 0;
+            s_obj_force[i].d2040 = 0;
+            s_obj_force[i].i2056 = 0;
         }
     }
 }
@@ -3077,59 +2738,56 @@ restart:
  * measurement whose objects (s76/s80/s84, kinds i40/i48/i56) no longer
  * exist is deleted the same way. Fixed-point coordinates naming a
  * variable that no longer exists become "0". */
+static inline int bl_name_to_index(QString name)
+{
+    for (int i = 0; i < myallbl.num; i++) {
+        if (myallbl.b[i].name == "")
+            return -1;
+        if (myallbl.b[i].name == name)
+            return i;
+    }
+    return -1;
+}
+
 void deal_du_liang_data()
 {
-    int i, j;
+    int i;
 
 restart:
     for (i = 0; i < 100; i++) {
-        if (du_liang[i].i0 != 0)
-            continue;
-        if (du_liang[i].s64 != "") {
-            QString name = du_liang[i].s64;
-            for (j = 0; j < myallbl.num; j++) {
-                if (myallbl.b[j].name == "")
-                    break;
-                if (myallbl.b[j].name == name) {
-                    if (j != -1) {
-                        for (; j < 9999; j++)
-                            myallbl.b[j] = myallbl.b[j + 1];
-                        myallbl.num--;
-                    }
-                    break;
+        if (du_liang[i].i0 == 0) {
+            if (du_liang[i].s64 != "") {
+                int k = bl_name_to_index(du_liang[i].s64);
+                if (k != -1) {
+                    for (int j = k; j < 9999; j++)
+                        myallbl.b[j] = myallbl.b[j + 1];
+                    myallbl.num--;
                 }
             }
+            for (int j = i; j < 99; j++)
+                du_liang[j] = du_liang[j + 1];
+            break;
         }
-        for (; i < 99; i++) {
-            du_liang[i].i0 = du_liang[i + 1].i0;
-            du_liang[i].i4 = du_liang[i + 1].i4;
-            du_liang[i].i8 = du_liang[i + 1].i8;
-            du_liang[i].i12 = du_liang[i + 1].i12;
-            du_liang[i].i16 = du_liang[i + 1].i16;
-            du_liang[i].i20 = du_liang[i + 1].i20;
-            du_liang[i].i24 = du_liang[i + 1].i24;
-            du_liang[i].d32 = du_liang[i + 1].d32;
-            du_liang[i].i40 = du_liang[i + 1].i40;
-            du_liang[i].i44 = du_liang[i + 1].i44;
-            du_liang[i].i48 = du_liang[i + 1].i48;
-            du_liang[i].i52 = du_liang[i + 1].i52;
-            du_liang[i].i56 = du_liang[i + 1].i56;
-            du_liang[i].i60 = du_liang[i + 1].i60;
-            du_liang[i].s64 = du_liang[i + 1].s64;
-            du_liang[i].s68 = du_liang[i + 1].s68;
-            du_liang[i].s72 = du_liang[i + 1].s72;
-            du_liang[i].s76 = du_liang[i + 1].s76;
-            du_liang[i].s80 = du_liang[i + 1].s80;
-            du_liang[i].s84 = du_liang[i + 1].s84;
-        }
-        break;
     }
     for (i = 0; i < 100; i++) {
         if (du_liang[i].i0 == 0)
             break;
-        if ((du_liang[i].s76 != "" && obj_name_to_index(du_liang[i].i40, du_liang[i].s76) == -1)
-            || (du_liang[i].s80 != "" && obj_name_to_index(du_liang[i].i48, du_liang[i].s80) == -1)
-            || (du_liang[i].s84 != "" && obj_name_to_index(du_liang[i].i56, du_liang[i].s84) == -1)) {
+        int k = 0;
+        if (du_liang[i].s76 != "")
+            k = obj_name_to_index(du_liang[i].i40, du_liang[i].s76);
+        if (k == -1) {
+            du_liang[i].i0 = 0;
+            goto restart;
+        }
+        if (du_liang[i].s80 != "")
+            k = obj_name_to_index(du_liang[i].i48, du_liang[i].s80);
+        if (k == -1) {
+            du_liang[i].i0 = 0;
+            goto restart;
+        }
+        if (du_liang[i].s84 != "")
+            k = obj_name_to_index(du_liang[i].i56, du_liang[i].s84);
+        if (k == -1) {
             du_liang[i].i0 = 0;
             goto restart;
         }
@@ -3137,27 +2795,9 @@ restart:
     for (i = 0; i < 100; i++) {
         if (gu_ding_dian[i].i0 == 0)
             return;
-        QString x = gu_ding_dian[i].s92;
-        for (j = 0; j < myallbl.num; j++) {
-            if (myallbl.b[j].name == "")
-                break;
-            if (myallbl.b[j].name == x)
-                goto found_x;
-        }
-        j = -1;
-found_x:
-        if (j == -1)
+        if (bl_name_to_index(gu_ding_dian[i].s92) == -1)
             gu_ding_dian[i].s92 = "0";
-        QString y = gu_ding_dian[i].s96;
-        for (j = 0; j < myallbl.num; j++) {
-            if (myallbl.b[j].name == "")
-                break;
-            if (myallbl.b[j].name == y)
-                goto found_y;
-        }
-        j = -1;
-found_y:
-        if (j == -1)
+        if (bl_name_to_index(gu_ding_dian[i].s96) == -1)
             gu_ding_dian[i].s96 = "0";
     }
 }
@@ -3378,113 +3018,125 @@ int ct_get_ddd(int n)
  * TB[tb_adj_n][4] of the ridden track.) */
 int Tb_fun_position(int n)
 {
-    S_OBJ* o;
-    int i;
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-
-    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); i++) {
-        int k = sub_struct_name_to_index(TB_name[i]);
-        if (sub_struct[k]->i4 == 0)
-            continue;
-        if (tb_have == 1 && tb_adj_n == i)
-            continue;
-        o = &s_obj[n];
-        double x = o->d152;
-        if ((TB[i][5] < x && TB[i][7] < x) || (TB[i][5] > x && x < TB[i][7])) {
-            double y = o->d160;
-            if ((TB[i][6] < y && TB[i][8] < y) || (y < TB[i][6] && y < TB[i][8]))
-                continue;
-        }
-        if (TB[i][8] < TB[i][6] && (TB[i][6] < o->d160 - o->d288 || o->d288 + o->d160 < TB[i][8]))
-            continue;
-        if (TB[i][6] < TB[i][8] && (TB[i][8] < o->d160 - o->d288 || o->d160 + o->d288 < TB[i][6]))
-            continue;
-        if (TB[i][7] < TB[i][5] && (TB[i][5] < x - o->d288 || x + o->d288 < TB[i][7]))
-            continue;
-        if (TB[i][5] < TB[i][7] && (TB[i][7] < x - o->d288 || x + o->d288 < TB[i][5]))
-            continue;
-        double y = o->d160;
-        double d = (x * TB[i][0] + y * TB[i][1] + TB[i][2]) / TB[i][3];
-        if (d > 0.0) {
-            if (d - o->d288 > 0.0)
-                continue;
-        } else if (d + o->d288 < 0.0)
-            continue;
-        double a = TB[i][4];
-        double aa = fabs(a);
-        double ta = TB[tb_adj_n][4];
-        if (aa < LITTLE_RAD || fabs(ta - 3.141592653589793) < LITTLE_RAD) {
-            use_tb = 1;
-            o->d160 = y + o->d176 * S_movin;
-        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
-                   || fabs(fabs(ta) - 4.71238898038469) < LITTLE_RAD) {
-            use_tb = 1;
-            o->d152 = o->d168 * S_movin + x;
-        } else {
-            double s = sin(a);
-            double c = cos(a);
-            double u = -(c * o->d176 - s * o->d168);
-            use_tb = 1;
-            o->d160 -= S_movin * (c * u);
-            o->d152 = x + s * u * S_movin;
-        }
-    }
-    for (i = 0; i < 50; i++) {
-        if (s_obj[i].i0 == 0)
+    for (int i = 0;; i++) {
+        if (0.0 == TB[i][0] && 0.0 == TB[i][1])
             break;
-        if ((tb_have == 3 || tb_have == 4) && i == tb_adj_n && s_obj[i].i0 == tb_have)
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (0 == sub_struct[k]->i4)
             continue;
-        if ((unsigned)(s_obj[i].i0 - 3) >= 2)
+        if (tb_have == 1 && i == tb_adj_n)
             continue;
-        VLM_TB_BASE_LINE((&s_obj[i]), x1, y1, x2, y2)
+        if (((s_obj[n].d152 > TB[i][5] && s_obj[n].d152 > TB[i][7]) || (TB[i][5] > s_obj[n].d152 && s_obj[n].d152 < TB[i][7]))
+            && ((s_obj[n].d160 > TB[i][6] && s_obj[n].d160 > TB[i][8]) || (s_obj[n].d160 < TB[i][6] && s_obj[n].d160 < TB[i][8])))
+            continue;
+        if (TB[i][8] < TB[i][6] && (TB[i][6] < s_obj[n].d160 - s_obj[n].d288 || s_obj[n].d160 + s_obj[n].d288 < TB[i][8]))
+            continue;
+        if (TB[i][8] > TB[i][6] && (TB[i][8] < s_obj[n].d160 - s_obj[n].d288 || s_obj[n].d160 + s_obj[n].d288 < TB[i][6]))
+            continue;
+        if (TB[i][5] > TB[i][7] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][5] || s_obj[n].d288 + s_obj[n].d152 < TB[i][7]))
+            continue;
+        if (TB[i][7] > TB[i][5] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][7] || s_obj[n].d288 + s_obj[n].d152 < TB[i][5]))
+            continue;
+        double d = (s_obj[n].d152 * TB[i][0] + s_obj[n].d160 * TB[i][1] + TB[i][2]) / TB[i][3];
+        if (d > 0.0) {
+            if (d - s_obj[n].d288 > 0.0)
+                continue;
+        } else {
+            if (d + s_obj[n].d288 < 0.0)
+                continue;
+        }
+        if (fabs(TB[i][4]) < LITTLE_RAD || fabs(TB[tb_adj_n][4] - 3.141592653589793) < LITTLE_RAD) {
+            s_obj[n].d160 += s_obj[n].d176 * S_movin;
+            use_tb = 1;
+            continue;
+        }
+        if (fabs(fabs(TB[i][4]) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(TB[tb_adj_n][4]) - 4.71238898038469) < LITTLE_RAD) {
+            use_tb = 1;
+            s_obj[n].d152 += S_movin * s_obj[n].d168;
+            continue;
+        }
+        double s = sin(TB[i][4]);
+        double c = cos(TB[i][4]);
+        double vn = -(-s_obj[n].d168 * s + c * s_obj[n].d176);
+        s_obj[n].d152 += s * vn * S_movin;
+        use_tb = 1;
+        s_obj[n].d160 -= c * vn * S_movin;
+    }
+    for (int i = 0; i < 50; i++) {
+        if (0 == s_obj[i].i0)
+            break;
+        if (tb_have == 3 && i == tb_adj_n && tb_have == s_obj[i].i0)
+            continue;
+        if (tb_have == 4 && tb_adj_n == i && s_obj[i].i0 == tb_have)
+            continue;
+        if (3 != s_obj[i].i0 && s_obj[i].i0 != 4)
+            continue;
+        double x2, x1, y1, y2;
+        if (s_obj[i].i0 == 3) {
+            y1 = s_obj[i].d160 + s_obj[i].d16 / 2.0;
+            x2 = s_obj[i].d152 - s_obj[i].d8 / 2.0;
+            x1 = s_obj[i].d152 + s_obj[i].d8 / 2.0;
+            y2 = s_obj[i].d160 + s_obj[i].d16 / 2.0;
+        }
+        if (s_obj[i].i0 == 4) {
+            if (s_obj[i].i76 == 0) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0 * 2.0;
+                y1 = 2.0 * (s_obj[i].d16 / 3.0) + s_obj[i].d160;
+                x1 = s_obj[i].d8 / 3.0 + s_obj[i].d152;
+                y2 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+            }
+            if (s_obj[i].i76 == 1) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0;
+                x1 = s_obj[i].d152 + s_obj[i].d8 / 3.0 * 2.0;
+                y2 = s_obj[i].d160 + 2.0 * (s_obj[i].d16 / 3.0);
+                y1 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+            }
+        }
         double dx = x2 - x1;
         if (fabs(dx) < LITTLE_D)
             dx = LITTLE_D;
         double dy = y2 - y1;
-        double dd = LITTLE_D;
-        if (!(fabs(dy) < LITTLE_D))
-            dd = dy;
-        double k = -dx / dd;
-        double a = atan(-1.0 / k);
-        o = &s_obj[n];
-        double l = vlsqrt(k * k + 1.0);
-        double x = o->d152;
-        if ((x2 < x && x1 < x) || (x < x2 && x < x1)) {
-            double y = o->d160;
-            if ((y2 < y && y1 < y) || (y < y2 && y < y1))
-                continue;
-        }
-        if (y2 > y1 && (y2 < o->d160 - o->d288 || o->d160 + o->d288 < y1))
+        if (fabs(dy) < LITTLE_D)
+            dy = LITTLE_D;
+        double B = -dx / dy;
+        double C = B * ((y2 - y1) / dx * x2 - y2);
+        double a = atan(-1.0 / B);
+        double L = vlsqrt(1.0 + B * B);
+        if (((s_obj[n].d152 > x1 && x2 < s_obj[n].d152) || (s_obj[n].d152 < x1 && s_obj[n].d152 < x2))
+            && ((s_obj[n].d160 > y1 && s_obj[n].d160 > y2) || (s_obj[n].d160 < y1 && s_obj[n].d160 < y2)))
             continue;
-        if (y2 < y1 && (y1 < o->d160 - o->d288 || y2 > o->d160 + o->d288))
+        if (y2 > y1 && (s_obj[n].d160 - s_obj[n].d288 > y2 || s_obj[n].d160 + s_obj[n].d288 < y1))
             continue;
-        if (x1 < x2 && (x2 < x - o->d288 || x + o->d288 < x1))
+        if (y2 < y1 && (s_obj[n].d160 - s_obj[n].d288 > y1 || s_obj[n].d160 + s_obj[n].d288 < y2))
             continue;
-        if (x2 < x1 && (x1 < x - o->d288 || x + o->d288 < x2))
+        if (x2 > x1 && (s_obj[n].d152 - s_obj[n].d288 > x2 || s_obj[n].d288 + s_obj[n].d152 < x1))
             continue;
-        double y = o->d160;
-        double d = (k * ((dy / dx) * x2 - y2) + (x + k * y)) / l;
+        if (x1 > x2 && (s_obj[n].d152 - s_obj[n].d288 > x1 || s_obj[n].d152 + s_obj[n].d288 < x2))
+            continue;
+        double d = (s_obj[n].d152 + B * s_obj[n].d160 + C) / L;
         if (d > 0.0) {
-            if (d - o->d288 > 0.0)
+            if (d - s_obj[n].d288 > 0.0)
                 continue;
-        } else if (d + o->d288 < 0.0)
-            continue;
-        double aa = fabs(a);
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            use_tb = s_obj[i].i0;
-            o->d160 = y + o->d176 * S_movin;
-        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
-                   || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
-            use_tb = s_obj[i].i0;
-            o->d152 = x + o->d168 * S_movin;
         } else {
-            double s = sin(a);
-            double c = cos(a);
-            use_tb = s_obj[i].i0;
-            double u = -(c * o->d176 - s * o->d168);
-            o->d160 -= S_movin * (c * u);
-            o->d152 = s * u * S_movin + x;
+            if (0.0 > d + s_obj[n].d288)
+                continue;
         }
+        if (fabs(a) < LITTLE_RAD || LITTLE_RAD > fabs(a - 3.141592653589793)) {
+            s_obj[n].d160 = s_obj[n].d160 + s_obj[n].d176 * S_movin;
+            use_tb = s_obj[i].i0;
+            continue;
+        }
+        if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD || LITTLE_RAD > fabs(fabs(a) - 4.71238898038469)) {
+            use_tb = s_obj[i].i0;
+            s_obj[n].d152 += S_movin * s_obj[n].d168;
+            continue;
+        }
+        double s = sin(a);
+        double c = cos(a);
+        use_tb = s_obj[i].i0;
+        double vn = -(s * -s_obj[n].d168 + c * s_obj[n].d176);
+        s_obj[n].d152 += s * vn * S_movin;
+        s_obj[n].d160 -= c * vn * S_movin;
     }
     return 0;
 }
@@ -3500,135 +3152,139 @@ int Tb_fun_position(int n)
  * object index.) */
 int Tb_fun(int n)
 {
-    int i;
-    S_OBJ* o;
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-
-    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); ) {
-        int k = sub_struct_name_to_index(TB_name[i]);
-        if (sub_struct[k]->i4 != 0 && (tb_have != 1 || i != tb_adj_n)) {
-            o = &s_obj[n];
-            double x = o->d152;
-            if ((TB[i][5] < x && TB[i][7] < x) || (x < TB[i][5] && x < TB[i][7])) {
-                double y = o->d160;
-                if ((TB[i][6] < y && TB[i][8] < y) || (y < TB[i][6] && y < TB[i][8]))
-                    goto next;
-            }
-            if (TB[i][8] < TB[i][6] && (TB[i][6] < o->d160 - o->d288 || o->d160 + o->d288 < TB[i][8]))
-                goto next;
-            if (TB[i][6] < TB[i][8] && (TB[i][8] < o->d160 - o->d288 || TB[i][6] > o->d160 + o->d288))
-                goto next;
-            if (TB[i][7] < TB[i][5] && (TB[i][5] < x - o->d288 || x + o->d288 < TB[i][7]))
-                goto next;
-            if (TB[i][5] < TB[i][7] && (TB[i][7] < x - o->d288 || x + o->d288 < TB[i][5]))
-                goto next;
-            {
-                double d = (x * TB[i][0] + o->d160 * TB[i][1] + TB[i][2]) / TB[i][3];
-                if (d > 0.0) {
-                    if (d - o->d288 > 0.0)
-                        goto next;
-                } else if (0.0 > d + o->d288)
-                    goto next;
-                double a = TB[i][4];
-                double ta = TB[tb_adj_n][4];
-                double aa = fabs(a);
-                if (aa < LITTLE_RAD || fabs(ta - 3.141592653589793) < LITTLE_RAD) {
-                    o->d160 -= o->d176 * S_movin;
-                    o->d176 = -o->d320 * (1.0 - o->d128);
-                    use_tb = 1;
-                } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
-                           || fabs(fabs(ta) - 4.71238898038469) < LITTLE_RAD) {
-                    double vx = o->d168;
-                    use_tb = 1;
-                    o->d152 = x - vx * S_movin;
-                    o->d168 = -o->d312 * (1.0 - o->d128);
-                } else {
-                    double c = cos(a);
-                    double s = sin(a);
-                    double u = -(c * o->d176 - o->d168 * s);
-                    double w = -(c * o->d320 - o->d312 * s) * (1.0 - o->d128);
-                    double z = c * o->d312 + s * o->d320;
-                    o->d176 = s * z + c * w;
-                    o->d152 = x - s * u * S_movin;
-                    o->d160 = o->d160 + S_movin * (c * u);
-                    o->d168 = c * z - s * w;
-                    use_tb = 1;
-                }
-            }
-        }
-next:
-        i++;
-        if (i == 20)
+    for (int i = 0; i < 20; i++) {
+        if (TB[i][0] == 0.0 && TB[i][1] == 0.0)
             break;
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        if (tb_have == 1 && i == tb_adj_n)
+            continue;
+        if (((s_obj[n].d152 > TB[i][5] && s_obj[n].d152 > TB[i][7]) || (s_obj[n].d152 < TB[i][5] && s_obj[n].d152 < TB[i][7]))
+            && ((s_obj[n].d160 > TB[i][6] && s_obj[n].d160 > TB[i][8]) || (s_obj[n].d160 < TB[i][6] && TB[i][8] > s_obj[n].d160)))
+            continue;
+        if (TB[i][8] < TB[i][6] && (TB[i][6] < s_obj[n].d160 - s_obj[n].d288 || TB[i][8] > s_obj[n].d160 + s_obj[n].d288))
+            continue;
+        if (TB[i][6] < TB[i][8] && (s_obj[n].d160 - s_obj[n].d288 > TB[i][8] || s_obj[n].d160 + s_obj[n].d288 < TB[i][6]))
+            continue;
+        if (TB[i][5] > TB[i][7] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][5] || s_obj[n].d152 + s_obj[n].d288 < TB[i][7]))
+            continue;
+        if (TB[i][5] < TB[i][7] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][7] || s_obj[n].d152 + s_obj[n].d288 < TB[i][5]))
+            continue;
+        double d = (TB[i][2] + (s_obj[n].d152 * TB[i][0] + s_obj[n].d160 * TB[i][1])) / TB[i][3];
+        if (d > 0.0) {
+            if (d - s_obj[n].d288 > 0.0)
+                continue;
+        } else {
+            if (d + s_obj[n].d288 < 0.0)
+                continue;
+        }
+        if (fabs(TB[i][4]) < LITTLE_RAD || fabs(TB[tb_adj_n][4] - 3.141592653589793) < LITTLE_RAD) {
+            s_obj[n].d160 -= S_movin * s_obj[n].d176;
+            s_obj[n].d176 = -s_obj[n].d320 * (1.0 - s_obj[n].d128);
+            use_tb = 1;
+            continue;
+        }
+        if (fabs(fabs(TB[i][4]) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(TB[tb_adj_n][4]) - 4.71238898038469) < LITTLE_RAD) {
+            s_obj[n].d152 -= s_obj[n].d168 * S_movin;
+            use_tb = 1;
+            s_obj[n].d168 = -s_obj[n].d312 * (1.0 - s_obj[n].d128);
+            continue;
+        }
+        double c = cos(TB[i][4]);
+        double s = sin(TB[i][4]);
+        double vn = -(-s_obj[n].d168 * s + c * s_obj[n].d176);
+        s_obj[n].d152 -= s * vn * S_movin;
+        double wt = c * s_obj[n].d312 + s * s_obj[n].d320;
+        double wn = -(c * s_obj[n].d320 - s_obj[n].d312 * s) * (1.0 - s_obj[n].d128);
+        s_obj[n].d160 += c * vn * S_movin;
+        s_obj[n].d168 = c * wt - s * wn;
+        s_obj[n].d176 = wt * s + wn * c;
+        use_tb = 1;
     }
-    for (i = 0; i < 50; i++) {
+    for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             break;
-        if ((tb_have == 3 || tb_have == 4) && i == tb_adj_n && s_obj[i].i0 == tb_have)
+        if (tb_have == 3 && i == tb_adj_n && s_obj[i].i0 == tb_have)
             continue;
-        if ((unsigned)(s_obj[i].i0 - 3) >= 2)
+        if (tb_have == 4 && i == tb_adj_n && s_obj[i].i0 == tb_have)
             continue;
-        VLM_TB_BASE_LINE((&s_obj[i]), x1, y1, x2, y2)
+        if (s_obj[i].i0 != 3 && s_obj[i].i0 != 4)
+            continue;
+        double y1, x2, x1, y2;
+        if (s_obj[i].i0 == 3) {
+            x1 = s_obj[i].d152 + s_obj[i].d8 / 2.0;
+            y1 = s_obj[i].d16 / 2.0 + s_obj[i].d160;
+            x2 = s_obj[i].d152 - s_obj[i].d8 / 2.0;
+            y2 = s_obj[i].d160 + s_obj[i].d16 / 2.0;
+        }
+        if (s_obj[i].i0 == 4) {
+            if (s_obj[i].i76 == 0) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0 * 2.0;
+                x1 = s_obj[i].d152 + s_obj[i].d8 / 3.0;
+                y1 = s_obj[i].d160 + 2.0 * (s_obj[i].d16 / 3.0);
+                y2 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+            }
+            if (s_obj[i].i76 == 1) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0;
+                y1 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+                x1 = s_obj[i].d152 + s_obj[i].d8 / 3.0 * 2.0;
+                y2 = s_obj[i].d160 + s_obj[i].d16 / 3.0 * 2.0;
+            }
+        }
         double dx = x2 - x1;
-        double ndx = -dx;
-        if (fabs(dx) < LITTLE_D) {
+        if (fabs(dx) < LITTLE_D)
             dx = 1e-70;
-            ndx = -1e-70;
-        }
-        double dd = LITTLE_D;
         double dy = y2 - y1;
-        if (!(fabs(dy) < LITTLE_D))
-            dd = dy;
-        double k = ndx / dd;
-        double a = atan(-1.0 / k);
-        o = &s_obj[n];
-        double l = vlsqrt(1.0 + k * k);
-        double x = o->d152;
-        if ((x > x2 && x1 < x) || (x < x2 && x < x1)) {
-            double y = o->d160;
-            if ((y2 < y && y1 < y) || (y < y2 && y1 > y))
-                continue;
-        }
-        if (y2 > y1 && (y2 < o->d160 - o->d288 || o->d160 + o->d288 < y1))
+        if (fabs(dy) < LITTLE_D)
+            dy = LITTLE_D;
+        double B = -dx / dy;
+        double C = ((y2 - y1) / dx * x2 - y2) * B;
+        double a = atan(-1.0 / B);
+        double L = vlsqrt(B * B + 1.0);
+        if (((x1 < s_obj[n].d152 && s_obj[n].d152 > x2) || (s_obj[n].d152 < x1 && s_obj[n].d152 < x2))
+            && ((y1 < s_obj[n].d160 && s_obj[n].d160 > y2) || (s_obj[n].d160 < y1 && y2 > s_obj[n].d160)))
             continue;
-        if (y2 < y1 && (y1 < o->d160 - o->d288 || o->d160 + o->d288 < y2))
+        if (y2 > y1 && (s_obj[n].d160 - s_obj[n].d288 > y2 || s_obj[n].d160 + s_obj[n].d288 < y1))
             continue;
-        if (x1 < x2 && (x2 < x - o->d288 || x + o->d288 < x1))
+        if (y1 > y2 && (s_obj[n].d160 - s_obj[n].d288 > y1 || s_obj[n].d160 + s_obj[n].d288 < y2))
             continue;
-        if (x2 < x1 && (x1 < x - o->d288 || x + o->d288 < x2))
+        if (x1 < x2 && (s_obj[n].d152 - s_obj[n].d288 > x2 || s_obj[n].d152 + s_obj[n].d288 < x1))
             continue;
-        double y = o->d160;
-        double d = (k * ((dy / dx) * x2 - y2) + (x + k * y)) / l;
+        if (x1 > x2 && (s_obj[n].d152 - s_obj[n].d288 > x1 || s_obj[n].d288 + s_obj[n].d152 < x2))
+            continue;
+        double d = (s_obj[n].d160 * B + s_obj[n].d152 + C) / L;
         if (d > 0.0) {
-            if (0.0 < d - o->d288)
+            if (d - s_obj[n].d288 > 0.0)
                 continue;
-        } else if (o->d288 + d < 0.0)
-            continue;
-        double aa = fabs(a);
-        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
-            use_tb = s_obj[i].i0;
-            o->d160 = y - o->d176 * S_movin;
-            o->d176 = -o->d320 * (1.0 - o->d128);
-        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
-                   || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
-            o->d152 = x - o->d168 * S_movin;
-            use_tb = s_obj[i].i0;
-            o->d168 = -o->d312 * (1.0 - o->d128);
         } else {
-            double ta = TB[i][4];
-            double s1 = sin(ta);
-            double c1 = cos(ta);
-            double c2 = cos(a);
-            double s2 = sin(a);
-            double u = -(c1 * o->d176 - o->d168 * s1);
-            double w = -(c2 * o->d320 - o->d312 * s2) * (1.0 - o->d128);
-            double z = s2 * o->d320 + c2 * o->d312;
-            o->d176 = s2 * z + c2 * w;
-            o->d152 = x - s1 * u * S_movin;
-            o->d160 += S_movin * (c1 * u);
-            o->d168 = c2 * z - s2 * w;
-            use_tb = s_obj[i].i0;
+            if (s_obj[n].d288 + d < 0.0)
+                continue;
         }
+        if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            s_obj[n].d160 -= s_obj[n].d176 * S_movin;
+            use_tb = s_obj[i].i0;
+            s_obj[n].d176 = -s_obj[n].d320 * (1.0 - s_obj[n].d128);
+            continue;
+        }
+        if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD || fabs(fabs(a) - 4.71238898038469) < LITTLE_RAD) {
+            s_obj[n].d152 -= s_obj[n].d168 * S_movin;
+            s_obj[n].d168 = -s_obj[n].d312 * (1.0 - s_obj[n].d128);
+            use_tb = s_obj[i].i0;
+            continue;
+        }
+        double s1 = sin(TB[i][4]);
+        double c1 = cos(TB[i][4]);
+        double s = sin(a);
+        double c = cos(a);
+        double vn = -(-s_obj[n].d168 * s1 + c1 * s_obj[n].d176);
+        double wt = s_obj[n].d312 * c + s * s_obj[n].d320;
+        double wn = -(c * s_obj[n].d320 - s_obj[n].d312 * s) * (1.0 - s_obj[n].d128);
+        s_obj[n].d152 = s_obj[n].d152 - s1 * vn * S_movin;
+        s_obj[n].d160 += S_movin * (c1 * vn);
+        s_obj[n].d168 = c * wt - wn * s;
+        use_tb = s_obj[i].i0;
+        s_obj[n].d176 = s * wt + c * wn;
     }
     return 0;
 }
@@ -3682,13 +3338,13 @@ int each_sh_position(int n)
         int k = sub_struct_name_to_index(E_SH_name[i]);
         if (sub_struct[k]->i4 == 0)
             continue;
-        int a = (int)E_SH[i][0];
         int b;
-        if (n == a)
+        int a = (int)E_SH[i][0];
+        if (a == n)
             b = (int)E_SH[i][1];
         else {
             b = a;
-            if (n != (int)E_SH[i][1])
+            if ((int)E_SH[i][1] != n)
                 continue;
         }
         if (e_sh_hua_lun[i].i80 == 0) {
@@ -3698,12 +3354,13 @@ int each_sh_position(int n)
             double r = E_SH[i][2];
             if (L <= r)
                 continue;
-            if (L - r > r / 1000.0) {
-                double m = s_obj[b].d216;
+            if (r / 1000.0 < L - r) {
+                double m1 = s_obj[n].d216;
+                double m2 = s_obj[b].d216;
                 if (fabs(L) > LITTLE_D) {
-                    double e = m / (m + s_obj[n].d216) * (L - r);
-                    s_obj[n].d152 += (dx * e) / L;
-                    s_obj[n].d160 = s_obj[n].d160 + (e * dy) / L;
+                    double e = m2 / (m2 + m1) * (L - r);
+                    s_obj[n].d152 += e * dx / L;
+                    s_obj[n].d160 += e * dy / L;
                 }
                 VLM_UNSTICK((&s_obj[n]))
                 if (tb_get_no_n(b) == 0)
@@ -3711,10 +3368,10 @@ int each_sh_position(int n)
             }
             continue;
         }
+        int m;
         int p = e_sh_hua_lun[i].i0[0];
         double len = 0.0 + sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
                           + pow2(s_obj[a].d160 - hua_lun[p].d16, 2));
-        int m;
         for (m = 0; m < e_sh_hua_lun[i].i80 - 1; m++) {
             int p0 = e_sh_hua_lun[i].i0[m];
             int p1 = e_sh_hua_lun[i].i0[1 + m];
@@ -3730,23 +3387,23 @@ int each_sh_position(int n)
         p = e_sh_hua_lun[i].i0[0];
         int oa = (int)E_SH[i][0];
         double dya = hua_lun[p].d16 - s_obj[oa].d160;
-        double e = (len2 + len) - E_SH[i][2];
+        double e = len + len2 - E_SH[i][2];
         double dxa = hua_lun[p].d8 - s_obj[oa].d152;
+        double uay, uax;
         double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
-        double uax, uay;
         if (!(fabs(da) > LITTLE_D)) {
-            uay = 0.0;
             uax = 0.0;
+            uay = 0.0;
         } else {
             uay = dya / da;
             uax = dxa / da;
         }
-        ob = (int)E_SH[i][1];
         p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
+        ob = (int)E_SH[i][1];
+        double uby, ubx;
         double dyb = hua_lun[p].d16 - s_obj[ob].d160;
         double dxb = hua_lun[p].d8 - s_obj[ob].d152;
         double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
-        double ubx, uby;
         if (!(fabs(db) > LITTLE_D)) {
             uby = 0.0;
             ubx = 0.0;
@@ -3754,17 +3411,17 @@ int each_sh_position(int n)
             uby = dyb / db;
             ubx = dxb / db;
         }
-        if (!(e > E_SH[i][2] / 1000.0))
+        if (!(E_SH[i][2] / 1000.0 < e))
             continue;
         oa = (int)E_SH[i][0];
         ob = (int)E_SH[i][1];
         S_OBJ* A = &s_obj[oa];
         double M = A->d216 + s_obj[ob].d216;
-        double ea = s_obj[ob].d216 / M * e;
+        double ea = e * (s_obj[ob].d216 / M);
         double eb = e * (A->d216 / M);
-        if (n == oa) {
+        if (oa == n) {
             A->d152 = ea * uax + A->d152;
-            A->d160 = ea * uay + A->d160;
+            A->d160 = uay * ea + A->d160;
             VLM_UNSTICK(A)
             if (tb_get_no_n(ob) == 0 && ct_get_no_n((int)E_SH[i][1]) == 0) {
                 S_OBJ* B = &s_obj[(int)E_SH[i][1]];
@@ -3773,13 +3430,13 @@ int each_sh_position(int n)
                 VLM_UNSTICK(B)
             }
         }
-        if (n == (int)E_SH[i][1]) {
-            s_obj[n].d152 += ubx * eb;
-            s_obj[n].d160 += eb * uby;
+        if ((int)E_SH[i][1] == n) {
+            s_obj[n].d152 = s_obj[n].d152 + ubx * eb;
+            s_obj[n].d160 = s_obj[n].d160 + eb * uby;
             if (tb_get_no_n((int)E_SH[i][0]) == 0 && ct_get_no_n((int)E_SH[i][0]) == 0) {
                 S_OBJ* C = &s_obj[(int)E_SH[i][0]];
-                C->d160 = C->d160 + uay * ea;
-                C->d152 = C->d152 + ea * uax;
+                C->d152 = C->d152 + uax * ea;
+                C->d160 = ea * uay + C->d160;
             }
         }
     }
@@ -3810,16 +3467,16 @@ int each_Sh(int n)
             if ((int)E_SH[i][1] != n)
                 continue;
         }
+        double ra, rb, va;
         if (e_sh_hua_lun[i].i80 == 0) {
-            double dx = s_obj[b].d152 - s_obj[n].d152;
             double dy = s_obj[b].d160 - s_obj[n].d160;
+            double dx = s_obj[b].d152 - s_obj[n].d152;
             double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
-            if (L < E_SH[i][2])
+            if (E_SH[i][2] > L)
                 continue;
             double vx = s_obj[n].d168;
             double vy = s_obj[n].d176;
             double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
-            double va, ra;
             if (fabs(vy) < LITTLE_D) {
                 if (vx >= 0.0)
                     va = 0.0;
@@ -3832,110 +3489,139 @@ int each_Sh(int n)
                 if (va < 0.0)
                     va = 6.283185307179586 + va;
             }
-            if (!(fabs(dy) < LITTLE_D)) {
+            if (fabs(dy) < LITTLE_D) {
+                if (dx >= 0.0)
+                    ra = 0.0;
+                else
+                    ra = 3.141592653589793;
+            } else {
                 ra = asin(dy / L);
                 if (dx < 0.0)
                     ra = 3.141592653589793 - ra;
-                ra += 3.141592653589793;
-                if (ra < 0.0)
-                    ra += 6.283185307179586;
-            } else {
-                if (dx >= 0.0)
-                    ra = 3.141592653589793;
-                else
-                    ra = 6.283185307179586;
             }
-            if (ra >= 6.283185307179586)
-                ra -= 6.283185307179586;
-            ra -= 3.141592653589793;
+            ra += 3.141592653589793;
             if (ra < 0.0)
                 ra += 6.283185307179586;
-            if (!(fabs(ra - va) < 1.5707963267948966)
-                && !(fabs((6.283185307179586 + ra) - va) < 1.5707963267948966)
-                && !(fabs((ra - 6.283185307179586) - va) < 1.5707963267948966)) {
-                if (L != 0.0) {
-                    double ux = dx / L;
-                    double uy = dy / L;
-                    double nuy = -uy;
-                    double vn = ((uy * s_obj[n].d176 + ux * s_obj[n].d168) * s_obj[n].d216
-                                 + (ux * s_obj[b].d168 + s_obj[b].d176 * uy) * s_obj[b].d216)
-                                / (s_obj[n].d216 + s_obj[b].d216);
-                    double to = s_obj[n].d176 * ux + nuy * s_obj[n].d168;
-                    double tb = s_obj[b].d168 * nuy + s_obj[b].d176 * ux;
-                    s_obj[n].d168 = vn * ux + nuy * to;
-                    s_obj[b].d168 = vn * ux + nuy * tb;
-                    s_obj[n].d176 = uy * vn + ux * to;
-                    s_obj[b].d176 = uy * vn + ux * tb;
-                }
-                have_each_sh = 1;
+            if (ra >= 6.283185307179586)
+                ra -= 6.283185307179586;
+            rb = ra - 3.141592653589793;
+            if (rb < 0.0)
+                rb = 6.283185307179586 + rb;
+            if (fabs(rb - va) < 1.5707963267948966)
+                continue;
+            if (fabs(6.283185307179586 + rb - va) < 1.5707963267948966)
+                continue;
+            if (fabs(rb - 6.283185307179586 - va) < 1.5707963267948966)
+                continue;
+            if (L != 0.0) {
+                double ux = dx / L;
+                double uy = dy / L;
+                double t1 = -uy * s_obj[n].d168 + s_obj[n].d176 * ux;
+                double v2 = ux * s_obj[b].d168 + uy * s_obj[b].d176;
+                double t2 = -uy * s_obj[b].d168 + s_obj[b].d176 * ux;
+                double v1 = ux * s_obj[n].d168 + uy * s_obj[n].d176;
+                double vn = (v1 * s_obj[n].d216 + s_obj[b].d216 * v2) / (s_obj[b].d216 + s_obj[n].d216);
+                s_obj[n].d168 = vn * ux + -uy * t1;
+                s_obj[n].d176 = uy * vn + ux * t1;
+                s_obj[b].d168 = t2 * -uy + ux * vn;
+                s_obj[b].d176 = uy * vn + ux * t2;
             }
+            have_each_sh = 1;
             continue;
         }
         int p = e_sh_hua_lun[i].i0[0];
+        int m;
         double len = sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
                           + pow2(s_obj[a].d160 - hua_lun[p].d16, 2)) + 0.0;
-        int m;
         for (m = 0; m < e_sh_hua_lun[i].i80 - 1; m++) {
             int p0 = e_sh_hua_lun[i].i0[m];
-            int p1 = e_sh_hua_lun[i].i0[m + 1];
+            int p1 = e_sh_hua_lun[i].i0[1 + m];
             len = sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
                              + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2)) + len;
         }
-        int ob = (int)E_SH[i][1];
         p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
+        int ob = (int)E_SH[i][1];
         double len2 = sqrt(pow2(s_obj[ob].d152 - hua_lun[p].d8, 2)
                            + pow2(s_obj[ob].d160 - hua_lun[p].d16, 2));
         if (len2 + len < E_SH[i][2])
             continue;
         int oa = (int)E_SH[i][0];
-        double vy = s_obj[oa].d176;
-        double v = sqrt(pow2(s_obj[oa].d168, 2) + pow2(vy, 2));
-        if (!(fabs(vy) < LITTLE_D))
-            asin(vy / v);
+        double wxa = s_obj[oa].d168;
+        double wya = s_obj[oa].d176;
+        double sa = sqrt(pow2(wxa, 2) + pow2(wya, 2));
+        if (fabs(wya) < LITTLE_D) {
+            if (wxa >= 0.0)
+                va = 0.0;
+            else
+                va = 3.141592653589793;
+        } else {
+            va = asin(wya / sa);
+            if (wxa < 0.0)
+                va = 3.141592653589793 - va;
+            if (va < 0.0)
+                va = va + 6.283185307179586;
+        }
         p = e_sh_hua_lun[i].i0[0];
         oa = (int)E_SH[i][0];
-        double uay;
         double dxa = hua_lun[p].d8 - s_obj[oa].d152;
         double dya = hua_lun[p].d16 - s_obj[oa].d160;
         double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
-        if (fabs(dya) < LITTLE_D)
-            uay = dya / da;
-        else {
-            uay = dya / da;
-            asin(uay);
+        if (fabs(dya) < LITTLE_D) {
+            if (dxa >= 0.0)
+                ra = 0.0;
+            else
+                ra = 3.141592653589793;
+        } else {
+            ra = asin(dya / da);
+            if (dxa < 0.0)
+                ra = 3.141592653589793 - ra;
+            if (ra < 0.0)
+                ra += 6.283185307179586;
         }
-        double uax = dxa / da;
-        ob = (int)E_SH[i][1];
         oa = (int)E_SH[i][0];
-        double avx = s_obj[oa].d168;
-        double avy = s_obj[oa].d176;
-        double an = uax * avx + s_obj[oa].d176 * uay;
-        vy = s_obj[ob].d176;
-        double vb = sqrt(pow2(s_obj[ob].d168, 2) + pow2(vy, 2));
-        if (!(fabs(vy) < LITTLE_D))
-            asin(vy / vb);
+        double vxa = s_obj[oa].d168;
+        ob = (int)E_SH[i][1];
+        double uxa = dxa / da;
+        double vya = s_obj[oa].d176;
+        double uya = dya / da;
+        double wyb = s_obj[ob].d176;
+        double na = vxa * uxa + uya * vya;
+        double wxb = s_obj[ob].d168;
+        double sb = sqrt(pow2(wxb, 2) + pow2(wyb, 2));
+        if (fabs(wyb) < LITTLE_D) {
+            if (wxb >= 0.0)
+                va = 0.0;
+            else
+                va = 3.141592653589793;
+        } else {
+            va = asin(wyb / sb);
+            if (wxb < 0.0)
+                va = 3.141592653589793 - va;
+            if (va < 0.0)
+                va += 6.283185307179586;
+        }
         ob = (int)E_SH[i][1];
         p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
-        double dxb = hua_lun[p].d8 - s_obj[ob].d152;
         double dyb = hua_lun[p].d16 - s_obj[ob].d160;
+        double dxb = hua_lun[p].d8 - s_obj[ob].d152;
         double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
-        double ubx = dxb / db;
         ob = (int)E_SH[i][1];
-        double bvx = s_obj[ob].d168;
-        double bvy = s_obj[ob].d176;
-        double bn = (dyb / db) * bvy + bvx * ubx;
-        if (!(bn + an > 0.0)) {
-            oa = (int)E_SH[i][0];
-            double vn = (s_obj[oa].d216 * an - bn * s_obj[ob].d216)
-                        / (s_obj[oa].d216 + s_obj[ob].d216);
-            double ta = (-dya / da) * avx + uax * avy;
-            have_each_sh = 1;
-            double tb = (-dyb / db) * bvx + ubx * bvy;
-            s_obj[oa].d168 = (-dya / da) * ta + uax * vn;
-            s_obj[oa].d176 = ta * uax + uay * vn;
-            s_obj[ob].d168 = ubx * -vn + (-dyb / db) * tb;
-            s_obj[ob].d176 = ubx * tb + (dyb / db) * -vn;
-        }
+        double uxb = dxb / db;
+        double uyb = dyb / db;
+        double vxb = s_obj[ob].d168;
+        double vyb = s_obj[ob].d176;
+        double nb = uxb * vxb + vyb * uyb;
+        if (na + nb > 0.0)
+            continue;
+        double ta = -dya / da * vxa + vya * uxa;
+        double tb = -dyb / db * vxb + uxb * vyb;
+        oa = (int)E_SH[i][0];
+        double vn = (s_obj[oa].d216 * na - s_obj[ob].d216 * nb) / (s_obj[oa].d216 + s_obj[ob].d216);
+        have_each_sh = 1;
+        s_obj[oa].d168 = vn * uxa + ta * (-dya / da);
+        s_obj[oa].d176 = uya * vn + uxa * ta;
+        s_obj[ob].d168 = uxb * -vn + -dyb / db * tb;
+        s_obj[ob].d176 = -vn * uyb + uxb * tb;
     }
     return 0;
 }
@@ -3949,9 +3635,11 @@ void f_Sh_position(int n)
 {
     for (int i = 0; SH_name[i] != ""; i++) {
         int k = sub_struct_name_to_index(SH_name[i]);
-        if (sub_struct[k]->i4 == 0 || (int)SH[i][5] != n)
+        if (sub_struct[k]->i4 == 0)
             continue;
-        double dx, dy, len, r;
+        if ((int)SH[i][5] != n)
+            continue;
+        double dx, dy, len;
         if (sh_ding[i].i400 == 0) {
             dx = s_obj[n].d152 - SH[i][0];
             dy = s_obj[n].d160 - SH[i][1];
@@ -3967,7 +3655,9 @@ void f_Sh_position(int n)
         if (sh_ding[i].i400 == 0) {
             len = SH[i][2];
         } else {
-            len = sqrt(pow2(SH[i][0] - ding_zi[sh_ding[i].i0[0]].d8, 2) + pow2(SH[i][1] - ding_zi[sh_ding[i].i0[0]].d16, 2)) + 0.0;
+            len = 0.0;
+            int p = sh_ding[i].i0[0];
+            len += sqrt(pow2(SH[i][0] - ding_zi[p].d8, 2) + pow2(SH[i][1] - ding_zi[p].d16, 2));
             for (int m = 0; m < sh_ding[i].i400 - 1; m++) {
                 int p0 = sh_ding[i].i0[m];
                 int p1 = sh_ding[i].i0[m + 1];
@@ -3978,20 +3668,21 @@ void f_Sh_position(int n)
         if (L <= s_obj[n].d288)
             continue;
         if (sh_ding[i].i400 == 0) {
-            r = SH[i][2];
-            if (L < r)
+            if (L < SH[i][2])
                 continue;
+        } else {
+            if (L < SH[i][2] - len)
+                continue;
+        }
+        if (sh_ding[i].i400 == 0) {
             if (fabs(L) > LITTLE_D) {
-                s_obj[n].d152 = SH[i][0] + ((dx * r) / L) * 1.000000000000001;
-                s_obj[n].d160 = SH[i][1] + ((dy * r) / L) * 1.000000000000001;
+                s_obj[n].d152 = SH[i][0] + SH[i][2] * dx / L * 1.000000000000001;
+                s_obj[n].d160 = SH[i][1] + dy * SH[i][2] / L * 1.000000000000001;
             }
         } else {
-            r = SH[i][2] - len;
-            if (L < r)
-                continue;
             if (fabs(L) > LITTLE_D) {
-                s_obj[n].d152 = ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d8 + ((dx * r) / L) * 1.000000000000001;
-                s_obj[n].d160 = ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d16 + ((dy * r) / L) * 1.000000000000001;
+                s_obj[n].d152 = ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d8 + dx * (SH[i][2] - len) / L * 1.000000000000001;
+                s_obj[n].d160 = ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d16 + dy * (SH[i][2] - len) / L * 1.000000000000001;
             }
         }
         VLM_UNSTICK((&s_obj[n]))
@@ -4003,92 +3694,92 @@ void f_Sh_position(int n)
  * (keeping the component across the rope). */
 int f_Sh(int n)
 {
-    if (SH[0][3] == 0.0)
-        return 0;
-    int i = 0;
-    do {
+    for (int i = 0; ; i++) {
+        if (SH[i][3] == 0.0)
+            break;
         int k = sub_struct_name_to_index(SH_name[i]);
-        if (sub_struct[k]->i4 != 0 && SH[i][5] == (double)n) {
-            double dx, dy, len;
-            if (sh_ding[i].i400 == 0) {
-                dx = s_obj[n].d152 - SH[i][0];
-                dy = s_obj[n].d160 - SH[i][1];
-            } else {
-                dx = s_obj[n].d152 - ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d8;
-                dy = s_obj[n].d160 - ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d16;
-            }
-            if (dx > 1e+70)
-                dx = 0.0;
-            if (dy > 1e+70)
-                dy = 0.0;
-            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
-            if (sh_ding[i].i400 == 0) {
-                len = SH[i][2];
-            } else {
-                int p = sh_ding[i].i0[0];
-                len = sqrt(pow2(SH[i][0] - ding_zi[p].d8, 2) + pow2(SH[i][1] - ding_zi[p].d16, 2)) + 0.0;
-                for (int m = 0; m < sh_ding[i].i400 - 1; m++) {
-                    int p0 = sh_ding[i].i0[m];
-                    int p1 = sh_ding[i].i0[m + 1];
-                    len += sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
-                                     + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
-                }
-            }
-            if (!(L <= s_obj[n].d288)) {
-                double r;
-                if (sh_ding[i].i400 == 0)
-                    r = SH[i][2];
-                else
-                    r = SH[i][2] - len;
-                if (!(L < r)) {
-                    double vx = s_obj[n].d168;
-                    double vy = s_obj[n].d176;
-                    double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
-                    if (!(fabs(v) <= LITTLE_D)) {
-                        double ra, rb, va;
-                        if (fabs(vy) < LITTLE_D) {
-                            if (vx >= 0.0)
-                                va = 0.0;
-                            else
-                                va = 3.141592653589793;
-                        } else {
-                            va = asin(vy / v);
-                            if (vx < 0.0)
-                                va = 3.141592653589793 - va;
-                            if (va < 0.0)
-                                va += 6.283185307179586;
-                        }
-                        if (fabs(dy) < LITTLE_D) {
-                            if (dx >= 0.0) {
-                                rb = -3.141592653589793;
-                                ra = 0.0;
-                            } else {
-                                ra = 3.141592653589793;
-                                rb = 0.0;
-                            }
-                        } else {
-                            ra = asin(dy / L);
-                            if (dx < 0.0)
-                                ra = 3.141592653589793 - ra;
-                            if (ra < 0.0)
-                                ra += 6.283185307179586;
-                            rb = ra - 3.141592653589793;
-                        }
-                        if (rb < 0.0)
-                            rb += 6.283185307179586;
-                        if (!(fabs(rb - va) < 1.5707963267948966)
-                            && !(fabs((6.283185307179586 + rb) - va) < 1.5707963267948966)
-                            && !(fabs((rb - 6.283185307179586) - va) < 1.5707963267948966)) {
-                            double c = cos(va - (ra + 1.5707963267948966));
-                            s_obj[n].d176 = (dx * (v * c)) / L;
-                            s_obj[n].d168 = (dy * -(v * c)) / L;
-                        }
-                    }
-                }
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        if (SH[i][5] != n)
+            continue;
+        double len, dy, dx;
+        if (sh_ding[i].i400 == 0) {
+            dx = s_obj[n].d152 - SH[i][0];
+            dy = s_obj[n].d160 - SH[i][1];
+        } else {
+            dx = s_obj[n].d152 - ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d8;
+            dy = s_obj[n].d160 - ding_zi[sh_ding[i].i0[sh_ding[i].i400 - 1]].d16;
+        }
+        if (dx > 1e+70)
+            dx = 0.0;
+        if (dy > 1e+70)
+            dy = 0.0;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        if (sh_ding[i].i400 == 0) {
+            len = SH[i][2];
+        } else {
+            len = 0.0;
+            int p = sh_ding[i].i0[0];
+            len = len + sqrt(pow2(SH[i][0] - ding_zi[p].d8, 2) + pow2(SH[i][1] - ding_zi[p].d16, 2));
+            for (int m = 0; m < sh_ding[i].i400 - 1; m++) {
+                int p0 = sh_ding[i].i0[m];
+                int p1 = sh_ding[i].i0[m + 1];
+                len += sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
+                                 + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
             }
         }
-        i++;
-    } while (SH[i][3] != 0.0);
+        if (s_obj[n].d288 >= L)
+            continue;
+        if (sh_ding[i].i400 == 0) {
+            if (L < SH[i][2])
+                continue;
+        } else {
+            if (SH[i][2] - len > L)
+                continue;
+        }
+        double vx = s_obj[n].d168;
+        double vy = s_obj[n].d176;
+        double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
+        if (fabs(v) <= LITTLE_D)
+            continue;
+        double va, ra, rb;
+        if (fabs(vy) < LITTLE_D) {
+            if (vx >= 0.0)
+                va = 0.0;
+            else
+                va = 3.141592653589793;
+        } else {
+            va = asin(vy / v);
+            if (vx < 0.0)
+                va = 3.141592653589793 - va;
+            if (va < 0.0)
+                va += 6.283185307179586;
+        }
+        if (!(fabs(dy) < LITTLE_D)) {
+            ra = asin(dy / L);
+            if (dx < 0.0)
+                ra = 3.141592653589793 - ra;
+            if (ra < 0.0)
+                ra += 6.283185307179586;
+        } else {
+            if (dx >= 0.0)
+                ra = 0.0;
+            else
+                ra = 3.141592653589793;
+        }
+        rb = ra - 3.141592653589793;
+        if (rb < 0.0)
+            rb = 6.283185307179586 + rb;
+        if (fabs(rb - va) < 1.5707963267948966)
+            continue;
+        if (fabs(rb + 6.283185307179586 - va) < 1.5707963267948966)
+            continue;
+        if (fabs(rb - 6.283185307179586 - va) < 1.5707963267948966)
+            continue;
+        double t = cos(va - (1.5707963267948966 + ra)) * v;
+        s_obj[n].d176 = t * dx / L;
+        s_obj[n].d168 = dy * -t / L;
+    }
     return 0;
 }
 
@@ -4349,47 +4040,42 @@ int f_gan(int n)
  * also moves its other end (unless that is on a track). */
 int need_each_sh_position(int n)
 {
-    S_OBJ* o = &s_obj[n];
     for (int i = 0; i < 20; i++) {
         if (E_SH[i][3] < 0.1)
             return 0;
         int k = sub_struct_name_to_index(E_SH_name[i]);
         if (sub_struct[k]->i4 == 0)
             continue;
-        int a = (int)E_SH[i][0];
         int b;
+        int a = (int)E_SH[i][0];
         if (a == n)
             b = (int)E_SH[i][1];
         else {
             b = a;
-            if (n != (int)E_SH[i][1])
+            if ((int)E_SH[i][1] != n)
                 continue;
         }
         if (e_sh_hua_lun[i].i80 == 0) {
-            S_OBJ* B = &s_obj[b];
-            double dy = B->d160 - o->d160;
-            double dx = B->d152 - o->d152;
-            double L = sqrt(pow2(dy, 2) + pow2(dx, 2));
+            double dx = s_obj[b].d152 - s_obj[n].d152;
+            double dy = s_obj[b].d160 - s_obj[n].d160;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
             if (L <= E_SH[i][2])
                 continue;
             double e = L - E_SH[i][2];
-            double mb = B->d216;
-            double aL = fabs(L);
-            double mo = o->d216;
-            double M = mo + mb;
-            if (aL > LITTLE_D) {
-                double d = mb / M * e;
-                o->d160 = (dy * d) / L + o->d160;
-                o->d152 = o->d152 + (dx * d) / L;
+            double m1 = s_obj[n].d216;
+            double m2 = s_obj[b].d216;
+            double M = m1 + m2;
+            if (fabs(L) > LITTLE_D) {
+                s_obj[n].d152 = s_obj[n].d152 + dx * (m2 / M * e) / L;
+                s_obj[n].d160 = s_obj[n].d160 + dy * (m2 / M * e) / L;
             }
-            VLM_UNSTICK(o)
+            VLM_UNSTICK((&s_obj[n]))
             if (tb_get_no_n(b) == 0 && ct_get_no_n(b) == 0) {
-                if (aL > LITTLE_D) {
-                    double d = mo / M * e;
-                    B->d160 -= (dy * d) / L;
-                    B->d152 -= (dx * d) / L;
-                }
-                VLM_UNSTICK(B)
+                if (fabs(L) > LITTLE_D) {
+                s_obj[b].d152 = s_obj[b].d152 - dx * (m1 / M * e) / L;
+                s_obj[b].d160 = s_obj[b].d160 - dy * (m1 / M * e) / L;
+            }
+                VLM_UNSTICK((&s_obj[b]))
             }
             continue;
         }
@@ -4400,19 +4086,19 @@ int need_each_sh_position(int n)
         for (m = 0; m < e_sh_hua_lun[i].i80 - 1; m++) {
             int p0 = e_sh_hua_lun[i].i0[m];
             int p1 = e_sh_hua_lun[i].i0[1 + m];
-            len = len + sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+            len += sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
                              + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
         }
         p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
         int ob = (int)E_SH[i][1];
         double len2 = sqrt(pow2(s_obj[ob].d152 - hua_lun[p].d8, 2)
                            + pow2(s_obj[ob].d160 - hua_lun[p].d16, 2));
-        if (E_SH[i][2] >= len2 + len)
+        if (len + len2 <= E_SH[i][2])
             continue;
         p = e_sh_hua_lun[i].i0[0];
         int oa = (int)E_SH[i][0];
         double dya = hua_lun[p].d16 - s_obj[oa].d160;
-        double e = (len + len2) - E_SH[i][2];
+        double e = len + len2 - E_SH[i][2];
         double dxa = hua_lun[p].d8 - s_obj[oa].d152;
         double uay, uax;
         double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
@@ -4420,8 +4106,8 @@ int need_each_sh_position(int n)
             uax = 0.0;
             uay = 0.0;
         } else {
-            uax = dxa / da;
             uay = dya / da;
+            uax = dxa / da;
         }
         p = e_sh_hua_lun[i].i0[e_sh_hua_lun[i].i80 - 1];
         ob = (int)E_SH[i][1];
@@ -4429,22 +4115,23 @@ int need_each_sh_position(int n)
         double dyb = hua_lun[p].d16 - s_obj[ob].d160;
         double dxb = hua_lun[p].d8 - s_obj[ob].d152;
         double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
-        if (fabs(db) > LITTLE_D) {
-            uby = dyb / db;
-            ubx = dxb / db;
-        } else {
+        if (!(fabs(db) > LITTLE_D)) {
             uby = 0.0;
             ubx = 0.0;
+        } else {
+            uby = dyb / db;
+            ubx = dxb / db;
         }
         oa = (int)E_SH[i][0];
         ob = (int)E_SH[i][1];
-        double M = s_obj[oa].d216 + s_obj[ob].d216;
+        S_OBJ* A = &s_obj[oa];
+        double M = A->d216 + s_obj[ob].d216;
         double ea = e * (s_obj[ob].d216 / M);
-        double eb = e * (s_obj[oa].d216 / M);
+        double eb = e * (A->d216 / M);
         if (oa == n) {
-            s_obj[oa].d152 = s_obj[oa].d152 + uax * ea;
-            s_obj[oa].d160 += uay * ea;
-            VLM_UNSTICK((&s_obj[oa]))
+            A->d152 = ea * uax + A->d152;
+            A->d160 = uay * ea + A->d160;
+            VLM_UNSTICK(A)
             if (tb_get_no_n(ob) == 0 && ct_get_no_n((int)E_SH[i][1]) == 0) {
                 S_OBJ* B = &s_obj[(int)E_SH[i][1]];
                 B->d152 += ubx * eb;
@@ -4452,13 +4139,13 @@ int need_each_sh_position(int n)
                 VLM_UNSTICK(B)
             }
         }
-        if (n == (int)E_SH[i][1]) {
-            o->d160 = eb * uby + o->d160;
-            o->d152 += ubx * eb;
+        if ((int)E_SH[i][1] == n) {
+            s_obj[n].d152 = s_obj[n].d152 + ubx * eb;
+            s_obj[n].d160 = s_obj[n].d160 + eb * uby;
             if (tb_get_no_n((int)E_SH[i][0]) == 0 && ct_get_no_n((int)E_SH[i][0]) == 0) {
                 S_OBJ* C = &s_obj[(int)E_SH[i][0]];
-                C->d160 = uay * ea + C->d160;
-                C->d152 += uax * ea;
+                C->d152 = C->d152 + uax * ea;
+                C->d160 = ea * uay + C->d160;
             }
         }
     }
@@ -4470,88 +4157,94 @@ int need_each_sh_position(int n)
  * (tb_have its kind 3/4, tb_adj_n the object); use_tb is reset. */
 int tb_get_no(int n)
 {
-    int i;
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-
-    tb_have = 0;
     use_tb = 0;
-    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); i++) {
+    tb_have = 0;
+    for (int i = 0;; i++) {
+        if (TB[i][0] == 0.0 && TB[i][1] == 0.0)
+            break;
         int k = sub_struct_name_to_index(TB_name[i]);
         if (sub_struct[k]->i4 == 0)
             continue;
-        S_OBJ* o = &s_obj[n];
-        double x = o->d152;
-        if ((x > TB[i][5] && TB[i][7] < x) || (TB[i][5] > x && x < TB[i][7])) {
-            double y = o->d160;
-            if ((y > TB[i][6] && TB[i][8] < y) || (y < TB[i][6] && TB[i][8] > y))
+        if (((s_obj[n].d152 > TB[i][5] && s_obj[n].d152 > TB[i][7]) || (TB[i][5] > s_obj[n].d152 && TB[i][7] > s_obj[n].d152))
+            && ((s_obj[n].d160 > TB[i][6] && TB[i][8] < s_obj[n].d160) || (TB[i][6] > s_obj[n].d160 && TB[i][8] > s_obj[n].d160)))
+            continue;
+        if (TB[i][8] < TB[i][6] && (s_obj[n].d160 - s_obj[n].d288 > TB[i][6] || TB[i][8] > s_obj[n].d288 + s_obj[n].d160))
+            continue;
+        if (TB[i][6] < TB[i][8] && (TB[i][8] < s_obj[n].d160 - s_obj[n].d288 || TB[i][6] > s_obj[n].d288 + s_obj[n].d160))
+            continue;
+        if (TB[i][5] > TB[i][7] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][5] || s_obj[n].d152 + s_obj[n].d288 < TB[i][7]))
+            continue;
+        if (TB[i][7] > TB[i][5] && (s_obj[n].d152 - s_obj[n].d288 > TB[i][7] || s_obj[n].d152 + s_obj[n].d288 < TB[i][5]))
+            continue;
+        double d = (TB[i][2] + (TB[i][0] * s_obj[n].d152 + TB[i][1] * s_obj[n].d160)) / TB[i][3];
+        if (d > 0.0) {
+            if (d - s_obj[n].d288 > 0.0)
+                continue;
+        } else {
+            if (s_obj[n].d288 + d < 0.0)
                 continue;
         }
-        if (TB[i][8] < TB[i][6] && (TB[i][6] < o->d160 - o->d288 || TB[i][8] > o->d160 + o->d288))
-            continue;
-        if (TB[i][6] < TB[i][8] && (o->d160 - o->d288 > TB[i][8] || o->d160 + o->d288 < TB[i][6]))
-            continue;
-        if (TB[i][5] > TB[i][7] && (x - o->d288 > TB[i][5] || TB[i][7] > x + o->d288))
-            continue;
-        if (TB[i][5] < TB[i][7] && (TB[i][7] < x - o->d288 || TB[i][5] > x + o->d288))
-            continue;
-        double d = (TB[i][0] * x + TB[i][1] * o->d160 + TB[i][2]) / TB[i][3];
-        if (d > 0.0) {
-            if (!(0.0 < d - o->d288)) {
-                tb_adj_n = i;
-                tb_have = 1;
-                return 0;
-            }
-        } else if (!(d + o->d288 < 0.0)) {
-            tb_adj_n = i;
-            tb_have = 1;
-            return 0;
-        }
+        tb_have = 1;
+        tb_adj_n = i;
+        return 0;
     }
-    for (i = 0; i < 50; i++) {
+    for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             return 0;
-        if ((unsigned)(s_obj[i].i0 - 3) >= 2)
+        if (s_obj[i].i0 != 3 && s_obj[i].i0 != 4)
             continue;
-        VLM_TB_BASE_LINE((&s_obj[i]), x1, y1, x2, y2)
-        double dx = x2 - x1;
-        double ndx = -dx;
-        if (fabs(dx) < LITTLE_D) {
-            ndx = -1e-70;
-            dx = 1e-70;
+        double y1, y2, x1, x2;
+        if (s_obj[i].i0 == 3) {
+            x1 = s_obj[i].d152 + s_obj[i].d8 / 2.0;
+            y1 = s_obj[i].d160 + s_obj[i].d16 / 2.0;
+            y2 = s_obj[i].d16 / 2.0 + s_obj[i].d160;
+            x2 = s_obj[i].d152 - s_obj[i].d8 / 2.0;
         }
+        if (s_obj[i].i0 == 4) {
+            if (s_obj[i].i76 == 0) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0 * 2.0;
+                y1 = s_obj[i].d16 / 3.0 * 2.0 + s_obj[i].d160;
+                x1 = s_obj[i].d152 + s_obj[i].d8 / 3.0;
+                y2 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+            }
+            if (s_obj[i].i76 == 1) {
+                x2 = s_obj[i].d152 - s_obj[i].d8 / 3.0;
+                y2 = s_obj[i].d160 + s_obj[i].d16 / 3.0 * 2.0;
+                x1 = s_obj[i].d8 / 3.0 * 2.0 + s_obj[i].d152;
+                y1 = s_obj[i].d160 - s_obj[i].d16 / 3.0;
+            }
+        }
+        double dx = x2 - x1;
+        if (fabs(dx) < LITTLE_D)
+            dx = 1e-70;
         double dy = y2 - y1;
-        double dd = LITTLE_D;
-        if (!(fabs(dy) < LITTLE_D))
-            dd = dy;
-        double k = ndx / dd;
-        double l = vlsqrt(k * k + 1.0);
-        S_OBJ* o = &s_obj[n];
-        double x = o->d152;
-        if ((x > x2 && x1 < x) || (x < x2 && x < x1)) {
-            double y = o->d160;
-            if ((y2 < y && y1 < y) || (y < y2 && y1 > y))
+        if (fabs(dy) < LITTLE_D)
+            dy = LITTLE_D;
+        double B = -dx / dy;
+        double L = vlsqrt(B * B + 1.0);
+        double C = ((y2 - y1) / dx * x2 - y2) * B;
+        if (((s_obj[n].d152 > x1 && s_obj[n].d152 > x2) || (x1 > s_obj[n].d152 && x2 > s_obj[n].d152))
+            && ((s_obj[n].d160 > y1 && s_obj[n].d160 > y2) || (s_obj[n].d160 < y1 && s_obj[n].d160 < y2)))
+            continue;
+        if (y2 > y1 && (s_obj[n].d160 - s_obj[n].d288 > y2 || y1 > s_obj[n].d288 + s_obj[n].d160))
+            continue;
+        if (y1 > y2 && (s_obj[n].d160 - s_obj[n].d288 > y1 || y2 > s_obj[n].d288 + s_obj[n].d160))
+            continue;
+        if (x1 < x2 && (s_obj[n].d152 - s_obj[n].d288 > x2 || s_obj[n].d288 + s_obj[n].d152 < x1))
+            continue;
+        if (x1 > x2 && (s_obj[n].d152 - s_obj[n].d288 > x1 || x2 > s_obj[n].d152 + s_obj[n].d288))
+            continue;
+        double d = (B * s_obj[n].d160 + s_obj[n].d152 + C) / L;
+        if (d > 0.0) {
+            if (d - s_obj[n].d288 > 0.0)
+                continue;
+        } else {
+            if (s_obj[n].d288 + d < 0.0)
                 continue;
         }
-        if (y1 < y2 && (o->d160 - o->d288 > y2 || o->d288 + o->d160 < y1))
-            continue;
-        if (y2 < y1 && (o->d160 - o->d288 > y1 || y2 > o->d160 + o->d288))
-            continue;
-        if (x1 < x2 && (x - o->d288 > x2 || x1 > o->d288 + x))
-            continue;
-        if (x2 < x1 && (x - o->d288 > x1 || x2 > x + o->d288))
-            continue;
-        double d = (k * (dy / dx * x2 - y2) + (x + k * o->d160)) / l;
-        if (d > 0.0) {
-            if (!(0.0 < d - o->d288)) {
-                tb_have = s_obj[i].i0;
-                tb_adj_n = i;
-                return 0;
-            }
-        } else if (!(0.0 > o->d288 + d)) {
-            tb_adj_n = i;
-            tb_have = s_obj[i].i0;
-            return 0;
-        }
+        tb_adj_n = i;
+        tb_have = s_obj[i].i0;
+        return 0;
     }
     return 0;
 }
@@ -4629,461 +4322,429 @@ int f_each_gan_position(int n)
 int kernel()
 {
     int order[50];
-    int i, j, cnt, at;
-    S_OBJ* o;
-
-    double inv_s = 1.0 / PHY_S;
-    double inv_e = 1.0 / ENLARGE;
+    int cnt = 0;
+    int i;
+    double inv_s, inv_e;
+    inv_s = 1.0 / PHY_S;
+    inv_e = 1.0 / ENLARGE;
     S_movin = PHY_S;
-    for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
             break;
-        S_OBJ_FORCE* F = &s_obj_force[i];
         mukuai_ya[i] = 0;
         mukuai_moca[i] = 0;
         mukuai_xiemian_fy[i] = 0;
-        if (o->c473 == 1) {
-            for (j = 0; j < 20; j++) {
-                F->d16[j] = 0;
-                F->d176[j] = 0;
-                F->d336[j] = 0;
-                F->d496[j] = 0;
+        if (s_obj[i].c473 == 1) {
+            for (int j = 0; j < 20; j++) {
+                s_obj_force[i].d16[j] = 0;
+                s_obj_force[i].d176[j] = 0;
+                s_obj_force[i].d336[j] = 0;
+                s_obj_force[i].d496[j] = 0;
             }
         }
-        if (o->c474 == 1) {
-            for (j = 0; j < 20; j++) {
-                F->d688[j] = 0;
-                F->d848[j] = 0;
-                F->d1008[j] = 0;
-                F->d1168[j] = 0;
-                F->d1328[j] = 0;
-                F->d1488[j] = 0;
-                F->d1648[j] = 0;
-                F->d1808[j] = 0;
+        if (s_obj[i].c474 == 1) {
+            for (int j = 0; j < 20; j++) {
+                s_obj_force[i].d688[j] = 0;
+                s_obj_force[i].d848[j] = 0;
+                s_obj_force[i].d1008[j] = 0;
+                s_obj_force[i].d1168[j] = 0;
+                s_obj_force[i].d1328[j] = 0;
+                s_obj_force[i].d1488[j] = 0;
+                s_obj_force[i].d1648[j] = 0;
+                s_obj_force[i].d1808[j] = 0;
             }
         }
-        F->d0 = 0;
-        F->d8 = 0;
-        F->i1992 = 0;
-        F->d2000 = 0;
-        F->d2008 = 0;
-        F->i2024 = 0;
-        F->d2032 = 0;
-        F->d2040 = 0;
-        F->i2056 = 0;
-        F->d656 = 0;
-        F->d664 = 0;
-        F->d672 = 0;
-        F->d680 = 0;
+        s_obj_force[i].d0 = 0;
+        s_obj_force[i].d8 = 0;
+        s_obj_force[i].i1992 = 0;
+        s_obj_force[i].d2000 = 0;
+        s_obj_force[i].d2008 = 0;
+        s_obj_force[i].i2024 = 0;
+        s_obj_force[i].d2032 = 0;
+        s_obj_force[i].d2040 = 0;
+        s_obj_force[i].i2056 = 0;
+        s_obj_force[i].d656 = 0;
+        s_obj_force[i].d664 = 0;
+        s_obj_force[i].d672 = 0;
+        s_obj_force[i].d680 = 0;
     }
-    cnt = 0;
-    for (i = 0; i < 50; i++) {
+    for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             break;
-        if ((unsigned)(s_obj[i].i0 - 3) > 1 && s_obj[i].i92 != 1)
-            order[cnt++] = i;
-    }
-    for (i = 0; i < 50; i++) {
-        if (s_obj[i].i0 == 0)
-            break;
-        if (s_obj[i].i0 == 2 && s_obj[i].i92 == 1)
-            order[cnt++] = i;
-    }
-    for (i = 0; i < 50; i++) {
-        if (s_obj[i].i0 == 0)
-            break;
-        if ((unsigned)(s_obj[i].i0 - 1) > 1)
-            order[cnt++] = i;
-    }
-    if ((int)SH[0][3] != 0) {
-        i = 0;
-        do
-            set_sheng_ding_enable(i++);
-        while ((int)SH[i][3] != 0);
-        if ((int)SH[0][3] != 0) {
-            i = 0;
-            do
-                jisuan_sheng_ding_c(i++, 1);
-            while ((int)SH[i][3] != 0);
+        if (s_obj[i].i0 != 3 && s_obj[i].i0 != 4 && s_obj[i].i92 != 1) {
+            order[cnt] = i;
+            cnt++;
         }
     }
-    for (at = 0; at < cnt; at++) {
-        i = order[at];
-        o = &s_obj[i];
-        if (o->i116 == 0)
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i0 == 2 && s_obj[i].i92 == 1) {
+            order[cnt] = i;
+            cnt++;
+        }
+    }
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i0 != 1 && s_obj[i].i0 != 2) {
+            order[cnt] = i;
+            cnt++;
+        }
+    }
+    for (int i = 0;; i++) {
+        if ((int)SH[i][3] == 0)
+            break;
+        set_sheng_ding_enable(i);
+    }
+    for (int i = 0;; i++) {
+        if ((int)SH[i][3] == 0)
+            break;
+        jisuan_sheng_ding_c(i, 1);
+    }
+    for (i = 0; i < cnt; i++) {
+        int n = order[i];
+        if (s_obj[n].i116 == 0)
             continue;
-        S_OBJ_FORCE* F = &s_obj_force[i];
-        double fy0 = o->d280;
-        double invm = 1.0 / o->d216;
-        double m0 = o->d264;
-        double x0 = o->d152;
-        double y0 = o->d160;
-        double vx0 = o->d168;
-        double vy0 = o->d176;
-        double a, b;
-        int stopped;
-
+        int stopped = 0;
+        double invm = 1.0 / s_obj[n].d216;
+        double x0 = s_obj[n].d152;
+        double y0 = s_obj[n].d160;
+        double vx0 = s_obj[n].d168;
+        double vy0 = s_obj[n].d176;
         /* the provisional step */
-        o->d200 = o->d272 + 0.0;
         v_stopped = 0;
-        o->d216 = m0;
-        o->d208 = fy0 + 0.0;
+        s_obj[n].d216 = s_obj[n].d264;
+        s_obj[n].d200 = 0;
+        s_obj[n].d208 = 0;
+        s_obj[n].d200 = s_obj[n].d200 + s_obj[n].d272;
+        s_obj[n].d208 = s_obj[n].d208 + s_obj[n].d280;
         if (EARTH_G)
-            o->d208 = (fy0 + 0.0) - m0 * PHY_GG;
-        F->d0 = o->d200;
-        F->d8 = o->d208;
-        if ((unsigned)(o->i0 - 1) < 2) {
+            s_obj[n].d208 = s_obj[n].d208 - s_obj[n].d216 * PHY_GG;
+        s_obj_force[n].d0 = s_obj[n].d200;
+        s_obj_force[n].d8 = s_obj[n].d208;
+        if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
             if (F_NEWTON)
-                f_Newton(i);
+                f_Newton(n);
             if (EACH_NEWTON)
-                each_Newton(i);
-            a = o->d200;
-            b = o->d208;
+                each_Newton(n);
+            double ax = s_obj[n].d200;
+            double ay = s_obj[n].d208;
             if (F_E)
-                f_E(i);
+                f_E(n);
             if (F_EA)
-                f_EA(i);
+                f_EA(n);
             if (EACH_E)
-                each_E(i);
-            F->d656 = o->d200 - a;
-            F->d664 = o->d208 - b;
-            a = o->d200;
-            b = o->d208;
+                each_E(n);
+            s_obj_force[n].d656 = s_obj[n].d200 - ax;
+            s_obj_force[n].d664 = s_obj[n].d208 - ay;
+            ax = s_obj[n].d200;
+            ay = s_obj[n].d208;
             if (F_BA)
-                f_BA(i);
-            F->d672 = o->d200 - a;
-            F->d680 = o->d208 - b;
+                f_BA(n);
+            s_obj_force[n].d672 = s_obj[n].d200 - ax;
+            s_obj_force[n].d680 = s_obj[n].d208 - ay;
             if (EACH_TH)
-                each_Th(i);
+                each_Th(n);
             if (F_TH)
-                f_Th(i);
+                f_Th(n);
             if (FORCE_Z)
-                force_z(i);
-            F->d8 = o->d208;
-            F->d0 = o->d200;
-            if (CT_FUN && o->i0 == 1) {
-                ct_get_ddd(i);
-                ct_moca_f(i);
+                force_z(n);
+            s_obj_force[n].d0 = s_obj[n].d200;
+            s_obj_force[n].d8 = s_obj[n].d208;
+            if (CT_FUN && s_obj[n].i0 == 1) {
+                ct_get_ddd(n);
+                ct_moca_f(n);
             }
-            if (o->i0 == 1) {
-                tb_get_no(i);
-                tb_moca_f(i);
+            if (s_obj[n].i0 == 1) {
+                tb_get_no(n);
+                tb_moca_f(n);
             }
             if (RELATIVITY)
-                Relativity(i);
+                Relativity(n);
         }
-        o = &s_obj[i];
-        if ((unsigned)(o->i0 - 2) < 3) {
-            f_moca_with_mukuai(i);
-            f_moca_with_ground(i);
+        if (s_obj[n].i0 == 2 || s_obj[n].i0 == 3 || s_obj[n].i0 == 4) {
+            f_moca_with_mukuai(n);
+            f_moca_with_ground(n);
         }
-        o->d184 = invm * o->d200;
-        o->d192 = invm * o->d208;
-        o->d168 = o->d168 + S_movin * (invm * o->d200);
-        o->d176 += S_movin * (invm * o->d208);
-        stopped = v_stopped == 1;
-        if (stopped) {
-            o->d176 = 0;
-            o->d168 = 0;
+        s_obj[n].d184 = invm * s_obj[n].d200;
+        s_obj[n].d192 = invm * s_obj[n].d208;
+        s_obj[n].d168 = s_obj[n].d168 + S_movin * s_obj[n].d184;
+        s_obj[n].d176 = s_obj[n].d176 + S_movin * s_obj[n].d192;
+        if (v_stopped == 1) {
+            s_obj[n].d168 = 0;
+            s_obj[n].d176 = 0;
+            stopped = 1;
         }
-        if ((unsigned)(o->i0 - 1) < 2) {
+        if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
             if (F_SH)
-                f_Sh(i);
+                f_Sh(n);
             if (F_GAN)
-                f_gan(i);
+                f_gan(n);
         }
-        if (o->i0 == 1) {
+        if (s_obj[n].i0 == 1) {
             if (CT_FUN)
-                Ct_fun_in(i);
-            Tb_fun_in(i);
+                Ct_fun_in(n);
+            Tb_fun_in(n);
         }
-        o = &s_obj[i];
-        if ((unsigned)(o->i0 - 3) < 2)
-            o->d176 = 0;
-
-        if (!(o->i0 == 2 && o->i80 == 1)) {
-            /* the corrector: forces at the provisional position */
-            deal_mukuai_sudu(i, 1);
+        if (s_obj[n].i0 == 3 || s_obj[n].i0 == 4)
+            s_obj[n].d176 = 0;
+        /* the corrector: the forces at the provisional position */
+        if (!(s_obj[n].i0 == 2 && s_obj[n].i80 == 1)) {
+            deal_mukuai_sudu(n, 1);
             if ((ct_have_ddd == 1 && CT_FUN == 1) || (tb_have == 1 && TB_FUN == 1)) {
-                o->d152 = o->d152 + S_movin * o->d168;
-                o->d160 = o->d160 + S_movin * o->d176;
+                s_obj[n].d152 = s_obj[n].d152 + S_movin * s_obj[n].d168;
+                s_obj[n].d160 = s_obj[n].d160 + S_movin * s_obj[n].d176;
             } else {
-                o->d160 = o->d160 + S_movin * (o->d320 + o->d176) * 0.5;
-                o->d152 = o->d152 + (o->d312 + o->d168) * S_movin * 0.5;
+                s_obj[n].d152 = s_obj[n].d152 + (s_obj[n].d312 + s_obj[n].d168) * S_movin / 2.0;
+                s_obj[n].d160 = s_obj[n].d160 + S_movin * (s_obj[n].d320 + s_obj[n].d176) / 2.0;
             }
-            o = &s_obj[i];
-            if ((unsigned)(o->i0 - 1) < 2) {
+            if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
                 if (F_SH)
-                    f_Sh_position(i);
+                    f_Sh_position(n);
                 if (F_GAN)
-                    f_GAN_position(i);
-                if (o->i0 == 1) {
-                    Tb_fun(i);
-                    Tb_fun_position(i);
+                    f_GAN_position(n);
+                if (s_obj[n].i0 == 1) {
+                    Tb_fun(n);
+                    Tb_fun_position(n);
                     if (CT_FUN) {
-                        Ct_fun(i);
-                        f_CT_position(i);
+                        Ct_fun(n);
+                        f_CT_position(n);
                     }
                 }
             }
-            o = &s_obj[i];
-            o->d216 = o->d264;
-            double ax1 = o->d184;
-            double ay1 = o->d192;
+            s_obj[n].d216 = s_obj[n].d264;
+            double ax1 = s_obj[n].d184;
+            double ay1 = s_obj[n].d192;
             if (!start_key) {
-                o->d152 = o->d232;
-                o->d160 = o->d240;
-                o->d168 = o->d248;
-                o->d176 = o->d256;
+                s_obj[n].d152 = s_obj[n].d232;
+                s_obj[n].d160 = s_obj[n].d240;
+                s_obj[n].d168 = s_obj[n].d248;
+                s_obj[n].d176 = s_obj[n].d256;
             }
-            o->d200 = o->d272 + 0.0;
-            o->d208 = o->d280 + 0.0;
+            s_obj[n].d200 = 0;
+            s_obj[n].d208 = 0;
+            s_obj[n].d200 = s_obj[n].d200 + s_obj[n].d272;
+            s_obj[n].d208 = s_obj[n].d208 + s_obj[n].d280;
             if (EARTH_G)
-                o->d208 = (o->d280 + 0.0) - o->d216 * PHY_GG;
-            F->d0 = o->d200;
-            F->d8 = o->d208;
-            if ((unsigned)(o->i0 - 1) < 2) {
+                s_obj[n].d208 = s_obj[n].d208 - s_obj[n].d216 * PHY_GG;
+            s_obj_force[n].d0 = s_obj[n].d200;
+            s_obj_force[n].d8 = s_obj[n].d208;
+            if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
                 if (F_NEWTON)
-                    f_Newton(i);
+                    f_Newton(n);
                 if (EACH_NEWTON)
-                    each_Newton(i);
+                    each_Newton(n);
                 if (F_E)
-                    f_E(i);
+                    f_E(n);
                 if (F_EA)
-                    f_EA(i);
+                    f_EA(n);
                 if (EACH_E)
-                    each_E(i);
+                    each_E(n);
                 if (F_BA)
-                    f_BA(i);
+                    f_BA(n);
                 if (EACH_TH)
-                    each_Th(i);
+                    each_Th(n);
                 if (F_TH)
-                    f_Th(i);
+                    f_Th(n);
                 if (FORCE_Z)
-                    force_z(i);
-                F->d8 = o->d208;
-                F->d0 = o->d200;
-                if (CT_FUN && o->i0 == 1) {
-                    ct_get_ddd(i);
-                    ct_moca_f(i);
+                    force_z(n);
+                s_obj_force[n].d0 = s_obj[n].d200;
+                s_obj_force[n].d8 = s_obj[n].d208;
+                if (CT_FUN && s_obj[n].i0 == 1) {
+                    ct_get_ddd(n);
+                    ct_moca_f(n);
                 }
-                if (o->i0 == 1) {
-                    tb_get_no(i);
-                    tb_moca_f(i);
+                if (s_obj[n].i0 == 1) {
+                    tb_get_no(n);
+                    tb_moca_f(n);
                 }
                 if (RELATIVITY)
-                    Relativity(i);
+                    Relativity(n);
             }
-            o = &s_obj[i];
-            if ((unsigned)(o->i0 - 2) < 3) {
-                f_moca_with_mukuai(i);
-                f_moca_with_ground(i);
+            if (s_obj[n].i0 == 2 || s_obj[n].i0 == 3 || s_obj[n].i0 == 4) {
+                f_moca_with_mukuai(n);
+                f_moca_with_ground(n);
             }
-            double ax = (ax1 + invm * o->d200) * 0.5;
-            double ay = (ay1 + invm * o->d208) * 0.5;
-            o->d152 = x0;
-            o->d160 = y0;
-            o->d184 = ax;
-            o->d192 = ay;
-            o->d168 = vx0 + S_movin * ax;
-            o->d176 = vy0 + S_movin * ay;
+            s_obj[n].d184 = (ax1 + invm * s_obj[n].d200) / 2.0;
+            s_obj[n].d192 = (ay1 + invm * s_obj[n].d208) / 2.0;
+            s_obj[n].d152 = x0;
+            s_obj[n].d160 = y0;
+            s_obj[n].d168 = vx0 + S_movin * s_obj[n].d184;
+            s_obj[n].d176 = vy0 + S_movin * s_obj[n].d192;
             if (v_stopped == 1 || stopped == 1) {
-                o->d176 = 0;
-                o->d168 = 0;
+                s_obj[n].d168 = 0;
+                s_obj[n].d176 = 0;
             }
-            if ((unsigned)(s_obj[i].i0 - 1) >= 2)
-                goto tail;
         }
-        /* the velocity constraints */
-        if (F_SH)
-            f_Sh(i);
-        if (F_GAN)
-            f_gan(i);
-        if (EACH_SH)
-            each_Sh(i);
-        if (EACH_GAN)
-            each_gan(i);
-        if (BUMP)
-            bump_mukuai(i);
-        o = &s_obj[i];
-        if (o->i0 == 1) {
-            bump_ding(i);
-            if (BUMP && o->i0 == 1 && o->i116 != 0) {
-                for (j = 0; s_obj[j].i0 != 0; j++) {
-                    if (i == j || s_obj[j].i116 == 0 || s_obj[j].i0 != 1)
-                        continue;
-                    double r = s_obj[j].d288 + o->d288;
-                    if (fabs(s_obj[j].d152 - o->d152) > r)
-                        continue;
-                    double dy = s_obj[j].d160 - o->d160;
-                    if (fabs(dy) > r)
-                        continue;
-                    double dy2 = dy * dy;
-                    double r2 = r * r;
-                    if (!(r2 < pow2(s_obj[j].d152 - o->d152, 2) + dy2))
-                        bump(i, j);
-                }
-            }
-            if (CT_FUN)
-                Ct_fun_in(i);
-            Tb_fun_in(i);
-        }
-tail:
-        o = &s_obj[i];
-        if ((unsigned)(o->i0 - 3) < 2)
-            o->d176 = 0;
-        deal_mukuai_sudu(i, 1);
-        if ((ct_have_ddd == 1 && CT_FUN == 1) || (tb_have == 1 && TB_FUN == 1)
-            || v_stopped == 1 || stopped == 1) {
-            o->d152 = o->d152 + S_movin * o->d168;
-            o->d160 = o->d160 + S_movin * o->d176;
-        } else {
-            o->d160 = o->d160 + S_movin * (o->d320 + o->d176) * 0.5;
-            o->d152 = o->d152 + (o->d312 + o->d168) * S_movin * 0.5;
-        }
-        o = &s_obj[i];
-        if ((unsigned)(o->i0 - 1) < 2) {
+        if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
             if (F_SH)
-                f_Sh_position(i);
+                f_Sh(n);
             if (F_GAN)
-                f_GAN_position(i);
-            if (EACH_SH) {
-                each_sh_position(i);
-                if (EACH_SH && have_each_sh == 1) {
-                    bool ball = false;
-                    if (o->i0 == 1) {
-                        for (int r = 0; r < 20; r++) {
-                            if ((int)E_SH[r][3] == 0)
-                                break;
-                            if (i == (int)E_SH[r][0] && s_obj[(int)E_SH[r][1]].i0 == 1) {
-                                ball = true;
-                                break;
-                            }
-                            if (i == (int)E_SH[r][1] && s_obj[(int)E_SH[r][0]].i0 == 1) {
-                                ball = true;
-                                break;
-                            }
+                f_gan(n);
+            if (EACH_SH)
+                each_Sh(n);
+            if (EACH_GAN)
+                each_gan(n);
+            if (BUMP)
+                bump_mukuai(n);
+            if (s_obj[n].i0 == 1) {
+                bump_ding(n);
+                if (BUMP && s_obj[n].i0 == 1 && s_obj[n].i116 != 0) {
+                    for (int j = 0; s_obj[j].i0 != 0; j++) {
+                        if (j != n && s_obj[j].i116 != 0 && s_obj[j].i0 == 1) {
+                            double r = s_obj[j].d288 + s_obj[n].d288;
+                            if (fabs(s_obj[j].d152 - s_obj[n].d152) > r)
+                                continue;
+                            if (fabs(s_obj[j].d160 - s_obj[n].d160) > r)
+                                continue;
+                            if (r * r < (s_obj[j].d160 - s_obj[n].d160) * (s_obj[j].d160 - s_obj[n].d160) + pow2(s_obj[j].d152 - s_obj[n].d152, 2))
+                                continue;
+                            bump(n, j);
                         }
                     }
-                    if (!ball)
-                        need_each_sh_position(i);
-                    if (ball || s_obj[i].i0 == 1) {
-                        if (tb_get_no_n(i) != 0 || ct_get_no_n(i) != 0)
-                            need_each_sh_position(i);
+                }
+                if (CT_FUN)
+                    Ct_fun_in(n);
+                Tb_fun_in(n);
+            }
+        }
+        if (s_obj[n].i0 == 3 || s_obj[n].i0 == 4)
+            s_obj[n].d176 = 0;
+        deal_mukuai_sudu(n, 1);
+        if ((ct_have_ddd == 1 && CT_FUN == 1) || (tb_have == 1 && TB_FUN == 1) || v_stopped == 1 || stopped == 1) {
+            s_obj[n].d152 = s_obj[n].d152 + S_movin * s_obj[n].d168;
+            s_obj[n].d160 = s_obj[n].d160 + S_movin * s_obj[n].d176;
+        } else {
+            s_obj[n].d152 = s_obj[n].d152 + (s_obj[n].d312 + s_obj[n].d168) * S_movin / 2.0;
+            s_obj[n].d160 = s_obj[n].d160 + S_movin * (s_obj[n].d320 + s_obj[n].d176) / 2.0;
+        }
+        if (s_obj[n].i0 == 1 || s_obj[n].i0 == 2) {
+            if (F_SH)
+                f_Sh_position(n);
+            if (F_GAN)
+                f_GAN_position(n);
+            if (EACH_SH)
+                each_sh_position(n);
+            if (EACH_SH && have_each_sh == 1) {
+                int ball = -1;
+                if (s_obj[n].i0 == 1) {
+                    for (int r = 0; r < 20; r++) {
+                        if ((int)E_SH[r][3] == 0)
+                            break;
+                        if ((int)E_SH[r][0] == n && s_obj[(int)E_SH[r][1]].i0 == 1) {
+                            ball = (int)E_SH[r][0];
+                            break;
+                        }
+                        if ((int)E_SH[r][1] == n && s_obj[(int)E_SH[r][0]].i0 == 1) {
+                            ball = (int)E_SH[r][1];
+                            break;
+                        }
                     }
+                }
+                if (ball == -1)
+                    need_each_sh_position(n);
+                if (s_obj[n].i0 == 1) {
+                    if (tb_get_no_n(n) != 0 || ct_get_no_n(n) != 0)
+                        need_each_sh_position(n);
                 }
             }
             if (EACH_GAN)
-                f_each_gan_position(i);
-            if (s_obj[i].i0 == 1) {
-                Tb_fun(i);
-                Tb_fun_position(i);
-                Tb_fun_in_position(i);
+                f_each_gan_position(n);
+            if (s_obj[n].i0 == 1) {
+                Tb_fun(n);
+                Tb_fun_position(n);
+                Tb_fun_in_position(n);
                 if (CT_FUN) {
-                    Ct_fun(i);
-                    f_CT_position(i);
+                    Ct_fun(n);
+                    f_CT_position(n);
                 }
             }
         }
-        o = &s_obj[i];
-        o->d184 = inv_s * (o->d168 - vx0);
-        o->d192 = inv_s * (o->d176 - vy0);
-        if (start_key != 1)
-            continue;
-        o->i352 = (int)(((double)CENTRY - inv_e * o->d160) + 0.5);
-        o->i348 = (int)((double)CENTRX + inv_e * o->d152 + 0.5);
+        s_obj[n].d184 = inv_s * (s_obj[n].d168 - vx0);
+        s_obj[n].d192 = inv_s * (s_obj[n].d176 - vy0);
+        if (start_key == 1) {
+            s_obj[n].i348 = (int)(CENTRX + inv_e * s_obj[n].d152 + 0.5);
+            s_obj[n].i352 = (int)(CENTRY - inv_e * s_obj[n].d160 + 0.5);
+        }
     }
-    for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 2 && o->i80 != -1) {
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 2 && s_obj[i].i80 != -1) {
             deal_mukuai_sudu(i, 1);
             deal_mukuai_positoin(i, 1);
             if (start_key == 1) {
-                o->i348 = (int)((double)CENTRX + o->d152 / ENLARGE + 0.5);
-                o->i352 = (int)(((double)CENTRY - o->d160 / ENLARGE) + 0.5);
+                s_obj[i].i348 = (int)(CENTRX + s_obj[i].d152 / ENLARGE + 0.5);
+                s_obj[i].i352 = (int)(CENTRY - s_obj[i].d160 / ENLARGE + 0.5);
             }
         }
     }
-    for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
             break;
-        o->d184 = (o->d168 - o->d312) / S_movin;
-        o->d192 = (o->d176 - o->d320) / S_movin;
+        s_obj[i].d184 = (s_obj[i].d168 - s_obj[i].d312) / S_movin;
+        s_obj[i].d192 = (s_obj[i].d176 - s_obj[i].d320) / S_movin;
     }
     ji_suan_jing_ding();
     if (!start_key)
         return 0;
-    for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i0 != 2 || o->i80 != 1)
-            continue;
-        int k = o->i72;
-        if (s_obj[k].i0 == 3) {
-            double bvx = s_obj[k].d168;
-            double bvy = s_obj[k].d176;
-            double bsx = s_obj[k].d312;
-            double bsy = s_obj[k].d320;
-            o->d184 = s_obj[k].d184;
-            o->d192 = s_obj[k].d192;
-            o->d152 = o->d296 + S_movin * (bsx + bvx) * 0.5;
-            o->d160 = o->d304 + S_movin * (bsy + bvy) * 0.5;
-            o->d168 = bvx;
-            o->d176 = bvy;
-            o->d312 = bsx;
-            o->d320 = bsy;
-            if (o->i92 == 1) {
-                o->d152 = s_obj[k].d152 + o->d96;
-                o->d160 = s_obj[k].d160 + o->d104;
+        if (s_obj[i].i0 == 2 && s_obj[i].i80 == 1) {
+            if (s_obj[s_obj[i].i72].i0 == 3) {
+                s_obj[i].d184 = s_obj[s_obj[i].i72].d184;
+                s_obj[i].d192 = s_obj[s_obj[i].i72].d192;
+                s_obj[i].d168 = s_obj[s_obj[i].i72].d168;
+                s_obj[i].d176 = s_obj[s_obj[i].i72].d176;
+                s_obj[i].d312 = s_obj[s_obj[i].i72].d312;
+                s_obj[i].d320 = s_obj[s_obj[i].i72].d320;
+                s_obj[i].d152 = s_obj[i].d296 + S_movin * (s_obj[i].d312 + s_obj[i].d168) / 2.0;
+                s_obj[i].d160 = s_obj[i].d304 + S_movin * (s_obj[i].d320 + s_obj[i].d176) / 2.0;
+                if (s_obj[i].i92 == 1) {
+                    s_obj[i].d152 = s_obj[s_obj[i].i72].d152 + s_obj[i].d96;
+                    s_obj[i].d160 = s_obj[s_obj[i].i72].d160 + s_obj[i].d104;
+                }
+                s_obj[i].i348 = (int)(CENTRX + s_obj[i].d152 / ENLARGE + 0.5);
+                s_obj[i].i352 = (int)(CENTRY - s_obj[i].d160 / ENLARGE + 0.5);
+                if (s_obj[i].i92 != 1 && !(s_obj[i].d208 > -1e-10) && !(s_obj[s_obj[i].i72].d32 < 1e-10))
+                    s_obj[i].i80 = 0;
+            } else if (s_obj[s_obj[i].i72].i0 == 4) {
+                s_obj[i].d184 = s_obj[s_obj[i].i72].d184;
+                s_obj[i].d192 = s_obj[s_obj[i].i72].d192;
+                s_obj[i].d168 = s_obj[s_obj[i].i72].d168;
+                s_obj[i].d176 = s_obj[s_obj[i].i72].d176;
+                s_obj[i].d312 = s_obj[s_obj[i].i72].d312;
+                s_obj[i].d320 = s_obj[s_obj[i].i72].d320;
+                s_obj[i].d152 = s_obj[i].d296 + (s_obj[i].d312 + s_obj[i].d168) * S_movin / 2.0;
+                s_obj[i].d160 = s_obj[i].d304 + S_movin * (s_obj[i].d320 + s_obj[i].d176) / 2.0;
+                s_obj[i].i348 = (int)(CENTRX + s_obj[i].d152 / ENLARGE + 0.5);
+                s_obj[i].i352 = (int)(CENTRY - s_obj[i].d160 / ENLARGE + 0.5);
+                if (s_obj[s_obj[i].i72].i76 == 0) {
+                    double f = mukuai_ya[s_obj[i].i72] * s_obj[s_obj[i].i72].d32 * sin(s_obj[s_obj[i].i72].d56 / 180.0 * 3.141592653589793);
+                    if (fabs(f) < fabs(mukuai_xiemian_fy[i]))
+                        s_obj[i].i80 = 0;
+                    else
+                        s_obj_force[i].i1992 = 2;
+                } else if (s_obj[s_obj[i].i72].i76 == 1) {
+                    double f = mukuai_ya[s_obj[i].i72] * s_obj[s_obj[i].i72].d32 * sin(s_obj[s_obj[i].i72].d64 / 180.0 * 3.141592653589793);
+                    if (fabs(f) < fabs(mukuai_xiemian_fy[i]))
+                        s_obj[i].i80 = 0;
+                    else
+                        s_obj_force[i].i1992 = 2;
+                }
             }
-            o->i348 = (int)((double)CENTRX + o->d152 / ENLARGE + 0.5);
-            o->i352 = (int)(((double)CENTRY - o->d160 / ENLARGE) + 0.5);
-            if (o->i92 != 1 && !(o->d208 > -1e-10) && !(s_obj[k].d32 < 1e-10))
-                o->i80 = 0;
-        } else if (s_obj[k].i0 == 4) {
-            double bsx = s_obj[k].d312;
-            double bsy = s_obj[k].d320;
-            double x = o->d296 + (bsx + s_obj[k].d168) * S_movin * 0.5;
-            double y = o->d304 + S_movin * (bsy + s_obj[k].d176) * 0.5;
-            o->d184 = s_obj[k].d184;
-            o->d192 = s_obj[k].d192;
-            o->d168 = s_obj[k].d168;
-            o->d176 = s_obj[k].d176;
-            o->d312 = bsx;
-            int px = (int)((double)CENTRX + x / ENLARGE + 0.5);
-            int py = (int)(((double)CENTRY - y / ENLARGE) + 0.5);
-            o->d320 = bsy;
-            o->d152 = x;
-            o->d160 = y;
-            o->i348 = px;
-            o->i352 = py;
-            double f;
-            if (s_obj[k].i76 == 0)
-                f = mukuai_ya[k] * s_obj[k].d32 * sin((s_obj[k].d56 / 180.0) * 3.141592653589793);
-            else if (s_obj[k].i76 == 1)
-                f = mukuai_ya[k] * s_obj[k].d32 * sin((s_obj[k].d64 / 180.0) * 3.141592653589793);
-            else
-                continue;
-            if (fabs(f) < fabs(mukuai_xiemian_fy[i]))
-                o->i80 = 0;
-            else
-                s_obj_force[i].i1992 = 2;
         }
     }
-    for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
-            return 0;
-        if (o->i116 == 0) {
-            o->d184 = 0;
-            o->d192 = 0;
-            o->d152 = o->d232;
-            o->d160 = o->d240;
-            o->d168 = o->d248;
-            o->d176 = o->d256;
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i116 == 0) {
+            s_obj[i].d152 = s_obj[i].d232;
+            s_obj[i].d160 = s_obj[i].d240;
+            s_obj[i].d168 = s_obj[i].d248;
+            s_obj[i].d176 = s_obj[i].d256;
+            s_obj[i].d184 = 0;
+            s_obj[i].d192 = 0;
         }
     }
     return 0;

@@ -141,23 +141,19 @@ struct S_OBJ {
 /* ding_zi[20] (32 B). */
 struct DING_ZI {
     int     i0;
-    int     pad4;
     double  d8;
     double  d16;
     QString s24;
-    int     pad28;
 };
 
 /* hua_lun[20] (40 B). */
 struct HUA_LUN {
     int     i0;
-    int     pad4;
     double  d8;
     double  d16;
     int     i24;
     QString s28;
     QString s32;
-    int     pad36;
 };
 
 /* du_liang[100], tmp_du_liang[100] (88 B; the hole at +28 is left to the
