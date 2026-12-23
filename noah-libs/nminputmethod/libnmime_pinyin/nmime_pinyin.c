@@ -2,6 +2,10 @@
  * libnmime_pinyin.so.1 (NP1501), second object: the pinyin and association lookups
  * (nmime_pinyin.h). Reconstructed from the vendor binary; the definitions follow the
  * vendor's .text order.
+ *
+ * With NMIME_OLD_ENGINE: the older copy in libNMqHWInput.so (../../libNMqHWInput/engine.h),
+ * which reads both files into memory from $OPIEDIR/3rdParty, without a reference count,
+ * and does not change the association list.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,9 +16,11 @@
 char ImeLock;
 char ImeNo;
 
+#ifndef NMIME_OLD_ENGINE
 static int s_refcnt;                    /* NMIME_InitDataEngine/..1 calls not undone */
 static int s_lxLen;                     /* the last association string: its length */
 static int s_lxOff;                     /* and its offset in lianXiang.mb */
+#endif
 static unsigned char s_input[10];       /* the typed syllable (or the GBK character) */
 static unsigned char s_entry[10];       /* the index entry being compared */
 static int s_inCount;                   /* letters in s_input */
@@ -34,10 +40,9 @@ static unsigned char *s_lxData;         /* lianXiang.mb */
 /* lianXiang.mb entry `i` into s_entry/s_off. */
 #define READ_LX_INDEX( i ) \
     { \
-        unsigned char *p = s_lxData + 0x43 + ( i ) * 5; \
-        s_entry[0] = p[0]; \
-        s_entry[1] = p[1]; \
-        memcpy( off, p + 2, 3 ); \
+        int pos = 0x43 + ( i ) * 5; \
+        memcpy( s_entry, s_lxData + pos, 2 ); \
+        memcpy( off, s_lxData + pos + 2, 3 ); \
         s_off = off[0] + ( off[1] << 8 ) + ( off[2] << 16 ); \
     }
 
@@ -69,40 +74,28 @@ void NMIME_InitAllBuff( void )
 
 /* Binary search of s_input in the quanPin.mb index. Found: the syllable into `py`, its
  * candidates into `cands`. A prefix of syllables (or not found, at the end): only the
- * syllable into `py`. */
+ * syllable into `py`.
+ * Residual: about 15 instructions, the tests of the state at the end and the place of two
+ * blocks. */
 static void nmime_search( char *py, char *cands )
 {
     unsigned char cnt[2];
-    unsigned char off[2];
     char buf[1024];
+    unsigned char off[2];
     unsigned short count, low, high, mid;
     int state = 0;
+    unsigned char r;
 
     memset( buf, 0, sizeof( buf ) );
     memcpy( cnt, s_pyData + 0x40, 2 );
     count = cnt[0] + ( cnt[1] << 8 );
-    low = 0;
     high = count - 1;
-    mid = 0;
-    while ( state == 0 ) {
-        if ( low + 1 == high ) {
-            READ_PY_INDEX( mid + 1 );
-            switch ( nmime_compare() ) {
-            case 1:
-                state = 1;
-                break;
-            case 2:
-                state = 2;
-                break;
-            default:
-                state = 3;
-                break;
-            }
-            break;
-        }
+    low = 0;
+    while ( low + 1 != high ) {
         mid = ( low + high ) / 2;
         READ_PY_INDEX( mid );
-        switch ( nmime_compare() ) {
+        r = nmime_compare();
+        switch ( r ) {
         case 1:
             state = 1;
             break;
@@ -114,11 +107,14 @@ static void nmime_search( char *py, char *cands )
             }
             mid++;
             READ_PY_INDEX( mid );
-            switch ( nmime_compare() ) {
+            r = nmime_compare();
+            switch ( r ) {
             case 1:
                 state = 1;
                 break;
             case 2:
+                state = 2;
+                break;
             case 3:
                 state = 2;
                 break;
@@ -134,6 +130,18 @@ static void nmime_search( char *py, char *cands )
                 state = 3;
             break;
         }
+        if ( state != 0 )
+            break;
+    }
+    if ( state == 0 ) {
+        READ_PY_INDEX( mid + 1 );
+        r = nmime_compare();
+        if ( r == 1 )
+            state = 1;
+        else if ( r == 2 )
+            state = 2;
+        else
+            state = 3;
     }
     if ( state == 2 ) {
         strcpy( py, (char *)s_input );
@@ -147,6 +155,39 @@ static void nmime_search( char *py, char *cands )
     }
 }
 
+#ifdef NMIME_OLD_ENGINE
+/* Vendor bugs kept: the name to print is missing, and it goes on without the file. */
+#define LOAD_FILE( name, buf ) \
+    strcpy( path, getenv( "OPIEDIR" ) ); \
+    strcat( path, name ); \
+    fp = fopen( path, "rb" ); \
+    if ( fp == NULL ) \
+        printf( "----open %s error!\n " ); \
+    fseek( fp, 0, SEEK_END ); \
+    size = ftell( fp ); \
+    fseek( fp, 0, SEEK_SET ); \
+    buf = malloc( size + 4 ); \
+    memset( buf, 0, size + 4 ); \
+    fread( buf, 1, size, fp ); \
+    fclose( fp );
+
+void NMIME_InitDataEngine( void )
+{
+    char path[512];
+    FILE *fp;
+    int size;
+
+    memset( path, 0, sizeof( path ) );
+    LOAD_FILE( "/3rdParty/quanPin.mb", s_pyData )
+    LOAD_FILE( "/3rdParty/lianXiang.mb", s_lxData )
+}
+
+void NMIME_UninitDataEngine( void )
+{
+    free( s_pyData );
+    free( s_lxData );
+}
+#else
 /* Vendor quirk kept: frees the quanPin.mb buffer, which NMIME_InitDataEngine1 does not
  * load, and leaves the pointers set. */
 void NMIME_UninitDataEngine1( void )
@@ -240,66 +281,66 @@ void NMIME_UpdateLianXiangLib( int index )
     }
 }
 
-/* Binary search of the character `ch` in lianXiang.mb (nmime_search's shape). */
+#endif
+
+/* Binary search of the character `ch` in lianXiang.mb (nmime_search's shape). `mid` is not set
+ * when the table has two entries or fewer.
+ * Residual: the test of `state` for 2 and 3 at the end (the vendor compares with 0 and 4, here
+ * it becomes state - 1 < 3); a switch gives the vendor's test but another place for its block.
+ */
 void NMIME_LianXiangImeApp( unsigned short ch, char *key, char *cands )
 {
     unsigned char cnt[3];
     unsigned char off[3];
     char buf[1024];
     unsigned int count, low, high, mid;
-    int state = 0;
+    unsigned char state = 0;
+    int r;
 
     memset( buf, 0, sizeof( buf ) );
+#ifndef NMIME_OLD_ENGINE
     if ( s_refcnt == 0 )
         NMIME_InitDataEngine();
+#endif
     NMIME_InitAllBuff();
     if ( ch == 0x1003 )
         return;
     memcpy( cnt, s_lxData + 0x40, 3 );
     count = cnt[0] + ( cnt[1] << 8 ) + ( cnt[2] << 16 );
-    s_input[1] = ch >> 8;
     s_input[0] = ch;
-    low = 0;
+    s_input[1] = ch >> 8;
     high = count - 1;
-    mid = 0;
-    while ( state == 0 ) {
-        if ( low + 1 == high ) {
-            READ_LX_INDEX( mid + 1 );
-            switch ( nmime_compare() ) {
-            case 1:
-                state = 1;
-                break;
-            case 2:
-                state = 2;
-                break;
-            default:
-                state = 3;
-                break;
-            }
-            break;
-        }
+    low = 0;
+    while ( low + 1 != high ) {
         mid = ( low + high ) / 2;
         READ_LX_INDEX( mid );
-        switch ( nmime_compare() ) {
-        case 1:
-            state = 1;
-            break;
+        r = nmime_compare();
+        switch ( r ) {
         case 2:
-            while ( nmime_compare() != 4 ) {
+            /* a prefix: back to the first entry it starts */
+            while ( 1 ) {
+                if ( nmime_compare() == 4 )
+                    break;
                 mid--;
                 READ_LX_INDEX( mid );
             }
             mid++;
             READ_LX_INDEX( mid );
-            switch ( nmime_compare() ) {
+            r = nmime_compare();
+            switch ( r ) {
             case 1:
                 state = 1;
                 break;
             case 2:
+                state = 2;
+                break;
             case 3:
                 state = 2;
                 break;
             }
+            break;
+        case 1:
+            state = 1;
             break;
         case 3:
             high = mid;
@@ -311,20 +352,44 @@ void NMIME_LianXiangImeApp( unsigned short ch, char *key, char *cands )
                 state = 3;
             break;
         }
+        if ( state != 0 )
+            break;
     }
-    switch ( state ) {
-    case 1:
+    if ( state == 0 ) {
+        mid++;
+        /* Vendor bug kept: off[1] where the high byte is meant (READ_LX_INDEX() has it right).
+         * So the last entry of the table, which only gets here, has a place far
+         * outside it: looking up its character (GBK fb 6e) crashes. */
+        {
+            int pos = 0x43 + mid * 5;
+            memcpy( s_entry, s_lxData + pos, 2 );
+            memcpy( off, s_lxData + pos + 2, 3 );
+            s_off = off[0] + ( off[1] << 8 ) + ( off[1] << 16 );
+        }
+        r = nmime_compare();
+        switch ( r ) {
+        case 1:
+            state = 1;
+            break;
+        case 2:
+            state = 2;
+            break;
+        default:
+            state = 3;
+            break;
+        }
+    }
+    if ( state == 1 ) {
         s_off += 0x40;
         memcpy( buf, s_lxData + s_off, 1000 );
+#ifndef NMIME_OLD_ENGINE
         s_lxOff = s_off;
         s_lxLen = strlen( buf );
+#endif
         strcpy( key, (char *)s_input );
         strcpy( cands, buf );
-        break;
-    case 2:
-    case 3:
+    } else if ( state != 0 && state <= 3 ) {
         NMIME_InitAllBuff();
-        break;
     }
 }
 
@@ -332,8 +397,10 @@ int NMIME_PLianXiangImeKeyApp( unsigned short key, char *py, char *cands )
 {
     unsigned char had = s_inCount;
 
+#ifndef NMIME_OLD_ENGINE
     if ( s_refcnt == 0 )
         NMIME_InitDataEngine();
+#endif
     if ( (unsigned short)( key - 'a' ) < 26 ) {
         /* the buffer holds a GBK character from an association lookup */
         if ( (signed char)s_input[0] < 0 )

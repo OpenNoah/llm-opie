@@ -352,6 +352,92 @@ NM_U32 NM_PlayNeplayer(void *arg)
     return 0;
 }
 
+/* Plays the movie that NM_KeJianInit() has opened. */
+void NM_NeplayerMain(NM_WPARAM wParam, NM_LPARAM lParam)
+{
+    unsigned char ucStatus = 0;
+    unsigned short wCmd = 0;
+    unsigned char *pInst = 0;
+    T_INST inst;
+    unsigned char text[100];
+    memset(text, 0, sizeof(text));
+    memset(&inst, 0, sizeof(inst));
+    qstrcpy((char *)text, QTextCodec::codecForName("gbk")->fromUnicode(QObject::tr("Opening...")));
+    usleep(200000);
+    NM_Prompt(text, 1);
+    ucStatus = NM_InitNeplayer();
+    if (ucStatus) {
+        memset(text, 0, sizeof(text));
+        qstrcpy((char *)text, QTextCodec::codecForName("gbk")->fromUnicode(QObject::tr("File Error!")));
+        NM_Prompt(text, 1);
+        sleep(1);
+        NM_SetEngineStatus(NM_ENGINE_STOPPED);
+    } else {
+        ucStatus = InitInstBuf();
+        if (ucStatus) {
+            /* vendor: the file stays open and hTask set */
+            NM_SetEngineStatus(NM_ENGINE_STOPPED);
+            printf("NM_SUCCESS != ucStatus\n");
+            return;
+        }
+        pInst = g_tNeplayerEngine.ptEngine->pInstBuf;
+        NM_ClearScreen();
+        while (g_tNeplayerEngine.ptEngine->ucStatus) {
+            NM_NeplayerProcess();
+            if (NM_GetEngineStatus() == NM_ENGINE_READY || NM_GetEngineStatus() == NM_ENGINE_END)
+                break;
+            if (NM_GetEngineStatus() == NM_ENGINE_STOPPED)
+                break;
+            wCmd = NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr);
+            if (wCmd == 0x011c) {
+                NM_SetEngineStatus(NM_ENGINE_END);
+                break;
+            }
+            ucStatus = NM_InstFunc(wCmd, &inst);
+            if (ucStatus) {
+                /* not an instruction: four bytes on */
+                printf("NM_SUCCESS != ucStatus\n");
+                g_tNeplayerEngine.ptEngine->dwCmdAddr += 4;
+                if (g_tNeplayerEngine.ptEngine->dwCmdAddr < g_tNeplayerEngine.ptEngine->dwInstLen)
+                    continue;
+                NM_SetEngineStatus(NM_ENGINE_END);
+                break;
+            }
+            if (inst.wLen == 0xff)
+                g_tNeplayerEngine.ptEngine->wCmdLen =
+                    NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 2);
+            else
+                g_tNeplayerEngine.ptEngine->wCmdLen = inst.wLen;
+            if (NM_Leap_Addr(g_tNeplayerEngine.ptEngine->dwCmdAddr) != NM_SUCCESS) {
+                if (g_tNeplayerEngine.ptEngine->ucLeap == 0xff)
+                    g_tNeplayerEngine.ptEngine->ucLeap = 0;
+            } else {
+                ucStatus = inst.pfn(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4);
+                if (ucStatus)
+                    printf("=======exec command 0x%x para=0x%x error=%d in NM_NeplayerMain()\n", wCmd,
+                           pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4, ucStatus);
+                if (g_tNeplayerEngine.ptEngine->ucLeap == 0xff) {
+                    g_tNeplayerEngine.ptEngine->ucLeap = 0;
+                } else {
+                    g_tNeplayerEngine.ptEngine->dwCmdAddr += g_tNeplayerEngine.ptEngine->wCmdLen;
+                    wCmd = NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr);
+                    g_tNeplayerEngine.ptEngine->wCmdLen =
+                        NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 2);
+                }
+            }
+            if (g_tNeplayerEngine.ptEngine->dwCmdAddr >= g_tNeplayerEngine.ptEngine->dwInstLen - 1)
+                break;
+        }
+    }
+    UnInitInstBuf();
+    NM_UnInitNeplayer();
+    NM_KeJianUnInit();
+    g_tNeplayerEngine.hTask = 0;
+    NM_SetBrushColor(g_tNeplayerEngine.hMemDC, 0xffffff);
+    NM_FillBox(g_tNeplayerEngine.hMemDC, 0, 0, NM_SCREEN_W, NM_SCREEN_H);
+    NM_SendMessage(NM_GetWindow(), NM_MSG_FINISHED, 0, 0);
+}
+
 /* Between two instructions: waits while paused, passes one message on. */
 void NM_NeplayerProcess()
 {
@@ -471,92 +557,6 @@ static NM_LONG DefMsgProc(QWidget *hwnd, NM_LONG message, NM_WPARAM wParam, NM_L
         break;
     }
     return 0;
-}
-
-/* Plays the movie that NM_KeJianInit() has opened. */
-void NM_NeplayerMain(NM_WPARAM wParam, NM_LPARAM lParam)
-{
-    unsigned char ucStatus = 0;
-    unsigned short wCmd = 0;
-    unsigned char *pInst = 0;
-    T_INST inst;
-    unsigned char text[100];
-    memset(text, 0, sizeof(text));
-    memset(&inst, 0, sizeof(inst));
-    qstrcpy((char *)text, QTextCodec::codecForName("gbk")->fromUnicode(QObject::tr("Opening...")));
-    usleep(200000);
-    NM_Prompt(text, 1);
-    ucStatus = NM_InitNeplayer();
-    if (ucStatus) {
-        memset(text, 0, sizeof(text));
-        qstrcpy((char *)text, QTextCodec::codecForName("gbk")->fromUnicode(QObject::tr("File Error!")));
-        NM_Prompt(text, 1);
-        sleep(1);
-        NM_SetEngineStatus(NM_ENGINE_STOPPED);
-    } else {
-        ucStatus = InitInstBuf();
-        if (ucStatus) {
-            /* vendor: the file stays open and hTask set */
-            NM_SetEngineStatus(NM_ENGINE_STOPPED);
-            printf("NM_SUCCESS != ucStatus\n");
-            return;
-        }
-        pInst = g_tNeplayerEngine.ptEngine->pInstBuf;
-        NM_ClearScreen();
-        while (g_tNeplayerEngine.ptEngine->ucStatus) {
-            NM_NeplayerProcess();
-            if (NM_GetEngineStatus() == NM_ENGINE_READY || NM_GetEngineStatus() == NM_ENGINE_END)
-                break;
-            if (NM_GetEngineStatus() == NM_ENGINE_STOPPED)
-                break;
-            wCmd = NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr);
-            if (wCmd == 0x011c) {
-                NM_SetEngineStatus(NM_ENGINE_END);
-                break;
-            }
-            ucStatus = NM_InstFunc(wCmd, &inst);
-            if (ucStatus) {
-                /* not an instruction: four bytes on */
-                printf("NM_SUCCESS != ucStatus\n");
-                g_tNeplayerEngine.ptEngine->dwCmdAddr += 4;
-                if (g_tNeplayerEngine.ptEngine->dwCmdAddr < g_tNeplayerEngine.ptEngine->dwInstLen)
-                    continue;
-                NM_SetEngineStatus(NM_ENGINE_END);
-                break;
-            }
-            if (inst.wLen == 0xff)
-                g_tNeplayerEngine.ptEngine->wCmdLen =
-                    NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 2);
-            else
-                g_tNeplayerEngine.ptEngine->wCmdLen = inst.wLen;
-            if (NM_Leap_Addr(g_tNeplayerEngine.ptEngine->dwCmdAddr) != NM_SUCCESS) {
-                if (g_tNeplayerEngine.ptEngine->ucLeap == 0xff)
-                    g_tNeplayerEngine.ptEngine->ucLeap = 0;
-            } else {
-                ucStatus = inst.pfn(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4);
-                if (ucStatus)
-                    printf("=======exec command 0x%x para=0x%x error=%d in NM_NeplayerMain()\n", wCmd,
-                           pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4, ucStatus);
-                if (g_tNeplayerEngine.ptEngine->ucLeap == 0xff) {
-                    g_tNeplayerEngine.ptEngine->ucLeap = 0;
-                } else {
-                    g_tNeplayerEngine.ptEngine->dwCmdAddr += g_tNeplayerEngine.ptEngine->wCmdLen;
-                    wCmd = NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr);
-                    g_tNeplayerEngine.ptEngine->wCmdLen =
-                        NM_GETWORD(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 2);
-                }
-            }
-            if (g_tNeplayerEngine.ptEngine->dwCmdAddr >= g_tNeplayerEngine.ptEngine->dwInstLen - 1)
-                break;
-        }
-    }
-    UnInitInstBuf();
-    NM_UnInitNeplayer();
-    NM_KeJianUnInit();
-    g_tNeplayerEngine.hTask = 0;
-    NM_SetBrushColor(g_tNeplayerEngine.hMemDC, 0xffffff);
-    NM_FillBox(g_tNeplayerEngine.hMemDC, 0, 0, NM_SCREEN_W, NM_SCREEN_H);
-    NM_SendMessage(NM_GetWindow(), NM_MSG_FINISHED, 0, 0);
 }
 
 NM_LONG NM_UnInitNeplayer()
