@@ -31,6 +31,16 @@ int noahMakeDir( const QString &path );
 /* find dir -name pattern: device paths, in find's order */
 QStringList noahFind( const QString &dir, const QString &pattern );
 
+/* The files of ISO 9660 image @image into the existing directory @dir, for
+ * vendor code that loop-mounts it (which takes root); on an error the
+ * directory is left empty.  Joliet names are used where the image has them,
+ * Rock Ridge is not read. */
+int noahUnpackIso( const QString &image, const QString &dir );
+/* A prefix below @base ("/mnt/x/") of this process's own for such
+ * directories: another running copy of the program keeps its files.  What
+ * copies no longer running have left is removed. */
+QString noahUnpackBase( const QString &base );
+
 /* What Global::xxExecute asks the device's launcher to do: start @exec (a
  * launcher entry's command) on @file.  FALSE if there is no native
  * build of the program. */

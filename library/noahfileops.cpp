@@ -4,6 +4,7 @@
 
 #ifdef _WIN32
 #include "noahposix.h"
+#include <windows.h>
 #endif
 #include "noahfileops.h"
 #include "noahrootfs.h"
@@ -277,6 +278,173 @@ int noahMakeDir( const QString &path )
     if ( rc )
         return rc;
     return mkdir( p, 0777 ) == 0 ? 0 : errno;
+}
+
+/* --- ISO 9660 images --- */
+
+static uint le32( const uchar *p )
+{
+    return p[0] | p[1] << 8 | p[2] << 16 | (uint)p[3] << 24;
+}
+
+struct IsoImage
+{
+    FILE *f;
+    bool joliet;
+    int left;               /* entries still allowed: a damaged image may loop */
+};
+
+static bool isoRead( const IsoImage &iso, uint sector, void *to, uint size )
+{
+    return fseek( iso.f, 0, SEEK_END ) == 0 &&
+           (Q_UINT64)ftell( iso.f ) >= (Q_UINT64)sector * 2048 + size &&
+           fseek( iso.f, (long)sector * 2048, SEEK_SET ) == 0 &&
+           fread( to, 1, size, iso.f ) == size;
+}
+
+/* As the kernel shows them: no version, no trailing dot; plain ISO names
+ * in lower case.  Null for a name that is not one of a file in @dir. */
+static QCString isoName( const IsoImage &iso, const uchar *p, int len )
+{
+    QString s;
+    if ( iso.joliet )
+        for ( int i = 0; i + 1 < len; i += 2 )
+            s += QChar( (ushort)( p[i] << 8 | p[i + 1] ) );
+    else
+        s = QString::fromLatin1( (const char *)p, len ).lower();
+    const int version = s.findRev( ';' );
+    if ( version > 0 )
+        s.truncate( version );
+    if ( s.length() > 1 && s[(int)s.length() - 1] == '.' )
+        s.truncate( s.length() - 1 );
+    if ( s.isEmpty() || s == "." || s == ".." )
+        return QCString();
+    for ( uint i = 0; i < s.length(); i++ )
+        if ( s[(int)i].unicode() < 32 || s[(int)i] == '/' || s[(int)i] == '\\' || s[(int)i] == ':' )
+            return QCString();
+    return QFile::encodeName( s ).copy();
+}
+
+static int isoFile( const IsoImage &iso, uint sector, uint size, const QCString &to )
+{
+    FILE *out = fopen( to, "wb" );
+    if ( !out )
+        return errno;
+    int rc = 0;
+    char buf[2048];
+    while ( size && !rc ) {
+        const uint n = QMIN( size, (uint)sizeof( buf ) );
+        if ( !isoRead( iso, sector++, buf, n ) )
+            rc = EIO;
+        else if ( fwrite( buf, 1, n, out ) != n )
+            rc = errno ? errno : EIO;
+        size -= n;
+    }
+    if ( fclose( out ) != 0 && !rc )
+        rc = errno;
+    return rc;
+}
+
+static int isoDir( IsoImage &iso, uint sector, uint size, const QCString &to, int depth )
+{
+    if ( depth > 16 )
+        return ELOOP;
+    uchar buf[2048];
+    for ( ; size; size -= QMIN( size, 2048u ) ) {
+        if ( !isoRead( iso, sector++, buf, sizeof( buf ) ) )
+            return EIO;
+        /* a record does not cross a sector; a length of 0 ends the sector */
+        for ( int at = 0; at + 34 <= 2048 && buf[at]; at += buf[at] ) {
+            const uchar *r = buf + at;
+            const int len = r[32];
+            if ( r[0] < 33 + len || at + r[0] > 2048 )
+                return EIO;
+            if ( len == 1 && r[33] <= 1 )       /* the directory, its parent */
+                continue;
+            const QCString name = isoName( iso, r + 33, len );
+            if ( name.isEmpty() || --iso.left < 0 )
+                return EIO;
+            const QCString path = join( to, name );
+            int rc;
+            if ( r[25] & 2 )
+                rc = mkdir( path, 0777 ) != 0 ? errno :
+                     isoDir( iso, le32( r + 2 ), le32( r + 10 ), path, depth + 1 );
+            else
+                rc = isoFile( iso, le32( r + 2 ), le32( r + 10 ), path );
+            if ( rc )
+                return rc;
+        }
+    }
+    return 0;
+}
+
+int noahUnpackIso( const QString &image, const QString &dir )
+{
+    QCString from, to;
+    int rc = resolve( image, from );
+    if ( !rc )
+        rc = resolve( dir, to );
+    if ( rc )
+        return rc;
+    IsoImage iso;
+    iso.f = fopen( from, "rb" );
+    if ( !iso.f )
+        return errno;
+    iso.joliet = FALSE;
+    iso.left = 10000;
+    uint root = 0, size = 0;
+    uchar d[2048];
+    for ( uint s = 16; s < 64 && isoRead( iso, s, d, sizeof( d ) ); s++ ) {
+        if ( memcmp( d + 1, "CD001", 5 ) || d[0] == 255 )
+            break;
+        const bool joliet = d[0] == 2 && d[88] == '%' && d[89] == '/' &&
+                            ( d[90] == '@' || d[90] == 'C' || d[90] == 'E' );
+        if ( ( d[0] == 1 && !size ) || ( joliet && !iso.joliet ) ) {
+            root = le32( d + 156 + 2 );
+            size = le32( d + 156 + 10 );
+            iso.joliet = joliet;
+        }
+    }
+    rc = size ? isoDir( iso, root, size, to, 0 ) : EINVAL;
+    fclose( iso.f );
+    if ( rc ) {
+        qWarning( "noahfileops: %s: %s", from.data(), strerror( rc ) );
+        QStrList names;
+        entries( to, names );
+        for ( const char *n = names.first(); n; n = names.next() )
+            removeTree( join( to, n ) );
+    }
+    return rc;
+}
+
+static bool running( long pid )
+{
+#ifdef _WIN32
+    HANDLE h = OpenProcess( SYNCHRONIZE, FALSE, (DWORD)pid );
+    if ( !h )
+        return GetLastError() == ERROR_ACCESS_DENIED;
+    const bool r = WaitForSingleObject( h, 0 ) == WAIT_TIMEOUT;
+    CloseHandle( h );
+    return r;
+#else
+    return kill( (pid_t)pid, 0 ) == 0 || errno != ESRCH;
+#endif
+}
+
+QString noahUnpackBase( const QString &base )
+{
+    QCString host;
+    if ( resolve( base, host ) == 0 ) {
+        QStrList names;
+        entries( host, names );
+        for ( const char *n = names.first(); n; n = names.next() ) {
+            char *end;
+            const long pid = strtol( n, &end, 10 );
+            if ( pid > 0 && *end == '-' && ( pid == (long)getpid() || !running( pid ) ) )
+                removeTree( join( host, n ) );
+        }
+    }
+    return base + QString::number( (int)getpid() ) + "-";
 }
 
 static void findIn( const QCString &host, const QString &device,

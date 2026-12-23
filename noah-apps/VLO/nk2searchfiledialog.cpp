@@ -31,6 +31,7 @@
 static QRect   s_nk2Rect( 57, 67, 205, 79 );
 
 #include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 
 NK2SearchFileDialog::NK2SearchFileDialog(QWidget* parent, const char* name)
@@ -166,6 +167,15 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
      *      destroy (RAII here). */
     QDir d(dir, QString::null, 16, 7);
     m_info180 = getShortPathInfo(d.absPath());
+#ifdef NOAH_HOST_ROOTFS
+    /* find(1) would give the host's paths */
+    const QStringList found = noahFind(dir, "*" + m_ext192);
+    for (uint i = 0; i < found.count() && m_state204 != 3; i++) {
+        m_info180 = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+        qApp->processEvents();
+    }
+#else
     QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
                       .arg(dir, 0).arg(m_ext192, 0);
     printf("cmd: %s\n", QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
@@ -184,6 +194,7 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
         }
         f.close();
     }
+#endif
 }
 
 /* GBK literals (vendor .rodata): 本地磁盘: @0x5ccdf4, 存储卡: @0x5cce00
