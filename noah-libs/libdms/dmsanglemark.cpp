@@ -40,7 +40,7 @@ void DMSAngleMark::timerEvent(QTimerEvent *)
     if (m_416 & 1)
         setDmsColor(Qt::red);
     else
-        setDmsColor(s_colorAngle);
+        setDmsColor(s_colorFocus);
     if (m_416 > 0) {
         m_416--;
     } else {

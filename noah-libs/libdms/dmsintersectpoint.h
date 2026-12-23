@@ -4,6 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmstranslate.h"
 #include "dmstypes.h"
 #include <qcanvas.h>
 #include <qlist.h>
@@ -36,26 +37,25 @@ public:
     void MakePointByFunctionFunction(DMSFunction *, DMSFunction *);
     void MakePointByConicFunction(DMSBaseAttribute *, DMSFunction *);
     void Watch(DMSBaseAttribute *, DMSBaseAttribute *, int, int);
-    tag_CDMSCONIC GetConic(DMSBaseAttribute *);
+    static tag_CDMSCONIC GetConic(DMSBaseAttribute *);
     void HideThePoint(DMSPoint *, bool);
-    void Test_PointOnLine(tag_CDMSPOINT, Tag_CDMSLine);
+    static bool Test_PointOnLine(tag_CDMSPOINT, Tag_CDMSLine);
     void AddChild(DMSPoint *);
-    void getLineType(DMSBaseAttribute *);
+    int getLineType(DMSBaseAttribute *);
 
 public:
     QList<DMSPoint>         m_364;
     DMSBaseAttribute *      m_396;
     DMSBaseAttribute *      m_400;
-    int                     m_404;    // only its address is used
-    double                  m_408;
-    double                  m_416;
-    double                  m_424;
-    double                  m_432;
-    int                     m_440;
-    int                     m_444[37];    // not seen in use
-    int                     m_592;
-    int                     m_596;
-    int                     m_600;
+    DMSTranslate            m_404;
+    tag_CDMSPOINT           m_408;      // the line of compute() and MakePointByLineFunction(), in user coordinates
+    tag_CDMSPOINT           m_424;
+    tag_CDMSPOINT *         m_440;      // two points of a line or circle, from malloc(); not freed everywhere (vendor)
+    tag_CDMSPOINT           m_448[4];   // points of two conics
+    Tag_CDMSLine            m_512;
+    int                     m_592;      // the kinds of both objects, see compute()
+    int                     m_596;      // 5: all points, else the one nearest to the first point
+    int                     m_600;      // the kind the functions had: 0 line, 1 conic (bit 1 the first, bit 0 the second)
     int                     m_604;    // not seen in use
 };
 

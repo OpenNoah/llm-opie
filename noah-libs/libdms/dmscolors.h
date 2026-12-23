@@ -58,6 +58,6 @@ static QColor s_colorVector(20, 75, 33);
 static QColor s_colorVectorAddMinus(0, 255, 0);
 static QColor s_colorVectorOP(224, 84, 119);
 static QColor s_colorVectorOP2(52, 169, 203);
-static QColor s_color49(128, 56, 41);    // not used
+static QColor s_colorPluralNRoot(128, 56, 41);
 
 #endif

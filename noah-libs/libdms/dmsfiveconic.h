@@ -40,17 +40,18 @@ public:
     tag_CDMSPOINT getPoint(int);
 
 public:
-    QList<DMSPoint>         m_360;
+    QList<DMSPoint>         m_360;      // the five points
     QPointArray             m_392;
     QPointArray             m_400;
     QPointArray             m_408;
     QPointArray             m_416;
     QPointArray             m_424;
-    int                     m_432[368];    // not seen in use
-    DMSPoint *              m_1904;
+    tag_CDMSPOINT           m_432[16];  // from GetPointOnConic(), screen
+    tag_CDMSPOINT           m_688[76];  // the points of the curve, screen
+    DMSPoint *              m_1904;     // the foci
     DMSPoint *              m_1908;
-    DMSPoint *              m_1912;
-    bool                    m_1916;
+    DMSPoint *              m_1912;     // never placed
+    bool                    m_1916;     // there is something to draw
 };
 
 #endif

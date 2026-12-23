@@ -793,18 +793,20 @@ double _Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
     l2 = _Coefficient(line2);
     a2 = l2.a;
     b2 = l2.b;
+    double d;
     if (fabs(b1) < 1e-9 && fabs(b2) < 1e-9) {
         if (fabs(a1) < 1e-9 && fabs(a2) < 1e-9)
-            return pow(x2 - x3, 2);
-    } else if (fabs(a1 * b2 - b1 * a2) < 1e-9)
-        return sqrt(pow((y2 - y1) * x4 - (x2 - x1) * y4
+            d = sqrt(pow(y2 - y3, 2) + pow(x2 - x3, 2));
+        else
+            d = sqrt(pow(x4 - x2, 2));
+    } else if (fabs(a1 * b2 - b1 * a2) < 1e-9) {
+        d = sqrt(pow((y2 - y1) * x4 - (x2 - x1) * y4
                         + x2 * y1 - x1 * y2, 2))
                / sqrt(pow(y2 - y1, 2) + pow(x2 - x1, 2));
-    else
-        return 0;
-#ifndef __mips__
-    return 0;           /* two vertical lines: the vendor returns no value */
-#endif
+    } else {
+        d = 0;
+    }
+    return d;
 }
 
 double Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
@@ -1914,6 +1916,8 @@ int _IntersectConics(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *
     double a, b, c, d, e, f, A, B, C, D, E, F;
     double a1, b1, c1, d1, e1, f1, A1, B1, C1, D1, E1, F1;
     int i, count, ok, n = 0;
+    lines[0].type = 0;
+    lines[1].type = 0;
     if (conic1.type == CONIC_INTERSECTING_LINES || conic1.type == CONIC_DOUBLE_LINE || conic1.type == CONIC_PARALLEL_LINES) {
         if (_classifyConic(conic1.a, lines) == 1) {
             lines[0] = _GetLineTwoPoints(lines[0]);

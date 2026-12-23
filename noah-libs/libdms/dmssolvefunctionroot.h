@@ -4,9 +4,11 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmstypes.h"
 #include <qpointarray.h>
 #include <qcanvas.h>
 #include <qpoint.h>
+#include <qcolor.h>
 #include <qstring.h>
 
 class DMSPoint;
@@ -39,11 +41,12 @@ public:
     void setChangeExpress(QString);
     void setExpress(QString);
     void setfunctionPara(int, QString, QString);
-    void getFunctionLine();
+    Tag_CDMSLine getFunctionLine();
     void drawfunction();
     bool isOnFuction(QPoint);
     unsigned int getMinDistancePoint(QPoint);
     void updateItem();
+    void setSource(QString text) { m_428 = text; }
 
 public:
     QPointArray             m_360;
@@ -51,12 +54,11 @@ public:
     int                     m_372;
     double                  m_376;
     double                  m_384;
-    QString                 m_392;
-    QString                 m_396;
-    int                     m_400;
-    int                     m_404;
-    int                     m_408;
-    int                     m_412;
+    QString                 m_392;    // from
+    QString                 m_396;    // to
+    int                     m_400;    // steps of the method of Newton
+    tag_CDMSPOINT *         m_404;    // the points of the graph in screen coordinates, as many as m_360 has
+    QColor                  m_408;    // not seen in use
     int                     m_416;    // not seen in use
     QString                 m_420;
     QString                 m_424;
@@ -71,11 +73,11 @@ public:
     int                     m_468;
     DMSUnMovePoint *        m_472;
     int                     m_476;    // not seen in use
-    double                  m_480;
-    int                     m_488;
+    double                  m_480;    // the tolerance
+    tag_CDMSPOINT *         m_488;    // the steps
     bool                    m_492;
-    int                     m_496;
-    int                     m_500;
+    int                     m_496;    // number of steps
+    int                     m_500;    // room for steps
 };
 
 #endif

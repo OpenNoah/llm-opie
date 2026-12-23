@@ -34,8 +34,8 @@ public:
     virtual void loadBaseAttr(QDataStream &);
     virtual void ComputePoint() = 0;
     void computXXX();
-    QString FormExpression(double *);
-    QString FormExpression1(tag_CDMSCONIC);
+    static QString FormExpression(double *);
+    static QString FormExpression1(tag_CDMSCONIC);
     void drawHyperbola();
     void setHyperbolaStruct(tag_CDMSCONIC *);
     tag_CDMSPOINT getPoint(int);
@@ -46,41 +46,9 @@ public:
     QPointArray             m_376;
     QPointArray             m_384;
     QPointArray             m_392;
-    bool                    m_400;
-    int                     m_404;    // not seen in use
-    double                  m_408;
-    double                  m_416;
-    double                  m_424;
-    double                  m_432;
-    double                  m_440;
-    double                  m_448;
-    double                  m_456;
-    double                  m_464;
-    double                  m_472;
-    double                  m_480;
-    double                  m_488;
-    double                  m_496;
-    double                  m_504;
-    double                  m_512;
-    double                  m_520;
-    double                  m_528;
-    double                  m_536;
-    double                  m_544;
-    double                  m_552;
-    double                  m_560;
-    double                  m_568;
-    double                  m_576;
-    double                  m_584;
-    double                  m_592;
-    double                  m_600;
-    double                  m_608;
-    double                  m_616;
-    double                  m_624;
-    double                  m_632;
-    double                  m_640;
-    double                  m_648;
-    double                  m_656;
-    int                     m_664[304];    // not seen in use
+    bool                    m_400;      // there is something to draw
+    tag_CDMSPOINT           m_408[16];  // from GetPointOnConic(): four Bezier curves, screen
+    tag_CDMSPOINT           m_664[76];  // the points of the curve, screen
 };
 
 class DMSHyperbolaFocusLenght : public DMSHyperbola
@@ -96,8 +64,11 @@ public:
     virtual double getHyperbolaAngle();
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
-    void setLenght(QString);
+    int setLenght(QString);
     int setLenght(double);
+    // inline in the vendor's header, names ours
+    void setLenghtText(QString text) { m_1904 = text; }
+    void setLenghtExpression(QString exp) { m_1900 = exp; }
 
 public:
     DMSPoint *              m_1880;

@@ -12,6 +12,23 @@
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
 
+#ifndef __mips__
+// Three points on one line have no center: the vendor deletes it and then saves through the null pointer. Here a hidden
+// point takes its place in the file, and is skipped when the file is read again.
+static void saveNoCenter(QCanvas *canvas, QDataStream &s)
+{
+    DMSPoint none(canvas);
+    none.setDmsHide(true);
+    none.saveBaseAttr(s);
+}
+static void skipNoCenter(QCanvas *canvas, QDataStream &s)
+{
+    DMSPoint none(canvas);
+    none.loadBaseAttr(s);
+    none.setDmsHide(true);
+}
+#endif
+
 DMSCircle::DMSCircle(QCanvas *canvas)
     : DMSBaseAttribute(canvas), QCanvasEllipse(canvas), m_408(0)
 {
@@ -240,11 +257,18 @@ void DMSCircle::load(QDataStream &s)
     if (version > 0) {
         if (m_364) {
             s >> m_432;
+#ifdef __mips__
             if (!m_408) {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
+#endif
+#ifndef __mips__
+            if (!m_408)
+                skipNoCenter(canvas(), s);
+            else
+#endif
             m_408->loadBaseAttr(s);
         }
     }
@@ -272,6 +296,11 @@ void DMSCircle::save(QDataStream &s)
     DMSBaseAttribute::save(s);
     if (m_364) {
         s << m_432;
+#ifndef __mips__
+        if (!m_408)
+            saveNoCenter(canvas(), s);
+        else
+#endif
         m_408->saveBaseAttr(s);
     }
 }
@@ -284,6 +313,11 @@ void DMSCircle::saveBaseAttr(QDataStream &s)
     DMSBaseAttribute::saveBaseAttr(s);
     if (m_364) {
         s << m_432;
+#ifndef __mips__
+        if (!m_408)
+            saveNoCenter(canvas(), s);
+        else
+#endif
         m_408->saveBaseAttr(s);
     }
 }
@@ -302,6 +336,11 @@ void DMSCircle::loadBaseAttr(QDataStream &s)
     if (version > 0) {
         if (m_364) {
             s >> m_432;
+#ifndef __mips__
+            if (!m_408)
+                skipNoCenter(canvas(), s);
+            else
+#endif
             m_408->loadBaseAttr(s);
         }
     }

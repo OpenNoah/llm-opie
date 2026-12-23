@@ -137,6 +137,17 @@ struct DMSCoffList
 };
 
 struct tagPlayMode;
-struct tag_StatResult;
+// result of DMSGiacFunction::ComputeStat and its two variants
+struct tag_StatResult
+{
+    QString m_0;
+    QString m_4;
+    QString m_8;
+    QString m_12;
+    QString m_16;
+    QString m_20;
+    double m_24;
+    double m_32[1000];
+};
 
 #endif

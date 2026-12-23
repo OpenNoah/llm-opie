@@ -29,7 +29,7 @@ public:
     virtual QCanvasItem *getThisPointer() { return this; }
     virtual int getRTTI() { return rtti(); }
     QString getLineExpession(Tag_CDMSLine);
-    QPointArray *myBezier(QPointArray &);
+    QPointArray myBezier(QPointArray &);
     void aliasedDrawshape(QPainter &, QPointArray &);
     void AlphaBlendPixel(QPainter &, int, int, int, int, int, double);
     QColor getPixel(const QPoint &);

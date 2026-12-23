@@ -6,7 +6,6 @@
 #include "dmsfunction.h"
 #include <qlist.h>
 
-class DMSGiacFunction;
 class DMSPoint;
 class QCanvas;
 class QDataStream;
@@ -28,7 +27,7 @@ public:
 public:
     QList<DMSPoint>         m_532;
     int                     m_564;
-    DMSGiacFunction *       m_568;
+    tag_CDMSPOINT *         m_568;
     int                     m_572;
 };
 

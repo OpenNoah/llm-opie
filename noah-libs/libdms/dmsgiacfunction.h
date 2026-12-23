@@ -15,46 +15,38 @@ class DMSParameterPoint;
 class QCanvasItem;
 class QPushButton;
 
+// The functions of libdmsgiac.so, which is opened with the first call. Without it they return 0 or an empty result.
 class DMSGiacFunction
 {
 public:
-    void ComputeStatDistributing(int, double *, QString, QString, double);
-    void ComputeStatMix(double *, double *, QString, QString, QString, QString, QString, double);
-    int ComputeStat(int, double *, double *, double);
-    double *vectorTransform(double *, double);
-    void ComputeStatCurrency(QString);
-    void ComputeStatFloatingPoint(QString);
-    void ComputeStatEquationValue(QString);
-    void LagrangePlot(tag_CDMSPOINT *, int, int);
-    double GetFunctionIntegrateValue(std::string, int *);
-    void LinearPlanningCAS(tag_CDMSPOINT *, tag_CDMSPOINT *, double *, double *, std::string, std::string, std::string *, std::string *);
-    void GetExpRegression(std::string, double *, double *);
-    void LinearRegionCAS(std::string, int *, int *);
-    int JudgeFormula(std::string, double *);
-    void GetLogRegression(std::string, double *, double *);
-    void Fittingequation(tag_CDMSPOINT *, int, double *, int);
-    void DecimalFraction(double);
-    DMSGiacFunction *Derivative(char *);
-    DMSGiacFunction *Simplif(const char *);
-    DMSGiacFunction *string2mathml(const char *);
-    int TestFunctionConicStr(char *);
-    void getFunctionConicCoeffStr(char *, char **);
-    void getFunctionConicCoeff(char *, char **);
-    int TestFunctionStruct(char *);
-    void getFunctionLineCoeff(char *, char **, int);
-    bool loadso();
-    void unloadso();
+    static tag_StatResult ComputeStatDistributing(int, double *, QString, QString, double);
+    static tag_StatResult ComputeStatMix(double *, double *, QString, QString, QString, QString, QString, double);
+    static tag_StatResult ComputeStat(int, double *, double *, double);
+    static QString vectorTransform(double *, double);
+    static QString ComputeStatCurrency(QString);
+    static QString ComputeStatFloatingPoint(QString);
+    static QString ComputeStatEquationValue(QString);
+    static QString LagrangePlot(tag_CDMSPOINT *, int, int);
+    static double GetFunctionIntegrateValue(std::string, int *);
+    static int LinearPlanningCAS(tag_CDMSPOINT *, tag_CDMSPOINT *, double *, double *, std::string, std::string, std::string *, std::string *);
+    static int GetExpRegression(std::string, double *, double *);
+    static tag_CDMSPOINT *LinearRegionCAS(std::string, int *, int *);
+    static int JudgeFormula(std::string, double *);
+    static int GetLogRegression(std::string, double *, double *);
+    static int Fittingequation(tag_CDMSPOINT *, int, double *, int);
+    static QString DecimalFraction(double);
+    static QString Derivative(char *);
+    static QString Simplif(const char *);
+    static std::string string2mathml(const char *);
+    static int TestFunctionConicStr(char *);
+    static void getFunctionConicCoeffStr(char *, char **);
+    static void getFunctionConicCoeff(char *, char **);
+    static int TestFunctionStruct(char *);
+    static void getFunctionLineCoeff(char *, char **, int);
+    static bool loadso();
+    static void unloadso();
 
-    static int m_pGiacHandle;    // 4 bytes
-
-public:
-    int                     m_0;    // not seen in use
-    QString                 m_4;
-    QString                 m_8;
-    QString                 m_12;
-    QString                 m_16;
-    QString                 m_20;
-    double                  m_24;
+    static void *m_pGiacHandle;    // from dlopen()
 };
 
 class IterateNet : public DMSBaseAttribute, public QCanvasLine
@@ -83,11 +75,8 @@ public:
     DMSIntervalStepGugan *  m_408;
     int                     m_412;    // not seen in use
     double                  m_416;
-    double                  m_424;
-    int                     m_432[98];    // not seen in use
-    int                     m_824;
-    int                     m_828;
-    int                     m_832[98];    // not seen in use
+    double                  m_424[50];
+    double                  m_824[50];
     bool                    m_1224;
     int                     m_1228;    // not seen in use
 };

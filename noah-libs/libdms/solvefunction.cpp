@@ -567,6 +567,12 @@ end:
 
 double VariableFunctionValue(char *func, double x0, int *ok)
 {
+#ifndef __mips__
+    if (!func) {        // no libdmsgiac or no result of it; the vendor reads through the null pointer
+        *ok = 0;
+        return EXP_LIMIT;
+    }
+#endif
     char *buf = replaceFloor(func);
     double x, y;
     CStrMap map;

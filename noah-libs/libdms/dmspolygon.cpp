@@ -71,12 +71,11 @@ void DMSPolygon::addPoint(DMSPoint *point)
 void DMSPolygon::adjustEdgeLineID()
 {
     int count = m_392.count();
-    if (count > 0) {
+    if (count > 0)
         m_392.at(count - 1)->resetID();
-        resetID();
-        for (DMSLine *line = m_360.first(); line; line = m_360.next())
-            line->resetID();
-    }
+    resetID();
+    for (DMSLine *line = m_360.first(); line; line = m_360.next())
+        line->resetID();
 }
 
 void DMSPolygon::SetFocus(bool on)

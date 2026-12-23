@@ -4,15 +4,17 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmstypes.h"
 #include <qpointarray.h>
 #include <qcanvas.h>
 #include <qpoint.h>
+#include <qcolor.h>
 #include <qstring.h>
 
 class DMSPoint;
 class QCanvasItem;
 class QCanvasPolygon;
-class QCanvasText;
+class DMSText;
 class QDataStream;
 class QPainter;
 class QTimerEvent;
@@ -37,12 +39,13 @@ public:
     virtual int rtti() const;
     void setChangeExpress(QString);
     void setExpress(QString);
-    void getFunctionLine();
+    Tag_CDMSLine getFunctionLine();
     void setfunctionPara(int, QString, QString, QString);
     void drawfunction();
     bool isOnFuction(QPoint);
     unsigned int getMinDistancePoint(QPoint);
     void updateItem();
+    void setSource(QString text) { m_432 = text; }
 
 public:
     QPointArray             m_360;
@@ -50,13 +53,12 @@ public:
     int                     m_372;
     double                  m_376;
     double                  m_384;
-    QString                 m_392;
-    QString                 m_396;
-    float                   m_400;
-    int                     m_404;
-    int                     m_408;
-    int                     m_412;
-    int                     m_416;
+    QString                 m_392;    // from
+    QString                 m_396;    // to
+    int                     m_400;    // number of rectangles
+    tag_CDMSPOINT *         m_404;    // the points of the graph in screen coordinates, as many as m_360 has
+    double *                m_408;    // the heights of the rectangles, one more than m_400
+    QColor                  m_412;    // not seen in use
     int                     m_420;    // not seen in use
     QString                 m_424;
     QString                 m_428;
@@ -64,17 +66,17 @@ public:
     QString                 m_436;
     int                     m_440;    // not seen in use
     int                     m_444;    // not seen in use
-    QCanvasText *           m_448;
+    DMSText *               m_448;
     DMSPoint *              m_452;
     int                     m_456;    // not seen in use
     QString                 m_460;
-    QString                 m_464;
+    QString                 m_464;    // number of rectangles
     int                     m_468;
     int                     m_472;
     int                     m_476;    // not seen in use
-    double                  m_480;
-    double                  m_488;
-    double                  m_496;
+    double                  m_480;    // the width of a rectangle
+    double                  m_488;    // the value of the integral
+    double                  m_496;    // the sum of the rectangles
 };
 
 #endif

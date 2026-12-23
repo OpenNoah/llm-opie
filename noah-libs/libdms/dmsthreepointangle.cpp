@@ -30,10 +30,9 @@
         line->loadBaseAttr(s); \
         setID; \
         removeFormListOne(line); \
-        if (line) { \
+        if (line) \
             delete line; \
-            line = 0; \
-        } \
+        line = 0; \
     }
 #define LOAD_SIDE(line, start, end, canvas) LOAD_SIDE_LINE(line, start, end, canvas, (void)0)
 #define LOAD_SIDE_ID(line, start, end, canvas) LOAD_SIDE_LINE(line, start, end, canvas, line->setDmsID(iAdjustID++))
@@ -429,16 +428,13 @@ void DMSThreePointAngle::load(QDataStream &s)
         }
         m_408 = (DMSConstrainPoint *)item;
         m_408->AddToList(this);
-        if (version < 3) {
-            DMSAngle::load(s);
-        } else {
-            s >> id;
-            m_420 = (id == 1);
-            DMSAngle::load(s);
-        }
-    } else {
-        DMSAngle::load(s);
     }
+    if (version > 2) {
+        int id;
+        s >> id;
+        m_420 = (id == 1);
+    }
+    DMSAngle::load(s);
     if (version == 1) {
         LOAD_SIDE(m_412, m_400, m_404, 0);
         LOAD_SIDE(m_416, m_400, m_404, 0);
@@ -1019,10 +1015,11 @@ void DMSTwoPointConstAngle::load(QDataStream &s)
         m_404 = (DMSPoint *)item;
         m_404->AddToList(this);
         s >> m_420;
-        if (version > 1) {
-            s >> id;
-            m_432 = (id == 1);
-        }
+    }
+    if (version > 1) {
+        int id;
+        s >> id;
+        m_432 = (id == 1);
     }
     DMSAngle::load(s);
     setConstAngle(m_420);
@@ -1164,9 +1161,10 @@ void DMSLineConstAngle::ComputePoint()
         if (m_408)
             m_408->setExist(true);
     } else {
-        if (m_408)
+        if (m_408) {
             m_408->setExist(false);
-        return;
+            return;
+        }
     }
     Tag_CDMSLine line HOST_ZERO;
     double x1 = ScreenXtoX(m_400->m_416);
@@ -1287,10 +1285,11 @@ void DMSLineConstAngle::load(QDataStream &s)
         m_404 = (DMSPoint *)item;
         m_404->AddToList(this);
         s >> m_416;
-        if (version > 1) {
-            s >> id;
-            m_428 = (id == 1);
-        }
+    }
+    if (version > 1) {
+        int id;
+        s >> id;
+        m_428 = (id == 1);
     }
     DMSAngle::load(s);
     setConstAngle(m_416);

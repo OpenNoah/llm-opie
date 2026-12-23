@@ -35,8 +35,8 @@ public:
     virtual void loadBaseAttr(QDataStream &);
     virtual void AnimateFocus(int, int);
     virtual void ComputePoint() = 0;
-    QString FormExpression(double *);
-    QString FormExpression1(tag_CDMSCONIC);
+    static QString FormExpression(double *);
+    static QString FormExpression1(tag_CDMSCONIC);
     void computXXX();
     void drawParabola();
     void updateItem();
@@ -46,11 +46,9 @@ public:
 public:
     QPointArray             m_360;
     QPointArray             m_368;
-    tag_CDMSPOINT           m_376;
-    int                     m_392[12];    // not seen in use
-    tag_CDMSPOINT           m_440;
-    int                     m_456[76];    // not seen in use
-    bool                    m_760;
+    tag_CDMSPOINT           m_376[4];   // from GetPointOnConic(): a Bezier curve, screen
+    tag_CDMSPOINT           m_440[20];  // the points of the curve, screen
+    bool                    m_760;      // there is something to draw
 };
 
 class DMSParabolaFocusLine : public DMSParabola

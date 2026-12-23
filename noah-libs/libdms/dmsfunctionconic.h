@@ -47,7 +47,8 @@ public:
     QPointArray             m_380;
     QPointArray             m_388;
     QPointArray             m_396;
-    int                     m_404[369];    // not seen in use
+    tag_CDMSPOINT           m_408[16];
+    tag_CDMSPOINT           m_664[76];
     DMSPoint *              m_1880;
     DMSPoint *              m_1884;
     DMSPoint *              m_1888;

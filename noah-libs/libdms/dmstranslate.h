@@ -131,12 +131,6 @@ public:
     void Move(DMSFunction *, Tag_CDMSLine);
     void Struct2QPoint(tag_CDMSPOINT *, QPoint *);
     void QPoint2Struct(QPoint *, tag_CDMSPOINT *);
-
-public:
-    int                     m_0;
-    int                     m_4;
-    int                     m_8;
-    int                     m_12;
 };
 
 #endif

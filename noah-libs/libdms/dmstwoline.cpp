@@ -96,8 +96,8 @@ void DMSTwoLine::setRelPoint(DMSPoint *point)
         m_484->AddToList(this);
         m_480->AddToRel(this);
         setModified(true);
-        m_478 = true;
     }
+    m_478 = true;
 }
 
 void DMSTwoLine::setRelLine(DMSLine *line)
@@ -107,8 +107,8 @@ void DMSTwoLine::setRelLine(DMSLine *line)
         line->AddToRel(this);
         m_484->AddToList(this);
         setModified(true);
-        m_479 = true;
     }
+    m_479 = true;
 }
 
 void DMSTwoLine::setPointLine(DMSPoint *, DMSLine *)

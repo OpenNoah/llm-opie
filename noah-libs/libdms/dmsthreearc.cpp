@@ -13,6 +13,23 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
+#ifndef __mips__
+// Three points on one line have no center: the vendor deletes it and then saves through the null pointer. Here a hidden
+// point takes its place in the file, and is skipped when the file is read again.
+static void saveNoCenter(QCanvas *canvas, QDataStream &s)
+{
+    DMSPoint none(canvas);
+    none.setDmsHide(true);
+    none.saveBaseAttr(s);
+}
+static void skipNoCenter(QCanvas *canvas, QDataStream &s)
+{
+    DMSPoint none(canvas);
+    none.loadBaseAttr(s);
+    none.setDmsHide(true);
+}
+#endif
+
 DMSThreeArc::DMSThreeArc(QCanvas *canvas)
     : DMSArc(canvas), m_460(0)
 {
@@ -196,6 +213,11 @@ void DMSThreeArc::save(QDataStream &s)
     s << m_416->m_76;
     s << m_460->m_76;
     DMSArc::save(s);
+#ifndef __mips__
+    if (!m_408)
+        saveNoCenter(canvas(), s);
+    else
+#endif
     m_408->saveBaseAttr(s);
 }
 
@@ -233,11 +255,18 @@ void DMSThreeArc::load(QDataStream &s)
     DMSArc::load(s);
     compute();
     if (version > 0) {
+#ifdef __mips__
         if (!m_408) {
             bLoadSuccess = false;
             qWarning("load DMSVectorOP first Line !!!");
             return;
         }
+#endif
+#ifndef __mips__
+        if (!m_408)
+            skipNoCenter(canvas(), s);
+        else
+#endif
         m_408->loadBaseAttr(s);
     }
 }
@@ -246,6 +275,11 @@ void DMSThreeArc::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
     DMSArc::saveBaseAttr(s);
+#ifndef __mips__
+    if (!m_408)
+        saveNoCenter(canvas(), s);
+    else
+#endif
     m_408->saveBaseAttr(s);
 }
 
@@ -256,6 +290,11 @@ void DMSThreeArc::loadBaseAttr(QDataStream &s)
     DMSArc::loadBaseAttr(s);
     compute();
     if (version > 0)
+#ifndef __mips__
+        if (!m_408)
+            skipNoCenter(canvas(), s);
+        else
+#endif
         m_408->loadBaseAttr(s);
 }
 

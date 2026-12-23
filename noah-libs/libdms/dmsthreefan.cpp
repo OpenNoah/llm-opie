@@ -195,11 +195,13 @@ void DMSThreeFan::ComputePoint()
             m_480[i].x = XtoScreenX(m_480[i].x);
             m_480[i].y = YtoScreenY(m_480[i].y);
         }
-    }
-    if (m_408 && m_452 > 10 && m_452 < 355)
-        setAngles(m_448 * 16, m_452 * 16);
-    else
+        if (m_452 > 10 && m_452 < 355)
+            setAngles(m_448 * 16, m_452 * 16);
+        else
+            setAngles(m_448 * 16, 20 * 16);
+    } else {
         setAngles(m_448 * 16, 20 * 16);
+    }
     DMSFan::ComputePoint();
 }
 

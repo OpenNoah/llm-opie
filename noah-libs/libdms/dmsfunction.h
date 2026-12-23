@@ -7,6 +7,7 @@
 #include "dmstypes.h"
 #include <qpointarray.h>
 #include <qcanvas.h>
+#include <qcolor.h>
 #include <qpoint.h>
 #include <qstring.h>
 
@@ -57,6 +58,8 @@ public:
     QString GetExpress();
     void updateItem();
     int getFunctionStruct();
+    // inline in the vendor's header, name ours
+    void setSource(QString text) { m_428 = text; }
 
 public:
     QPointArray             m_360;
@@ -67,8 +70,7 @@ public:
     double                  m_384;
     double                  m_392;
     tag_CDMSPOINT *         m_400;    // the points of the graph in screen coordinates, as many as m_360 has
-    int                     m_404;
-    int                     m_408;
+    QColor                  m_404;    // not seen in use
     int                     m_412;    // not seen in use
     QString                 m_416;
     QString                 m_420;
@@ -76,7 +78,7 @@ public:
     QString                 m_428;
     QString                 m_432;
     int                     m_436[3];    // not seen in use
-    QCanvasText *           m_448;
+    DMSText *               m_448;    // the equation
     DMSPoint *              m_452;
     int                     m_456;
     bool                    m_460;    // only written

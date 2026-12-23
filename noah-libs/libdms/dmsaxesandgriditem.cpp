@@ -462,9 +462,8 @@ void DMSAxesAndGridItem::ZoomAxesAccRatio(double ratio)
         while (ratio < DmsZoomX)
             Zoomout();
     } else {
-        do {
+        while (DmsZoomX < ratio)
             Zoomin();
-        } while (DmsZoomX < ratio);
         if (ratio < DmsZoomX)
             Zoomout();
     }
