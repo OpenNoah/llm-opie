@@ -67,7 +67,11 @@ StudyDisplay::StudyDisplay(QString text, int attr, QWidget *parent, const char *
     m_label->setAlignment(AlignLeft | AlignVCenter);
     m_label->setFont(QFont("noah", 16, QFont::Bold));
     /* Vendor bug: latin1() of the title: a Chinese word is not shown. */
+#ifdef NOAH_HOST_PORT
+    m_label->setText(noahFromGbk(m_title));
+#else
     m_label->setText(tr(m_title.latin1()));
+#endif
     m_text += "[";
     m_text += QTextCodec::codecForName("gbk")->toUnicode(g_CB_pttAttr->attr[m_attr].name);
     m_text += "]";
