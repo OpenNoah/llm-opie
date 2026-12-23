@@ -582,7 +582,9 @@ extern "C" void noahCNotSupported()
 
 bool noahCanExecute( const QString &exec )
 {
-    const QStringList list = QStringList::split( QRegExp( "  *" ), exec );
+    /* Global::xxExecute's arguments follow, separated by ###### */
+    const QStringList list = QStringList::split( QRegExp( "  *" ),
+        exec.left( QMIN( (uint)exec.find( "######" ), exec.length() ) ) );
     if ( !list.isEmpty() && !noahNativeProgram( list[0] ).isEmpty() )
         return TRUE;
     qDebug( "no native build of '%s'", exec.latin1() );
