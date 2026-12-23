@@ -382,7 +382,12 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
         list.append( *it );
 
     QString appName = list[0];
+#ifdef NOAH_QPE_CLIENT
+    // with a file: the caller has told a running one to quit
+    if ( list.count() == 1 && isRunning(appName) ) {
+#else
     if ( isRunning(appName) ) {
+#endif
 	QCString channel = "QPE/Application/";
 	channel += appName.latin1();
 
