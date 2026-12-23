@@ -118,6 +118,10 @@ bool CDDetailWnd::event(QEvent *e)
 {
     if (e->type() == QEvent::Accel || e->type() == QEvent::WindowDeactivate) {
         TTS_PlayStop();
+#ifdef NOAH_HOST_PORT
+        if (e->type() == QEvent::WindowDeactivate)  /* no key event */
+            return NMQWidget::event(e);
+#endif
         QKeyEvent *ke = (QKeyEvent *)e;
         if (ke->key() == Key_Left || ke->key() == Key_F9) {
             QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
@@ -151,7 +155,14 @@ void CDDetailWnd::initList()
     char *buf = (char *)malloc(0x24f6);
     memset(buf, 0, 0x24f6);
     if (ClsfyGetTextContByAddr(m_index, buf) == 0)
+#ifdef NOAH_HOST_PORT
+    {
+        free(buf);
+        return;
+    }
+#else
         return;                 /* buf leaks (vendor) */
+#endif
     QString s = QTextCodec::codecForName("gbk")->toUnicode(buf);
     s = doHeadwordReplace(s);
     s = s.replace(QRegExp(QString("\t"), TRUE, FALSE), QString("<br>"));

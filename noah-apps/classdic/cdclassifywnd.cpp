@@ -19,6 +19,10 @@ void CDClassifyWnd::pressKeyOk()
 {
     m_pList->setSelected(m_pList->currentItem(), TRUE);
     m_index = m_pList->currentItem();
+#ifdef NOAH_HOST_PORT
+    if (m_index < 0 || m_index >= (int)m_count)     /* an empty list */
+        return;
+#endif
     if (m_pInvty->item[m_index].node == 1) {
         CDClassifyWnd *w = new CDClassifyWnd(m_pInvty->item[m_index].addr, this, "Catalog",
                                              WType_TopLevel | WStyle_Dialog, FALSE);
@@ -36,6 +40,10 @@ void CDClassifyWnd::procClassifyListClicked(QListBoxItem *)
 {
     m_pList->setSelected(m_pList->currentItem(), TRUE);
     m_index = m_pList->currentItem();
+#ifdef NOAH_HOST_PORT
+    if (m_index < 0 || m_index >= (int)m_count)     /* an empty list */
+        return;
+#endif
     if (m_pInvty->item[m_index].node == 1) {
         CDClassifyWnd *w = new CDClassifyWnd(m_pInvty->item[m_index].addr, this, "Catalog",
                                              WType_TopLevel | WStyle_Dialog, FALSE);
