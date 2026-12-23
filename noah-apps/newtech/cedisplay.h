@@ -57,7 +57,7 @@ private:
     /* the entry record (NTCEGetWordContentByIndex, 0x86 bytes): */
     char m_headword[129];           /* +0xde GBK */
     unsigned char m_attrCount;      /* +0x15f the number of equivalents */
-    long m_attrAddr;                /* +0x160 where they are (NTCEGetAttrIndex) */
+    int m_attrAddr;                 /* +0x160 where they are (NTCEGetAttrIndex); not long: part of the record */
     NMWndFooter *m_pFooter;         /* +0x164 */
 };
 
