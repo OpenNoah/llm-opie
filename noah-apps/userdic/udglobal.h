@@ -27,4 +27,47 @@ static const char s_phonetics[46][2][3] = {
     { "M", "\246\103" }, { "N", " " },
 };
 
+#ifdef NOAH_HOST_PORT
+#include <string.h>
+#include <qstring.h>
+#include <qcstring.h>
+
+/* Text for a rich text view, which shows it as it is. */
+static inline QString udRich(const QString &text)
+{
+    QString r;
+    for (uint i = 0; i < text.length(); i++) {
+        const QChar c = text.at(i);
+        if (c == '<')
+            r += "&lt;";
+        else if (c == '>')
+            r += "&gt;";
+        else if (c == '&')
+            r += "&amp;";
+        else if (c == '\n')
+            r += "<br>";
+        else
+            r += c;
+    }
+    return r;
+}
+
+/* GBK text into a field of size bytes, cut between characters. */
+static inline void udCopy(char *to, const QCString &text, int size)
+{
+    const char *p = text.data();
+    int n = 0;
+    while (p && p[n]) {
+        const int len = (unsigned char)p[n] > 0x80 && p[n + 1] ? 2 : 1;
+        if (n + len >= size)
+            break;
+        n += len;
+    }
+    memcpy(to, p ? p : "", n);
+    to[n] = 0;
+}
+#else
+#define udRich(text) (text)
+#endif
+
 #endif

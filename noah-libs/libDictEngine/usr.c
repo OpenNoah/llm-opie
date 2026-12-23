@@ -53,6 +53,9 @@ static char s_usrTmpFile[256];
 int Usr_AddWord(const struct UsrWord *word, unsigned short *index);
 int Usr_DelWord(unsigned short index, unsigned short *newIndex);
 unsigned short Usr_GetWordCount(void);
+#ifdef NOAH_HOST_PORT
+int Usr_GetContent(unsigned short index, struct UsrWord *word);
+#endif
 static void UsrSync(void);
 static int UsrFind(const char *word, int *index);
 static void UsrLower(char *s);
@@ -98,8 +101,27 @@ int Usr_EngineInit(const char *path)
 
 int Usr_ModifyWord(unsigned short index, const struct UsrWord *word, unsigned short *newIndex)
 {
+#ifdef NOAH_HOST_PORT
+    /* The old entry stays if the new one can't be added. */
+    struct UsrWord old;
+    unsigned short oldIndex;
+    int pos;
+    int ret;
+
+    if (word->word[0] == 0 || Usr_GetContent(index, &old) != USR_OK)
+        return USR_ERROR;
+    if (UsrFind(word->word, &pos) == USR_FOUND && pos != index)
+        return USR_EXISTS;
+    if (Usr_DelWord(index, newIndex) != USR_OK)
+        return USR_ERROR;
+    ret = Usr_AddWord(word, newIndex);
+    if (ret != USR_OK)
+        Usr_AddWord(&old, &oldIndex);
+    return ret;
+#else
     Usr_DelWord(index, newIndex);
     return Usr_AddWord(word, newIndex);
+#endif
 }
 
 /* Copies the next n bytes of f to g, step at a time; buf has USR_BUF_LEN
@@ -711,6 +733,9 @@ static int UsrFind(const char *word, int *index)
     int order;
     int i;
     FILE *f;
+#ifdef NOAH_HOST_PORT
+    int first = -1;             /* a word that differs in case only */
+#endif
 
     *index = -1;
     memset(key, 0, sizeof(key));
@@ -734,16 +759,32 @@ static int UsrFind(const char *word, int *index)
         memset(head, 0, sizeof(head));
         fread(head, len - 5, 1, f);
         fseek(f, 1, SEEK_CUR);
+#ifdef NOAH_HOST_PORT
+        /* A stored word with capitals is found as well. */
+        same = strcmp(head, word);
+#else
         same = strcmp(head, key);
+#endif
         UsrLower(head);
         UsrLower(key);
         order = strcmp(head, key);
         if (same == 0) {
             *index = i;
+#ifdef NOAH_HOST_PORT
+            fclose(f);
+#endif
             return USR_FOUND;
         }
+#ifdef NOAH_HOST_PORT
+        if (order == 0) {
+            if (first < 0)
+                first = i;
+            continue;
+        }
+#else
         if (order == 0)
             break;
+#endif
         if (order > 0)
             break;
         if (ftell(f) > dataPos) {
@@ -753,6 +794,10 @@ static int UsrFind(const char *word, int *index)
     }
     fclose(f);
     *index = i;
+#ifdef NOAH_HOST_PORT
+    if (first >= 0)
+        *index = first;
+#endif
     return USR_NOT_FOUND;
 }
 

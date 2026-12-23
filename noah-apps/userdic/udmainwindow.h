@@ -55,6 +55,9 @@ protected:
     bool event(QEvent *e);
     void showEvent(QShowEvent *e);
     void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     UDDisplay *m_pDisplay;              /* +0xc8 */

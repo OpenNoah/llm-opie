@@ -22,6 +22,16 @@
 #include "usrengine.h"
 #include "nmphoneticedit.h"
 #include "nmcommonwidget.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#define UD_COPY(to, text)   udCopy(to, text, sizeof(to))
+#define UD_MODIFY(index)    modify(index)
+#else
+#define UD_COPY(to, text)   strcpy(to, (text).data())
+#define UD_MODIFY(index)    Usr_ModifyWord(g_UD_dwWordIndex, m_pUsrWord, index)
+#endif
 
 UDAdd::UDAdd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar), m_pWordLabel(0), m_pPhoneticLabel(0), m_pTextLabel(0),
@@ -80,6 +90,15 @@ UDAdd::UDAdd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     /* libqte's np1500 QWidget field: the Close button's tip becomes
        "Click to back to the prev window." */
     qt_vendor_reserved = TRUE;
+#ifdef NOAH_HOST_PORT
+    m_edit = 0;
+    m_oldWord[0] = 0;
+#endif
+#ifdef NOAH_HOST_RESIZE
+    m_pPage = new NoahPage(this);
+    m_pPage->add(m_pKeyboard, NoahPage::Mid - 158, NoahPage::End - 80, NoahPage::Mid + 158,
+                 NoahPage::End + 2);
+#endif
     showMaximized();
     m_bReady = TRUE;
 }
@@ -97,11 +116,18 @@ QImage UDAdd::GetButtonImage(WindowDecorationInterface::Button, int state) const
 
 void UDAdd::showEvent(QShowEvent *)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (m_bReady)
+        m_pPage->openFrom(noahPageOf(0));
+#endif
     if (m_bReady) {
         if (m_edit) {
             proClearAllText();
             QString s;
             if (Usr_GetContent(g_UD_dwWordIndex, m_pUsrWord) == 0) {
+#ifdef NOAH_HOST_PORT
+                strcpy(m_oldWord, m_pUsrWord->word);
+#endif
                 m_pWord->setText(QTextCodec::codecForName("gbk")->toUnicode(m_pUsrWord->word));
                 m_pPhonetic->setText(proChangePhonetic(m_pUsrWord->phonetics));
                 m_pPhonetic->initContent(m_pUsrWord->phonetics);
@@ -138,16 +164,22 @@ void UDAdd::closeEvent(QCloseEvent *e)
                 return;
             case QMessageBox::Yes:
                 if (m_pWord->text().length()) {
-                    strcpy(m_pUsrWord->word, QTextCodec::codecForName("gbk")->fromUnicode(m_pWord->text()).data());
-                    strcpy(m_pUsrWord->phonetics,
-                           QTextCodec::codecForName("gbk")->fromUnicode(m_pPhonetic->getText()).data());
-                    strcpy(m_pUsrWord->text, QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text()).data());
+                    UD_COPY(m_pUsrWord->word, QTextCodec::codecForName("gbk")->fromUnicode(m_pWord->text()));
+                    UD_COPY(m_pUsrWord->phonetics,
+                           QTextCodec::codecForName("gbk")->fromUnicode(m_pPhonetic->getText()));
+                    UD_COPY(m_pUsrWord->text, QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text()));
                     unsigned short index;
+#ifdef NOAH_HOST_PORT
+                    bool saved = FALSE;
+#endif
                     if (m_edit == 0) {
                         switch (Usr_AddWord(m_pUsrWord, &index)) {
                         case 0:
                             g_UD_DICT_WORD_NUM = Usr_GetWordCount();
                             emit setRefershMsg();
+#ifdef NOAH_HOST_PORT
+                            saved = TRUE;
+#endif
                             break;
                         case 2:
                             QMessageBox::information(this, tr("information"), tr("the word Existed"));
@@ -160,9 +192,12 @@ void UDAdd::closeEvent(QCloseEvent *e)
                             break;
                         }
                     } else {
-                        switch (Usr_ModifyWord(g_UD_dwWordIndex, m_pUsrWord, &index)) {
+                        switch (UD_MODIFY(&index)) {
                         case 0:
                             emit setRefershMsg();
+#ifdef NOAH_HOST_PORT
+                            saved = TRUE;
+#endif
                             break;
                         case 2:
                             QMessageBox::information(this, tr("information"), tr("the word Existed"));
@@ -172,6 +207,12 @@ void UDAdd::closeEvent(QCloseEvent *e)
                             break;
                         }
                     }
+#ifdef NOAH_HOST_PORT
+                    if (!saved) {           /* the input stays */
+                        delete box;
+                        return;
+                    }
+#endif
                 } else {
                     QMessageBox::information(this, tr("information"), tr("please input word"));
                     delete box;
@@ -193,6 +234,9 @@ void UDAdd::closeEvent(QCloseEvent *e)
 void UDAdd::proSave()
 {
     unsigned short index;
+#ifdef NOAH_HOST_PORT
+    bool saved = FALSE;
+#endif
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
     m_bSaving = TRUE;
     memset(m_pUsrWord, 0, sizeof(UsrWord));
@@ -205,15 +249,18 @@ void UDAdd::proSave()
         box->setButtonText(QMessageBox::Cancel, tr("Cancel"));
         switch (box->exec()) {
         case QMessageBox::Yes:
-            strcpy(m_pUsrWord->word, QTextCodec::codecForName("gbk")->fromUnicode(m_pWord->text()).data());
-            strcpy(m_pUsrWord->phonetics,
-                   QTextCodec::codecForName("gbk")->fromUnicode(m_pPhonetic->getText()).data());
-            strcpy(m_pUsrWord->text, QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text()).data());
+            UD_COPY(m_pUsrWord->word, QTextCodec::codecForName("gbk")->fromUnicode(m_pWord->text()));
+            UD_COPY(m_pUsrWord->phonetics,
+                   QTextCodec::codecForName("gbk")->fromUnicode(m_pPhonetic->getText()));
+            UD_COPY(m_pUsrWord->text, QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text()));
             if (m_edit == 0) {
                 switch (Usr_AddWord(m_pUsrWord, &index)) {
                 case 0:
                     g_UD_DICT_WORD_NUM = Usr_GetWordCount();
                     emit setRefershMsg();
+#ifdef NOAH_HOST_PORT
+                    saved = TRUE;
+#endif
                     break;
                 case 2:
                     QMessageBox::information(this, tr("information"), tr("the word Existed"));
@@ -226,9 +273,12 @@ void UDAdd::proSave()
                     break;
                 }
             } else {
-                switch (Usr_ModifyWord(g_UD_dwWordIndex, m_pUsrWord, &index)) {
+                switch (UD_MODIFY(&index)) {
                 case 0:
                     emit setRefershMsg();
+#ifdef NOAH_HOST_PORT
+                    saved = TRUE;
+#endif
                     break;
                 case 2:
                     QMessageBox::information(this, tr("information"), tr("the word Existed"));
@@ -238,6 +288,10 @@ void UDAdd::proSave()
                     break;
                 }
             }
+#ifdef NOAH_HOST_PORT
+            if (!saved)             /* the input stays */
+                break;
+#endif
             /* fall through */
         case QMessageBox::No:
             close(FALSE);
@@ -298,6 +352,9 @@ UDAdd::~UDAdd()
     UD_DELETE(m_pPhonetic);
     UD_DELETE(m_pKeyboard);
     UD_DELETE(m_pText);
+#ifdef NOAH_HOST_PORT
+    UD_DELETE(m_pBox);              /* the scroll view deletes it as well */
+#endif
     UD_DELETE(m_pScroll);
     UD_DELETE(m_pBox);
     UD_DELETE(m_pUnused[0]);
@@ -376,3 +433,41 @@ void UDAdd::proClearAllText()
     m_pPhonetic->clear();
     m_pText->clear();
 }
+
+#ifdef NOAH_HOST_PORT
+/* Saves the changed word. The main window can be used while this one is open,
+   so g_UD_dwWordIndex may be another word's by now. */
+int UDAdd::modify(unsigned short *index)
+{
+    int pos = -1;
+    if (Usr_GetIndexByHeadword(m_oldWord, &pos) == 3)
+        return Usr_ModifyWord(pos, m_pUsrWord, index);
+    const int ret = Usr_AddWord(m_pUsrWord, index);     /* deleted meanwhile */
+    g_UD_DICT_WORD_NUM = Usr_GetWordCount();
+    return ret;
+}
+#endif
+
+#ifdef NOAH_HOST_RESIZE
+static void udPlace(QWidget *w, int x, int y, int width, int height)
+{
+    w->setMinimumSize(0, 0);        /* the vendor's setFixedWidth */
+    w->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    w->setGeometry(x, y, width, height);
+}
+
+/* The fields follow the window's size. */
+void UDAdd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pText)
+        return;
+    const bool device = width() <= 324 && height() >= 205 && height() <= 245;
+    const int w = device ? 320 : width(), h = device ? 214 : height();
+    udPlace(m_pBox, m_pBox->x(), m_pBox->y(), w - 15, h);
+    udPlace(m_pWord, 45, 5, w - 65, 25);
+    udPlace(m_pPhonetic, 45, 30, w - 65, 25);
+    udPlace(m_pText, 5, 80, w - 20, device ? 284 : QMAX(h - 85, 60));
+    m_pBox->update();               /* where the keyboard was */
+}
+#endif

@@ -249,7 +249,7 @@ void UDDisplay::display()
         m_pHead->setFont(font);
         sprintf(headColor, "%06x", 0xff7319);
         head = QString("<font color=#%1>").arg(QString(headColor));
-        head += s;
+        head += udRich(s);
         head += QString("</font>");
         m_pHead->setText(head);
         if (word->phonetics[0] != 0) {
@@ -257,7 +257,7 @@ void UDDisplay::display()
             text = QString("<font color=#%1>").arg(QString(color)).append(proChangePhonetic(word->phonetics)).append(QString("</font>"));
             text += QString("<br>");
         }
-        text += QTextCodec::codecForName("gbk")->toUnicode(word->text);
+        text += udRich(QTextCodec::codecForName("gbk")->toUnicode(word->text));
         m_pText->setText(text);
     } else {
         printf("======Usr_GetContent failed=\n");
@@ -291,7 +291,11 @@ QString UDDisplay::markEllipsis(const QString text, const QFont font)
         s += QString("...");
         /* Vendor bug, as in prodic: the indices are swapped
            ([2][m_fontIndex] would be three lines). */
+#ifdef NOAH_HOST_PORT
+        m_headHeight = s_headHeight[2][m_fontIndex];
+#else
         m_headHeight = s_headHeight[m_fontIndex][2];
+#endif
     } else {
         int lines = 0;
         while (m_pHead->width() * (lines + 1) - width - 10 * lines < 20)

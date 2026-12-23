@@ -20,6 +20,13 @@
 #include "usrengine.h"
 #include "nmgui.h"
 #include "nmcommonwidget.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#define NOAH_ROWS_MAX 8
+#endif
 
 short g_UD_DICT_WORD_NUM;
 short g_UD_dwWordIndex;
@@ -78,7 +85,7 @@ void UDMainWindow::proDel()
 void UDMainWindow::Refersh()
 {
     if (g_UD_DICT_WORD_NUM > 0) {
-        if (g_UD_DICT_WORD_NUM > 8)
+        if (g_UD_DICT_WORD_NUM > LIST_ROWS)
             m_pScrollBar->setMaxValue(g_UD_DICT_WORD_NUM - 1);
         else
             m_pScrollBar->setMaxValue(0);
@@ -163,8 +170,8 @@ bool UDMainWindow::event(QEvent *e)
             break;
         case Key_Next:
         case Key_F10:
-            if (m_top < g_UD_DICT_WORD_NUM - 8)
-                m_top += 8;
+            if (m_top < g_UD_DICT_WORD_NUM - LIST_ROWS)
+                m_top += LIST_ROWS;
             m_bUserScroll = FALSE;
             m_pScrollBar->setValue(m_top);
             m_bUserScroll = TRUE;
@@ -182,8 +189,8 @@ bool UDMainWindow::event(QEvent *e)
             break;
         case Key_Prior:
         case Key_F9:
-            if (m_top >= 8) {
-                m_top -= 8;
+            if (m_top >= LIST_ROWS) {
+                m_top -= LIST_ROWS;
                 m_bUserScroll = FALSE;
                 m_pScrollBar->setValue(m_top);
                 m_bUserScroll = TRUE;
@@ -211,7 +218,7 @@ bool UDMainWindow::event(QEvent *e)
             break;
         case Key_Down:
             if (m_row >= (int)m_pList->count() - 1) {
-                if (m_top < g_UD_DICT_WORD_NUM - 8)
+                if (m_top < g_UD_DICT_WORD_NUM - LIST_ROWS)
                     m_top++;
                 m_bUserScroll = FALSE;
                 m_pScrollBar->setValue(m_top);
@@ -234,7 +241,7 @@ bool UDMainWindow::event(QEvent *e)
                 } else if (m_top > 0) {
                     m_top--;
                     m_bUserScroll = FALSE;
-                    if (g_UD_DICT_WORD_NUM < 9)
+                    if (g_UD_DICT_WORD_NUM < LIST_ROWS + 1)
                         procValueChanged(m_top);
                     else
                         m_pScrollBar->setValue(m_top);
@@ -287,8 +294,8 @@ void UDMainWindow::procValueChanged(int value)
 /* The 8 words from index on. */
 void UDMainWindow::displayWordList(unsigned int index)
 {
-    UsrListWord list[8];
-    unsigned short n = Usr_GetDataNextByIndex(index, 8, list);
+    UsrListWord list[NOAH_ROWS_MAX];
+    unsigned short n = Usr_GetDataNextByIndex(index, LIST_ROWS, list);
     m_pList->clear();
     for (unsigned short i = 0; i != n; i++)
         m_pList->insertItem(QTextCodec::codecForName("gbk")->toUnicode(list[i].word), -1);
@@ -324,7 +331,7 @@ void UDMainWindow::displayWordContent(unsigned int index)
     m_pView->setText(0);
     if (Usr_GetContent(index, word) == 0) {
         text = QString("<font color=#840000>");
-        text += QTextCodec::codecForName("gbk")->toUnicode(word->word);
+        text += udRich(QTextCodec::codecForName("gbk")->toUnicode(word->word));
         text += QString("</font>");
         text += QString("<br>");
         if (word->phonetics[0] != 0) {
@@ -334,7 +341,7 @@ void UDMainWindow::displayWordContent(unsigned int index)
             text += QString("<br>");
         }
         if (word->text[0] != 0) {
-            text += QTextCodec::codecForName("gbk")->toUnicode(word->text);
+            text += udRich(QTextCodec::codecForName("gbk")->toUnicode(word->text));
             text += QString("<br>");
         }
         m_pView->setText(text);
@@ -353,6 +360,13 @@ void UDMainWindow::proEdit()
                 connect(m_pAdd, SIGNAL(setRefershMsg()), this, SLOT(Refersh()));
                 m_pAdd->hide();
             }
+#ifdef NOAH_HOST_PORT
+            if (m_pAdd->isVisible()) {      /* still open with another word */
+                m_pAdd->raise();
+                m_pAdd->setActiveWindow();
+                return;
+            }
+#endif
             m_pAdd->m_edit = 1;
             g_UD_dwWordIndex = m_top + m_row;
             m_pAdd->setDefInputMethods(29, m_pInput->getCurrentInputMethod());
@@ -465,13 +479,13 @@ UDMainWindow::UDMainWindow(QWidget *parent, const char *name, WFlags f, bool has
     m_pScrollBar->setGeometry(145, 30, 15, 184);
     m_pScrollBar->setTracking(TRUE);
     m_pScrollBar->setMinValue(0);
-    if (g_UD_DICT_WORD_NUM > 8)
+    if (g_UD_DICT_WORD_NUM > LIST_ROWS)
         m_pScrollBar->setMaxValue(g_UD_DICT_WORD_NUM - 1);
     else
         m_pScrollBar->setMaxValue(0);
     m_pScrollBar->setValue(0);
     m_pScrollBar->setLineStep(1);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     m_pView = new NMQTextView(this, 0);
     m_pView->setGeometry(160, 30, 160, 184);
@@ -537,6 +551,13 @@ void UDMainWindow::createAddWnd()
         connect(m_pAdd, SIGNAL(setRefershMsg()), this, SLOT(Refersh()));
         m_pAdd->hide();
     }
+#ifdef NOAH_HOST_PORT
+    if (m_pAdd->isVisible()) {              /* still open with another word */
+        m_pAdd->raise();
+        m_pAdd->setActiveWindow();
+        return;
+    }
+#endif
     m_pAdd->setDefInputMethods(29, m_pInput->getCurrentInputMethod());
     m_pAdd->m_edit = 0;
     m_pAdd->showMaximized();
@@ -549,6 +570,13 @@ void UDMainWindow::proAdd()
         connect(m_pAdd, SIGNAL(setRefershMsg()), this, SLOT(Refersh()));
         m_pAdd->hide();
     }
+#ifdef NOAH_HOST_PORT
+    if (m_pAdd->isVisible()) {              /* still open with another word */
+        m_pAdd->raise();
+        m_pAdd->setActiveWindow();
+        return;
+    }
+#endif
     m_pAdd->setDefInputMethods(29, m_pInput->getCurrentInputMethod());
     m_pAdd->m_edit = 0;
     m_pAdd->showMaximized();
@@ -558,3 +586,31 @@ void UDMainWindow::paintEvent(QPaintEvent *)
 {
     m_pInput->setFocus();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void UDMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !m_pScrollBar || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    if (g_UD_DICT_WORD_NUM <= n) {          /* all of them fit */
+        if (m_row >= 0)
+            m_row += m_top;
+        m_top = 0;
+    } else if (m_row >= n) {
+        m_top += m_row - n + 1;
+        m_row = n - 1;
+    }
+    m_bUserScroll = FALSE;
+    m_pScrollBar->setPageStep(n);
+    m_pScrollBar->setMaxValue(g_UD_DICT_WORD_NUM > n ? g_UD_DICT_WORD_NUM - 1 : 0);
+    m_pScrollBar->setValue(m_top);
+    displayWordList(m_top);
+    if (m_bSelected)
+        m_pList->setCurrentItem(m_row);
+    m_bUserScroll = TRUE;
+}
+#endif

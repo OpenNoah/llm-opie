@@ -50,6 +50,31 @@ static const char s_phonetics[PHONETIC_COUNT * 2][3] = {
     "N", " ",
 };
 
+#ifdef NOAH_HOST_PORT
+/* The keys' signs in Unicode. */
+static const unsigned short s_unicode[PHONETIC_COUNT] = {
+    0x00e6, 'a',    0x0254, 0x0259, 0x028c, 0x0252, 0x025b, 0x014b, 0x0283, 0x0292, 0x0251, 'b',
+    0,      'd',    'e',    'f',    'g',    'h',    'i',    'j',    'k',    'l',    'm',    'n',
+    'p',    0x03b8, 'r',    's',    't',    'u',    'v',    'w',    'x',    0x026a, 0x00f0, 'z',
+    0x025a, 0x025d, 0x028a, 0x025c, ',',    0x02c8, '[',    ']',    0x02d0, ' ',
+};
+
+/* The key (1..46) for a character of the text or one typed on a keyboard; 0:
+   none. */
+static int phoneticKey(QChar c)
+{
+    if (c == '\'')
+        c = QChar((ushort)0x02c8);
+    else if (c == ':')
+        c = QChar((ushort)0x02d0);
+    QTextCodec *gbk = QTextCodec::codecForName("gbk");
+    for (int j = 0; j < PHONETIC_COUNT; j++)
+        if (c.unicode() == s_unicode[j] || c == gbk->toUnicode(PHONETIC_GBK(j)).at(0))
+            return j + 1;
+    return 0;
+}
+#endif
+
 NMPhoneticInput::NMPhoneticInput(QWidget *parent, const char *name)
     : QLineEdit(parent, name)
 {
@@ -66,6 +91,21 @@ bool NMPhoneticInput::event(QEvent *e)
         emit loseFocus();
     else if (e->type() == QEvent::FocusIn)
         emit getFocus();
+#ifdef NOAH_HOST_PORT
+    /* A keyboard's letters are signs; what is no sign is not taken. */
+    if (e->type() == QEvent::KeyPress) {
+        QKeyEvent *ke = (QKeyEvent *)e;
+        const QString s = ke->text();
+        if (s.length() == 1 && s.at(0).unicode() >= 0x20 && s.at(0).unicode() != 0x7f
+            && !(ke->state() & (ControlButton | AltButton))) {
+            const int key = phoneticKey(s.at(0));
+            if (key)
+                receiveMessage(key);
+            ke->accept();
+            return true;
+        }
+    }
+#endif
     return QLineEdit::event(e);
 }
 
@@ -80,13 +120,20 @@ void NMPhoneticInput::receiveMessage(int key)
         del();
     } else {
         int len = text().length();
+#ifdef NOAH_HOST_PORT
+        if (len >= maxLength() && !hasMarkedText())
+#else
         if (len >= maxLength())
+#endif
             return;
         /* Vendor bug: pos is the cursor before the marked text is deleted. If
          * the mark was left of it, the sign goes too far to the right, and
          * past the end insert() fills up with spaces. */
         if (hasMarkedText())
             del();
+#ifdef NOAH_HOST_PORT
+        pos = cursorPosition();
+#endif
         m_text = text();
         m_text.insert(pos, QTextCodec::codecForName("gbk")->toUnicode(PHONETIC_GBK(key - 1)));
         setText(m_text);
@@ -104,6 +151,15 @@ QString NMPhoneticInput::getText()
     if (len > sizeof(buf))
         len = sizeof(buf);
     memset(buf, 0, sizeof(buf));
+#ifdef NOAH_HOST_PORT
+    int n = 0;
+    for (int k = 0; k < len && n < (int)sizeof(buf) - 1; k++) {
+        const int key = phoneticKey(text().at(k));
+        if (key)
+            buf[n++] = PHONETIC_BYTE(key - 1)[0];
+    }
+    return QString(buf);
+#endif
     for (int i = 0; i < len; i++) {
         /* Vendor bug: a character that is not in the table leaves a NUL, so
          * the text ends there. */

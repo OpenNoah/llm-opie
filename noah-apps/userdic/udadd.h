@@ -47,6 +47,9 @@ protected:
     bool event(QEvent *e);
     void showEvent(QShowEvent *e);
     void closeEvent(QCloseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 public:
     int m_edit;                         /* +0xc8 1: change word g_UD_dwWordIndex, 0: add */
@@ -65,6 +68,13 @@ private:
     UsrWord *m_pUsrWord;                /* +0x100 */
     bool m_bReady;                      /* +0x104 the constructor is done */
     bool m_bSaving;                     /* +0x105 in proSave: closeEvent doesn't ask */
+#ifdef NOAH_HOST_PORT
+    int modify(unsigned short *index);
+    char m_oldWord[128];                /* the word that is changed */
+#endif
+#ifdef NOAH_HOST_RESIZE
+    class NoahPage *m_pPage;
+#endif
 };
 
 #endif
