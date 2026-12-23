@@ -1,0 +1,200 @@
+/*
+ * fillblank.cpp: fillBlank, the exercise with a word left out of a sentence.
+ */
+#include <iostream>
+#include <qpe/qcopenvelope_qws.h>
+#include <qpe/qpeapplication.h>
+#include <qfontmetrics.h>
+#include <qlineedit.h>
+#include <qpainter.h>
+#include <qtextcodec.h>
+#include <qwindowsystem_qws.h>
+#include <stdlib.h>
+#include "fillblank.h"
+#include "hintwnd.h"
+
+void fillBlank::paintEvent(QPaintEvent *e)
+{
+    QWidget::paintEvent(e);
+    if (m_string.length()) {
+        QPainter p(this);
+        p.setPen(black);
+        QTextCodec *codec = QTextCodec::codecForName("gbk");
+        p.drawText(m_rect, AlignLeft | WordBreak, codec->toUnicode(m_string.latin1()));
+    }
+}
+
+fillBlank::~fillBlank()
+{
+    if (m_edit) {
+        QCopChannel::send("QPE/TaskBar", "hideInputMethod()");
+        delete m_edit;
+        m_edit = 0;
+    }
+}
+
+/* residual: two registers are exchanged (start, the address of a temporary); start is set to 0 once, not twice */
+bool fillBlank::setString(QString &s)
+{
+    m_submitted = FALSE;
+    m_string = s;
+    m_string = m_string.stripWhiteSpace();
+    if (m_string.length() == 0)
+        return FALSE;
+
+    /* a word at random is the answer */
+    int count = 0;
+    int i = 0;
+    while ((i = m_string.find(' ', i + 1)) != -1)
+        count++;
+    int n = rand() % (count + 1);
+    int start = 0;
+    int from = 1;
+    for (i = 0; i != n; i++) {
+        int pos = m_string.find(' ', from);
+        if (pos == -1)
+            break;
+        from = start = pos + 1;
+    }
+    int end = m_string.find(' ', start);
+    int len;
+    if (end == -1)
+        len = m_string.length() - start;
+    else
+        len = end - start;
+    m_answer = m_string.mid(start, len);
+    QString line;
+    line.fill('_', len);
+    m_string.replace(start, len, line);
+    m_string.insert(start, '(');
+    m_string.insert(start + len + 1, ')');
+
+    if (!m_edit) {
+        QCopChannel::send("QPE/IME", "imeEnableShow()");
+        m_edit = new QLineEdit(this);
+        m_edit->setDefInputMethods(21, 1);
+    }
+    /* the place of the word, if the text is broken as drawText() does */
+    QPainter p(this);
+    QFontMetrics fm(p.font());
+    QRect &r = m_rect;
+    QString left = m_string.left(start + len + 1) + " ";
+    int y = 0;
+    int pos = 0;
+    while (fm.width(left) > r.width()) {
+        while (fm.width(left, pos) < r.width()) {
+            pos = left.find(' ', pos + 1);
+            if (pos == -1)
+                break;
+        }
+        if (pos == -1)
+            break;
+        pos = left.findRev(' ', pos - 1);
+        left.remove(0, pos + 1);
+        y += fm.height();
+    }
+    int x = r.x() + fm.width(left, left.find('_'));
+    m_edit->setGeometry(x, y + 7, len * fm.width('_'), fm.lineSpacing());
+    m_edit->setMaxLength(m_answer.length());
+    m_edit->setFrame(FALSE);
+    QImage bg = backgroundPixmap()->convertToImage();
+    QPixmap pm;
+    pm.convertFromImage(bg.copy(0, 0, m_edit->width(), m_edit->height()));
+    m_edit->setBackgroundPixmap(pm);
+    m_edit->show();
+    m_edit->setFocus();
+    return TRUE;
+}
+
+void fillBlank::ButtonClicked(WindowDecorationInterface::Button b)
+{
+    if (b == WindowDecorationInterface::ExtraA)
+        submitAnswer();
+}
+
+void fillBlank::keyReleaseEvent(QKeyEvent *e)
+{
+    switch (e->key()) {
+    case Key_Escape:
+        close();
+        break;
+    case Key_Return:
+    case Key_Enter:
+        submitAnswer();
+        break;
+    }
+}
+
+void fillBlank::submitAnswer()
+{
+    if (m_submitted)
+        return;
+    QString s = m_edit->text();
+    QCopChannel::send("QPE/TaskBar", "hideInputMethod()");
+    if (s == m_answer) {
+        hintWnd w(this, tr("right"), 5000, "dialogbg.png", "right.gif");
+        w.exec();
+        m_submitted = TRUE;
+        close();
+    } else {
+        hintWnd w(this, tr("wrong"), 1000, "dialogbg.png", "wrong.gif");
+        w.exec();
+        m_submitted = TRUE;
+        /* the title bar: its button changes */
+        QApplication::postEvent(topData()->qwsManager, new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
+        if (m_edit) {
+            delete m_edit;
+            m_edit = 0;
+        }
+        m_string = m_result;
+        repaint();
+    }
+}
+
+void fillBlank::closeEvent(QCloseEvent *)
+{
+    if (m_edit) {
+        QCopChannel::send("QPE/TaskBar", "hideInputMethod()");
+        QCopChannel::send("QPE/IME", "imeUnableShow()");
+        delete m_edit;
+        m_edit = 0;
+    }
+    delete this;
+}
+
+fillBlank::fillBlank(QWidget *parent, const char *name, WFlags f)
+    : NMQWidget(parent, name, f), m_string(""), m_answer(""), m_rect(1, 7, 318, 214)
+{
+    resize(320, 214);
+    m_path = QPEApplication::qpeDir() + "pics/np1000/vainteract/skin1/";
+    m_edit = 0;
+    setCaption(tr("fillblank"));
+    setName("fillblank");
+    clearWFlags(WStyle_Minimize);
+    SetCustomButtons(1);
+}
+
+QImage fillBlank::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    QString file;
+    bool down = (state & QWSButton::MouseOver) && (state & QWSButton::Clicked);
+
+    if (m_submitted)
+        return QImage(file = m_path + "submit_gry.png");
+    file = m_path + (down ? "submit_clk.png" : "submit.png");
+    return QImage(file);
+}
+
+QString fillBlank::GetButtonTip(WindowDecorationInterface::Button b)
+{
+    static const QString tip[] = { tr("submit") };
+
+    if (b == WindowDecorationInterface::ExtraA)
+        return tip[b - WindowDecorationInterface::ExtraA];
+    return NMTitleButtonsInterface::GetButtonTip(b);
+}
+
+void fillBlank::setResult(QString &s)
+{
+    m_result = s;
+}

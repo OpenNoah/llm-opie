@@ -169,7 +169,7 @@ NM_DWORD NM_GetGroupLevel()
     return g_tNeplayerEngine.ptEngine->dwGroupLevel;
 }
 
-unsigned short NM_GetCurCmdBufLen()
+NM_DWORD NM_GetCurCmdBufLen()
 {
     return NM_GETWORD(g_tNeplayerEngine.ptEngine->pInstBuf + g_tNeplayerEngine.ptEngine->dwCmdAddr + 2);
 }

@@ -702,7 +702,7 @@ static const char *wordAt(const char *text, QPainter *dc, NM_RECT r, NM_LONG row
 }
 
 NM_LONG NM_TypeSet(QPainter *dc, NM_LONG width, const unsigned char *text, NM_LONG len, NM_LONG whole,
-                   NM_LONG *fit, NM_LONG *custom)
+                   NM_LONG *fit, NM_BOOL *custom)
 {
     NM_LONG i = 0;
     NM_LONG sum = 0;
@@ -730,7 +730,7 @@ NM_LONG NM_TypeSet(QPainter *dc, NM_LONG width, const unsigned char *text, NM_LO
                 }
                 n++;
             } else {
-                *custom = *custom != 1 ? 1 : 0;
+                *custom = *custom != 1 ? NM_TRUE : NM_FALSE;
             }
         } else if (*custom) {
             cw = NM_GetCustomCharWidth(*p - 6);
@@ -936,7 +936,7 @@ void NM_Prompt(const unsigned char *text, NM_LONG clear)
 }
 
 /* Text without control codes but the custom characters; not cut at a width */
-NM_LONG NM_RowTextOut(QPainter *dc, NM_LONG x, NM_LONG y, const unsigned char *text, NM_LONG len, NM_LONG custom)
+NM_LONG NM_RowTextOut(QPainter *dc, NM_LONG x, NM_LONG y, const unsigned char *text, NM_LONG len, NM_BOOL custom)
 {
     NM_LONG i = 0;
     NM_LONG w = 0;

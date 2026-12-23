@@ -178,7 +178,7 @@ NM_DWORD NM_GetVntPlayType();
 unsigned char NM_GetXORCode();
 void NM_SetGroupLevel(NM_DWORD level);
 NM_DWORD NM_GetGroupLevel();
-unsigned short NM_GetCurCmdBufLen();
+NM_DWORD NM_GetCurCmdBufLen();
 char *NM_GetFileName();
 FILE *NM_GetMp3IntHandle();
 void NM_SetEngineStatus(unsigned char status);
@@ -221,14 +221,14 @@ void get_words_from_screen(const char *text, QPainter *dc, NM_RECT *r, NM_LONG r
                            NM_LONG y, char *word, NM_LONG size);
 /* The bytes of text that fit in width. */
 NM_LONG NM_TypeSet(QPainter *dc, NM_LONG width, const unsigned char *text, NM_LONG len, NM_LONG whole,
-                   NM_LONG *fit, NM_LONG *custom);
+                   NM_LONG *fit, NM_BOOL *custom);
 NM_LONG NM_GetBitmapExt(unsigned char type, char *ext);
 void NM_RestoreScreen();
 void NM_ClearScreen();
 void NM_Prompt(const unsigned char *text, NM_LONG clear);
 NM_LONG NM_DrawCustomChar(QPainter *dc, NM_LONG x, NM_LONG y, NM_LONG ch, NM_LONG type);
 NM_LONG NM_RowTextOut(QPainter *dc, NM_LONG x, NM_LONG y, const unsigned char *text, NM_LONG len,
-                      NM_LONG custom);
+                      NM_BOOL custom);
 NM_LONG NM_GetResourcePtr(NM_LONG kind, NM_LONG id, FILE **fp, NM_LONG *offset, NM_DWORD *len);
 NM_LONG NM_RichText_Textout(QPainter *dc, NM_RECT *r, const unsigned char *text, NM_LONG len,
                             T_RowInfo *row, unsigned short *width, unsigned short *height);

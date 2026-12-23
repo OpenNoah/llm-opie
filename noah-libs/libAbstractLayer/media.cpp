@@ -28,16 +28,16 @@ static int (*isMp4OnIdle)();
 static int (*continueMp4)();
 static int (*pauseMp4)();
 static int (*stopMp4)();
-static int (*playMp4File)(const char *, int, int, NM_RECT *, unsigned char);
+static int (*playMp4File)(const char *, unsigned int, unsigned int, NM_RECT *, unsigned char);
 static int (*initMp4)(void (*)());
 static int (*destroyMp4)();
 static int (*playMp3)(char *);
 static void *mp3Lib;
 static int (*totalTime)();
 static void (*registerCallback)(void (*)(void *), void *);
-static int (*playMp3File)(const char *, int, int, unsigned char);
+static int (*playMp3File)(const char *, unsigned int, unsigned int, unsigned char);
 static int (*curTime)();
-static int (*playMp3Range)(const char *, int, int, int, int, unsigned char);
+static int (*playMp3Range)(const char *, NM_DWORD, NM_LONG, NM_DWORD, NM_DWORD, unsigned char);
 static int (*playAB)(char *, int, int);
 static int (*playBuf)(unsigned char *, unsigned int, int, int, unsigned char);
 static int (*isMp3OnIdle)();
@@ -139,15 +139,15 @@ int playABmp3(char *file, int start, int end)
     return playAB(file, start, end);
 }
 
-int PlayMP3_File(const char *file, int offset, int len, int start, int end, unsigned char key)
+int PlayMP3_File(const char *file, NM_DWORD offset, NM_LONG len, NM_DWORD start, NM_DWORD end, unsigned char key)
 {
-    LOAD(playMp3Range, playMp3Range, int (*)(const char *, int, int, int, int, unsigned char), mp3Lib, LIB_MP3, "PlayMP3_File", 0)
+    LOAD(playMp3Range, playMp3Range, int (*)(const char *, NM_DWORD, NM_LONG, NM_DWORD, NM_DWORD, unsigned char), mp3Lib, LIB_MP3, "PlayMP3_File", 0)
     return playMp3Range(file, offset, len, start, end, key);
 }
 
-int PlayMp3File(const char *file, int start, int end, unsigned char key)
+int PlayMp3File(const char *file, unsigned int start, unsigned int end, unsigned char key)
 {
-    LOAD(playMp3File, playMp3File, int (*)(const char *, int, int, unsigned char), mp3Lib, LIB_MP3, "PlayMp3File", 0)
+    LOAD(playMp3File, playMp3File, int (*)(const char *, unsigned int, unsigned int, unsigned char), mp3Lib, LIB_MP3, "PlayMp3File", 0)
     return playMp3File(file, start, end, key);
 }
 
@@ -213,9 +213,9 @@ int Destroy3GPMedia()
     return ret;
 }
 
-int Play3GPMediaFile(const char *file, int start, int end, NM_RECT *r, unsigned char key)
+int Play3GPMediaFile(const char *file, unsigned int start, unsigned int end, NM_RECT *r, unsigned char key)
 {
-    LOAD(playMp4File, playMp4File, int (*)(const char *, int, int, NM_RECT *, unsigned char), mp4Lib, LIB_MP4, "PlayMp4MediaFile", 0)
+    LOAD(playMp4File, playMp4File, int (*)(const char *, unsigned int, unsigned int, NM_RECT *, unsigned char), mp4Lib, LIB_MP4, "PlayMp4MediaFile", 0)
     return playMp4File(file, start, end, r, key);
 }
 

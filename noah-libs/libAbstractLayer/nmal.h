@@ -16,7 +16,17 @@
 #include <qwidget.h>
 #include <stdio.h>
 
-typedef int NM_BOOL;
+/* The vendor compiled the libraries of the player except this one without -DQWS, so with
+ * the declarations of Qt/X11: their QPixmap has other fields and 20 bytes, and width() reads
+ * the wrong one. It worked only because the inline functions of this library come first in
+ * the program. Our Makefiles do the same for the sake of the comparison; anything else has to
+ * be built with -DQWS. */
+#if !defined(_WS_QWS_) && !defined(NM_VENDOR_X11_QT)
+#error "Qt/Embedded's declarations are needed: -DQWS"
+#endif
+
+/* The functions of this library that return 0 or 1 return int. */
+typedef enum { NM_FALSE = 0, NM_TRUE = 1 } NM_BOOL;
 /* 32 bits on every host; the vendor's types are long and unsigned long */
 #if defined(__LP64__) || defined(_WIN64)
 typedef int NM_LONG;
@@ -31,7 +41,7 @@ typedef unsigned long NM_DWORD;
 #endif
 
 /* fields of the vendor's types are long: 32 bits, also on a 64-bit host */
-typedef struct {
+typedef struct _RECT {
     int left;
     int top;
     int right;
@@ -102,7 +112,7 @@ int NM_AL_Adapter_Terminate();
 
 void NM_SetRect(NM_RECT *r, int left, int top, int right, int bottom);
 void NM_OffsetRect(NM_RECT *r, int dx, int dy);
-NM_BOOL NM_PtInRect(const NM_RECT *r, int x, int y);
+int NM_PtInRect(const NM_RECT *r, int x, int y);
 void NM_CopyRect(NM_RECT *to, const NM_RECT *from);
 
 QPainter *NM_CreatePrivateDC(QWidget *w);   /* does nothing */
@@ -113,27 +123,28 @@ int NM_GetPenWidth(QPainter *dc);
 QRgb NM_GetBrushColor(QPainter *dc);
 QRgb NM_GetTextColor(QPainter *dc);
 
-NM_BOOL NM_ShowCaret(QWidget *w);
-NM_BOOL NM_SetCaretPos(QWidget *w, int x, int y);
-NM_BOOL NM_HideCaret(QWidget *w);
-NM_BOOL NM_DestroyCaret(QWidget *w);
-NM_BOOL NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY);
+int NM_ShowCaret(QWidget *w);
+int NM_SetCaretPos(QWidget *w, int x, int y);
+int NM_HideCaret(QWidget *w);
+int NM_DestroyCaret(QWidget *w);
+int NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY);
 
 void NM_UnloadBitmap(QPixmap *bitmap);
 int NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit);
-NM_BOOL NM_DestroyWindow(QWidget *w);
+int NM_DestroyWindow(QWidget *w);
 int NM_SetFocusChild(QWidget *w);
 void NM_SetCurIMEModel(unsigned short model);        /* does nothing */
 unsigned int NM_GetWindowTextLength(QWidget *w);
-NM_BOOL NM_SetWindowText(QWidget *w, const char *text);     /* Latin-1, not GBK */
+int NM_SetWindowText(QWidget *w, const char *text);     /* Latin-1, not GBK */
 unsigned int NM_GetWindowText(QWidget *w, char *buf, unsigned int size);
 int NM_gb2312_conv_to_utf8(const unsigned char *from, unsigned char *to);     /* copies only */
 QWidget *NM_CreateWindowEx(const char *cls, const char *title, unsigned int exStyle,
-                           unsigned int style, int id, int x, int y, int w, int h, QWidget *parent);
+                           unsigned int style, int id, int x, int y, int w, int h, QWidget *parent,
+                           void *param);        /* not used */
 int NM_PostMessage(QWidget *w, int msg, NM_WPARAM wParam, NM_LPARAM lParam);
 int NM_SendMessage(QWidget *w, int msg, NM_WPARAM wParam, NM_LPARAM lParam);
 int NM_NotifyDialogBox(QWidget *parent, const char *text, unsigned int type, unsigned short time);
-NM_BOOL NM_InvalidateRect(QWidget *w, const NM_RECT *r, NM_BOOL erase);
+int NM_InvalidateRect(QWidget *w, const NM_RECT *r, int erase);
 QWidget *NM_GetDlgItem(QWidget *w, int id);
 unsigned int NM_GetTickCount();             /* units of 10 ms */
 
@@ -153,19 +164,21 @@ int NM_SetPenType(QPainter *dc, int style);
 int NM_GetTextExtentPoint(QPainter *dc, const char *text, int len, int maxWidth, int *fit,
                           int *index, int *pos, NM_SIZE *size);
 
-NM_BOOL NM_FillBoxWithBitmapPart(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap,
+int NM_FillBoxWithBitmapPart(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap,
                                  int sx, int sy, int sw, int sh);
-NM_BOOL NM_FillBoxWithBitmap(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap);
-void NM_StretchBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx, int dy, int dw, int dh);
+int NM_FillBoxWithBitmap(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap);
+/* rop is not used */
+void NM_StretchBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx, int dy, int dw, int dh,
+                   int rop);
 void NM_BitBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx, int dy, unsigned int rop);
 /* 0 = loaded, 1 = not; type ("jpg", ...) is not used, Qt looks at the data */
 int NM_LoadBitmapFromMem(QPainter *dc, QPixmap *bitmap, const void *data, int len, const char *type);
 int NM_LoadBitmap(QPainter *dc, QPixmap *bitmap, const char *file);
-NM_BOOL NM_InitBitmap(QPainter *dc, unsigned int w, unsigned int h, int pitch, const unsigned char *bits, QPixmap *bitmap);
+int NM_InitBitmap(QPainter *dc, unsigned int w, unsigned int h, int pitch, const unsigned char *bits, QPixmap *bitmap);
 
-NM_BOOL NM_TextOutLen(QPainter *dc, int x, int y, const char *text, NM_LONG len);
-NM_BOOL NM_TextOut(QPainter *dc, int x, int y, const char *text);
-NM_BOOL NM_DrawText(QPainter *dc, const char *text, int len, const NM_RECT *r, unsigned int flags);
+int NM_TextOutLen(QPainter *dc, int x, int y, const char *text, NM_LONG len);
+int NM_TextOut(QPainter *dc, int x, int y, const char *text);
+int NM_DrawText(QPainter *dc, const char *text, int len, const NM_RECT *r, unsigned int flags);
 void NM_MoveTo(QPainter *dc, int x, int y);
 void NM_Rectangle(QPainter *dc, int left, int top, int right, int bottom);
 void NM_LineTo(QPainter *dc, int x, int y);
@@ -190,8 +203,8 @@ void NM_DeleteCompatibleDC(QPainter *dc);
 void NM_DeleteMemDC(QPainter *dc);
 void NM_ReleaseDC(QPainter *dc);
 int NM_SetRasterOperation(QPainter *dc, int rop);
-NM_BOOL NM_SetMemDCAlpha(QPainter *dc, unsigned int flags, unsigned char alpha);
-NM_BOOL NM_SetMemDCColorKey(QPainter *dc, unsigned int flags, QRgb color);
+int NM_SetMemDCAlpha(QPainter *dc, unsigned int flags, unsigned char alpha);
+int NM_SetMemDCColorKey(QPainter *dc, unsigned int flags, QRgb color);
 QPainter *NM_CreateMemDCFromBitmap(QPainter *dc, QPixmap *bitmap);
 QPainter *NM_CreateCompatibleDCEx(QPainter *dc, int w, int h);
 QPainter *NM_GetDC(QWidget *w);
@@ -208,7 +221,7 @@ int Is3GPOnIdle();
 int Continue3GPMediaPlay();
 int Pause3GPMedia();
 int Stop3GPMedia();
-int Play3GPMediaFile(const char *file, int start, int end, NM_RECT *r, unsigned char key);
+int Play3GPMediaFile(const char *file, unsigned int start, unsigned int end, NM_RECT *r, unsigned char key);
 int Init3GPMedia(void (*callback)(int, int, char *));
 int Destroy3GPMedia();
 
@@ -216,8 +229,8 @@ int playmp3(char *file);
 int getTotalTime();
 void register_callback(void (*callback)(void *), void *arg);
 int getCurTime();
-int PlayMp3File(const char *file, int start, int end, unsigned char key);
-int PlayMP3_File(const char *file, int offset, int len, int start, int end, unsigned char key);
+int PlayMp3File(const char *file, unsigned int start, unsigned int end, unsigned char key);
+int PlayMP3_File(const char *file, NM_DWORD offset, NM_LONG len, NM_DWORD start, NM_DWORD end, unsigned char key);
 int playABmp3(char *file, int start, int end);
 int PlayMP3_Buf(unsigned char *data, unsigned int len, int start, int end, unsigned char key);
 int IsMp3OnIdle();

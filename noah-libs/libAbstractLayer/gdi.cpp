@@ -54,7 +54,7 @@ void NM_OffsetRect(NM_RECT *r, int dx, int dy)
     }
 }
 
-NM_BOOL NM_PtInRect(const NM_RECT *r, int x, int y)
+int NM_PtInRect(const NM_RECT *r, int x, int y)
 {
     if (!r)
         return FALSE;
@@ -108,22 +108,22 @@ QRgb NM_GetTextColor(QPainter *dc)
     return NM_GetPenColor(dc);
 }
 
-NM_BOOL NM_ShowCaret(QWidget *w)
+int NM_ShowCaret(QWidget *w)
 {
     return TRUE;
 }
 
-NM_BOOL NM_SetCaretPos(QWidget *w, int x, int y)
+int NM_SetCaretPos(QWidget *w, int x, int y)
 {
     return TRUE;
 }
 
-NM_BOOL NM_HideCaret(QWidget *w)
+int NM_HideCaret(QWidget *w)
 {
     return TRUE;
 }
 
-NM_BOOL NM_DestroyCaret(QWidget *w)
+int NM_DestroyCaret(QWidget *w)
 {
     w->unsetCursor();
     return TRUE;
@@ -142,7 +142,7 @@ int NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit)
     return 0;
 }
 
-NM_BOOL NM_DestroyWindow(QWidget *w)
+int NM_DestroyWindow(QWidget *w)
 {
     delete w;
     return TRUE;
@@ -207,7 +207,7 @@ QPainter *NM_CreateMemDCFromBitmap(QPainter *dc, QPixmap *bitmap)
  * Makes `color` transparent in a picture of the size of the screen (320x240).
  * vendor: copies with bitBlt() into a QImage, which is no paint device; the cast hides it.
  */
-NM_BOOL NM_SetMemDCColorKey(QPainter *dc, unsigned int flags, QRgb color)
+int NM_SetMemDCColorKey(QPainter *dc, unsigned int flags, QRgb color)
 {
     if (!dc)
         return FALSE;
@@ -227,7 +227,7 @@ NM_BOOL NM_SetMemDCColorKey(QPainter *dc, unsigned int flags, QRgb color)
     return TRUE;
 }
 
-NM_BOOL NM_SetMemDCAlpha(QPainter *dc, unsigned int flags, unsigned char alpha)
+int NM_SetMemDCAlpha(QPainter *dc, unsigned int flags, unsigned char alpha)
 {
     if (!dc)
         return FALSE;
@@ -445,7 +445,7 @@ void NM_MoveTo(QPainter *dc, int x, int y)
     dc->moveTo(x, y);
 }
 
-NM_BOOL NM_DrawText(QPainter *dc, const char *text, int len, const NM_RECT *r, unsigned int flags)
+int NM_DrawText(QPainter *dc, const char *text, int len, const NM_RECT *r, unsigned int flags)
 {
     if (!dc || !text || !r)
         return FALSE;
@@ -459,12 +459,12 @@ NM_BOOL NM_DrawText(QPainter *dc, const char *text, int len, const NM_RECT *r, u
     return TRUE;
 }
 
-NM_BOOL NM_TextOut(QPainter *dc, int x, int y, const char *text)
+int NM_TextOut(QPainter *dc, int x, int y, const char *text)
 {
     return NM_TextOutLen(dc, x, y, text, strlen(text));
 }
 
-NM_BOOL NM_TextOutLen(QPainter *dc, int x, int y, const char *text, NM_LONG len)
+int NM_TextOutLen(QPainter *dc, int x, int y, const char *text, NM_LONG len)
 {
     QTextCodec *codec;
     if (!dc || !text)
@@ -475,7 +475,7 @@ NM_BOOL NM_TextOutLen(QPainter *dc, int x, int y, const char *text, NM_LONG len)
     return TRUE;
 }
 
-NM_BOOL NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY)
+int NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY)
 {
     if (!w)
         return FALSE;
@@ -487,7 +487,7 @@ NM_BOOL NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY)
 }
 
 /* `pitch` and `bits` are not used */
-NM_BOOL NM_InitBitmap(QPainter *dc, unsigned int w, unsigned int h, int pitch, const unsigned char *bits, QPixmap *bitmap)
+int NM_InitBitmap(QPainter *dc, unsigned int w, unsigned int h, int pitch, const unsigned char *bits, QPixmap *bitmap)
 {
     if (!dc)
         return FALSE;
@@ -527,7 +527,8 @@ void NM_BitBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx,
     bitBlt(dst->device(), dx, dy, src->device(), x, y, w, h, (Qt::RasterOp)rop);
 }
 
-void NM_StretchBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx, int dy, int dw, int dh)
+void NM_StretchBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int dx, int dy, int dw, int dh,
+                   int rop)
 {
     if (!src || !dst)
         return;
@@ -550,7 +551,7 @@ void NM_StretchBlt(QPainter *src, int x, int y, int w, int h, QPainter *dst, int
     }
 }
 
-NM_BOOL NM_FillBoxWithBitmap(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap)
+int NM_FillBoxWithBitmap(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap)
 {
     if (!dc)
         return FALSE;
@@ -562,7 +563,7 @@ NM_BOOL NM_FillBoxWithBitmap(QPainter *dc, int x, int y, int w, int h, const QPi
     return TRUE;
 }
 
-NM_BOOL NM_FillBoxWithBitmapPart(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap,
+int NM_FillBoxWithBitmapPart(QPainter *dc, int x, int y, int w, int h, const QPixmap *bitmap,
                                  int sx, int sy, int sw, int sh)
 {
     if (!dc)
@@ -788,7 +789,7 @@ QWidget *NM_GetDlgItem(QWidget *w, int id)
     return (QWidget *)w->child(name);
 }
 
-NM_BOOL NM_InvalidateRect(QWidget *w, const NM_RECT *r, NM_BOOL erase)
+int NM_InvalidateRect(QWidget *w, const NM_RECT *r, int erase)
 {
     QRegion region(r->left, r->top, r->right - r->left, r->bottom - r->top);
     w->repaint(region, erase);
@@ -891,7 +892,7 @@ int NM_utf82gbk(const unsigned char *utf8, char *gbk)
 
 /* Only the class "iacmedit" exists, an input field. */
 QWidget *NM_CreateWindowEx(const char *cls, const char *title, unsigned int exStyle,
-                           unsigned int style, int id, int x, int y, int w, int h, QWidget *parent)
+                           unsigned int style, int id, int x, int y, int w, int h, QWidget *parent, void *)
 {
     char name[16];
     QString s(title);
@@ -961,7 +962,7 @@ void NM_CopyRect(NM_RECT *to, const NM_RECT *from)
     memcpy(to, from, sizeof(NM_RECT));
 }
 
-NM_BOOL NM_SetWindowText(QWidget *w, const char *text)
+int NM_SetWindowText(QWidget *w, const char *text)
 {
     QString s(text);
     if (strcmp("QLineEdit", w->className()) == 0)
