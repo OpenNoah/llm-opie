@@ -578,7 +578,7 @@ public:
     QString GetSaveFileName();
 
 private:
-#ifndef __LP64__
+#if !defined(__LP64__) && !defined(_WIN64)
     int m_pad212[14];   /* +212..+267, libnmui's own members */
 #else
     QString m_fileToCopy;

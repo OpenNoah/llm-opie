@@ -56,6 +56,8 @@ public:
      * class by value = the o32 hidden-pointer ABI; our gcc 4.1.2 mangles
      * it identically — verified by test compile). */
     vlColorLabel(QColor color, QWidget *parent = 0, char *name = 0);
+    /* VLM only: starts white (the note panels, vlmSportObjectSet) */
+    vlColorLabel(QWidget *parent, char *name = 0);
     ~vlColorLabel();
 
     /* @0x4665ec (108 B) — sret (QColor has a user-defined copy ctor →

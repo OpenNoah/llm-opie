@@ -62,9 +62,7 @@ extern QImage bitmap_flash[50];
  *   +244 QPopupMenu*   m_popup      the long-press menu (procLongPress)
  *   +252 QObject*      deleted by the destructor; no writer in the unit
  *   +248 QTimer*       m_timer      the simulation tick -> procTiming
- *   +256..             the editing state (initLianData, initGlobalVar);
- *                      named as the functions that use it are written.
- * Return types of the methods not yet reconstructed are provisional. */
+ *   +256..             the editing state (initLianData, initGlobalVar) */
 class VLMCanvasView : public QWidget
 {
     Q_OBJECT
@@ -170,28 +168,28 @@ public:
     int      m_x;                    /* +256 the last mouse position */
     int      m_y;                    /* +260 */
     char     m_pressed;              /* +264 a press not yet released */
-    char     m_c265;                 /* +265 1 after initGlobalVar: editing allowed */
+    char     m_editable;             /* +265 1 after initGlobalVar: editing allowed */
     char     m_reserved266[2];
-    int      m_i268;                 /* +268 zeroed by a press */
-    double   m_d272;                 /* +272..+300 zeroed by initLianData: */
-    double   m_d280;                 /*   the start point of a link or field */
-    double   m_d288;                 /*   in model units (x, y) */
-    double   m_d296;
-    int      m_i304;                 /* +304 the press / last drag position */
-    int      m_i308;
-    int      m_i312;                 /* +312 where the object was grabbed */
-    int      m_i316;
-    char     m_c320;                 /* +320 points of the link so far */
+    int      m_corner;               /* +268 the grabbed corner or end of an area, 1..4; 0 the whole */
+    double   m_startX;               /* +272..+300 zeroed by initLianData: */
+    double   m_startY;               /*   the start point of a link or field */
+    double   m_endX;                 /*   in model units (x, y) */
+    double   m_endY;
+    int      m_pressX;               /* +304 the press / last drag position */
+    int      m_pressY;
+    int      m_grabX;                /* +312 where the object was grabbed */
+    int      m_grabY;
+    char     m_step;                 /* +320 points of the link so far */
     char     m_reserved321[3];
     int      m_link[100];            /* +324 the object, then pulleys */
-    int      m_i724;                 /* +724 */
-    int      m_i728;
-    int      m_i732;
+    int      m_kind1;                /* +724 a measurement's ends: 1 object, 2 point */
+    int      m_kind2;
+    int      m_kind3;
     char     m_reserved736[1124 - 736];
-    int      m_i1124;                /* +1124 a measurement's start point */
-    int      m_i1128;
+    int      m_fromX;                /* +1124 a measurement's start point */
+    int      m_fromY;
     char     m_reserved1132[1144 - 1132];
-    int      m_i1144;                /* +1144 set by the interpreter: pause */
+    int      m_pauseRequest;         /* +1144 set by the interpreter: pause */
     char     m_reserved1148[1152 - 1148];
 };
 

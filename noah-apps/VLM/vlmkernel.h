@@ -78,6 +78,7 @@ extern int s_obj_no;
 extern int now_gif_frame[50];
 extern int now_gif_clock[50];
 extern S_OBJ s_obj[50];
+extern S_OBJ aaaa;            /* the object new ones are copied from (vlmsetitemphysic.cpp) */
 extern S_OBJ_FORCE s_obj_force[50];
 extern int v_stopped;
 extern GU_DING_DIAN gu_ding_dian[100];
@@ -215,6 +216,7 @@ void deal_du_liang_data();
 void deal_bl_du_liang_data(QString);
 int  f_CT_position(int);
 int  Ct_fun(int);
+int  find_ct(int, int, int);
 int  ct_get_no_n(int);
 int  ct_get_ddd(int);
 int  Tb_fun_position(int);
@@ -246,11 +248,12 @@ void deal_sub_struct_data();
 
 /* The program interpreter (vendor unit after VLMRealTimeData; VLE's
  * vlcal.cpp, changed). */
+void change_name_in_mybl(QString&, QString&);
 int runcx(int);                        /* vlmcal.cpp */
 extern int errorbh;                    /* runcx's failing program and line */
 extern int errorhs;                    /*   (vlmcal.cpp) */
 extern int errortype;                  /* 100: the program wants the experiment saved */
-extern QString g_strFlashData;         /* the VLMFlashData unit (pending) */
+extern QString g_strFlashData;         /* vlmflashdata.cpp */
 extern char maincx[500][100];          /* program 0's lines, GBK (vlmcal.cpp) */
 
 #endif /* VLMKERNEL_H */

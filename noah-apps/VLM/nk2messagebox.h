@@ -334,18 +334,18 @@ public:
          * (the 8gE-era "void" reading was from a call site that ignored
          * it — deleteObject @0x545390 USES the return: 0 → CANCEL). */
     static int  information(QWidget* parent, const QString& caption,
-                            const QString& text, const QString& button,
-                            const QString& detail1,
-                            const QString& detail2,
+                            const QString& text, const QString& button = QString::null,
+                            const QString& detail1 = QString::null,
+                            const QString& detail2 = QString::null,
                             int sel1 = 0, int sel2 = -1);
         /* round 8eS: detail2 = **const QString&** (the vendor's mangled
          * prototype — `...EP7QWidgetRK7QStringS4_S4_S4_S4_ii` = 8 params,
          * FIVE Q-refs — the 5a "honest prototype"'s QString* was a
          * mangling mismatch (ABI identical — both 4-byte words)) */
     static int  warning(QWidget* parent, const QString& caption,
-                        const QString& text, const QString& button,
-                        const QString& detail1,
-                        const QString& detail2,
+                        const QString& text, const QString& button = QString::null,
+                        const QString& detail1 = QString::null,
+                        const QString& detail2 = QString::null,
                         int sel1 = 0, int sel2 = -1);
 
 private slots:

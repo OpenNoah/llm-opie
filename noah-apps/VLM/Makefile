@@ -56,22 +56,23 @@ DEPFLAGS  = -MMD -MP
 #     interpreter (VLE's vlcal);
 #   the moc outputs (compiled as separate units; the copies include their .moc instead);
 #   the simulation kernel (kernel, deal_*, f_*).
-# Only the units written so far are listed; the VL* framework files keep VLE's split.
+# The VL* framework files keep VLE's split.
 NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar \
             vlkeyboardpanel vllineedit
-VLMWINGROUPS = vlmvarbcurve
+VLMWINGROUPS = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
+            vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmtablabelitem vlmlinelabel vlmnumlineedit \
+            vlmguifun vlmsetitemphysic vlmsetitemface vlmsetitemdynamic vlmsetitemblink vlmsetitemvariable vlmsetitemhelp vlmsetitemvector \
+            vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
             vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit crichtext
-VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
+VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
             vlmrealtimesetup vlmrealtimedata vlmcal
 GROUPS    = $(NK2GROUPS) $(VLMWINGROUPS) $(VLGROUPS) $(VLMGROUPS)
 # After the moc units: the simulation kernel and model globals.
 TAILGROUPS = vlmkernel
-# TEMPORARY: empty placeholders for functions not reconstructed yet (see the file).
-TAILGROUPS += vlmpending
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
 MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
@@ -82,14 +83,11 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
 
 # VLM's own Q_OBJECT classes: as in the vendor binary, their moc output is a separate unit
 # (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
-MOCUNITS  = vlmmainwindow vlmcanvasview vlmtoolbox vlmpositionsetwnd vlmrealtimesetup
-
-# While the reconstruction is incomplete the link tolerates missing symbols
-# (PARTIAL=0 for a strict link).
-PARTIAL  ?= 1
-ifeq ($(PARTIAL),1)
-LINKMODE  = -Wl,--warn-unresolved-symbols
-endif
+MOCUNITS  = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
+            vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmtablabelitem vlmlinelabel vlmnumlineedit \
+            vlmsetitemphysic vlmsetitemface vlmsetitemdynamic vlmsetitemblink vlmsetitemvariable vlmsetitemhelp vlmsetitemvector \
+            vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata \
+            vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmpositionsetwnd vlmrealtimesetup vlmrealtimedata
 
 OBJS   = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCUNITS))) \
          $(addsuffix .o,$(TAILGROUPS))
@@ -139,7 +137,7 @@ $(OBJS): $(PATHSTAMP)
 $(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 VLM: $(OBJS)
-	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed $(LINKMODE) \
+	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed \
 		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS)
 
 check: VLM

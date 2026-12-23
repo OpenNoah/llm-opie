@@ -18,7 +18,7 @@ public:
     VLMRealTimeSetup(QWidget* parent);
     ~VLMRealTimeSetup();
 
-public slots:
+private slots:
     void procOK();
 
 private:

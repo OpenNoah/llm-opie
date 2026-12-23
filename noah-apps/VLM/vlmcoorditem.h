@@ -46,6 +46,7 @@ public:
     void setCoordScale(double);
     void setBackgroundPixmap(const QPixmap&, BACKGROUND_PIXMAP_STYLE);
     void setBackgroundColor(const QColor&);
+    void drawPixmap();
 
 private:
     void calGridColor();
@@ -53,7 +54,6 @@ private:
     void drawThinGrid();
     void drawBigGrid();
     void drawAxes();
-    void drawPixmap();
 
     QWidget* m_widget;           /* +36 */
     QPixmap  m_pixmap;           /* +40 */

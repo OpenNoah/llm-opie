@@ -3,16 +3,35 @@
 
 #include "nk2dialog.h"
 
-/* VLMFlashData: the 闪照实验数据 dialog, an NK2Dialog. Skeleton: only the members other units use so far; the
- * class is reconstructed in vlmflashdata.cpp. */
+class NK2MultiLineEdit;
+class QLabel;
+class QPaintEvent;
+class QPushButton;
 
+/* VLMFlashData: 闪照实验数据, the window with the times and positions that the strobe
+ * picture recorded (g_strFlashData) */
 class VLMFlashData : public NK2Dialog
 {
+    Q_OBJECT
+
 public:
     VLMFlashData(QWidget* parent);
     ~VLMFlashData();
 
-    char m_reserved236[256 - 236];   /* layout pending */
+    void initUI();
+    bool save(const char* name);
+
+protected:
+    virtual void paintEvent(QPaintEvent*);
+
+private slots:
+    void saveData();
+
+private:
+    QLabel* m_pLabel;            /* +236 */
+    NK2MultiLineEdit* m_pMemo;   /* +240 */
+    QPushButton* m_pbtnSave;     /* +244 */
+    QPushButton* m_pbtnOK;       /* +248 */
 };
 
 #endif /* VLMFLASHDATA_H */

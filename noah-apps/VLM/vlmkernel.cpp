@@ -1051,12 +1051,9 @@ int f_moca_with_mukuai(int n)
                 double c = cos(r);
                 double xr = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 / 3.0;
                 double xl = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
-                if (x < xl || x > xr) {
-                    s_obj[n].i80 = -1;
-                    return -1;
-                }
                 double y = s_obj[s_obj[n].i72].d160 - s_obj[s_obj[n].i72].d16 / 3.0 + s * (s_obj[n].d152 - xl) / c + s_obj[n].d16 / 2.0 / c;
-                if (s_obj[n].d160 > y + s_obj[n].d16 / 20.0 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
+                if (x < xl || x > xr
+                    || s_obj[n].d160 > y + s_obj[n].d16 / 20.0 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
                     s_obj[n].i80 = -1;
                     return -1;
                 }
@@ -1100,13 +1097,16 @@ int f_moca_with_mukuai(int n)
                     }
                 }
                 double vn = s_obj[n].d208 / s_obj[n].d216 * S_movin + vy;
-                if (s_obj[n].d176 > 0.0 && vn < 0.0) {
-                    s_obj_force[n].i1992 = 2;
-                    return 3;
-                }
-                if (s_obj[n].d176 < 0.0 && vn > 0.0) {
-                    s_obj_force[n].i1992 = 2;
-                    return 3;
+                if (s_obj[n].d176 > 0.0) {
+                    if (vn < 0.0) {
+                        s_obj_force[n].i1992 = 2;
+                        return 3;
+                    }
+                } else if (s_obj[n].d176 < 0.0) {
+                    if (vn > 0.0) {
+                        s_obj_force[n].i1992 = 2;
+                        return 3;
+                    }
                 }
                 if (s_obj[n].d176 < 0.0)
                     f = fabs(s_obj[s_obj[n].i72].d32 * N);
@@ -1155,12 +1155,9 @@ int f_moca_with_mukuai(int n)
                 double x = s_obj[n].d152 - s_obj[n].d16 / 2.0 * s;
                 double xl = s_obj[s_obj[n].i72].d152 - s_obj[s_obj[n].i72].d8 / 3.0;
                 double xr = s_obj[s_obj[n].i72].d152 + s_obj[s_obj[n].i72].d8 * 2.0 / 3.0;
-                if (x < xl || x > xr) {
-                    s_obj[n].i80 = -1;
-                    return -1;
-                }
                 double y = s_obj[s_obj[n].i72].d160 - s_obj[s_obj[n].i72].d16 / 3.0 + s * (xr - s_obj[n].d152) / c + s_obj[n].d16 / 2.0 / c;
-                if (y + s_obj[n].d16 / 20.0 < s_obj[n].d160 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
+                if (x < xl || x > xr
+                    || y + s_obj[n].d16 / 20.0 < s_obj[n].d160 || s_obj[n].d160 < y - s_obj[n].d16 / 20.0) {
                     s_obj[n].i80 = -1;
                     return -1;
                 }
@@ -1204,13 +1201,16 @@ int f_moca_with_mukuai(int n)
                     }
                 }
                 double vn = vy + s_obj[n].d208 / s_obj[n].d216 * S_movin;
-                if (s_obj[n].d176 > 0.0 && vn < 0.0) {
-                    s_obj_force[n].i1992 = 2;
-                    return 3;
-                }
-                if (s_obj[n].d176 < 0.0 && vn > 0.0) {
-                    s_obj_force[n].i1992 = 2;
-                    return 3;
+                if (s_obj[n].d176 > 0.0) {
+                    if (vn < 0.0) {
+                        s_obj_force[n].i1992 = 2;
+                        return 3;
+                    }
+                } else if (s_obj[n].d176 < 0.0) {
+                    if (vn > 0.0) {
+                        s_obj_force[n].i1992 = 2;
+                        return 3;
+                    }
                 }
                 if (s_obj[n].d176 < 0.0)
                     f = fabs(N * s_obj[s_obj[n].i72].d32);

@@ -9,9 +9,7 @@
  * thunks follow procTitleButtonClicked. gcc placed the initialiser
  * mid-unit (@0x56d5e0, after read_qstring_from_file). vlmLoadPixmap, which
  * follows the thunks, is a separate unit (vldeps.cpp, as in VLE).
- *
- * Pending: save() (the model's field-by-field file format, 22 KB of
- * vendor code). */
+ */
 
 #include "vlmmainwindow.h"
 #include "vlmcanvasview.h"
@@ -619,6 +617,744 @@ void VLMMainWindow::procNew()
     m_toolBox->show();
     m_path = "";
     m_btn[5]->setEnabled(false);
+}
+
+/* 保存: the experiment as text-headed binary data (format 7, the order
+ * load() reads), then the resources: the picture of each object that has
+ * its own, and the background. true when both parts and the container are
+ * written. */
+int VLMMainWindow::save(const char* path)
+{
+    if (!path) {
+        NK2MessageBox::message("", tr("\xba\xaf\xca\xfd\xb2\xce\xca\xfd\xb4\xed\xce\xf3"), QString::null, 0, 0);   /* 函数参数错误 */
+        return false;
+    }
+    if (!m_storage)
+        m_storage = new VLStorage;
+    m_storage->m_version = 0;
+    char tmp[256] = "/tmp/vlm/tmpfile.bin";
+    FILE* fp = fopen(tmp, "wb");
+    if (!fp) {
+        NK2MessageBox::message("", tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"), QString::null, 0, 0);   /* 操作文件失败 */
+        return false;
+    }
+    int n, cnt, i, k, size;
+    for (n = 0; n < 100; n++) {
+        if (zhu_shi[n].i40 == 0)
+            break;
+    }
+    myallcx.num = n + 1;
+    char head[12];
+    sprintf(head, "%f", 7.0);
+    fwrite(head, 1, 10, fp);
+    fwrite(&pass_p, sizeof(int), 1, fp);
+    fwrite(&CENTRX, sizeof(int), 1, fp);
+    fwrite(&ENLARGE, sizeof(double), 1, fp);
+    fwrite(&PHY_S, sizeof(double), 1, fp);
+    fwrite(&CENTRY, sizeof(int), 1, fp);
+    fwrite(&text_out_bit, sizeof(int), 1, fp);
+    fwrite(&draw_line, sizeof(char), 1, fp);
+    fwrite(&draw_sub_line, sizeof(char), 1, fp);
+    fwrite(&draw_xi_sub_line, sizeof(char), 1, fp);
+    fwrite(&draw_line_color, sizeof(int), 1, fp);
+    fwrite(&draw_width, sizeof(int), 1, fp);
+    fwrite(&gndcolor, sizeof(unsigned int), 1, fp);
+    fwrite(&vector_v_bili, sizeof(double), 1, fp);
+    fwrite(&vector_a_bili, sizeof(double), 1, fp);
+    fwrite(&vector_v_color, sizeof(int), 1, fp);
+    fwrite(&vector_a_color, sizeof(int), 1, fp);
+    fwrite(&vector_f_bili, sizeof(double), 1, fp);
+    fwrite(&vectot_f0_color, sizeof(int), 1, fp);
+    fwrite(&vectot_fh_color, sizeof(int), 1, fp);
+    fwrite(&vectot_g_color, sizeof(int), 1, fp);
+    fwrite(&vectot_kulun_color, sizeof(int), 1, fp);
+    fwrite(&vectot_wanyouyinli_color, sizeof(int), 1, fp);
+    fwrite(&vectot_luolunzi_color, sizeof(int), 1, fp);
+    fwrite(&vectot_zunili_color, sizeof(int), 1, fp);
+    fwrite(&vectot_tanli_color, sizeof(int), 1, fp);
+    fwrite(&vectot_zhichili_color, sizeof(int), 1, fp);
+    fwrite(&vectot_mocali_color, sizeof(int), 1, fp);
+    fwrite(&vectot_layali_color, sizeof(int), 1, fp);
+    fwrite(&STOP_T, sizeof(double), 1, fp);
+    fwrite(&PHY_GG, sizeof(double), 1, fp);
+    fwrite(&G_N, sizeof(double), 1, fp);
+    fwrite(&E_K, sizeof(double), 1, fp);
+    fwrite(&PHY_C, sizeof(double), 1, fp);
+    fwrite(&EARTH_G, sizeof(char), 1, fp);
+    fwrite(&EACH_NEWTON, sizeof(char), 1, fp);
+    fwrite(&EACH_E, sizeof(char), 1, fp);
+    fwrite(&RELATIVITY, sizeof(char), 1, fp);
+    fwrite(&BUMP, sizeof(char), 1, fp);
+    fwrite(&DATA_OUT, sizeof(int), 1, fp);
+
+    for (n = 0; n < 20; n++) {
+        if (ZZ_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(ZZ, sizeof(double), n * 7, fp);
+    fwrite(&zz_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (MMM_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(MMM, sizeof(double), n * 3, fp);
+    fwrite(&MMM_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (EE_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(EE, sizeof(double), n * 3, fp);
+    fwrite(&ee_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (EA_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(EA, sizeof(double), n * 6, fp);
+    fwrite(&ea_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (BA_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(BA, sizeof(double), n * 6, fp);
+    fwrite(&ba_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (TH_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(TH, sizeof(double), n * 6, fp);
+    fwrite(&th_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (E_TH_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(E_TH, sizeof(double), n * 5, fp);
+    fwrite(&e_th_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (TB_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(TB, sizeof(double), n * 11, fp);
+    fwrite(&tb_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (CT_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(CT, sizeof(double), n * 7, fp);
+    fwrite(&ct_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (SH_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(SH, sizeof(double), n * 6, fp);
+    fwrite(&sh_no, sizeof(int), 1, fp);
+    /* the hanging ropes' pulley tables, one per rope row */
+    for (i = 0; i < n; i++) {
+        fwrite(sh_ding[i].i0, sizeof(int), 100, fp);
+        fwrite(&sh_ding[i].i400, sizeof(int), 1, fp);
+        fwrite(&sh_ding[i].d408, sizeof(double), 1, fp);
+        fwrite(sh_ding[i].d416, sizeof(double), 20, fp);
+        fwrite(sh_ding[i].d576, sizeof(double), 20, fp);
+        fwrite(&sh_ding[i].d736, sizeof(double), 1, fp);
+        fwrite(sh_ding[i].d744, sizeof(double), 20, fp);
+        fwrite(sh_ding[i].d904, sizeof(double), 20, fp);
+        fwrite(sh_ding[i].d1064, sizeof(double), 100, fp);
+    }
+    for (n = 0; n < 20; n++) {
+        if (E_SH_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(E_SH, sizeof(double), n * 5, fp);
+    fwrite(&e_sh_no, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(e_sh_hua_lun[i].i0, sizeof(int), 20, fp);
+        fwrite(&e_sh_hua_lun[i].i80, sizeof(int), 1, fp);
+        fwrite(&e_sh_hua_lun[i].i84, sizeof(int), 1, fp);
+        fwrite(&e_sh_hua_lun[i].i88, sizeof(int), 1, fp);
+        fwrite(&e_sh_hua_lun[i].i92, sizeof(int), 1, fp);
+        fwrite(&e_sh_hua_lun[i].d96, sizeof(double), 1, fp);
+        fwrite(&e_sh_hua_lun[i].d104, sizeof(double), 1, fp);
+        fwrite(&e_sh_hua_lun[i].d112, sizeof(double), 1, fp);
+    }
+    for (n = 0; n < 20; n++) {
+        if (GAN_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(GAN, sizeof(double), n * 6, fp);
+    fwrite(&gan_no, sizeof(int), 1, fp);
+    for (n = 0; n < 20; n++) {
+        if (E_GAN_name[n] == "")
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    fwrite(E_GAN, sizeof(double), n * 5, fp);
+    fwrite(&e_gan_no, sizeof(int), 1, fp);
+
+    for (n = 0; n < 100; n++) {
+        if (du_liang[n].i0 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&du_liang[i].i0, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i4, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i8, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i12, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i16, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i20, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i24, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].d32, sizeof(double), 1, fp);
+        fwrite(&du_liang[i].i40, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i44, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i48, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i52, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i56, sizeof(int), 1, fp);
+        fwrite(&du_liang[i].i60, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, du_liang[i].s64);
+        write_qstring_to_file(fp, du_liang[i].s68);
+        write_qstring_to_file(fp, du_liang[i].s72);
+        write_qstring_to_file(fp, du_liang[i].s76);
+        write_qstring_to_file(fp, du_liang[i].s80);
+        write_qstring_to_file(fp, du_liang[i].s84);
+    }
+    for (n = 0; n < 100; n++) {
+        if (zhu_shi_s[n].i0 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&zhu_shi_s[i].i0, sizeof(int), 1, fp);
+        fwrite(&zhu_shi_s[i].i4, sizeof(int), 1, fp);
+        fwrite(&zhu_shi_s[i].i8, sizeof(int), 1, fp);
+        fwrite(&zhu_shi_s[i].i12, sizeof(int), 1, fp);
+        fwrite(&zhu_shi_s[i].i16, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi_s[i].s20);
+        fwrite(&zhu_shi_s[i].i24, sizeof(int), 1, fp);
+        fwrite(&zhu_shi_s[i].i28, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi_s[i].s32);
+        fwrite(&zhu_shi_s[i].i36, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi_s[i].s40);
+        write_qstring_to_file(fp, zhu_shi_s[i].s44);
+        write_qstringlist_to_file(fp, zhu_shi_s[i].l48);
+        write_qstring_to_file(fp, zhu_shi_s[i].s52);
+    }
+    fwrite(&zhu_shi_s_no, sizeof(int), 1, fp);
+
+    for (n = 0; n < 50; n++) {
+        if (s_obj[n].i0 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&s_obj[i].i0, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].d8, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d16, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d24, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d32, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d40, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d48, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d56, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d64, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].i72, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i76, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i80, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i84, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i88, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i92, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].d96, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d104, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].i112, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i116, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i120, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].d128, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d136, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d144, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d152, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d160, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d168, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d176, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d184, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d192, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d200, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d208, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d216, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d224, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d232, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d240, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d248, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d256, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d264, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d272, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d280, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d288, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d296, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d304, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d312, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d320, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d328, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d336, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].c344, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].i348, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i352, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i356, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i360, sizeof(int), 1, fp);
+        fwrite(s_obj[i].i364, sizeof(int), 3, fp);
+        fwrite(&s_obj[i].i376, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i380, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i384, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i388, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i392, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i396, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i400, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i404, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].i408, sizeof(int), 1, fp);
+        fwrite(&s_obj[i].c412, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].d416, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].d424, sizeof(double), 1, fp);
+        fwrite(&s_obj[i].c432, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c433, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c434, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c435, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c436, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c437, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c438, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c439, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c440, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c441, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c442, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c443, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c444, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c445, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c446, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c447, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c448, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c449, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c450, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c451, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c452, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c453, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c454, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c455, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c456, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c457, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c458, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c459, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c460, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c461, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c462, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c463, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c464, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c465, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c466, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c467, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c468, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c469, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c470, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c471, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c472, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c473, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c474, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c475, sizeof(char), 1, fp);
+        fwrite(&s_obj[i].c476, sizeof(char), 1, fp);
+        write_qstring_to_file(fp, s_obj[i].s480);
+        write_qstring_to_file(fp, s_obj[i].s484);
+    }
+    fwrite(&s_obj_no, sizeof(int), 1, fp);
+
+    for (n = 0; n < 100; n++) {
+        if (gu_ding_dian[n].i0 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&gu_ding_dian[i].i0, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].d8, sizeof(double), 1, fp);
+        fwrite(&gu_ding_dian[i].d16, sizeof(double), 1, fp);
+        fwrite(&gu_ding_dian[i].i24, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i28, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].d32, sizeof(double), 1, fp);
+        fwrite(&gu_ding_dian[i].i40, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i44, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i48, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i52, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i56, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, gu_ding_dian[i].s60);
+        fwrite(&gu_ding_dian[i].i64, sizeof(int), 1, fp);
+        fwrite(&gu_ding_dian[i].i68, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, gu_ding_dian[i].s72);
+        fwrite(&gu_ding_dian[i].i76, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, gu_ding_dian[i].s80);
+        fwrite(&gu_ding_dian[i].c84, sizeof(char), 1, fp);
+        fwrite(&gu_ding_dian[i].c85, sizeof(char), 1, fp);
+        write_qstring_to_file(fp, gu_ding_dian[i].s88);
+        write_qstring_to_file(fp, gu_ding_dian[i].s92);
+        write_qstring_to_file(fp, gu_ding_dian[i].s96);
+        write_qstring_to_file(fp, gu_ding_dian[i].s100);
+        write_qstring_to_file(fp, gu_ding_dian[i].s104);
+    }
+    fwrite(&gu_ding_dian_no, sizeof(int), 1, fp);
+
+    for (n = 0; n < 100; n++) {
+        if (zhu_shi[n].i40 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&zhu_shi[i].i0, sizeof(int), 1, fp);
+        fwrite(&zhu_shi[i].i4, sizeof(int), 1, fp);
+        fwrite(&zhu_shi[i].i8, sizeof(int), 1, fp);
+        fwrite(&zhu_shi[i].i12, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi[i].s16);
+        fwrite(&zhu_shi[i].i20, sizeof(int), 1, fp);
+        fwrite(&zhu_shi[i].i24, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi[i].s28);
+        fwrite(&zhu_shi[i].i32, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi[i].s36);
+        fwrite(&zhu_shi[i].i40, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, zhu_shi[i].s44);
+        write_qstring_to_file(fp, zhu_shi[i].s48);
+        write_qstring_to_file(fp, zhu_shi[i].s52);
+    }
+    fwrite(&zhu_shi_no, sizeof(int), 1, fp);
+    fwrite(graph_obj, sizeof(char), 50, fp);
+
+    fwrite(&myallbl.num, sizeof(int), 1, fp);
+    for (i = 0; i < myallbl.num; i++) {
+        fwrite(&myallbl.b[i].i0, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i4, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i8, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i12, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i16, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i20, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i24, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i28, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i32, sizeof(int), 1, fp);
+        fwrite(&myallbl.b[i].i36, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, myallbl.b[i].s40);
+        write_qstring_to_file(fp, myallbl.b[i].s44);
+        write_qstring_to_file(fp, myallbl.b[i].s48);
+        write_qstring_to_file(fp, myallbl.b[i].name);
+        write_qstring_to_file(fp, myallbl.b[i].text);
+        write_qstring_to_file(fp, myallbl.b[i].value);
+        write_qstring_to_file(fp, myallbl.b[i].s64);
+    }
+    fwrite(&myallcx.num, sizeof(int), 1, fp);
+    for (i = 0; i < myallcx.num; i++) {
+        fwrite(&myallcx.c[i].n, sizeof(int), 1, fp);
+        fwrite(&myallcx.c[i].i4, sizeof(int), 1, fp);
+        fwrite(&myallcx.c[i].i8, sizeof(int), 1, fp);
+        fwrite(&myallcx.c[i].i12, sizeof(int), 1, fp);
+        for (k = 0; k < 500; k++)
+            write_qstring_to_file(fp, myallcx.c[i].line[k]);
+    }
+
+    write_qstring_to_file(fp, graph_set.s0);
+    fwrite(&graph_set.d8, sizeof(double), 1, fp);
+    fwrite(&graph_set.d16, sizeof(double), 1, fp);
+    fwrite(&graph_set.c24, sizeof(char), 1, fp);
+    fwrite(&graph_set.d32, sizeof(double), 1, fp);
+    fwrite(&graph_set.d40, sizeof(double), 1, fp);
+    fwrite(&graph_set.c48, sizeof(char), 1, fp);
+    fwrite(&graph_set.d56, sizeof(double), 1, fp);
+    fwrite(&graph_set.d64, sizeof(double), 1, fp);
+    for (n = 0; n < 10; n++) {
+        if (fun_graph[n].i0 == 0)
+            break;
+    }
+    fwrite(&n, sizeof(int), 1, fp);
+    for (i = 0; i < n; i++) {
+        fwrite(&fun_graph[i].i0, sizeof(int), 1, fp);
+        fwrite(&fun_graph[i].i4, sizeof(int), 1, fp);
+        fwrite(&fun_graph[i].i8, sizeof(int), 1, fp);
+        fwrite(&fun_graph[i].d16, sizeof(double), 1, fp);
+        fwrite(&fun_graph[i].d24, sizeof(double), 1, fp);
+        fwrite(&fun_graph[i].d32, sizeof(double), 1, fp);
+        fwrite(&fun_graph[i].d40, sizeof(double), 1, fp);
+        fwrite(&fun_graph[i].i48, sizeof(int), 1, fp);
+        fwrite(&fun_graph[i].i52, sizeof(int), 1, fp);
+        fwrite(&fun_graph[i].i56, sizeof(int), 1, fp);
+        fwrite(fun_graph[i].i60, sizeof(int), 5, fp);
+        fwrite(fun_graph[i].i80, sizeof(int), 5, fp);
+        fwrite(fun_graph[i].d104, sizeof(double), 5, fp);
+        fwrite(fun_graph[i].d144, sizeof(double), 5, fp);
+        fwrite(fun_graph[i].i184, sizeof(int), 5, fp);
+        fwrite(fun_graph[i].d208, sizeof(double), 5, fp);
+        fwrite(fun_graph[i].d248, sizeof(double), 5, fp);
+        for (k = 0; k < 5; k++)
+            write_qstring_to_file(fp, fun_graph[i].s288[k]);
+        for (k = 0; k < 5; k++)
+            write_qstring_to_file(fp, fun_graph[i].s308[k]);
+    }
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (ZZ_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, ZZ_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (MMM_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, MMM_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (EE_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, EE_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (EA_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, EA_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (BA_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, BA_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (TH_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, TH_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (E_TH_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, E_TH_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (TB_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, TB_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (CT_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, CT_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (SH_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, SH_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (E_SH_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, E_SH_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (GAN_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, GAN_name[n]);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (E_GAN_name[n] == "")
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (n = 0; n < cnt; n++)
+        write_qstring_to_file(fp, E_GAN_name[n]);
+
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (ding_zi[n].i0 == 0)
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (i = 0; i < cnt; i++) {
+        fwrite(&ding_zi[i].i0, sizeof(int), 1, fp);
+        fwrite(&ding_zi[i].d8, sizeof(double), 1, fp);
+        fwrite(&ding_zi[i].d16, sizeof(double), 1, fp);
+        write_qstring_to_file(fp, ding_zi[i].s24);
+    }
+    fwrite(&ding_zi_no, sizeof(int), 1, fp);
+    cnt = 0;
+    for (n = 0; n < 20; n++) {
+        if (hua_lun[n].i0 == 0)
+            break;
+        cnt++;
+    }
+    fwrite(&cnt, sizeof(int), 1, fp);
+    for (i = 0; i < cnt; i++) {
+        fwrite(&hua_lun[i].i0, sizeof(int), 1, fp);
+        fwrite(&hua_lun[i].d8, sizeof(double), 1, fp);
+        fwrite(&hua_lun[i].d16, sizeof(double), 1, fp);
+        fwrite(&hua_lun[i].i24, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, hua_lun[i].s28);
+        write_qstring_to_file(fp, hua_lun[i].s32);
+    }
+    fwrite(&hua_lun_no, sizeof(int), 1, fp);
+
+    fwrite(&sub_struct_count, sizeof(int), 1, fp);
+    for (i = 0; i < sub_struct_count; i++) {
+        fwrite(&sub_struct[i]->i0, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i4, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i8, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i12, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i16, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i20, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i24, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i28, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i32, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i36, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i40, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i44, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i48, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i52, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->d56, sizeof(double), 1, fp);
+        fwrite(&sub_struct[i]->d64, sizeof(double), 1, fp);
+        fwrite(&sub_struct[i]->d72, sizeof(double), 1, fp);
+        fwrite(&sub_struct[i]->i80, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i84, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i88, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i92, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, sub_struct[i]->s96);
+        fwrite(&sub_struct[i]->i100, sizeof(int), 1, fp);
+        fwrite(&sub_struct[i]->i104, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, sub_struct[i]->s108);
+        fwrite(&sub_struct[i]->i112, sizeof(int), 1, fp);
+        write_qstring_to_file(fp, sub_struct[i]->s116);
+        write_qstring_to_file(fp, sub_struct[i]->s120);
+        write_qstring_to_file(fp, sub_struct[i]->s124);
+        write_qstring_to_file(fp, sub_struct[i]->s128);
+        write_qstring_to_file(fp, sub_struct[i]->s132);
+        write_qstring_to_file(fp, sub_struct[i]->s136);
+    }
+    fclose(fp);
+    sync();
+    int r = m_storage->setDataURL(tmp);
+    if (r != 0) {
+        NK2MessageBox::message("", tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return false;
+    }
+
+    fp = fopen(tmp, "wb");
+    if (!fp) {
+        NK2MessageBox::message("", tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"), QString::null, 0, 0);   /* 操作文件失败 */
+        return false;
+    }
+    char img[256] = "/tmp/vlm/tmpimg.png";
+    for (n = 0; n < 50; n++) {
+        if (s_obj[n].i0 == 0)
+            break;
+        if (s_obj[n].i0 == 1 && s_obj[n].i384 == 1) {
+            bitmap[n].save(img, "PNG");
+            FILE* in = fopen(img, "rb");
+            fseek(in, 0, SEEK_END);
+            size = ftell(in);
+            fseek(in, 0, SEEK_SET);
+            fwrite(&size, sizeof(int), 1, fp);
+            void* buf = malloc(size);
+            if (!buf) {
+                printf("error: malloc failed\n");
+                NK2MessageBox::message("", tr("\xb7\xd6\xc5\xe4\xc4\xda\xb4\xe6\xb3\xf6\xb4\xed"), QString::null, 0, 0);   /* 分配内存出错 */
+                fclose(in);
+                fclose(fp);
+                return false;
+            }
+            fread(buf, size, 1, in);
+            fwrite(buf, size, 1, fp);
+            free(buf);
+            fclose(in);
+        }
+    }
+    fwrite(&bmp_have, sizeof(char), 1, fp);
+    if (bmp_have) {
+        QPixmap pm = m_canvas->backgroundPixmap();
+        if (!pm.isNull()) {
+            pm.save(img, "PNG");
+            FILE* in = fopen(img, "rb");
+            fseek(in, 0, SEEK_END);
+            size = ftell(in);
+            fseek(in, 0, SEEK_SET);
+            fwrite(&size, sizeof(int), 1, fp);
+            void* buf = malloc(size);
+            if (!buf) {
+                printf("error: malloc failed\n");
+                NK2MessageBox::message("", tr("\xb7\xd6\xc5\xe4\xc4\xda\xb4\xe6\xb3\xf6\xb4\xed"), QString::null, 0, 0);   /* 分配内存出错 */
+                fclose(in);
+                fclose(fp);
+                return false;
+            }
+            fread(buf, size, 1, in);
+            fwrite(buf, size, 1, fp);
+            free(buf);
+            fclose(in);
+        }
+    }
+    fclose(fp);
+    sync();
+    r = m_storage->setResURL(tmp);
+    if (r != 0) {
+        NK2MessageBox::message("", tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return false;
+    }
+    r = m_storage->save(path);
+    if (r != 0) {
+        NK2MessageBox::message("", tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return false;
+    }
+    return true;
 }
 
 /* The exported list form of read_qstring_from_array. */

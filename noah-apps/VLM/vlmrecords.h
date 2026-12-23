@@ -373,6 +373,8 @@ typedef double E_GAN_ROW[5];   /* E_GAN 40 B */
  * VLMCanvasView::createYinLi). delSubStructData clears i0 and s124.
  * protect keeps i4 and i8 of each. */
 struct SUB_STRUCT {
+    SUB_STRUCT() {}            /* inline in every create function */
+
     int     i0;
     int     i4;
     int     i8;
@@ -546,6 +548,16 @@ struct allbl {
         return -1;
     }
 
+    /* VLE's allbl::deletebl, inline in VLM (VLMVariantWnd::procDelClicked). */
+    void deletebl(int i)
+    {
+        if (i != -1) {
+            for (int j = i; j < 9999; j++)
+                b[j] = b[j + 1];
+            num--;
+        }
+    }
+
     int num;
     bl  b[10000];
 };
@@ -557,11 +569,18 @@ struct cx {                    /* 2016 B */
     QString line[500];
 };
 struct allcx {
+    /* VLE's allcx::deletecx, inline in VLM (VLMCanvasView::deleteObject) */
+    void deletecx(int i)
+    {
+        for (int j = i; j < num - 1; j++)
+            c[j] = c[j + 1];
+        num--;
+    }
     int num;
     cx  c[110];
 };
 
-#if !defined(__LP64__) && !defined(_LP64)
+#if !defined(__LP64__) && !defined(_LP64) && !defined(_WIN64)
 typedef char vlm_rec_size_check[
     (sizeof(S_OBJ) == 488 && sizeof(DING_ZI) == 32 && sizeof(HUA_LUN) == 40 &&
      sizeof(DU_LIANG) == 88 && sizeof(ZHU_SHI_S) == 56 && sizeof(GU_DING_DIAN) == 112 &&

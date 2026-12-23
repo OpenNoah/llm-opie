@@ -3,19 +3,38 @@
 
 #include <nmqdialog.h>
 
-/* vlmEleWin: the 绘制电场线 dialog, an NMQDialog. Skeleton: only the members other units use so far; the
- * class is reconstructed in vlmelewin.cpp. */
+class QComboBox;
+class QPushButton;
+class QSlider;
+class QWidget;
+class vlColorLabel;
+class vlmCheckBox;
 
+/* vlmEleWin: the 电场线绘制设置 dialog, over dian_li_xian[]
+ * Vendor unit from 0x48a5b0; 248 bytes. */
 class vlmEleWin : public NMQDialog
 {
+    Q_OBJECT
 public:
-    vlmEleWin(QWidget* parent = 0, const char* name = 0, bool modal = false,
-       WFlags fl = 0, bool hasTaskBar = false);
     ~vlmEleWin();
+    vlmEleWin(QWidget* parent = 0, const char* name = 0, bool modal = false,
+        WFlags fl = 0, bool hasTaskBar = false);
 
-#if !defined(__LP64__) && !defined(_LP64)
-    char m_reserved[248 - sizeof(NMQDialog)];   /* layout pending (vendor size 248) */
-#endif
+public slots:
+    void saveData();
+    void clearData();
+    void setPosen(int);
+
+private:
+    vlColorLabel*    m_color212; /* +212 */
+    QSlider*         m_slider216; /* +216 */
+    QComboBox*       m_combo220; /* +220 */
+    QComboBox*       m_combo224; /* +224 */
+    vlmCheckBox*     m_check228; /* +228 */
+    QPushButton*     m_button232; /* +232 */
+    QPushButton*     m_button236; /* +236 */
+    QPushButton*     m_button240; /* +240 */
+    int              m_i244; /* +244 */
 };
 
 #endif /* VLMELEWIN_H */

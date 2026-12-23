@@ -6,9 +6,9 @@
 #ifndef VLRECOFF_H
 #define VLRECOFF_H
 
-/* 64-bit (LP64) host builds: the record layouts differ from the vendor's
+/* 64-bit (LP64, or LLP64 on Windows) host builds: the record layouts differ from the vendor's
  * MIPS ones, see VL_OFF32 below. */
-#if defined(__LP64__) || defined(_LP64)
+#if defined(__LP64__) || defined(_LP64) || defined(_WIN64)
 #define VL_HOST64 1
 #endif
 

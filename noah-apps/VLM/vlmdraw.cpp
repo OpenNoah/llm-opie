@@ -371,8 +371,10 @@ static inline double direction(double vx, double vy)
         f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
         if (f < 1e-10) \
             continue; \
+        len = f / vector_f_bili * 20.0; \
         ang = direction(fx, fy); \
-        VECTOR_LEN(f, vector_f_bili, 1200.0); \
+        if (len > 1200.0) \
+            len = 1200.0; \
         FORCE_ARROW \
     }
 #define FORCE_IF(ex, ey) \
@@ -380,24 +382,30 @@ static inline double direction(double vx, double vy)
     fy = ey; \
     f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
     if (f > 1e-20) { \
+        len = f / vector_f_bili * 20.0; \
         ang = direction(fx, fy); \
-        VECTOR_LEN(f, vector_f_bili, 1200.0); \
+        if (len > 1200.0) \
+            len = 1200.0; \
         FORCE_ARROW \
     }
 #define FORCE_IF_LATE(ex, ey) \
     fx = ex; \
     fy = ey; \
     f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+    len = f / vector_f_bili * 20.0; \
     ang = direction(fx, fy); \
-    VECTOR_LEN(f, vector_f_bili, 1200.0); \
+    if (len > 1200.0) \
+        len = 1200.0; \
     if (f > 1e-20) \
         FORCE_ARROW
 #define FORCE_IF_LONG(ex, ey) \
     fx = ex; \
     fy = ey; \
     f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+    len = f / vector_f_bili * 20.0; \
     ang = direction(fx, fy); \
-    VECTOR_LEN(f, vector_f_bili, 1200.0); \
+    if (len > 1200.0) \
+        len = 1200.0; \
     if (len > 1.0) \
         FORCE_ARROW
 
@@ -464,13 +472,20 @@ void Draw_obj_v(int)
     QPen pen(p->pen());
     QBrush brush0(p->brush());
     QBrush brush(p->brush());
-    int j, x = 0, y = 0;
-    double fx = 0.0, fy = 0.0, f, ang, len;
-    for (int i = 0; i < 50; i++) {
+    int i, j, x = 0, y = 0;
+    double vx, vy, ax, ay;
+    double fx = 0.0, fy = 0.0;
+    double f, ang, len;
+    double sn, cs;
+    for (i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             break;
         if (s_obj[i].i116 == 0 || s_obj[i].i120 == 0)
             continue;
+        vx = s_obj[i].d168;
+        vy = s_obj[i].d176;
+        ax = s_obj[i].d184;
+        ay = s_obj[i].d192;
         if (start_key == 0) {
             x = (int)(SX(s_obj[i].d232) + 0.5);
             y = (int)(SY(s_obj[i].d240) + 0.5);
@@ -478,14 +493,14 @@ void Draw_obj_v(int)
             x = (int)(SX(s_obj[i].d152) + 0.5);
             y = (int)(SY(s_obj[i].d160) + 0.5);
         }
-        ang = direction(s_obj[i].d168, s_obj[i].d176);
+        ang = direction(vx, vy);
         if (s_obj[i].c460 == 1 || s_obj[i].c461 == 1 || s_obj[i].c462 == 1) {
             VECTOR_PEN(vector_v_color);
-            f = sqrt(vlpow(s_obj[i].d168, 2) + vlpow(s_obj[i].d176, 2));
+            f = sqrt(vlpow(vx, 2) + vlpow(vy, 2));
             VECTOR_LEN(f, vector_v_bili, 1200.0);
             if (f > 1e-10) {
-                double sn = sin(ang);
-                double cs = cos(ang);
+                sn = sin(ang);
+                cs = cos(ang);
                 if (s_obj[i].c460 == 1) {
                     VECTOR_ARROW(ang);
                 }
@@ -497,14 +512,14 @@ void Draw_obj_v(int)
                 }
             }
         }
-        ang = direction(s_obj[i].d184, s_obj[i].d192);
+        ang = direction(ax, ay);
         if (s_obj[i].c463 == 1 || s_obj[i].c464 == 1 || s_obj[i].c465 == 1) {
             VECTOR_PEN(vector_a_color);
-            f = sqrt(vlpow(s_obj[i].d184, 2) + vlpow(s_obj[i].d192, 2));
+            f = sqrt(vlpow(ax, 2) + vlpow(ay, 2));
             VECTOR_LEN(f, vector_a_bili, 1200.0);
             if (f > 1e-08) {
-                double sn = sin(ang);
-                double cs = cos(ang);
+                sn = sin(ang);
+                cs = cos(ang);
                 if (s_obj[i].c463 == 1) {
                     VECTOR_ARROW(ang);
                 }
@@ -533,12 +548,14 @@ void Draw_obj_v(int)
                     fy += s_obj_force[i].d2040;
                 }
             } else if (start_key == 1) {
-                fx = s_obj[i].d184 * s_obj[i].d216;
-                fy = s_obj[i].d192 * s_obj[i].d216;
+                fx = ax * s_obj[i].d216;
+                fy = ay * s_obj[i].d216;
             }
             f = sqrt(vlpow(fx, 2) + vlpow(fy, 2));
+            len = f / vector_f_bili * 20.0;
             ang = direction(fx, fy);
-            VECTOR_LEN(f, vector_f_bili, 1200.0);
+            if (len > 1200.0)
+                len = 1200.0;
             if (len > 1.0)
                 FORCE_ARROW
         }
@@ -898,8 +915,10 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
     setFieldLineStyle(pen, style); \
     s_painter->setPen(pen); \
     s_painter->setBrush(brush)
-#define ARROW(px, py) d_line(px, py, a + 0.1745, a - 0.1745, arrowColor, arrow)
+#define ARROW(px, py) d_line(px, py, a1, a2, arrowColor, arrow)
 
+    double a1 = a + 0.1745;
+    double a2 = a - 0.1745;
     if (a == 0.0 || fabs(a - 3.141592653589793) < 0.001) {
         dy = (int)((dens + 3) * 2.5);
         for (i = 1; y1 + i * dy < y2; i++) {
@@ -927,20 +946,21 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
             }
         }
     } else {
+        int w = x2 - x1;
+        int h = y2 - y1;
         double sn = sin(a);
         double cs = cos(a);
-        int w, h;
+        double tg = sn / cs;
+        double ctg = cs / sn;
         if (sn * cs > 0.0) {
             /* up to the right */
             if (sn * sn > 0.5) {
                 dx = (int)((dens + 3) * 2.5);
-                dy = (int)((dens + 3) * 2.5 * fabs(sn / cs));
+                dy = (int)((dens + 3) * 2.5 * fabs(tg));
             } else {
-                dx = (int)((dens + 3) * 2.5 / fabs(sn / cs));
+                dx = (int)((dens + 3) * 2.5 / fabs(tg));
                 dy = (int)((dens + 3) * 2.5);
             }
-            w = x2 - x1;
-            h = y2 - y1;
             nx = w / dx;
             ny = h / dy;
             if (ny < nx) {
@@ -959,26 +979,26 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                 for (; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo((int)(x - cs / sn * h), y2);
+                        s_painter->moveTo((int)(x - ctg * h), y2);
                         s_painter->lineTo(x, y1);
                         if (sn > 0.0)
                             ARROW(x, y1);
                         else
-                            ARROW((int)(x - cs / sn * h), y2);
+                            ARROW((int)(x - ctg * h), y2);
                     }
                     x += dx;
                 }
                 if (i < nx + ny) {
-                    y = (int)(y2 - sn / cs * (x2 - x) - h);
+                    y = (int)(y2 - tg * (x2 - x) - h);
                     for (k = 0; k < nx + ny - i; k++) {
                         if (style) {
                             FIELD_LINE_PEN;
-                            s_painter->moveTo((int)(x - cs / sn * h), y2);
+                            s_painter->moveTo((int)(x - ctg * h), y2);
                             s_painter->lineTo(x2, y);
                             if (sn > 0.0)
                                 ARROW(x2, y);
                             else
-                                ARROW((int)(x - cs / sn * h), y2);
+                                ARROW((int)(x - ctg * h), y2);
                         }
                         x += dx;
                         y += dy;
@@ -1000,27 +1020,27 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                 for (; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x2, (int)(y - sn / cs * w));
+                        s_painter->moveTo(x2, (int)(y - tg * w));
                         s_painter->lineTo(x1, y);
                         if (sn < 0.0)
                             ARROW(x1, y);
                         else
-                            ARROW(x2, (int)(y - sn / cs * w));
+                            ARROW(x2, (int)(y - tg * w));
                     }
                     y += dy;
                 }
                 if (i < nx + ny) {
-                    x = (int)(x2 - cs / sn * (y2 - y) - w);
+                    x = (int)(x2 - ctg * (y2 - y) - w);
                     int d = 0;
                     for (k = 0; k < nx + ny - i; k++) {
                         if (style) {
                             FIELD_LINE_PEN;
-                            s_painter->moveTo(x2, (int)(y - sn / cs * w + d));
+                            s_painter->moveTo(x2, (int)(y - tg * w + d));
                             s_painter->lineTo(x, y2);
                             if (sn < 0.0)
                                 ARROW(x, y2);
                             else
-                                ARROW(x2, (int)(y - sn / cs * w + d));
+                                ARROW(x2, (int)(y - tg * w + d));
                         }
                         x += dx;
                         d += dy;
@@ -1031,13 +1051,11 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
             /* down to the right */
             if (sn * sn > 0.5) {
                 dx = (int)((dens + 3) * 2.5);
-                dy = (int)((dens + 3) * 2.5 * fabs(sn / cs));
+                dy = (int)((dens + 3) * 2.5 * fabs(tg));
             } else {
-                dx = (int)((dens + 3) * 2.5 / fabs(sn / cs));
+                dx = (int)((dens + 3) * 2.5 / fabs(tg));
                 dy = (int)((dens + 3) * 2.5);
             }
-            w = x2 - x1;
-            h = y2 - y1;
             nx = w / dx;
             ny = h / dy;
             if (ny < nx) {
@@ -1056,18 +1074,18 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                 for (; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo((int)(x - cs / sn * h), y2);
+                        s_painter->moveTo((int)(x - ctg * h), y2);
                         s_painter->lineTo(x, y1);
                         if (sn > 0.0)
                             ARROW(x, y1);
                         else
-                            ARROW((int)(x - cs / sn * h), y2);
+                            ARROW((int)(x - ctg * h), y2);
                     }
                     x -= dx;
                 }
                 if (i < nx + ny) {
-                    x = (int)(x - cs / sn * h);
-                    y = (int)(y2 + sn / cs * (x - x1));
+                    x = (int)(x - ctg * h);
+                    y = (int)(y2 + tg * (x - x1));
                     for (k = 0; k < nx + ny - i; k++) {
                         if (style) {
                             FIELD_LINE_PEN;
@@ -1098,18 +1116,18 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                 for (; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x1, (int)(y + sn / cs * w));
+                        s_painter->moveTo(x1, (int)(y + tg * w));
                         s_painter->lineTo(x2, y);
                         if (sn > 0.0)
-                            ARROW(x1, (int)(y + sn / cs * w));
+                            ARROW(x1, (int)(y + tg * w));
                         else
                             ARROW(x2, y);
                     }
                     y += dy;
                 }
                 if (i < nx + ny) {
-                    y = (int)(y + sn / cs * w);
-                    x = (int)(x1 - cs / sn * (y2 - y));
+                    y = (int)(y + tg * w);
+                    x = (int)(x1 - ctg * (y2 - y));
                     for (k = 0; k < nx + ny - i; k++) {
                         if (style) {
                             FIELD_LINE_PEN;
@@ -1265,10 +1283,8 @@ QImage DrawBevel(int w, int h, int dir)
  * corner marks. */
 void Draw_obj()
 {
-    int i, k;
-    double x, y, r;
-    S_OBJ* o;
-    S_OBJ* p;
+    int i;
+    double r, y;
 
     s_painter->begin(s_dynamicPixmap);
     QPen pen0(s_painter->pen());
@@ -1278,63 +1294,62 @@ void Draw_obj()
 
     /* boards and slopes */
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i120 == 0 || o->i0 == 2 || o->i0 == 1)
+        if (s_obj[i].i120 == 0 || s_obj[i].i0 == 2 || s_obj[i].i0 == 1)
             continue;
-        o->d152 = o->d232;
-        o->d160 = o->d240;
-        o->i348 = (int)(CENTRX + o->d232 / ENLARGE + 0.5);
-        o->i352 = (int)(CENTRY - o->d240 / ENLARGE + 0.5);
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].i348 = (int)(CENTRX + s_obj[i].d232 / ENLARGE + 0.5);
+        s_obj[i].i352 = (int)(CENTRY - s_obj[i].d240 / ENLARGE + 0.5);
         if (bitmap[i].isNull()) {
-            if (o->i0 == 4) {
-                if (o->d8 <= 0.0)
-                    o->d8 = 26.0;
-                if (o->d16 <= 0.0)
-                    o->d8 = 15.0;       /* vendor: d8, not d16 */
-                bitmap[i] = DrawBevel((int)o->d8, (int)o->d16, o->i76);
+            if (s_obj[i].i0 == 4) {
+                if (s_obj[i].d8 <= 0.0)
+                    s_obj[i].d8 = 26.0;
+                if (s_obj[i].d16 <= 0.0)
+                    s_obj[i].d8 = 15.0;       /* vendor: d8, not d16 */
+                bitmap[i] = DrawBevel((int)s_obj[i].d8, (int)s_obj[i].d16, s_obj[i].i76);
             } else {
-                if (o->d8 <= 0.0)
-                    o->d8 = 40.0;
-                if (o->d16 <= 0.0)
-                    o->d8 = 2.0;        /* vendor: d8, not d16 */
-                bitmap[i] = DrawBoard((int)o->d8, (int)o->d16);
+                if (s_obj[i].d8 <= 0.0)
+                    s_obj[i].d8 = 40.0;
+                if (s_obj[i].d16 <= 0.0)
+                    s_obj[i].d8 = 2.0;        /* vendor: d8, not d16 */
+                bitmap[i] = DrawBoard((int)s_obj[i].d8, (int)s_obj[i].d16);
             }
         }
         QPixmap pm;
         pm.convertFromImage(bitmap[i], QPixmap::Auto);
-        s_painter->drawPixmap(o->i348 + o->i388, o->i352 + o->i392, pm, 0, 0, -1, -1);
+        s_painter->drawPixmap(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392, pm, 0, 0, -1, -1);
         if (adjust_key == 1 && i == PHY_NO) {
             pen.setColor(QColor(gn_FocusColor, 0xffffffff));
             brush.setStyle(Qt::NoBrush);
             s_painter->setPen(pen);
             s_painter->setBrush(brush);
-            if (o->i0 == 3) {
-                s_painter->Rectangle(o->i348 + o->i388, o->i352 + o->i392,
-                                     o->i348 + o->i396, o->i352 + o->i400);
+            if (s_obj[i].i0 == 3) {
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392,
+                                     s_obj[i].i348 + s_obj[i].i396, s_obj[i].i352 + s_obj[i].i400);
                 pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
                 brush.setColor(QColor(gn_FocusColor, 0xffffffff));
                 brush.setStyle(Qt::SolidPattern);
                 s_painter->setPen(pen);
                 s_painter->setBrush(brush);
-                s_painter->Rectangle(o->i348 + o->i388 - 4, o->i352 + o->i392 - 4,
-                                     o->i348 + o->i388 + 4, o->i352 + o->i392 + 4);
-                s_painter->Rectangle(o->i348 + o->i396 - 4, o->i352 + o->i392 - 4,
-                                     o->i348 + o->i396 + 4, o->i352 + o->i392 + 4);
-                s_painter->Rectangle(o->i348 + o->i388 - 4, o->i352 + o->i400 - 4,
-                                     o->i348 + o->i388 + 4, o->i352 + o->i400 + 4);
-                s_painter->Rectangle(o->i348 + o->i396 - 4, o->i352 + o->i400 - 4,
-                                     o->i348 + o->i396 + 4, o->i352 + o->i400 + 4);
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i388 - 4, s_obj[i].i352 + s_obj[i].i392 - 4,
+                                     s_obj[i].i348 + s_obj[i].i388 + 4, s_obj[i].i352 + s_obj[i].i392 + 4);
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i396 - 4, s_obj[i].i352 + s_obj[i].i392 - 4,
+                                     s_obj[i].i348 + s_obj[i].i396 + 4, s_obj[i].i352 + s_obj[i].i392 + 4);
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i388 - 4, s_obj[i].i352 + s_obj[i].i400 - 4,
+                                     s_obj[i].i348 + s_obj[i].i388 + 4, s_obj[i].i352 + s_obj[i].i400 + 4);
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i396 - 4, s_obj[i].i352 + s_obj[i].i400 - 4,
+                                     s_obj[i].i348 + s_obj[i].i396 + 4, s_obj[i].i352 + s_obj[i].i400 + 4);
             }
-            if (o->i0 == 4) {
+            if (s_obj[i].i0 == 4) {
                 QPointArray pa(3);
-                pa[0] = QPoint(o->i348 + o->i388, o->i352 + o->i400);
-                pa[1] = QPoint(o->i348 + o->i396, o->i352 + o->i400);
-                if (o->i76 == 0)
-                    pa[2] = QPoint(o->i348 + o->i396, o->i352 + o->i392);
-                else if (o->i76 == 1)
-                    pa[2] = QPoint(o->i348 + o->i388, o->i352 + o->i392);
+                pa[0] = QPoint(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i400);
+                pa[1] = QPoint(s_obj[i].i348 + s_obj[i].i396, s_obj[i].i352 + s_obj[i].i400);
+                if (s_obj[i].i76 == 0)
+                    pa[2] = QPoint(s_obj[i].i348 + s_obj[i].i396, s_obj[i].i352 + s_obj[i].i392);
+                else if (s_obj[i].i76 == 1)
+                    pa[2] = QPoint(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392);
                 s_painter->drawPolygon(pa, false, 0, 3);
                 pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
                 brush.setColor(QColor(gn_FocusColor, 0xffffffff));
@@ -1350,162 +1365,151 @@ void Draw_obj()
 
     /* balls */
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i120 == 0 || o->i0 == 2 || o->i0 == 3 || o->i0 == 4)
+        if (s_obj[i].i120 == 0)
             continue;
-        o->d152 = o->d232;
-        o->d160 = o->d240;
-        o->i348 = (int)(CENTRX + o->d232 / ENLARGE + 0.5);
-        o->i352 = (int)(CENTRY - o->d240 / ENLARGE + 0.5);
+        if (s_obj[i].i0 == 2)
+            continue;
+        if (s_obj[i].i0 == 3 || s_obj[i].i0 == 4)
+            continue;
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].i348 = (int)(CENTRX + s_obj[i].d232 / ENLARGE + 0.5);
+        s_obj[i].i352 = (int)(CENTRY - s_obj[i].d240 / ENLARGE + 0.5);
         if (bitmap[i].isNull())
-            bitmap[i] = DrawBall((int)o->d288, 100, 255, 100);
+            bitmap[i] = DrawBall((int)s_obj[i].d288, 100, 255, 100);
         QPixmap pm;
         pm.convertFromImage(bitmap[i], QPixmap::Auto);
-        s_painter->drawPixmap(o->i348 + o->i388, o->i352 + o->i392, pm, 0, 0, -1, -1);
+        s_painter->drawPixmap(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392, pm, 0, 0, -1, -1);
         if (adjust_key == 1 && i == PHY_NO) {
             pen.setColor(QColor(gn_FocusColor, 0xffffffff));
             brush.setStyle(Qt::NoBrush);
             s_painter->setPen(pen);
             s_painter->setBrush(brush);
-            S_OBJ* a = &s_obj[PHY_NO];
-            s_painter->Ellipse(a->i348 - a->i356, a->i352 - a->i356,
-                               a->i348 + a->i356, a->i352 + a->i356);
+            s_painter->Ellipse(s_obj[PHY_NO].i348 - s_obj[PHY_NO].i356, s_obj[PHY_NO].i352 - s_obj[PHY_NO].i356,
+                               s_obj[PHY_NO].i348 + s_obj[PHY_NO].i356, s_obj[PHY_NO].i352 + s_obj[PHY_NO].i356);
         }
     }
 
     /* blocks, on the board or slope s_obj[i72] */
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i120 == 0 || o->i0 != 2)
+        if (s_obj[i].i120 == 0 || s_obj[i].i0 == 1 || s_obj[i].i0 == 3 || s_obj[i].i0 == 4)
             continue;
-        k = o->i72;
-        p = &s_obj[k];
-        if (p->i0 == 3) {
-            o->d240 = p->d16 * 0.5 + p->d240 + o->d16 * 0.5;
-            if (adjust_key == 1 && k == PHY_NO) {
-                x = p->d232 + o->d96;
-                o->d232 = x;
-            } else {
-                x = o->d232;
-                o->d96 = x - s_obj[k].d232;
-            }
-            if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
-                x = s_obj[k].d8 * -0.5 + (s_obj[k].d232 + o->d8 / 50.0);
-                o->d232 = x;
-            }
-            if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
-                x = s_obj[k].d8 * 0.5 + (s_obj[k].d232 + o->d8 / -50.0);
-                o->d232 = x;
-            }
-            y = o->d240;
-            o->d152 = x;
-            o->d160 = y;
-            o->i348 = (int)(CENTRX + x / ENLARGE + 0.5);
-            o->i352 = (int)(CENTRY - y / ENLARGE + 0.5);
+        if (s_obj[i].i0 == 2 && s_obj[s_obj[i].i72].i0 == 3) {
+            s_obj[i].d240 = s_obj[s_obj[i].i72].d16 / 2 + s_obj[s_obj[i].i72].d240 + s_obj[i].d16 / 2;
+            if (adjust_key == 1 && s_obj[i].i72 == PHY_NO)
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 + s_obj[i].d96;
+            else
+                s_obj[i].d96 = s_obj[i].d232 - s_obj[s_obj[i].i72].d232;
+            if (s_obj[i].d232 < s_obj[s_obj[i].i72].d232 + -s_obj[s_obj[i].i72].d8 / 2)
+                s_obj[i].d232 = -s_obj[s_obj[i].i72].d8 / 2 + (s_obj[s_obj[i].i72].d232 + s_obj[i].d8 / 50);
+            if (s_obj[i].d232 > s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 / 2)
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d8 / 2 + (s_obj[s_obj[i].i72].d232 + -s_obj[i].d8 / 50);
+            s_obj[i].d152 = s_obj[i].d232;
+            s_obj[i].d160 = s_obj[i].d240;
+            s_obj[i].i348 = (int)(CENTRX + s_obj[i].d232 / ENLARGE + 0.5);
+            s_obj[i].i352 = (int)(CENTRY - s_obj[i].d240 / ENLARGE + 0.5);
             if (bitmap[i].isNull())
-                bitmap[i] = DrawBlock(o->d8, o->d16, 0, 0);
+                bitmap[i] = DrawBlock(s_obj[i].d8, s_obj[i].d16, 0, 0);
             QPixmap pm;
             pm.convertFromImage(bitmap[i], QPixmap::Auto);
-            s_painter->drawPixmap(o->i348 + o->i388, o->i352 + o->i392, pm, 0, 0, -1, -1);
+            s_painter->drawPixmap(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392,
+                                  pm, 0, 0, -1, -1);
             if (adjust_key == 1 && i == PHY_NO) {
                 pen.setColor(QColor(gn_FocusColor, 0xffffffff));
                 brush.setStyle(Qt::NoBrush);
                 s_painter->setPen(pen);
                 s_painter->setBrush(brush);
-                s_painter->Rectangle(o->i348 + o->i388, o->i352 + o->i392,
-                                     o->i348 + o->i396, o->i352 + o->i400);
+                s_painter->Rectangle(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392,
+                                     s_obj[i].i348 + s_obj[i].i396, s_obj[i].i352 + s_obj[i].i400);
             }
-        } else if (p->i0 == 4) {
-            if (adjust_key == 1 && PHY_NO == k) {
-                x = p->d232 + o->d96;
-                o->d232 = x;
-                o->d240 = p->d240 + o->d104;
+        } else if (s_obj[i].i0 == 2 && s_obj[s_obj[i].i72].i0 == 4) {
+            if (adjust_key == 1 && PHY_NO == s_obj[i].i72) {
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 + s_obj[i].d96;
+                s_obj[i].d240 = s_obj[s_obj[i].i72].d240 + s_obj[i].d104;
             } else {
-                x = o->d232;
-                o->d96 = x - s_obj[k].d232;
+                s_obj[i].d96 = s_obj[i].d232 - s_obj[s_obj[i].i72].d232;
             }
             /* keep the block on the slope's face: x within the face, y
              * on it (the slope's centre is its bounding box's) */
-            int a = o->i76;
-            if (a == 0) {
-                r = o->d56 * 0.017453292519943295;
-                if (x + o->d16 * 0.5 * sin(r) < s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / -3.0) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / -3.0
-                        + (s_obj[k].d232 + (o->d8 / 100.0 + sin(r) * (o->d16 * -0.5)));
-                    o->d232 = x;
-                }
-                if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < x + o->d16 * 0.5 * sin(r)) {
-                    x = s_obj[k].d8 / 3.0
-                        + (s_obj[k].d232 + (o->d8 / -100.0 + sin(r) * (o->d16 * -0.5)));
-                    o->d232 = x;
-                }
-            } else if (a == 1) {
-                r = o->d64 * 0.017453292519943295;
-                if (x + o->d16 * -0.5 * sin(r) < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
-                    x = s_obj[k].d8 / -3.0
-                        + (s_obj[k].d232 + (o->d8 / 100.0 + sin(r) * (o->d16 * 0.5)));
-                    o->d232 = x;
-                }
-                if (s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / 3.0 < x + o->d16 * -0.5 * sin(r)) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / 3.0
-                        + (s_obj[k].d232 + (o->d8 / -100.0 + sin(r) * (o->d16 * 0.5)));
-                    o->d232 = x;
-                }
+            if (s_obj[i].i76 == 0) {
+                r = s_obj[i].d56 * (M_PI / 180);
+                if (s_obj[i].d232 + s_obj[i].d16 / 2 * sin(r)
+                    < s_obj[s_obj[i].i72].d232 + 2 * s_obj[s_obj[i].i72].d8 / -3)
+                    s_obj[i].d232 = 2 * s_obj[s_obj[i].i72].d8 / -3
+                        + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / 100
+                                     + -s_obj[i].d16 / 2 * sin(r)));
+                if (s_obj[i].d232 + s_obj[i].d16 / 2 * sin(r)
+                    > s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 / 3)
+                    s_obj[i].d232 = s_obj[s_obj[i].i72].d8 / 3
+                        + (s_obj[s_obj[i].i72].d232 + (-s_obj[i].d8 / 100
+                                     + -s_obj[i].d16 / 2 * sin(r)));
+            } else if (s_obj[i].i76 == 1) {
+                r = s_obj[i].d64 * (M_PI / 180);
+                if (s_obj[i].d232 + -s_obj[i].d16 / 2 * sin(r)
+                    < s_obj[s_obj[i].i72].d232 + -s_obj[s_obj[i].i72].d8 / 3)
+                    s_obj[i].d232 = -s_obj[s_obj[i].i72].d8 / 3
+                        + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / 100
+                                     + s_obj[i].d16 / 2 * sin(r)));
+                if (s_obj[i].d232 + -s_obj[i].d16 / 2 * sin(r)
+                    > s_obj[s_obj[i].i72].d232 + 2 * s_obj[s_obj[i].i72].d8 / 3)
+                    s_obj[i].d232 = 2 * s_obj[s_obj[i].i72].d8 / 3
+                        + (s_obj[s_obj[i].i72].d232 + (-s_obj[i].d8 / 100
+                                     + s_obj[i].d16 / 2 * sin(r)));
             }
-            if (a == 0) {
-                r = o->d56 * 0.017453292519943295;
-                double b = (s_obj[k].d8 + s_obj[k].d8) / -3.0 + s_obj[k].d232;
-                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240 + (x - b) * vltan(r)
-                          + o->d16 * 0.5 / cos(r);
-            } else if (a == 1) {
-                r = o->d64 * 0.017453292519943295;
-                double b = (s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232;
-                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240 + (b - x) * vltan(r)
-                          + o->d16 * 0.5 / cos(r);
+            y = -s_obj[s_obj[i].i72].d16 / 3 + s_obj[s_obj[i].i72].d240;
+            if (s_obj[i].i76 == 0) {
+                r = s_obj[i].d56 * (M_PI / 180);
+                s_obj[i].d240 = y
+                    + (s_obj[i].d232 - (2 * s_obj[s_obj[i].i72].d8 / -3 + s_obj[s_obj[i].i72].d232)) * vltan(r)
+                    + s_obj[i].d16 / 2 / cos(r);
+            } else if (s_obj[i].i76 == 1) {
+                r = s_obj[i].d64 * (M_PI / 180);
+                s_obj[i].d240 = y
+                    + (2 * s_obj[s_obj[i].i72].d8 / 3 + s_obj[s_obj[i].i72].d232 - s_obj[i].d232) * vltan(r)
+                    + s_obj[i].d16 / 2 / cos(r);
             }
-            x = o->d232;
-            y = o->d240;
-            o->d104 = y - s_obj[o->i72].d240;
-            o->i348 = (int)(CENTRX + x / ENLARGE + 0.5);
-            o->i352 = (int)(CENTRY - y / ENLARGE + 0.5);
-            o->d152 = x;
-            o->d160 = y;
+            s_obj[i].d104 = s_obj[i].d240 - s_obj[s_obj[i].i72].d240;
+            s_obj[i].i348 = (int)(CENTRX + s_obj[i].d232 / ENLARGE + 0.5);
+            s_obj[i].i352 = (int)(CENTRY - s_obj[i].d240 / ENLARGE + 0.5);
+            s_obj[i].d152 = s_obj[i].d232;
+            s_obj[i].d160 = s_obj[i].d240;
             if (bitmap[i].isNull())
-                bitmap[i] = DrawBlock(o->d8, o->d16, o->i76 == 0 ? o->d56 : o->d64, 0);
+                bitmap[i] = DrawBlock(s_obj[i].d8, s_obj[i].d16,
+                                      s_obj[i].i76 == 0 ? s_obj[i].d56 : s_obj[i].d64, 0);
             QPixmap pm;
             pm.convertFromImage(bitmap[i], QPixmap::Auto);
-            s_painter->drawPixmap(o->i348 + o->i388, o->i352 + o->i392, pm, 0, 0, -1, -1);
+            s_painter->drawPixmap(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i392,
+                                  pm, 0, 0, -1, -1);
             if (adjust_key == 1 && PHY_NO == i) {
                 pen.setColor(QColor(gn_FocusColor, 0xffffffff));
                 brush.setStyle(Qt::NoBrush);
                 s_painter->setPen(pen);
                 s_painter->setBrush(brush);
                 QPointArray pa(4);
-                S_OBJ* s = &s_obj[PHY_NO];
                 if (s_obj[i].i76 == 0) {
-                    r = s_obj[i].d56 * 0.017453292519943295;
-                    pa[0] = QPoint(s->i348 + s->i388,
-                                   (int)(s->i352 + s->d8 / ENLARGE * sin(r) + s->i392));
-                    pa[1] = QPoint((int)(s->i348 + s->d8 / ENLARGE * cos(r) + s->i388),
-                                   s->i352 + s->i392);
-                    pa[2] = QPoint(s->i348 + s->i396,
-                                   (int)(s->i352 + s->d16 / ENLARGE * cos(r) + s->i392));
-                    pa[3] = QPoint((int)(s->i348 + s->d16 / ENLARGE * sin(r) + s->i388),
-                                   s->i352 + s->i400);
-                } else if (s->i76 == 1) {
-                    r = s_obj[i].d64 * 0.017453292519943295;
-                    pa[0] = QPoint(s->i348 + s->i388,
-                                   (int)(s->i352 + s->d8 / ENLARGE * cos(r) + s->i392));
-                    pa[1] = QPoint((int)(s->i348 + s->d8 / ENLARGE * sin(r) + s->i388),
-                                   s->i352 + s->i392);
-                    pa[2] = QPoint(s->i348 + s->i396,
-                                   (int)(s->i352 + s->d16 / ENLARGE * sin(r) + s->i392));
-                    pa[3] = QPoint((int)(s->i348 + s->d16 / ENLARGE * cos(r) + s->i388),
-                                   s->i352 + s->i400);
+                    r = s_obj[i].d56 * (M_PI / 180);
+                    pa[0] = QPoint(s_obj[i].i348 + s_obj[i].i388,
+                                   (int)(s_obj[i].i352 + s_obj[i].d8 / ENLARGE * sin(r) + s_obj[i].i392));
+                    pa[1] = QPoint((int)(s_obj[i].i348 + s_obj[i].d8 / ENLARGE * cos(r) + s_obj[i].i388),
+                                   s_obj[i].i352 + s_obj[i].i392);
+                    pa[2] = QPoint(s_obj[i].i348 + s_obj[i].i396,
+                                   (int)(s_obj[i].i352 + s_obj[i].d16 / ENLARGE * cos(r) + s_obj[i].i392));
+                    pa[3] = QPoint((int)(s_obj[i].i348 + s_obj[i].d16 / ENLARGE * sin(r) + s_obj[i].i388),
+                                   s_obj[i].i352 + s_obj[i].i400);
+                } else if (s_obj[PHY_NO].i76 == 1) {
+                    r = s_obj[i].d64 * (M_PI / 180);
+                    pa[0] = QPoint(s_obj[i].i348 + s_obj[i].i388,
+                                   (int)(s_obj[i].i352 + s_obj[i].d8 / ENLARGE * cos(r) + s_obj[i].i392));
+                    pa[1] = QPoint((int)(s_obj[i].i348 + s_obj[i].d8 / ENLARGE * sin(r) + s_obj[i].i388),
+                                   s_obj[i].i352 + s_obj[i].i392);
+                    pa[2] = QPoint(s_obj[i].i348 + s_obj[i].i396,
+                                   (int)(s_obj[i].i352 + s_obj[i].d16 / ENLARGE * sin(r) + s_obj[i].i392));
+                    pa[3] = QPoint((int)(s_obj[i].i348 + s_obj[i].d16 / ENLARGE * cos(r) + s_obj[i].i388),
+                                   s_obj[i].i352 + s_obj[i].i400);
                 }
                 s_painter->drawPolygon(pa, false, 0, 4);
             }
@@ -3459,12 +3463,15 @@ void jisuan_du_liang()
                 }
             } else if (du_liang[i].i40 == 2) {
                 n = obj_name_to_index(2, du_liang[i].s76);
-                if (du_liang[i].i44 == 100) {
+                switch (du_liang[i].i44) {
+                case 100:
                     du_liang[i].s72 = QString::number(gu_ding_dian[n].d8);
                     du_liang[i].d32 = gu_ding_dian[n].d8;
-                } else if (du_liang[i].i44 == 101) {
+                    break;
+                case 101:
                     du_liang[i].s72 = QString::number(gu_ding_dian[n].d16);
                     du_liang[i].d32 = gu_ding_dian[n].d16;
+                    break;
                 }
             }
             break;
@@ -4858,7 +4865,7 @@ void justing_draw()
 void draw_flash(VLMPainter* pd)
 {
     QString t, s;
-    char buf[90];
+    char buf[50];
     VLMPainter* p;
     int j, x = 0, y = 0;
     double fx, fy, f, ang, len;
@@ -4889,10 +4896,14 @@ void draw_flash(VLMPainter* pd)
             x = (int)(SX(s_obj[i].d152) + 0.5);
             y = (int)(SY(s_obj[i].d160) + 0.5);
         }
-        double v = sqrt(vlpow(s_obj[i].d168, 2) + vlpow(s_obj[i].d176, 2));
-        double a = sqrt(vlpow(s_obj[i].d184, 2) + vlpow(s_obj[i].d192, 2));
-        double vang = direction(s_obj[i].d168, s_obj[i].d176);
-        double aang = direction(s_obj[i].d184, s_obj[i].d192);
+        double vx = s_obj[i].d168;
+        double vy = s_obj[i].d176;
+        double ax = s_obj[i].d184;
+        double ay = s_obj[i].d192;
+        double v = sqrt(vlpow(vx, 2) + vlpow(vy, 2));
+        double a = sqrt(vlpow(ax, 2) + vlpow(ay, 2));
+        double vang = direction(vx, vy);
+        double aang = direction(ax, ay);
         if (x > -200 && x < 2000 && y > -200 && y < 2000)
             p->drawImage(x - bitmap_flash[i].width() / 2, y - bitmap_flash[i].height() / 2,
                          bitmap_flash[i], 0, 0, -1, -1);
@@ -4900,7 +4911,7 @@ void draw_flash(VLMPainter* pd)
             pen.setColor(QColor(vector_v_color, 0xffffffff));
             p->setPen(pen);
             VECTOR_LEN(v, vector_v_bili, 1600.0);
-            if (v > 1e-80 && x > -10 && x < 1600 && y > -10 && y < 1200) {
+            if (v > 1e-80 && (x > -10 && x < 1600) && (y > -10 && y < 1200)) {
                 double sn = sin(vang);
                 double cs = cos(vang);
                 if (s_obj[i].c443 == 1) {
@@ -4925,7 +4936,7 @@ void draw_flash(VLMPainter* pd)
             pen.setColor(QColor(vector_a_color, 0xffffffff));
             p->setPen(pen);
             VECTOR_LEN(a, vector_a_bili, 1600.0);
-            if (a > 1e-80 && x > -10 && x < 1600 && y > -10 && y < 1200) {
+            if (a > 1e-80 && (x > -10 && x < 1600) && (y > -10 && y < 1200)) {
                 double sn = sin(aang);
                 double cs = cos(aang);
                 if (s_obj[i].c446 == 1) {
@@ -4962,18 +4973,18 @@ void draw_flash(VLMPainter* pd)
         s = s + "   y = " + t;
         g_strFlashData += s;
         g_strFlashData += '\n';
-        gcvt(s_obj[i].d168, abs(text_out_bit), buf);
+        gcvt(vx, abs(text_out_bit), buf);
         t = buf;
         s = "vx = " + t;
-        gcvt(s_obj[i].d176, text_out_bit, buf);
+        gcvt(vy, text_out_bit, buf);
         t = buf;
         s = s + "   vy = " + t;
         g_strFlashData += s;
         g_strFlashData += '\n';
-        gcvt(s_obj[i].d184, abs(text_out_bit), buf);
+        gcvt(ax, abs(text_out_bit), buf);
         t = buf;
         s = "ax = " + t;
-        gcvt(s_obj[i].d192, text_out_bit, buf);
+        gcvt(ay, text_out_bit, buf);
         t = buf;
         s = s + "   ay = " + t;
         g_strFlashData += s;
@@ -5014,12 +5025,12 @@ void draw_flash(VLMPainter* pd)
             t = "";
             s = "";
             if (s_obj[i].c436 == 1) {
-                gcvt(s_obj[i].d168, abs(text_out_bit), buf);
+                gcvt(vx, abs(text_out_bit), buf);
                 t = buf;
                 s = "vx = " + t;
             }
             if (s_obj[i].c437 == 1) {
-                gcvt(s_obj[i].d176, abs(text_out_bit), buf);
+                gcvt(vy, abs(text_out_bit), buf);
                 t = buf;
                 s = s + "   vy = " + t;
             }
@@ -5047,12 +5058,12 @@ void draw_flash(VLMPainter* pd)
             t = "";
             s = "";
             if (s_obj[i].c440 == 1) {
-                gcvt(s_obj[i].d184, abs(text_out_bit), buf);
+                gcvt(ax, abs(text_out_bit), buf);
                 t = buf;
                 s = "ax = " + t;
             }
             if (s_obj[i].c441 == 1) {
-                gcvt(s_obj[i].d192, text_out_bit, buf);
+                gcvt(ay, text_out_bit, buf);
                 t = buf;
                 s = s + "   ay = " + t;
             }
@@ -5081,7 +5092,7 @@ void draw_flash(VLMPainter* pd)
         DRAW_FORCES(c451, c449, c452, c454, c456, c457, c458, c459);
         if (s_obj[i].c450 == 1) {
             VECTOR_PEN(vectot_fh_color);
-            FORCE_IF_LONG(s_obj[i].d184 * s_obj[i].d216, s_obj[i].d192 * s_obj[i].d216)
+            FORCE_IF_LONG(ax * s_obj[i].d216, ay * s_obj[i].d216)
         }
     }
     p->setPen(pen0);
