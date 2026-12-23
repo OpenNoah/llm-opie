@@ -19,6 +19,9 @@
 #include "myqfiledialog.h"
 #include "mytts.h"
 #include "transengine.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include "translatemainwindow.h"
 #ifdef NOAH_HOST_RESIZE
 #include <qpe/noahpage.h>
@@ -163,36 +166,6 @@ void TranslateMainWindow::setDirection(int direction)
     m_direction->setCurrentItem(direction);
     setInputMethod(direction);
 }
-
-/* The length of the first part of text for the Chinese engine, which takes one
-   sentence (of several it mixes the words) and cuts it at 128 bytes: up to the
-   end of a line or a sentence, or the last comma that fits. */
-static int firstPart(const unsigned char *text)
-{
-    const int max = 120;
-    int comma = 0, i = 0;
-    while (text[i]) {
-        if (i >= max)
-            return comma ? comma : i;
-        const int c = text[i];
-        if (c > 0x80 && text[i + 1]) {
-            const int c2 = c << 8 | text[i + 1];
-            i += 2;
-            /* 。！？； and ，、： */
-            if (c2 == 0xa1a3 || c2 == 0xa3a1 || c2 == 0xa3bf || c2 == 0xa3bb)
-                return i;
-            if (c2 == 0xa3ac || c2 == 0xa1a2 || c2 == 0xa3ba)
-                comma = i;
-            continue;
-        }
-        i++;
-        if (c == '\n' || c == '!' || c == '?' || c == ';')
-            return i;
-        if (c == ',' || c == ' ')
-            comma = i;
-    }
-    return i;
-}
 #endif
 
 TranslateMainWindow::~TranslateMainWindow()
@@ -214,6 +187,32 @@ void TranslateMainWindow::closeEvent(QCloseEvent *e)
     QDialog::closeEvent(e);
 }
 
+#ifdef NOAH_HOST_PORT
+/* direction as in setDirection() */
+void TranslateMainWindow::translateText(int direction)
+{
+    m_text = m_source->text();
+    if (m_text.stripWhiteSpace().isEmpty())
+        return;
+    if (!noahTranslateInit(direction == 0)) {
+        noahNotSupported(this);
+        return;
+    }
+    char *result = noahTranslate(direction == 0, m_codec->fromUnicode(m_text));
+    m_result->setText(m_codec->toUnicode(result ? result : ""));
+    free(result);
+}
+
+void TranslateMainWindow::translate_c2e()
+{
+    translateText(1);
+}
+
+void TranslateMainWindow::translate_e2c()
+{
+    translateText(0);
+}
+#else
 /* The engine wants a closed sentence: a full-width mark at the end becomes the
    ASCII one, and a text without a mark gets a full stop. text has room for it.
    Vendor bug: an empty text would read text[-1]; no caller passes one. */
@@ -264,33 +263,6 @@ void TranslateMainWindow::translate_c2e()
     char *dst = new char[size];
     memset(dst, 0, size);
     strcpy((char *)src, m_codec->fromUnicode(m_text));
-#ifdef NOAH_HOST_PORT
-    if (src[firstPart(src)]) {  /* more than one */
-        QCString all;
-        for (unsigned char *s = src; *s;) {
-            unsigned char part[160];
-            const int l = firstPart(s);
-            memset(part, 0, sizeof(part));
-            memcpy(part, s, l);
-            s += l;
-            int end = l;
-            while (end && (part[end - 1] == '\n' || part[end - 1] == '\r' || part[end - 1] == ' '))
-                part[--end] = 0;
-            if (end) {
-                changeEndSingle(part);
-                memset(dst, 0, size);
-                if (MulTranStr((char *)part, dst, 1, 0) >= 0)
-                    all += dst;
-            }
-            all += s[-1] == '\n' ? "\n" : " ";
-        }
-        m_result->setText(m_codec->toUnicode(all));
-        MulTranExit();
-        delete [] src;
-        delete [] dst;
-        return;
-    }
-#endif
     changeEndSingle(src);
     if (MulTranStr((char *)src, dst, 1, 0) < 0)
         m_result->setText(m_codec->toUnicode(QString("").latin1()));
@@ -306,10 +278,6 @@ void TranslateMainWindow::translate_c2e()
 /* Vendor quirk: an empty text returns without FreeTTranstarEC. */
 void TranslateMainWindow::translate_e2c()
 {
-#ifdef NOAH_HOST_PORT
-    if (m_source->text().isEmpty())
-        return;
-#endif
     char path[256];
     strcpy(path, getenv("OPIEDIR"));
     if (path[0] && path[strlen(path) - 1] != '/')
@@ -325,11 +293,7 @@ void TranslateMainWindow::translate_e2c()
     unsigned char *src = new unsigned char[len];
     memset(src, 0, len);
     unsigned int size = n * 4 + 2560;
-#ifdef NOAH_HOST_PORT
-    char *dst = new char[size + 4]; /* it ends the text with two zeros */
-#else
     char *dst = new char[size];
-#endif
     memset(dst, 0, size);
     strcpy((char *)src, m_codec->fromUnicode(m_text));
     changeEndSingle(src);
@@ -343,6 +307,7 @@ void TranslateMainWindow::translate_e2c()
     if (dst)
         delete [] dst;
 }
+#endif
 
 void TranslateMainWindow::translateMainProg()
 {

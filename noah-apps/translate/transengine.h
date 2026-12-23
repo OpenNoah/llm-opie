@@ -24,6 +24,14 @@ int IniTTranstarEC(char *path);
 int TranEtoCTextFlow(char *src, char *dst, unsigned int size, int key);
 int FreeTTranstarEC(void);
 
+#ifdef NOAH_HOST_PORT
+/* Host builds have another engine (noah-qws, mt/) and use this instead of the
+   six above.  Whole texts, GBK both ways.  Init loads the engine the first
+   time; 0: there is none.  The caller frees the translation; 0 on failure. */
+int noahTranslateInit(int toChinese);
+char *noahTranslate(int toChinese, const char *text);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

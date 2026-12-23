@@ -29,11 +29,12 @@
 #include <qpe/noahpage.h>
 #endif
 #ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
 #include <limits.h>
 #include <semaphore.h>
 
-/* The thread that translates, and that it has opened all its files: till then
-   the window waits, as their paths are mapped with QStrings, which two threads
+/* The thread that translates, and that it has opened its file: till then
+   the window waits, as the path is mapped with QStrings, which two threads
    must not use at a time. */
 static pthread_t s_thread;
 static sem_t s_opened;
@@ -111,6 +112,55 @@ int GetDiskFreeSize(const char *path)
     return -1;
 }
 
+#ifdef NOAH_HOST_PORT
+/* Up to 4000 bytes of GBK text: whole lines, if there is none whole sentences. */
+static int nextPart(const unsigned char *text, int len)
+{
+    int line = 0, sentence = 0, i = 0;
+    while (i < len && i < 4000) {
+        const int c = text[i];
+        if (c > 0x80 && i + 1 < len) {
+            const int c2 = c << 8 | text[i + 1];
+            i += 2;
+            if (c2 == 0xa1a3 || c2 == 0xa3a1 || c2 == 0xa3bf || c2 == 0xa3bb)   /* 。！？； */
+                sentence = i;
+            continue;
+        }
+        i++;
+        if (c == '\n')
+            line = i;
+        else if (c == ' ' && i > 1 && strchr(".!?;", text[i - 2]))
+            sentence = i;
+    }
+    return i >= len ? len : line ? line : sentence ? sentence : i;
+}
+
+/* Translates src into dst, part by part. */
+static void translateParts(const unsigned char *src, int len, unsigned char *dst, unsigned int size)
+{
+    const bool toChinese = fileTranType == 1;
+    len = strlen((const char *)src);
+    unsigned int n = 0;
+    for (int pos = 0; pos < len && tranState == 1;) {
+        const int l = nextPart(src + pos, len - pos);
+        QCString part((const char *)src + pos, l + 1);
+        char *result = noahTranslate(toChinese, part);
+        const unsigned int m = result ? strlen(result) : 0;
+        if (!result || n + m >= size) {
+            free(result);
+            return;
+        }
+        memcpy(dst + n, result, m + 1);
+        n += m;
+        free(result);
+        pos += l;
+        if (pos < len)
+            prog = (int)(pos * 99.0 / len);
+    }
+    if (tranState == 1)
+        prog = 100;
+}
+#else
 /* Translates src sentence by sentence. Vendor bug: the sentence buffer has no
    limit, 2048 bytes of letters and spaces without a mark run over it. */
 int translatefileE2C(unsigned char *src, unsigned long len, unsigned char *dst, unsigned long size)
@@ -124,31 +174,18 @@ int translatefileE2C(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (strRead)
             delete [] strRead;
         strRead = 0;
-#ifdef NOAH_HOST_PORT
-        strSave = 0;            /* dst */
-#endif
         if (dst)
             delete [] dst;
         return 0;
     }
-#ifdef NOAH_HOST_PORT
-    sem_post(&s_opened);
-    unsigned char in[2048 + 4];
-    char out[2048 + 4];         /* the engine ends the text with two zeros */
-#else
     unsigned char in[2048];
     char out[2048];
-#endif
     unsigned long pos = 0;
     while (pos < len && tranState == 1) {
         memset(in, 0, sizeof(in));
         memset(out, 0, sizeof(out));
         int n = 0;
         while (pos < len && tranState == 1) {
-#ifdef NOAH_HOST_PORT
-            if (n >= 1000 && (src[pos] == ' ' || n >= 2000))
-                break;
-#endif
             if ((signed char)src[pos] < 0) {
                 if (n == 0) {
                     in[n] = src[pos++];
@@ -200,29 +237,17 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (strRead)
             delete [] strRead;
         strRead = 0;
-#ifdef NOAH_HOST_PORT
-        strSave = 0;            /* dst */
-#endif
         if (dst)
             delete [] dst;
         return 0;
     }
-#ifdef NOAH_HOST_PORT
-    sem_post(&s_opened);
-    unsigned char in[2048 + 4];
-    char out[2048 + 4];         /* the engine ends the text with two zeros */
-#else
     unsigned char in[2048];
     char out[2048];
-#endif
     unsigned long pos = 0;
     while (pos < len && tranState == 1) {
         memset(in, 0, 512);
         memset(out, 0, sizeof(out));
         bool chinese = FALSE;
-#ifdef NOAH_HOST_PORT
-        bool sentence = FALSE;
-#endif
         unsigned int n = 0;
         while (pos < len && tranState == 1) {
             if ((signed char)src[pos] < 0) {
@@ -232,28 +257,8 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
                 pos++;
                 in[n + 1] = src[pos];
                 pos++;
-#ifdef NOAH_HOST_PORT
-                /* The end of a sentence is ASCII for the engine (as
-                   TranslateMainWindow::changeEndSingle has it); other marks
-                   end the run only when it gets long. */
-                {
-                    const int c2 = src[pos - 2] << 8 | src[pos - 1];
-                    const char end = c2 == 0xa1a3 ? '.' : c2 == 0xa3a1 ? '!'
-                                   : c2 == 0xa3bf ? '?' : c2 == 0xa3bb ? ';' : 0;
-                    if (end && n) {
-                        in[n] = end;
-                        in[n + 1] = 0;
-                        sentence = TRUE;
-                        break;
-                    }
-                    if (n == 0 ? src[pos - 2] <= 0xa9
-                               : n >= 80 && src[pos - 2] <= 0xa9 || n >= 120)
-                        break;
-                }
-#else
                 if (src[pos - 2] >= 0xa1 && src[pos - 2] <= 0xa9)
                     break;
-#endif
                 n += 2;
                 chinese = TRUE;
             } else {
@@ -268,10 +273,6 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
         if (in[0] > 0x80) {
             if (MulTranStr((char *)in, out, 1, 0) < 0)
                 break;
-#ifdef NOAH_HOST_PORT
-            if (sentence && pos < len && src[pos] != '\r' && src[pos] != '\n' && src[pos] != ' ')
-                strcat(out, " ");
-#endif
         } else {
             strcpy(out, (char *)in);
         }
@@ -289,6 +290,7 @@ int translatefileC2E(unsigned char *src, unsigned long len, unsigned char *dst, 
     }
     return 0;
 }
+#endif
 
 /* The thread. Vendor quirks: the last byte of strRead stays unset, and the file
    is read without checking fopen. */
@@ -318,6 +320,9 @@ void *translatefile(void *)
 #endif
     fread(strRead, readFileLeng, 1, fp);
     fclose(fp);
+#ifdef NOAH_HOST_PORT
+    sem_post(&s_opened);
+#endif
     unsigned int size = readFileLeng * 10 + 100;
 #ifdef NOAH_HOST_PORT
     strSave = new unsigned char[size + 4];
@@ -326,15 +331,18 @@ void *translatefile(void *)
 #endif
     if (strSave) {
         memset(strSave, 0, size);
+#ifdef NOAH_HOST_PORT
+        translateParts(strRead, readFileLeng, strSave, size);
+#else
         if (fileTranType == 1)
             translatefileE2C(strRead, readFileLeng, strSave, size);
         else
             translatefileC2E(strRead, readFileLeng, strSave, size);
+#endif
     }
 #ifdef NOAH_HOST_PORT
     if (prog != 100)
         tranState = 0;          /* failed: close the window */
-    sem_post(&s_opened);
 #endif
 #if __GNUC__ > 4
     return 0;                   /* vendor: no return */
@@ -841,7 +849,11 @@ void MyQfileDialog::checkForTran()
     fseek(fp, 0, SEEK_END);
     readFileLeng = ftell(fp);
     rewind(fp);
+#ifdef NOAH_HOST_PORT
+    if (readFileLeng > 200 * 1024) {
+#else
     if (readFileLeng > 5 * 1024) {
+#endif
         fclose(fp);
         readFileLeng = 0;
         readFile = "";
@@ -861,6 +873,12 @@ void MyQfileDialog::endOpenFile()
     if (readFile != "")
         checkForTran();
     if (readFile != "") {
+#ifdef NOAH_HOST_PORT
+        if (!noahTranslateInit(fileTranType == 1)) {
+            noahNotSupported(this);
+            return;
+        }
+#endif
         MyFileTranslateDialog *dlg = new MyFileTranslateDialog(m_progressW, m_progressH, 0, 0, TRUE,
                                                                WType_TopLevel, TRUE);
         dlg->show();
