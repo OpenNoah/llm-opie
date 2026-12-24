@@ -67,11 +67,19 @@ void HistoryScroll::setSize(int lines, int cells)
   // could try to preserve the existing data...
   //  printf("setSize(%d,%d)\n", lines, cells);
   if (m_lines) {
+#ifdef NOAH_HOST_PORT
+    delete[] m_lines;
+#else
     delete m_lines;
+#endif
     m_lines = NULL;
   }
   if (m_cells) {
+#ifdef NOAH_HOST_PORT
+    delete[] m_cells;
+#else
     delete m_cells;
+#endif
     m_cells = NULL;
   }
   m_max_lines = m_max_cells = 0;

@@ -84,7 +84,11 @@ void TEmuVt102::reset()
   resetModes();
   resetCharset(0); screen[0]->reset();
   resetCharset(1); screen[0]->reset();
+#ifdef NOAH_HOST_PORT
+  setCodec(1);          // the host's programs write UTF-8
+#else
   setCodec(0);
+#endif
   setKeytrans("linux.keytab");
 }
 
@@ -284,12 +288,18 @@ void TEmuVt102::onRcvChar(int cc)
   }
   else // mode VT52
     /* RE: vendor bug: the braces of the else are gone, so everything after the next line also runs after a control sequence in ANSI mode */
+#ifdef NOAH_HOST_PORT
+  {
+#endif
     if (lec(1,0,ESC))                                                      return;
     if (les(1,0,CHR)) { tau( TY_CHR___(       ), s[0],   0); resetToken(); return; }
     if (lec(2,1,'Y'))                                                      return;
     if (lec(3,1,'Y'))                                                      return;
     if (p < 4)        { tau( TY_VT52__(s[1]   ),    0,   0); resetToken(); return; }
                         tau( TY_VT52__(s[1]   ), s[2],s[3]); resetToken(); return;
+#ifdef NOAH_HOST_PORT
+  }
+#endif
 }
 
 void TEmuVt102::XtermHack()
@@ -765,7 +775,11 @@ void TEmuVt102::onKeyPress( QKeyEvent* ev )
      else if ((ev->state() & ControlButton) && (ev->text().upper().ascii()[0]=='Y')) sendString("\031");
      else if ((ev->state() & ControlButton) && (ev->text().upper().ascii()[0]=='Z')) sendString("\032");
    else {
+#ifdef NOAH_HOST_PORT
+   QCString s = ev->text().utf8();
+#else
    QCString s = QTextCodec::codecForName("GBK")->fromUnicode(ev->text()); // encode for application
+#endif
     emit sndBlock(s.data(),strlen(s.data()));        // we may well have s.length() > 1
    }
     return;

@@ -73,6 +73,8 @@
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <string.h>
+#include <pwd.h>
 #include <termios.h>
 #include <sys/types.h>
 #include <sys/ioctl.h>
@@ -134,6 +136,35 @@ void MyPty::error()
 }
 
 
+#ifdef NOAH_HOST_PORT
+/* In the shell's process: the environment of the user's own login instead
+   of the device's, and the user's home. */
+static void hostEnvironment()
+{
+  static const char *const drop[] = { "LD_LIBRARY_PATH", "LD_PRELOAD", "QTDIR", "OPIEDIR",
+      "QPEDIR", "QWS_DISPLAY", "PULSE_COOKIE", 0 };
+  for (int i = 0; drop[i]; i++) unsetenv(drop[i]);
+  extern char **environ;
+  for (char **e = environ; e && *e; )
+      if (!strncmp(*e, "NOAH_", 5)) {
+	  const QCString name = QCString(*e).left(QCString(*e).find('='));
+	  unsetenv(name);
+	  e = environ;
+      } else
+	  e++;
+  const struct passwd *pw = getpwuid(getuid());
+  if (pw) {
+      setenv("HOME", pw->pw_dir, 1);
+      setenv("USER", pw->pw_name, 1);
+      setenv("LOGNAME", pw->pw_name, 1);
+      if (chdir(pw->pw_dir) != 0 && chdir("/") != 0) {}
+  }
+  setenv("PATH", "/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games", 1);
+  setenv("LANG", "C.UTF-8", 1);
+  setenv("TERM", "linux", 1);
+}
+#endif
+
 /*!
     start the client program.
 */
@@ -168,8 +199,12 @@ int MyPty::run(const char* cmd, QStrList &, const char*, int)
   ttmode.c_cc[VERASE] = 8;
   tcsetattr( STDIN_FILENO, TCSANOW, &ttmode );
 
+#ifdef NOAH_HOST_PORT
+  hostEnvironment();
+#else
 	if(strlen(getenv("TERM"))<=0)
 			setenv("TERM","vt100",1);
+#endif
   setenv("COLORTERM","0",1);
 
   if (getuid() == 0) {

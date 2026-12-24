@@ -34,6 +34,7 @@
 
 #ifdef  QT_QWS_OPIE
 #include <opie2/ocolorpopupmenu.h>
+#include <qpe/noahstage.h>       // noah_qws_set_title: host builds
 using namespace Opie;
 #endif
 
@@ -716,6 +717,9 @@ void Konsole::init(const char* _pgm, QStrList & _args)
             this, SLOT(sessionTimeout()));
 
     tab->resize( 320, 198 );
+#ifdef NOAH_HOST_RESIZE
+    noah_qws_set_title( this, QRect( 0, 0, 205, 20 ) );  // no title bar: the buttons' row drags the window
+#endif
 
     // create applications /////////////////////////////////////////////////////
     mainLayout = new QVBoxLayout( this );
@@ -1435,7 +1439,9 @@ bool Konsole::event(QEvent *e)
     {
         printf( "^@^Konsole:: event is WindowDeactivate\n" );
         imeShown = 0;
+#ifndef NOAH_HOST_RESIZE        // no keyboard on the screen that took room; the host's size stays
         resize( 320, 240 );
+#endif
         disconnect( imeChannel, SIGNAL(received(const QCString &, const QByteArray &)),
                     this, SLOT(receive(const QCString &, const QByteArray &)) );
     }
@@ -1884,7 +1890,11 @@ void Konsole::doDocument()
             newSession();
             te = getTe();
         }
+#ifdef NOAH_HOST_PORT
+        if(docCommand.find("-e ", 0, TRUE) == 0)        // not "-e" anywhere in it
+#else
         if(docCommand.find("-e", 0, TRUE) != -1)
+#endif
         {
             QString cmd2;
             cmd2=docCommand.right(docCommand.length()-3)+" &";

@@ -76,6 +76,9 @@ TEScreen::TEScreen(int lines, int columns)
 
   histCursor = 0;
   horzCursor = 0;
+#ifdef NOAH_HOST_PORT           // read by reset() before it sets them
+  cu_fg = cu_bg = cu_re = 0;
+#endif
 
   clearSelection();
   reset();
