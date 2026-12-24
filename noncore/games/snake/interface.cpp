@@ -32,6 +32,7 @@
 #include <string.h>
 #include "madplayer.h"
 extern "C" int playmp3(const char *);
+#include <qpe/noahrootfs.h>        // NOAH_PATH_C: host builds
 #include "madplayerinit.h"
 
 SnakeGame::SnakeGame(QWidget* parent, const char* name, WFlags f) :
@@ -268,7 +269,7 @@ void SnakeGame::PlayMusic(QString file)
    path += "/data/minigame/snake/";
    QString full = path + file;
    strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(full));
-   playmp3(name);
+   playmp3(NOAH_PATH_C(name));
 }
 
 void SnakeGame::StopMusic()

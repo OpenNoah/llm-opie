@@ -32,6 +32,7 @@
 #include "madplayer.h"
 #include "madplayerinit.h"
 extern "C" int playmp3(const char *);
+#include <qpe/noahrootfs.h>        // NOAH_PATH_C: host builds
 
 #include "kbounce.h"
 #include "game.h"
@@ -343,7 +344,7 @@ void KJezzball::PlayMusic( QString file )
 	path += "/data/minigame/bounce/";
 	QString full = path + file;
 	strcpy( name, QTextCodec::codecForName("gbk")->fromUnicode( full ) );
-	playmp3( name );
+	playmp3( NOAH_PATH_C(name) );
 }
 
 void KJezzball::StopMusic()

@@ -35,6 +35,7 @@
 #include "madplayer.h"
 #include "madplayerinit.h"
 extern "C" int playmp3(const char *);
+#include <qpe/noahrootfs.h>        // NOAH_PATH_C: host builds
 
 
 
@@ -424,7 +425,7 @@ void CanvasCardWindow::PlayMusic( QString file )
     path += "/data/minigame/solitaire/";
     QString full = path + file;
     strcpy( name, QTextCodec::codecForName("gbk")->fromUnicode( full ) );
-    playmp3( name );
+    playmp3( NOAH_PATH_C(name) );
 }
 
 void CanvasCardWindow::StopMusic()
