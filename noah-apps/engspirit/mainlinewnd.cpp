@@ -3,6 +3,9 @@
  * 0x52c9d0..0x530f30; includes <iostream>, static init at 0x52ca38).
  * Functions in vendor address order.
  */
+#ifdef NOAH_HOST_PORT
+#include <qguardedptr.h>
+#endif
 #include <iostream>
 #include <stdio.h>
 #include <string.h>
@@ -107,8 +110,13 @@ void MainLineWindow::main_word_show(list<char *> *letters)
 #endif
     char *str = buf;
     for (it = letters->begin(); it != letters->end(); it++) {
+#ifdef NOAH_HOST_PORT
+        if (i >= 24)
+            break;
+#else
         if (i >= 25)
             break;
+#endif
         buf[i] = **it;
         i++;
     }
@@ -122,6 +130,9 @@ void MainLineWindow::main_word_show(list<char *> *letters)
  * the button flags and calls update(). */
 void MainLineWindow::mouseReleaseEvent(QMouseEvent *e)
 {
+#ifdef NOAH_HOST_PORT
+    QGuardedPtr<QObject> self(this);    /* 退出 and the last word delete this */
+#endif
     if (press_x > 7 && press_x < 65 && press_y > 206 && press_y < 233) {
         exit_btn_btn_click();
     } else if (press_x > 71 && press_x < 129 && press_y > 206 && press_y < 412) {
@@ -131,6 +142,10 @@ void MainLineWindow::mouseReleaseEvent(QMouseEvent *e)
         if (wordqueue->canSound(word_index))
             wordqueue->playSound(word_index);
     }
+#ifdef NOAH_HOST_PORT
+    if (!self)
+        return;
+#endif
     sound_down = 0;
     exit_down = 0;
     next_down = 0;

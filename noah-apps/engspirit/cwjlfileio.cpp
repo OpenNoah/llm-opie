@@ -214,7 +214,12 @@ int ReadBytesUntilMark(unsigned int offset, unsigned char mark, FILE *fp, char *
     unsigned char c;
     fseek(fp, offset, SEEK_SET);
     while (true) {
+#ifdef NOAH_HOST_PORT
+        if (fread(&c, 1, 1, fp) != 1)
+            c = mark;           /* the end of a damaged file */
+#else
         fread(&c, 1, 1, fp);
+#endif
         if (c == mark) {
             buf[i] = 0;
             RestoreFpPos(pos, fp);
@@ -231,7 +236,12 @@ std::string ReadAndMoveFpUntilMark(FILE *fp, char mark)
     char c;
     std::string s;
     while (true) {
+#ifdef NOAH_HOST_PORT
+        if (fread(&c, 1, 1, fp) != 1)
+            break;
+#else
         fread(&c, 1, 1, fp);
+#endif
         if (c == mark)
             break;
         s += c;

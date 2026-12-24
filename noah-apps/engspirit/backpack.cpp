@@ -2567,6 +2567,9 @@ void Back_Variety::mouseReleaseEvent(QMouseEvent *e)
             close();
             /* Vendor quirk: the members are still used after delete this. */
             delete this;
+#ifdef NOAH_HOST_PORT
+            return;
+#endif
         } else if (press_x > 0xef && press_x < 0x12d && press_y > 0xd1 && press_y < 0xeb) {
             shop_ress_class = depo_area->getResClass();
             T_pet_status_shape *sh = new T_pet_status_shape();

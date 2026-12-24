@@ -281,6 +281,18 @@ void DrumColorTextChain::RandomBlank(int n)
     if (count < n)
         n = count;
     int k = 0;
+#ifdef NOAH_HOST_PORT
+    /* only the letters that are not blank yet, or the search never ends */
+    int left = 0;
+    for (int c = 0; c < (int)chars.size(); c++) {
+        if (chars[c].color != 6
+            && ((chars[c].ch >= QChar('a') && chars[c].ch <= QChar('z'))
+                || (chars[c].ch >= QChar('A') && chars[c].ch <= QChar('Z'))))
+            left++;
+    }
+    if (n > left)
+        n = left;
+#endif
     /* Vendor quirk: loops forever when fewer than n letters are left
      * unblanked (GetCharCount() also counts blanked letters). */
     while (k < n) {

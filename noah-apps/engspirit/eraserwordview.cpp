@@ -3,6 +3,9 @@
  * (vendor TU 0x51fa60..0x523cd0; includes <iostream>, static init at
  * 0x51fb38). Functions in vendor address order.
  */
+#ifdef NOAH_HOST_PORT
+#include <qguardedptr.h>
+#endif
 #include <iostream>
 #include <qpainter.h>
 #include <qpixmap.h>
@@ -222,6 +225,9 @@ void eraser_word_view::next_btn_click(int index, int status)
 
 void eraser_word_view::mouseReleaseEvent(QMouseEvent *e)
 {
+#ifdef NOAH_HOST_PORT
+    QGuardedPtr<QObject> self(this);    /* 退出 and the last word delete the window */
+#endif
     if (buttons_enabled == 1) {
         if (press_x > 256 && press_x < 314 && press_y > 34 && press_y < 61) {
             exit_btn_btn_click();
@@ -238,6 +244,10 @@ void eraser_word_view::mouseReleaseEvent(QMouseEvent *e)
                 wordqueue->playSound(word_index);
         }
     }
+#ifdef NOAH_HOST_PORT
+    if (!self)
+        return;
+#endif
     sound_down = 0;
     up_down = 0;
     down_down = 0;

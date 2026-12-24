@@ -1119,6 +1119,14 @@ void T_smart_role::shutdown_time_deal()
     printf("\n**pet**  shutdown hours : %d \n", hours);
     if (hours < 0)
         hours = -hours;
+#ifdef NOAH_HOST_PORT
+    /* no value of 0 to divide by; and no overflow after years */
+    const int force = QMAX(1, this->force);
+    const int charm = QMAX(1, this->charm);
+    const int intelligence = QMAX(1, this->intelligence);
+    if (hours > 10000)
+        hours = 10000;
+#endif
     if (now.secsTo(QDateTime(QDate(birth_year, birth_month, birth_day),
                              QTime(birth_hour, birth_minute, birth_second))) > 0) {
         puts("\n**pet**  birthday < system time, modify birthday = system time! ");

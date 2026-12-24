@@ -701,7 +701,9 @@ void T_room::dialog_event_sports_ignore_click()
 {
     /* Vendor quirk: deletes dialog_base_win here and again in
      * dialog_event_ignore() (the pointer is not cleared): double delete. */
+#ifndef NOAH_HOST_PORT
     delete dialog_base_win;
+#endif
     dialog_event_ignore();
 }
 
@@ -906,7 +908,11 @@ void T_room::erase_rect(QPixmap *pix, QRect r)
 
 void T_room::erase_decoraton_pixmap(DecorateObject *obj)
 {
+#ifdef NOAH_HOST_PORT
+    QPixmap *pix = NULL;
+#else
     QPixmap *pix;
+#endif
 
 #ifndef __mips__
     pix = NULL;
