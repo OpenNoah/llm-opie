@@ -11,6 +11,7 @@
 #   SONAME    set for a shared library: APP is its file name (OPT then needs -fPIC)
 #   SHARED    the same for a library without a SONAME
 #   LINK      $(TC)gcc for a C program
+#   VENDORKEYS 1: the sources include vendorkeys.h, made from the firmware (vendorkeys/)
 #   VENDORQT  the vendor's Qt tree (__FILE__ in the asserts of the Qt headers)
 # and includes this file. Targets:
 #   make            build (needs the MIPS toolchain on PATH, or TC=<prefix>)
@@ -48,6 +49,7 @@ endif
 QTINC     = $(if $(filter 1,$(VENDORPATHS)),$(VENDORQT),$(QTDIR))/include
 INCPATH   = $(APPINC) -I. -I$(ROOT)/include -I$(ROOT)/library -I$(QTINC)
 DEPFLAGS  = -MMD -MP
+KEYDIR    = $(ROOT)/noah-apps/vendorkeys
 SCRIPTS   = $(TOP)/np1501/scripts
 
 OBJS     = $(addsuffix .o,$(GROUPS))
@@ -95,6 +97,15 @@ $(addsuffix .cpp,$(UIGROUPS)): %.cpp: %.ui %.h
 	$(UIC) -i $*.h $< -o $@
 
 $(OBJS) $(MOCOBJS): $(addsuffix .h,$(UIGROUPS))
+
+# The script runs each time, but writes the header only if a value changes.
+ifeq ($(VENDORKEYS),1)
+INCPATH += -I$(KEYDIR)
+$(OBJS) $(MOCOBJS): $(KEYDIR)/vendorkeys.h
+$(KEYDIR)/vendorkeys.h: FORCE
+	@python3 $(KEYDIR)/vendorkeys.py $(FIRMWARE) $@
+FORCE:
+endif
 
 -include $(OBJS:.o=.d) $(MOCOBJS:.o=.d)
 
