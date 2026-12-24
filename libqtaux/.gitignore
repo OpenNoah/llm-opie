@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+libqtaux2.so.1.0.0
+needed.*
+imports.*
+exports.*
+*.moc

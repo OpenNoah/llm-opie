@@ -27,6 +27,9 @@ _;:,   .>  :=|.         This program is free software; you can
                              Boston, MA 02111-1307, USA.
 */
 
+/* RE: not needed by this file. The vendor's build saw other headers first, which changes
+   the register choice of GCC 4.1; with this line the code is the vendor's. */
+#include <qdatetime.h>
 #include "ocolorpopupmenu.h"
 #include "ocolorbutton.h"
 

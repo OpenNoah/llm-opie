@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+opie-update-symlinks
+needed.*
+imports.*
+exports.*

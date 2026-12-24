@@ -34,6 +34,9 @@
 ** not clear to you.
 **
 **********************************************************************/
+/* RE: not needed by this file. The vendor's build saw other headers first, which changes
+   the register choice of GCC 4.1; with this line the code is the vendor's. */
+#include <qpainter.h>
 #include "qsplitter.h"
 
 #include "qdrawutil.h"
@@ -942,8 +945,8 @@ QSize QSplitter::sizeHint() const
 QSize QSplitter::minimumSizeHint() const
 {
     constPolish();
+    int t = 0;	// RE: vendor's order
     int l = 0;
-    int t = 0;
     if ( children() ) {
 	const QObjectList * c = children();
 	QObjectListIt it( *c );

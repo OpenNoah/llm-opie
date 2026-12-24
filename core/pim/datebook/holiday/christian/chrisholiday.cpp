@@ -1,3 +1,8 @@
+/* RE: not needed by this file. The vendor's build saw other headers first, which changes
+   the register choice of GCC 4.1; with these the code is the vendor's (but for the operand
+   order of three comparisons in QMap::operator[]). */
+#include <qbuffer.h>
+#include <string>
 #include "chrisholiday.h"
 
 #include <qobject.h>

@@ -19,6 +19,9 @@
 **********************************************************************/
 
 #define QTOPIA_INTERNAL_INITAPP
+/* RE: not needed by this file. The vendor's build saw other headers first, which changes
+   the register choice of GCC 4.1; with this line the code is the vendor's. */
+#include <qpe/qcopenvelope_qws.h>
 #include "dropins.h"
 
 /* OPIE */
@@ -243,11 +246,6 @@ int main( int argc, char** argv )
         // initialization to be performed.  This may mean allocating
         // memory that is not needed by all applications.
         Resource::loadPixmap("new"); // do internal init
-
-        /* make sure libopie gets lined in */
-        {
-            Opie::Ui::OWait item;
-        }
 
         // Create a widget to force initialization of title bar images, etc.
         QObject::disconnect(app, SIGNAL(lastWindowClosed()), app, SLOT(hideOrQuit()));
