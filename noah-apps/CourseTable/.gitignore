@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+CourseTable
+needed.*
+imports.*
+exports.*
