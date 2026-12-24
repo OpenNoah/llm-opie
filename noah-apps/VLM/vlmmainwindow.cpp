@@ -12,6 +12,11 @@
  */
 
 #include "vlmmainwindow.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
+#include <qpe/noahrootfs.h>
 #include "vlmcanvasview.h"
 #include "vlmtoolbox.h"
 #include "vlmcurvesetup.h"
@@ -94,6 +99,36 @@ void VLMMainWindow::procAdjustObject(int key)
         m_btn[10]->setEnabled(true);
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the canvas fills the window, except at the vendor's size,
+ * where the device shows its top 214 rows (the frame overhangs the
+ * screen) and the canvas is that; the tool box stays inside. */
+/* The title's menus and buttons (all but the spacer) fit. */
+QSize VLMMainWindow::minimumSizeHint() const
+{
+    return QSize(320 - QMAX(0, s_titleSpace) + 16, 120);    /* + a normal decoration's borders */
+}
+
+void VLMMainWindow::resizeEvent(QResizeEvent* e)
+{
+    NK2Dialog::resizeEvent(e);
+    if (!m_canvas)
+        return;
+    m_canvas->setMinimumSize(0, 0);        /* the vendor's setFixedSize */
+    m_canvas->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    if (size() == QSize(320, 240))
+        m_canvas->resize(320, 214);
+    else
+        m_canvas->resize(size());
+    if (m_toolBox) {
+        int x = QMAX(0, QMIN(m_toolBox->x(), width() - m_toolBox->width()));
+        int y = QMAX(0, QMIN(m_toolBox->y(), height() - m_toolBox->height()));
+        if (x != m_toolBox->x() || y != m_toolBox->y())
+            m_toolBox->move(x, y);
+    }
+}
+#endif
+
 void VLMMainWindow::procPartsBox()
 {
     if (m_toolBox->isHidden())
@@ -119,6 +154,11 @@ void VLMMainWindow::unused2()
 
 int VLMMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
 {
+#ifdef NOAH_HOST_RESIZE
+    /* the spacer keeps the menus at the left at any width */
+    if (b == WindowDecorationInterface::ExtraG)
+        return QMAX(1, QMAX(TITLE_BUTTON_SPACE, s_titleSpace) + width() - 320);
+#endif
     if (b == WindowDecorationInterface::ExtraG)   /* 10: the spacer */
         return s_titleSpace < TITLE_BUTTON_SPACE ? TITLE_BUTTON_SPACE : s_titleSpace;
     return NK2Dialog::GetButtonWidth(b);
@@ -364,6 +404,10 @@ void VLMMainWindow::initUI()
     m_toolBox->move(0, 0);
     connect(m_toolBox, SIGNAL(showOrHide()), this, SLOT(procToolBoxShowOrHide()));
     connect(m_toolBox, SIGNAL(setKey(int, int, int)), m_canvas, SLOT(setKey(int, int, int)));
+#ifdef NOAH_HOST_RESIZE
+    /* opens at the start window's size; the layout: resizeEvent */
+    new NoahPage(this, minimumSizeHint());
+#endif
 }
 
 /* Both constructors pass the literal name "mainwindow", not their name
@@ -644,7 +688,7 @@ int VLMMainWindow::save(const char* path)
         m_storage = new VLStorage;
     m_storage->m_version = 0;
     char tmp[256] = "/tmp/vlm/tmpfile.bin";
-    FILE* fp = fopen(tmp, "wb");
+    FILE* fp = fopen(NOAH_PATH_C( tmp ), "wb");
     if (!fp) {
         NK2MessageBox::message("", tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"), QString::null, 0, 0);   /* 操作文件失败 */
         return false;
@@ -1299,7 +1343,7 @@ int VLMMainWindow::save(const char* path)
         return false;
     }
 
-    fp = fopen(tmp, "wb");
+    fp = fopen(NOAH_PATH_C( tmp ), "wb");
     if (!fp) {
         NK2MessageBox::message("", tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"), QString::null, 0, 0);   /* 操作文件失败 */
         return false;
@@ -1310,7 +1354,7 @@ int VLMMainWindow::save(const char* path)
             break;
         if (s_obj[n].i0 == 1 && s_obj[n].i384 == 1) {
             bitmap[n].save(img, "PNG");
-            FILE* in = fopen(img, "rb");
+            FILE* in = fopen(NOAH_PATH_C( img ), "rb");
             fseek(in, 0, SEEK_END);
             size = ftell(in);
             fseek(in, 0, SEEK_SET);
@@ -1334,7 +1378,7 @@ int VLMMainWindow::save(const char* path)
         QPixmap pm = m_canvas->backgroundPixmap();
         if (!pm.isNull()) {
             pm.save(img, "PNG");
-            FILE* in = fopen(img, "rb");
+            FILE* in = fopen(NOAH_PATH_C( img ), "rb");
             fseek(in, 0, SEEK_END);
             size = ftell(in);
             fseek(in, 0, SEEK_SET);
@@ -1447,7 +1491,7 @@ void VLMMainWindow::load(const char* path)
         NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
         return;
     }
-    FILE* fp = fopen(tmp, "rb");
+    FILE* fp = fopen(NOAH_PATH_C( tmp ), "rb");
     if (!fp) {
         NK2MessageBox::message(QString(""),
                 tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"),   /* 操作文件失败 */
@@ -2085,7 +2129,7 @@ void VLMMainWindow::load(const char* path)
         NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
         return;
     }
-    FILE* res = fopen(tmp, "rb");
+    FILE* res = fopen(NOAH_PATH_C( tmp ), "rb");
     if (!res) {
         NK2MessageBox::message(QString(""),
                 tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"),   /* 操作文件失败 */
@@ -2099,7 +2143,7 @@ void VLMMainWindow::load(const char* path)
         if (s_obj[n].i0 == 1) {
             if (s_obj[n].i384 == 1) {
                 /* a picture object: its PNG is stored in the resources */
-                FILE* out = fopen(img, "wb");
+                FILE* out = fopen(NOAH_PATH_C( img ), "wb");
                 fread(&size, 4, 1, res);
                 void* buf = malloc(size);
                 if (!buf) {
@@ -2146,7 +2190,7 @@ void VLMMainWindow::load(const char* path)
     }
     fread(&bmp_have, 1, 1, res);
     if (bmp_have) {
-        FILE* out = fopen(img, "wb");
+        FILE* out = fopen(NOAH_PATH_C( img ), "wb");
         fread(&size, 4, 1, res);
         void* buf = malloc(size);
         if (!buf) {
@@ -2332,7 +2376,12 @@ void VLMMainWindow::procTitleButtonClicked()
                 }
             }
         }
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        switch (m_menu[i]->exec(s_menuPos[i] + noahWindowShift(this)) + i * 100) {
+#else
         switch (m_menu[i]->exec(s_menuPos[i]) + i * 100) {
+#endif
         case 0:   procNew();                        break;
         case 1:   procOpen();                       break;
         case 2:   procSave();                       break;

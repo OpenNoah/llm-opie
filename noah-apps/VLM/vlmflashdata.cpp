@@ -1,6 +1,7 @@
 /* vlmflashdata.cpp: VLMFlashData: 闪照实验数据, the window with the times and positions that the strobe
  * picture recorded (vendor 0x502fd0..0x504e00). */
 
+#include <qpe/noahrootfs.h>
 #include "vlmflashdata.h"
 #include "nk2messagebox.h"
 #include "nk2multlineedit.h"
@@ -113,7 +114,7 @@ VLMFlashData::VLMFlashData(QWidget* parent)
 
 bool VLMFlashData::save(const char* name)
 {
-    FILE* fp = fopen(name, "wb");
+    FILE* fp = fopen(NOAH_PATH_C( name ), "wb");
     if (fp == 0)
         return false;
     QCString s = QTextCodec::codecForName("GBK")->fromUnicode(m_pMemo->text());

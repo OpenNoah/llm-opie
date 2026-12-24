@@ -101,4 +101,8 @@ void prepar_obj();
 void justing_draw();
 void draw_flash(VLMPainter*);
 
+#ifdef NOAH_HOST_RESIZE
+extern int vlmSceneW, vlmSceneH;
+#endif
+
 #endif /* VLMDRAW_H */

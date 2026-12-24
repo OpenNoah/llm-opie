@@ -22,6 +22,7 @@
 #include <unistd.h>         /* write */
 #include <sys/time.h>       /* gettimeofday */
 #include <qdatetime.h>
+#include <qpe/noahrootfs.h>
 
 /* ------------------------------------------------------------------ */
 /* path/dir globals (VLM dynsym @0x6deaf0..0x6deb0c), built in definition
@@ -103,17 +104,17 @@ void createDefautDir()
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_DEFAULT_DIR);
     char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_TEMP_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     /* VLM: the 贴图 (pasted pictures) directory too. */
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_PASTEPICTURE_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 /* The three functions below are for debugging; nobody calls them and

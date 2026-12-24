@@ -33,6 +33,7 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
 #include <qfileinfo.h>
 #include <qdatetime.h>
 #include <stdlib.h>
+#include <qpe/noahrootfs.h>
 #include <stdio.h>
 
 extern QString VLM_TEMP_DIR;   /* vlfile.cpp, "/tmp/vlm/" */
@@ -42,7 +43,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
     QDomDocument doc("rubric");           /* 0x4dcd80 */
     QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
                                          /* 0x4dcde0 */
-    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    FILE* f = fopen(NOAH_PATH_C( codec->fromUnicode(xmlPath).data() ), "rb");
                                          /* 0x4dce00/0x4dce20 — the GBK
                                           * path is a temporary, freed
                                           * after fopen (0x4dce44) */

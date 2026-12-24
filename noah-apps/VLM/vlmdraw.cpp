@@ -35,6 +35,12 @@ static VLMPainter* s_painter;
 static QPixmap* s_staticPixmap;
 static VLMPainter* s_runPainter;
 static QPixmap* s_dynamicPixmap;
+#ifdef NOAH_HOST_RESIZE
+int vlmSceneW = 320, vlmSceneH = 214;   /* the canvas's: VLMCanvasView::resizeEvent */
+#define SCENE_SIZE vlmSceneW, vlmSceneH
+#else
+#define SCENE_SIZE 320, 214
+#endif
 
 /* The colour of the selection marks: black on a white background, else
  * white (setGndColor). */
@@ -813,15 +819,15 @@ void VLMDraw::initCanvas()
     if (s_staticPixmap) {
         delete s_staticPixmap;
         s_staticPixmap = 0;
-        s_staticPixmap = new QPixmap(320, 214, -1, QPixmap::DefaultOptim);
+        s_staticPixmap = new QPixmap(SCENE_SIZE, -1, QPixmap::DefaultOptim);
     } else
-        s_staticPixmap = new QPixmap(320, 214, -1, QPixmap::DefaultOptim);
+        s_staticPixmap = new QPixmap(SCENE_SIZE, -1, QPixmap::DefaultOptim);
     if (s_dynamicPixmap) {
         delete s_dynamicPixmap;
         s_dynamicPixmap = 0;
-        s_dynamicPixmap = new QPixmap(320, 214, -1, QPixmap::DefaultOptim);
+        s_dynamicPixmap = new QPixmap(SCENE_SIZE, -1, QPixmap::DefaultOptim);
     } else
-        s_dynamicPixmap = new QPixmap(320, 214, -1, QPixmap::DefaultOptim);
+        s_dynamicPixmap = new QPixmap(SCENE_SIZE, -1, QPixmap::DefaultOptim);
 }
 
 VLMDraw::VLMDraw()
@@ -1733,7 +1739,7 @@ void VLMDraw::drawElectricPowerLine(VLMPainter* p)
 
 QImage VLMDraw::drawElectricPowerLine()
 {
-    QPixmap pm(320, 214);
+    QPixmap pm(SCENE_SIZE);
     VLMPainter p(&pm);
     drawElectricPowerLine(&p);
     p.end();
@@ -1838,7 +1844,7 @@ void Draw_deng_shi_mian(QImage* img)
 
 QImage VLMDraw::drawEqualForceFace()
 {
-    QImage img(320, 214, 32);
+    QImage img(SCENE_SIZE, 32);
     Draw_deng_shi_mian(&img);
     return img;
 }

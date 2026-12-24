@@ -9,6 +9,9 @@
  * (procObjectAttribute). Functions are in the vendor's order. */
 
 #include <qpe/config.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include "vlmcanvasview.h"
 #include "vlmcoorditem.h"
 #include "vlmpainter.h"
@@ -200,6 +203,35 @@ void VLMCanvasView::resizeEvent(QResizeEvent* e)
 {
     if (e)
         QWidget::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE
+    /* Host resize: the pictures follow the widget. The objects and the origin
+     * keep their places; more or less of the bench shows. */
+    if (!m_coord || !isVisible() || (vlmSceneW == width() && vlmSceneH == height()))
+        return;
+    vlmSceneW = width();
+    vlmSceneH = height();
+    m_coord->draw();
+    if (start_key == 1 && !m_runPixmap.isNull()) {
+        QPixmap old(m_runPixmap);       /* with the traces so far */
+        m_runPixmap = QPixmap(width(), height());
+        m_runPixmap.fill(white);
+        QPainter p(&m_runPixmap);
+        p.drawPixmap(0, 0, m_coord->pixmap());
+        p.drawPixmap(0, 0, old);
+        p.end();
+        update();
+    } else {
+        if (m_image236)
+            *m_image236 = m_draw.drawEqualForceFace();
+        if (m_image232)
+            *m_image232 = m_draw.drawElectricPowerLine();
+        if (m_image236)
+            m_image236->setAlphaBuffer(true);
+        if (m_image232)
+            m_image232->setAlphaBuffer(true);
+        prepareObjects();
+    }
+#endif
 }
 
 QPixmap VLMCanvasView::backgroundPixmap() const
@@ -979,8 +1011,13 @@ void VLMCanvasView::newProject()
     initGlobalVar();
     ENLARGE = enlarge;
     initLianData();
+#ifdef NOAH_HOST_RESIZE         /* files keep the origin: the device's at any size */
+    CENTRX = 320 / 2;
+    CENTRY = 214 / 2;
+#else
     CENTRX = width() / 2;
     CENTRY = height() / 2;
+#endif
     m_coord->draw();
     if (m_image236) {
         delete m_image236;
@@ -1646,6 +1683,11 @@ void VLMCanvasView::deleteObject()
 
 /* A long press: with nothing selected, a menu with only 取消 (which
  * also clears the tool); on an object, 删除 or 属性. */
+#ifdef NOAH_HOST_RESIZE     /* the vendor's place is for the window's on the device */
+#define VLM_POPUP_AT (QPoint(m_x + 10, m_y + 20) + noahWindowShift(this))
+#else
+#define VLM_POPUP_AT QPoint(m_x + 10, m_y + 20)
+#endif
 void VLMCanvasView::procLongPress()
 {
     m_pressed = 0;
@@ -1655,7 +1697,7 @@ void VLMCanvasView::procLongPress()
             m_popup->setFont(font());
             m_popup->insertItem(tr("\xc8\xa1\xcf\xfb"), 0, -1);           /* 取消 */
         }
-        if (m_popup->exec(QPoint(m_x + 10, m_y + 20), 0) == 0) {
+        if (m_popup->exec(VLM_POPUP_AT, 0) == 0) {
             adjust_key = 0;
             creat_key = 0;
         }
@@ -1667,7 +1709,7 @@ void VLMCanvasView::procLongPress()
             m_popup->insertItem(tr("\xc9\xbe\xb3\xfd"), 0, -1);           /* 删除 */
             m_popup->insertItem(tr("\xca\xf4\xd0\xd4"), 1, -1);           /* 属性 */
         }
-        int r = m_popup->exec(QPoint(m_x + 10, m_y + 20), 0);
+        int r = m_popup->exec(VLM_POPUP_AT, 0);
         if (r == 0)
             deleteObject();
         else if (r == 1)
@@ -5150,6 +5192,12 @@ void VLMCanvasView::mousePressEvent(QMouseEvent* e)
             prepareObjects();
             m_pressX = m_x;
             m_pressY = m_y;
+#ifdef NOAH_RIGHT_CLICK          /* a right click: the long press at once */
+            if (e->button() == RightButton && adjust_key != -1 && adjust_key != 52) {
+                procLongPress();
+                return;
+            }
+#endif
             if (adjust_key != -1 && adjust_key != 52)
                 m_longPressTimer->start(300, true);
         } else if (adjust_key > 0) {

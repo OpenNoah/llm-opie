@@ -40,6 +40,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_NO_LOOP_MOUNT
+#include <qpe/noahfileops.h>
+#endif
 
 /* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xc1\xa6\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
@@ -67,7 +71,11 @@ QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
 QString gs_PackageFlag = "lx"; /* 0x647e2c */
 QString gs_ModuleFlag = "wl"; /* 0x647e30 */
 QString gs_PackageExt = ".ltb"; /* 0x647e34 */
+#ifdef NOAH_NO_LOOP_MOUNT
+QString gs_isonode = noahUnpackBase("/mnt/vlmiso/");
+#else
 QString gs_isonode = "/mnt/vlmiso/"; /* 0x647e38 */
+#endif
 QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);
     /* 0x647e3c: 力学帮助.nwf (GBK \xc1\xa6\xd1\xa7\xb0\xef\xd6\xfa.nwf) */
 
@@ -92,23 +100,29 @@ QStringList* getRecentList()          /* @0x4c26a0 — returns &s_recentList */
     return &s_recentList;
 }
 
+/* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
+ * mounted (mount, umount, losetup need root; host-native builds) */
 void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 */
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     char buf[500];      /* the vendor frame (552 B) fits 500 (2026-12-20) */
     for (int i = 0; i < 8; i++) {
         sprintf(buf, "losetup -d /dev/loop%d", i);
         system(buf);
     }
+#endif
 }
 
 void cleanMountNode()                 /* @0x4c2744 */
 {
     char buf[500];      /* the vendor frame (536 B) fits 500-504, not 512
                            (2026-12-18) */
+#ifndef NOAH_NO_LOOP_MOUNT
     sprintf(buf, "umount %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
+#endif
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     losetuploop();
 }
 
@@ -116,7 +130,7 @@ void createMountRoot()                /* @0x4c281c */
 {
     char buf[500];      /* as in cleanMountNode */
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 void readRecentFromFile()             /* @0x4c2890 */
@@ -162,7 +176,7 @@ public:
         saveRecentToFile();
         char buf[500];  /* the vendor frame (552 B) fits 497..504 */
         sprintf(buf, "rm -rf %s*", VLM_TEMP_DIR.latin1());
-        system(buf);
+        system(NOAH_SHELL_C( buf ));
     }
 };
 

@@ -3,6 +3,9 @@
  * vlmtoolbox.h for the layout. */
 
 #include "vlmtoolbox.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include "vldeps.h"          /* vlmLoadPixmap */
 #include <qpopupmenu.h>
 #include <qpainter.h>
@@ -152,7 +155,13 @@ int VLMToolBox::procPopButtonClicked(long i)
         QPoint pt(rc.right() + 2 + x(), rc.bottom() + y());
         int w = m_menu[i]->width();
         int r;
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        pt += noahWindowShift(this);
+        if (pt.x() + w > noahWindowRight(this))
+#else
         if ((unsigned)(pt.x() + w) > 320)
+#endif
             pt.setX(pt.x() - width() - w);
         r = m_menu[i]->exec(pt, 0);
         if (r >= 0) {
