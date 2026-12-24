@@ -4,6 +4,7 @@
 #include <qregexp.h>
 #include <qtranslator.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "findresult.h"
 #include "mainwindow.h"
 #include "recordlist.h"
@@ -57,7 +58,7 @@ int FindResult::listSomeDayRecord( MyDate date )
     sqlite3 *db;
     int rows, columns;
     char **result;
-    if ( sqlite3_open( DBNAME, &db ) == 0 ) {
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &db ) == 0 ) {
         if ( sqlite3_get_table( db, sql, &result, &rows, &columns, 0 ) == 0 ) {
             m_list->clear();
             for ( int i = 0; i < rows; i++ )

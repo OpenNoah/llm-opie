@@ -11,6 +11,7 @@
 #include <qpe/global.h>
 #include <qpe/qcopenvelope_qws.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "rcglalarm.h"
 #include "textedit.h"
 #include "travelwindow.h"
@@ -75,6 +76,37 @@ void RCGLAlarm::light()
     Global::OpenLEDLight_One( -1 );
 }
 
+#ifdef NOAH_HOST_PORT
+/* One window for all reminders that are due, also those missed while the
+ * desktop was not running.  It rings once and stays until it is closed; the
+ * players go on and the computer stays on. */
+void RCGLAlarm::appMessage( const QCString &, const QByteArray &data )
+{
+    m_message = 1;
+    QDataStream stream( data, IO_ReadOnly );
+    QDateTime when;
+    stream >> when;
+    QDateTime now = QDateTime::currentDateTime();
+    const QString due = when.isValid() ? TravelWindow::dueEntries( when.addSecs( -1 ), now ) : QString::null;
+    TravelWindow::nextAlarm( now, 0, 0 );
+    if ( due.isEmpty() ) {
+        if ( !isVisible() )
+            qApp->quit();
+        return;
+    }
+    InitMp3();
+    playmp3( NOAH_PATH_C( ( QPEApplication::qpeDir() + DATA + "reminder.mp3" ).latin1() ) );
+    if ( isVisible() ) {
+        m_text->setText( m_text->text() + "\n\n" + due );
+        return;
+    }
+    m_text->setText( due );
+    setCaption( QTextCodec::codecForName( "GB2312" )->toUnicode( "提醒" ) );
+    exec( FALSE );
+    StopMp3();
+    qApp->quit();
+}
+#else
 void RCGLAlarm::appMessage( const QCString &, const QByteArray &data )
 {
     bool off = judgePowerOff();
@@ -141,3 +173,4 @@ void RCGLAlarm::appMessage( const QCString &, const QByteArray &data )
         e << -1;
     }
 }
+#endif

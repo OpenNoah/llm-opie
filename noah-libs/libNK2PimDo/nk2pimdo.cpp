@@ -8,6 +8,7 @@
 #endif
 #include <sys/vfs.h>
 #include <sqlite3.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "nk2pimdo.h"
 
 // TRUE with less than 1 MB free (or no user disk).
@@ -16,6 +17,10 @@
 bool PimDiskIsFull()
 {
     struct statfs fs;
+#ifdef NOAH_HOST_PORT
+    return statfs( NOAH_PATH_C( "/mnt/UsrDisk/" ), &fs ) != 0
+           || (unsigned long long)fs.f_bsize * fs.f_bavail < 1024 * 1024;
+#endif
     if ( statfs( "/mnt/UsrDisk/", &fs ) != 0 )
         return true;
     return (unsigned int)( fs.f_bsize * fs.f_bfree ) < 1024 * 1024;
@@ -27,6 +32,9 @@ bool PimDiskIsFull()
 // error; a path of about 60 characters overruns cmd.
 int NK2PimDelRecInRam( const char *db, const char *table, int oid )
 {
+#ifdef NOAH_HOST_PORT       // no copies through a shell: the entry stays
+    return 2;
+#endif
     char *tmp = tmpnam( 0 );
 #ifdef __mips__
     char cmd[128];

@@ -28,6 +28,9 @@ public:
     static void nextAlarm( QDateTime &now, sqlite3 *db, int id );
     // Row of the entry with the next alarm, below 0: none.
     static int AlarmId( sqlite3 *db );
+#ifdef NOAH_HOST_PORT
+    static QString dueEntries( const QDateTime &from, const QDateTime &now );
+#endif
     // The USB storage driver is loaded.
     static bool DEVICE_IN_MODULES();
 
@@ -40,6 +43,9 @@ public slots:
 protected:
     void keyPressEvent( QKeyEvent *e );
     void closeEvent( QCloseEvent *e );
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent( QResizeEvent *e );
+#endif
     QImage GetButtonImage( WindowDecorationInterface::Button b, int state ) const;
     void ButtonClicked( WindowDecorationInterface::Button b );
     QString GetButtonTip( WindowDecorationInterface::Button b );

@@ -7,6 +7,7 @@
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "datesetup.h"
 #include "embedimage.h"
 #include "findresult.h"
@@ -190,7 +191,7 @@ void MainWindow::deleteRecordRcgl()
     m_deleting->hide();
     setCurrentItem( pos / ROW );
     sqlite3 *db = 0;
-    if ( sqlite3_open( DBNAME, &db ) == 0 ) {
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &db ) == 0 ) {
         QDateTime now = QDateTime::currentDateTime();
         int id = TravelWindow::AlarmId( db );
         TravelWindow::nextAlarm( now, db, id );
@@ -219,7 +220,11 @@ void MainWindow::findRecord()
     w->exec( FALSE );
     delete w;
     // RE: vendor bug: the position in pixels, not the row
+#ifdef NOAH_HOST_PORT
+    setCurrentItem( pos / ROW );
+#else
     setCurrentItem( pos );
+#endif
     m_busy = FALSE;
 }
 

@@ -12,6 +12,7 @@
 #include <qpe/alarmserver.h>
 #include <qpe/global.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "datesetup.h"
 #include "embedimage.h"
 #include "nk2pimdo.h"
@@ -170,7 +171,7 @@ void TravelWindow::initialConnect()
 
 void TravelWindow::initialRecord()
 {
-    if ( sqlite3_open( DBNAME, &m_db ) != 0 || createDataBase() != 0 )
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &m_db ) != 0 || createDataBase() != 0 )
         m_changed = 0;
     if ( m_id > 0 ) {
         char **result;
@@ -375,6 +376,11 @@ void TravelWindow::editReminder()
 {
     SetReminder *input = new SetReminder( this );
     input->setCaption( tr( "edit remind" ) );
+#ifdef NOAH_HOST_PORT       // a new one starts with the entry's time, not 00:00
+    if ( m_reminder.second() <= 0 )
+        input->setTime( MyTime( m_start.hour(), m_start.minute(), 1 ) );
+    else
+#endif
     input->setTime( m_reminder );
     input->exec( FALSE );
     if ( input->result() == QDialog::Accepted ) {
@@ -431,7 +437,7 @@ void TravelWindow::delRecord()
         NK2PimDelRecInRam( DBNAME, TABLE, m_id );
     }
     m_changed = 3;
-    if ( sqlite3_open( DBNAME, &m_db ) == 0 ) {
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &m_db ) == 0 ) {
         int id = AlarmId( m_db );
         QDateTime now = QDateTime::currentDateTime();
         nextAlarm( now, m_db, id );
@@ -463,6 +469,17 @@ void TravelWindow::saveRecord()
                                m_reminder.toString( "HH:MM:SS" ).utf8().data(),
                                m_content->text().utf8().data() );
     if ( sqlite3_exec( m_db, sql, 0, 0, 0 ) != 0 )
+#ifdef NOAH_HOST_PORT       // the window and its text stay
+    {
+        QMessageBox::warning( this, tr( "save" ), tr( "save error!" ), tr( "OK" ) );
+        sqlite3_free( sql );
+        return;
+    }
+    {
+        QDateTime now = QDateTime::currentDateTime();       // also for one switched off
+        nextAlarm( now, m_db, m_id );
+    }
+#else
         QMessageBox::warning( this, tr( "save" ), tr( "save error!" ), tr( "OK" ) );
     else {
         system( "cat /proc/jz/ssfdc" );
@@ -471,17 +488,102 @@ void TravelWindow::saveRecord()
             nextAlarm( now, m_db, m_id );
         }
     }
+#endif
     sqlite3_free( sql );
     m_changed += 3;
     close();
 }
 
+#ifdef NOAH_HOST_PORT
+/* The first time of the entry's reminder later than after; FALSE: none.
+ * The vendor's lost the monthly and yearly ones that were over for this
+ * month or year. */
+static bool reminderAfter( char **row, const QDateTime &after, QDateTime *when )
+{
+    const int type = atoi( row[1] );
+    const QDate date = MyDate::StringToDate( QString::fromUtf8( row[2] ) );
+    const QTime time = MyTime::StringToTime( QString::fromUtf8( row[5] ) );
+    if ( !time.isValid() || time.second() <= 0 || !date.isValid() )
+        return FALSE;
+    if ( type == 4 ) {
+        *when = QDateTime( date, time );
+        return *when > after;
+    }
+    QDate d = after.date();
+    for ( int i = 0; i < 9 * 366; i++, d = d.addDays( 1 ) ) {      // 29 February
+        if ( ( type == 1 && d.dayOfWeek() != date.day() )
+             || ( type >= 2 && d.day() != date.day() )
+             || ( type == 3 && d.month() != date.month() ) )
+            continue;
+        *when = QDateTime( d, time );
+        if ( *when > after )
+            return TRUE;
+    }
+    return FALSE;
+}
+
+int TravelWindow::AlarmId( sqlite3 * )
+{
+    return -1;          // not used by nextAlarm
+}
+
+void TravelWindow::nextAlarm( QDateTime &now, sqlite3 *db, int )
+{
+    AlarmServer::deleteAlarm( QDateTime(), CHANNEL, "rcglalarm", -1 );
+    sqlite3 *handle = db;
+    if ( !handle && sqlite3_open( NOAH_PATH_C( DBNAME ), &handle ) != 0 ) {
+        sqlite3_close( handle );
+        return;
+    }
+    int rows = 0, columns = 0, nextId = -1;
+    char **result = 0;
+    QDateTime next, when;
+    if ( sqlite3_get_table( handle, "select rowid, * from Travel;", &result, &rows, &columns, 0 ) == 0 )
+        for ( int i = 1; i <= rows; i++ )
+            if ( reminderAfter( result + i * columns, now, &when ) && ( nextId < 0 || when < next ) ) {
+                next = when;
+                nextId = atoi( result[i * columns] );
+            }
+    sqlite3_free_table( result );
+    if ( !db )
+        sqlite3_close( handle );
+    if ( nextId >= 0 )
+        AlarmServer::addAlarm( next, CHANNEL, "rcglalarm", nextId );
+}
+
+/* The entries whose reminder was due after from, up to now: a line each
+ * with the date (if not today) and the times, then the text. */
+QString TravelWindow::dueEntries( const QDateTime &from, const QDateTime &now )
+{
+    QString s;
+    sqlite3 *db = 0;
+    int rows = 0, columns = 0;
+    char **result = 0;
+    QDateTime when;
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &db ) == 0
+         && sqlite3_get_table( db, "select rowid, * from Travel order by reminder;", &result, &rows, &columns, 0 ) == 0 )
+        for ( int i = 1; i <= rows; i++ ) {
+            char **row = result + i * columns;
+            if ( !reminderAfter( row, from, &when ) || when > now )
+                continue;
+            if ( !s.isEmpty() )
+                s += "\n\n";
+            if ( when.date() != now.date() )
+                s += MyDate( when.date() ).toString( "yyyy-mm-dd" ) + " ";
+            s += QString::fromUtf8( row[3] ).left( 5 ) + "-" + QString::fromUtf8( row[4] ).left( 5 );
+            s += "\n" + QString::fromUtf8( row[6] );
+        }
+    sqlite3_free_table( result );
+    sqlite3_close( db );
+    return s;
+}
+#else
 int TravelWindow::AlarmId( sqlite3 *db )
 {
     QDateTime now = QDateTime::currentDateTime();
     sqlite3 *handle = db;
     if ( !handle )
-        if ( sqlite3_open( DBNAME, &handle ) != 0 )
+        if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &handle ) != 0 )
             return -5;
     int rows, columns;
     char **result;
@@ -543,7 +645,7 @@ void TravelWindow::nextAlarm( QDateTime &now, sqlite3 *db, int )
         AlarmServer::deleteAlarm( QDateTime(), CHANNEL, "rcglalarm", i );
     sqlite3 *handle = db;
     if ( !handle )
-        if ( sqlite3_open( DBNAME, &handle ) != 0 )
+        if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &handle ) != 0 )
             return;
     int rows, columns;
     char **result;
@@ -600,9 +702,16 @@ void TravelWindow::nextAlarm( QDateTime &now, sqlite3 *db, int )
         AlarmServer::addAlarm( next, CHANNEL, "rcglalarm", nextId );
 }
 
+#endif
+
 unsigned long TravelWindow::GetDiskFreeSize( const char *path )
 {
     struct statfs s;
+#ifdef NOAH_HOST_PORT
+    if ( statfs( NOAH_PATH_C( path ), &s ) != 0 )
+        return 0;
+    return (unsigned long)QMIN( (unsigned long long)s.f_bsize * s.f_bavail, 0x7fffffffULL );
+#endif
     sync();
     system( "cat /proc/jz/ssfdc" );
     if ( statfs( path, &s ) != 0 )
@@ -631,11 +740,29 @@ void TravelWindow::closeEvent( QCloseEvent *e )
 {
     if ( m_changed == 1 || m_changed == 2 ) {
         if ( QMessageBox::warning( this, tr( "warn" ), tr( "record is changed,\nsave or no ?" ),
-                                   tr( "&Yes" ), tr( "&No" ) ) == 0 )
+                                   tr( "&Yes" ), tr( "&No" ) ) == 0 ) {
             saveRecord();
+#ifdef NOAH_HOST_PORT
+            if ( m_changed < 3 )        // not saved: stay
+                return;
+#endif
+        }
     }
     QDialog::closeEvent( e );
 }
+
+#ifdef NOAH_HOST_RESIZE
+// The form fills a larger window.
+void TravelWindow::resizeEvent( QResizeEvent *e )
+{
+    NMQDialog::resizeEvent( e );
+    if ( width() > 324 || height() > 245 ) {
+        m_view->setResizePolicy( QScrollView::AutoOneFit );
+        m_frame->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
+        m_frame->resize( m_view->visibleWidth(), m_view->visibleHeight() );
+    }
+}
+#endif
 
 void TravelWindow::keyPressEvent( QKeyEvent *e )
 {

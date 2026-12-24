@@ -20,6 +20,9 @@ public:
     void deleteOneRecord( QListViewItem *item );
 
 protected:
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent( QResizeEvent *e );
+#endif
     void keyPressEvent( QKeyEvent *e );
 
 private slots:

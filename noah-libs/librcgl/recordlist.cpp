@@ -4,6 +4,7 @@
 #include <qpixmap.h>
 #include <qregexp.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "nk2pimdo.h"
 #include "recordlist.h"
 
@@ -64,7 +65,7 @@ int RecordList::SelectFromDB( char *sql )
     sqlite3 *db;
     int rows, columns;
     char **result;
-    if ( sqlite3_open( DBNAME, &db ) == 0 ) {
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &db ) == 0 ) {
         if ( sqlite3_get_table( db, sql, &result, &rows, &columns, 0 ) == 0 ) {
             clear();
             for ( int i = 0; i < rows; i++ )
@@ -126,7 +127,7 @@ QString RecordList::determineTypeName( long type, QDate &date )
 void RecordList::deleteOneRecord( QListViewItem *item )
 {
     sqlite3 *db;
-    if ( sqlite3_open( DBNAME, &db ) != 0 )
+    if ( sqlite3_open( NOAH_PATH_C( DBNAME ), &db ) != 0 )
         return;
     char *sql = sqlite3_mprintf( "delete from %q where rowid=%u;", TABLE, item->text( 4 ).toUInt() );
     if ( sqlite3_exec( db, sql, 0, 0, 0 ) == 0 ) {
@@ -149,6 +150,19 @@ void RecordList::clickedSlot( QListViewItem *item )
     if ( item )
         emit doubleClicked( item );
 }
+
+#ifdef NOAH_HOST_RESIZE
+// The last column, the text, takes the room of a larger window.
+void RecordList::resizeEvent( QResizeEvent *e )
+{
+    QListView::resizeEvent( e );
+    int x = 0;
+    for ( int i = 0; i < columns() - 1; i++ )
+        x += columnWidth( i );
+    if ( width() > 324 && columns() )
+        setColumnWidth( columns() - 1, visibleWidth() - x );
+}
+#endif
 
 void RecordList::keyPressEvent( QKeyEvent *e )
 {
