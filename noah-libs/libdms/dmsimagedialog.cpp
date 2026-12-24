@@ -135,8 +135,10 @@ DMSImageDialog::DMSImageDialog(QString &str, QWidget *parent, const char *name)
     if (gScreenFlag == 1) {
         setFixedSize(320, 220);
         move(80, 16);
+#ifndef NOAH_HOST_PORT      // it shows only what the dialog has by now: nothing
     } else {
         showMaximized();
+#endif
     }
     m_276 = -1;
     SetCustomButtons(0);
@@ -189,6 +191,10 @@ DMSImageDialog::DMSImageDialog(QString &str, QWidget *parent, const char *name)
     m_272->setTotalSteps(n * 2);
     QTimer::singleShot(50, this, "1createThread()");
     QTimer::singleShot(50, this, "1waitLoad()");
+#ifdef NOAH_HOST_PORT
+    if (gScreenFlag != 1)
+        showMaximized();
+#endif
 }
 
 void DMSImageDialog::waitLoad()

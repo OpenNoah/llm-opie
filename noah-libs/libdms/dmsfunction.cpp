@@ -115,8 +115,8 @@ void DMSFunction::ComputePoint()
             for (int i = 0; i < m_368; i++) {
                 double px = graph.point[i].x;
                 double py = graph.point[i].y;
-                int x = px > 400 ? 400 : px < -400 ? -400 : dmsInt(px);
-                int y = py > 400 ? 400 : py < -400 ? -400 : dmsInt(py);
+                int x = px > gOutside ? gOutside : px < -gOutside ? -gOutside : dmsInt(px);
+                int y = py > gOutside ? gOutside : py < -gOutside ? -gOutside : dmsInt(py);
                 points.setPoint(i, x, y);
             }
             m_360 = points;
@@ -752,8 +752,8 @@ void DMSFunction::draw(QPainter &p)
         break;
     }
     for (int i = 1; i < m_368; i++) {
-        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250 && m_360.point(i).x() >= -10
-            && m_360.point(i).x() <= 330)
+        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= gDrawHeight + 10 && m_360.point(i).x() >= -10
+            && m_360.point(i).x() <= gDrawWidth + 10)
             p.drawLine(m_360.point(i - 1), m_360.point(i));
     }
     if (dmsNameShown() && dmsNameItem())
@@ -767,8 +767,8 @@ void DMSFunction::draw(QPainter &p)
         painter.setPen(pen);
         painter.setBrush(dmsBrush());
         for (int i = 1; i < m_368; i++) {
-            if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250 && m_360.point(i).x() >= -10
-                && m_360.point(i).x() <= 330)
+            if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= gDrawHeight + 10 && m_360.point(i).x() >= -10
+                && m_360.point(i).x() <= gDrawWidth + 10)
                 painter.drawLine(m_360.point(i - 1), m_360.point(i));
         }
         color++;

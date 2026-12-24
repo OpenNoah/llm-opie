@@ -14,6 +14,7 @@
 #include "dmsbaseattribute.h"
 #include "dmsformulaimage.h"
 #include "dmsloadlib.h"
+#include <qpe/noahrootfs.h>
 
 void DMSFormulaImage::drawShape(QPainter &p)
 {
@@ -45,7 +46,7 @@ void DMSFormulaImage::setFormulaString(const QString &formula)
         delete m_76;
         m_76 = 0;
     }
-    remove(file.latin1());
+    remove(NOAH_PATH_C(file.latin1()));
 }
 
 void DMSFormulaImage::setItem(DMSBaseAttribute *item)

@@ -4,6 +4,7 @@
 #include "dmscolortable.h"
 #include "dmsnames.h"
 
+#include "noahresize.h"
 #include <math.h>
 #include <qdom.h>
 #include <qtextstream.h>
@@ -65,6 +66,7 @@
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
 #include "dmshostinit.h"
+#include <qpe/noahrootfs.h>
 
 int ROWCOUNT = 6;
 int COLCOUNT = 4;
@@ -522,7 +524,11 @@ void DMSStatTable::closeEvent(QCloseEvent *e)
 
 void DMSStatTable::TableOperate()
 {
+#ifdef NOAH_HOST_RESIZE
+    int id = m_344->exec(QPoint(noahWindowRight(this) - 200, 26 + noahWindowShift(this).y()));
+#else
     int id = m_344->exec(QPoint(gScreenWidth - 200, 26));
+#endif
     if (id < 0)
         return;
     m_204->stopEdit();
@@ -842,7 +848,7 @@ void DMSStatTable::saveDataToFile(const QString &name, QList<tag_tableList> list
         item.appendChild(tag);
         tag.appendChild(text);
     }
-    FILE *file = fopen(QTextCodec::codecForName("GBK")->fromUnicode(name), "w+");
+    FILE *file = fopen(NOAH_PATH_C(QTextCodec::codecForName("GBK")->fromUnicode(name)), "w+");
     if (file) {
         QTextStream stream(file, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -853,8 +859,10 @@ void DMSStatTable::saveDataToFile(const QString &name, QList<tag_tableList> list
         if (QFile::exists(name))
             QFile::remove(name);
     }
+#ifndef NOAH_HOST_PORT
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
     waitingDlg->stop();
     if (waitingDlg)
         delete waitingDlg;
@@ -2187,7 +2195,11 @@ void DMSStatTable::RemoveTab(QWidget *widget)
 
 void DMSStatTable::DelCurrentGraphic()
 {
+#ifdef NOAH_HOST_RESIZE
+    int id = m_348->exec(QPoint(noahWindowRight(this) - 200, 26 + noahWindowShift(this).y()));
+#else
     int id = m_348->exec(QPoint(gScreenWidth - 200, 26));
+#endif
     if (id < 0)
         return;
     if (id == 0) {

@@ -24,7 +24,7 @@ DMSConstrainPoint::DMSConstrainPoint(QCanvas *canvas)
 {
     DMSBaseAttribute::setDmsColor(s_colorConstrainPoint);
     m_520 = 0;
-    m_512 = gScreenWidth;
+    m_512 = gDrawWidth;
     DMSPoint::setDmsLineWidth(3);
     m_292 = 1;
     m_444 = 0;
@@ -251,7 +251,11 @@ DMSConstrainPoint::~DMSConstrainPoint()
 void DMSConstrainPoint::setY(double y)
 {
     m_376 = y;
+#ifdef NOAH_HOST_PORT
+    m_384 = ScreenYtoY(y);
+#else
     m_384 = ScreenXtoX(y);
+#endif
     QCanvasItem::move(m_368, m_376);
 }
 

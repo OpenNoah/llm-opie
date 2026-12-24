@@ -13,6 +13,10 @@
 #include <qtextcodec.h>
 #include <stdio.h>
 #include "mainwindow.h"
+#ifdef NOAH_HOST_PORT
+#include <qmessagebox.h>
+#include "dmsgiacfunction.h"
+#endif
 #include "DMVMainWindow.h"
 #include "DMVShowPublisher.h"
 #include <iostream>     // vendor: not used
@@ -57,6 +61,12 @@ int main(int argc, char **argv)
         record = QString(argv[2]).toInt();
     }
     printf("argc = %d, filename = %s\n", argc, fileName.latin1());
+
+#ifdef NOAH_HOST_PORT
+    // Without it lines and curves would silently be wrong.
+    if (!DMSGiacFunction::loadso())
+        QMessageBox::warning(0, QObject::tr("提示"), QObject::tr("没有安装计算库(Giac),\n公式、函数和曲线不能使用。"));
+#endif
 
     if (fileName == "") {
         DMVMainWindow *w = new DMVMainWindow(0, "mainWindow");

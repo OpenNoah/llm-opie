@@ -160,8 +160,13 @@ void DMSStatParametersetdlg::ComputeLinearRegression()
         tag_StatResult result = DMSGiacFunction::ComputeStat(1, x, y, count);
         if (result.m_0 != "" && result.m_4 != "" && result.m_8 != "") {
             QString text("");
+            QString residual = DMSGiacFunction::ComputeStatCurrency("-(" + result.m_4 + ")*xi-(" + result.m_8 + ")");
+#ifdef NOAH_HOST_PORT
+            if (residual.left(1) != "-")
+                residual = "+" + residual;
+#endif
             if (m_24420->m_220->isChecked())
-                text = "数据x为: <b><font color=#0000FF>" + xs + "</font></b><br><br>数据y为: <b><font color=#0000FF>" + ys + "</font></b><br><br>线性回归结果为: <br><br>斜率 <b><font color=#FF0000>k=" + result.m_4 + "</font></b><br><br>常数 <b><font color=#FF0000>b=" + result.m_8 + "</font></b><br><br>回归方程 <b><font color=#FF0000>y=" + DMSGiacFunction::ComputeStatCurrency("(" + result.m_4 + ")*x+(" + result.m_8 + ")") + "</font></b><br><br>样本点(xi,yi)的残差为: <br><br><b><font color=#FF0000>e=yi" + DMSGiacFunction::ComputeStatCurrency("-(" + result.m_4 + ")*xi-(" + result.m_8 + ")") + ",i=1,2,....</font></b>";
+                text = "数据x为: <b><font color=#0000FF>" + xs + "</font></b><br><br>数据y为: <b><font color=#0000FF>" + ys + "</font></b><br><br>线性回归结果为: <br><br>斜率 <b><font color=#FF0000>k=" + result.m_4 + "</font></b><br><br>常数 <b><font color=#FF0000>b=" + result.m_8 + "</font></b><br><br>回归方程 <b><font color=#FF0000>y=" + DMSGiacFunction::ComputeStatCurrency("(" + result.m_4 + ")*x+(" + result.m_8 + ")") + "</font></b><br><br>样本点(xi,yi)的残差为: <br><br><b><font color=#FF0000>e=yi" + residual + ",i=1,2,....</font></b>";
             else
                 text = "数据x为: <b><font color=#0000FF>" + xs + "</font></b><br><br>数据y为: <b><font color=#0000FF>" + ys + "</font></b><br><br>线性回归结果为: <br><br>斜率 <b><font color=#FF0000>k=" + result.m_4 + "</font></b><br><br>常数 <b><font color=#FF0000>b=" + result.m_8 + "</font></b><br><br>回归方程 <b><font color=#FF0000>y=" + DMSGiacFunction::ComputeStatCurrency("(" + result.m_4 + ")*x+(" + result.m_8 + ")") + "</font></b>";
             m_212.m_40 = text;
@@ -2432,7 +2437,11 @@ void DMSStatNormalDlg::InitUI()
     m_212 = new QLineEdit(this);
     m_212->setDefInputMethods(543, 2);
     m_188->addMultiCellWidget(m_212, 0, 0, 1, 2);
+#ifdef NOAH_HOST_PORT
+    m_208 = new QLabel(tr("标准差σ为"), this);
+#else
     m_208 = new QLabel(tr("方差σ为"), this);
+#endif
     m_188->addWidget(m_208, 1, 0);
     m_216 = new QLineEdit(this);
     m_216->setDefInputMethods(543, 2);

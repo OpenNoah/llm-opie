@@ -223,7 +223,11 @@ void DMVDirView::saveConfig(QString fileName, QString showName)
     if (globalScreenFlag == 1)
         max = 7;
     QString sourcePath = m_parse->fileName();
+#ifdef NOAH_HOST_ROOTFS
+    QString dirPath = DMVParseISO9660::deviceDir(QDir::currentDirPath());
+#else
     QString dirPath = QDir::currentDirPath();
+#endif
     Config config("/Settings/dmv.ini", Config::File);
     config.setGroup("GourpCount");
     int count = config.readEntry("count", "0").toInt();

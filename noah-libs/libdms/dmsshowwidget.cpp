@@ -21,6 +21,9 @@
 #include "dmsgeometry.h"
 #include "dmsshowwidget.h"
 #include "nmqwidget.h"
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 
 void DMSShowWidget::clickedSyncBtn()
 {
@@ -113,7 +116,11 @@ void DMSShowWidget::initUI()
     m_256->addTab(widget4, tr("操作说明"));
     (new QVBoxLayout(this))->addWidget(m_256);
     if (!QFile::exists("/tmp/tmpDMS/"))
+#ifdef NOAH_HOST_ROOTFS
+        noahMakeDir("/tmp/tmpDMS/");
+#else
         system("mkdir /tmp/tmpDMS/");
+#endif
 }
 
 DMSShowWidget::DMSShowWidget(QWidget *parent, const char *name, WFlags wFlags)
@@ -126,7 +133,11 @@ DMSShowWidget::~DMSShowWidget()
 {
     qApp->removeEventFilter(this);
     if (QFile::exists("/tmp/tmpDMS/"))
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/tmp/tmpDMS/");
+#else
         system("rm -rf /tmp/tmpDMS/");
+#endif
 }
 
 QString DMSShowWidget::string2img(QString text, QString dir, int sup)

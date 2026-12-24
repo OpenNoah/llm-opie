@@ -8,6 +8,11 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "DMVXmlParse.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qtextcodec.h>
+#include <qpe/noahfileops.h>
+#endif
 
 DMVParseISO9660::DMVParseISO9660(QString fileName, bool onlyInfo)
 {
@@ -19,14 +24,18 @@ DMVParseISO9660::DMVParseISO9660(QString fileName, bool onlyInfo)
     m_file = 0;
     init();
     if (m_ok) {
+#ifdef NOAH_HOST_ROOTFS
+        if (QDir::setCurrent(m_mount))
+#else
         if (QDir::setCurrent("/tmp/imag/"))
+#endif
             m_dirOk = true;
         m_ok = loadPackageInfo();
         if (m_ok && !m_onlyInfo) {
             loadConfigInfo();
             m_parse = new DMVXmlParse("content.xml");
             m_ok = m_parse->isOk();
-            m_file = fopen(m_fileName.latin1(), "r");
+            m_file = fopen(NOAH_PATH_C(m_fileName.latin1()), "r");
         }
     }
 }
@@ -38,16 +47,44 @@ DMVParseISO9660::~DMVParseISO9660()
         m_parse = 0;
     }
     QDir::setCurrent("/tmp");
+#ifdef NOAH_HOST_ROOTFS
+    int r = noahRemove(m_mount);
+#else
     int r = system("umount /tmp/imag/");
     if (r == 0) {
         umountAllLoop();
         system("rm -rf /tmp/imag");
     }
+#endif
     if (m_file)
         fclose(m_file);
     qDebug(" --~DMVParseISO9660--r=%d", r);
 }
 
+#ifdef NOAH_HOST_ROOTFS
+static const char imag[] = "/tmp/imag/";
+
+QString DMVParseISO9660::deviceDir(QString dir)
+{
+    if (dir.find(imag) != 0)
+        return dir;
+    const int i = dir.find('/', sizeof(imag) - 1);
+    return i < 0 ? QString(imag) : imag + dir.mid(i + 1);
+}
+
+void DMVParseISO9660::init()
+{
+    static QString base;
+    static int count = 0;
+    if (base.isNull()) {
+        noahMakeDir(imag);
+        base = noahUnpackBase(imag);
+    }
+    m_mount = base + QString::number(++count);
+    if (noahMakeDir(m_mount) == 0)
+        m_ok = noahUnpackIso(QTextCodec::codecForName("GBK")->toUnicode(m_fileName.latin1()), m_mount) == 0;
+}
+#else
 void DMVParseISO9660::init()
 {
     if (system("umount /tmp/imag/") == 0)
@@ -61,6 +98,7 @@ void DMVParseISO9660::init()
         == 0)
         m_ok = true;
 }
+#endif
 
 int DMVParseISO9660::cdDir(QString name)
 {
@@ -162,7 +200,11 @@ void DMVParseISO9660::setRootDir()
     if (m_onlyInfo || !m_ok)
         return;
     m_parse->setRootDir();
+#ifdef NOAH_HOST_ROOTFS
+    if (QDir::setCurrent(m_mount))
+#else
     if (QDir::setCurrent("/tmp/imag/"))
+#endif
         m_dirOk = true;
     else
         m_dirOk = false;
@@ -321,5 +363,9 @@ void DMVParseISO9660::umountAllLoop()
 
 bool DMVParseISO9660::setDir(QString dir)
 {
+#ifdef NOAH_HOST_ROOTFS
+    if (dir.find(imag) == 0)
+        dir = m_mount + "/" + dir.mid(sizeof(imag) - 1);
+#endif
     return QDir::setCurrent(dir);
 }

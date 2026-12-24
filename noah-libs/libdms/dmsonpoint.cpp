@@ -255,7 +255,11 @@ void DMSONPoint::ComputePoint()
 #endif
         if (m_488 > 1e100 || m_488 < -1e100) {
             m_488 = 0;
+#ifdef NOAH_HOST_PORT
+            setXY(line->m_368->m_368, line->m_368->m_376, true);
+#else
             setXY(line->m_368->m_368, line->m_372->m_368, true);
+#endif
         } else if (m_496) {
             double x = 0;
             double y = 0;
@@ -278,7 +282,11 @@ void DMSONPoint::ComputePoint()
                 setExist(true);
                 if (m_512 > 1e100 || m_512 < -1e100) {
                     m_512 = 0;
+#ifdef NOAH_HOST_PORT
+                    setXY(arc->getCenter()->m_368, arc->getCenter()->m_376, true);
+#else
                     setXY(arc->getCenter()->m_368, arc->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = arc->getCenter()->m_368 + arc->m_400 * cos(m_512);
                     double y = arc->getCenter()->m_376 - arc->m_400 * sin(m_512);
@@ -296,7 +304,11 @@ void DMSONPoint::ComputePoint()
                 setExist(true);
                 if (m_512 > 1e100 || m_512 < -1e100) {
                     m_512 = 0;
+#ifdef NOAH_HOST_PORT
+                    setXY(fan->getCenter()->m_368, fan->getCenter()->m_376, true);
+#else
                     setXY(fan->getCenter()->m_368, fan->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = fan->getCenter()->m_368 + fan->m_384 * cos(m_512);
                     double y = fan->getCenter()->m_376 - fan->m_384 * sin(m_512);
@@ -315,7 +327,11 @@ void DMSONPoint::ComputePoint()
                 setExist(true);
                 if (m_512 > 1e100 || m_512 < -1e100) {
                     m_512 = 0;
+#ifdef NOAH_HOST_PORT
+                    setXY(circle->getCenter()->m_368, circle->getCenter()->m_376, true);
+#else
                     setXY(circle->getCenter()->m_368, circle->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = circle->getCenter()->m_368 + circle->m_384 * cos(m_512);
                     double y = circle->getCenter()->m_376 - circle->m_384 * sin(m_512);
@@ -621,7 +637,7 @@ void DMSONPoint::drawMoveCartoon()
                     break; \
                 } \
                 p = function->m_400[m_520]; \
-                while (p.x >= 400) { \
+                while (p.x >= gOutside) { \
                     m_520 += m_48; \
                     if (m_520 >= count) { \
                         m_520 = old; \
@@ -639,7 +655,7 @@ void DMSONPoint::drawMoveCartoon()
                     break; \
                 } \
                 p = function->m_400[m_520]; \
-                while (p.x >= 400) { \
+                while (p.x >= gOutside) { \
                     m_520 -= m_48; \
                     if (m_520 < 0) { \
                         m_520 = old; \

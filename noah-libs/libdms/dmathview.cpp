@@ -33,6 +33,7 @@
 #include "dmsthreepointangle.h"
 #include "dmstracepixmap.h"
 #include <qpushbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
+#include <qpe/noahrootfs.h>
 
 bool bLoadSuccess = true;
 DMathView *m_pDMathView;
@@ -329,7 +330,7 @@ int DMathView::saveAllObjectRecord(bool finish, QString name)
             m_pDMSObjectList->saveAllObjectToFile(s);
         if (m_phandle)
             m_phandle->saveCartoon(s);
-        FILE *fp = fopen("/tmp/tmpdms.dms", "wb");
+        FILE *fp = fopen(NOAH_PATH_C("/tmp/tmpdms.dms"), "wb");
         if (fp) {
             fwrite(buffer.data(), buffer.size(), 1, fp);
             fclose(fp);
@@ -362,7 +363,7 @@ int DMathView::saveAllObjectRecord(bool finish, QString name)
         writeInt(8, buffer, size);
         writeQString(12, buffer, DMSVersionInfo, 8);
         writeInt(20, buffer, 1);
-        FILE *fp = fopen(QTextCodec::codecForName("GBK")->fromUnicode(name), "wb");
+        FILE *fp = fopen(NOAH_PATH_C(QTextCodec::codecForName("GBK")->fromUnicode(name)), "wb");
         if (fp) {
             fwrite(buffer.data(), buffer.size(), 1, fp);
             fclose(fp);
@@ -419,7 +420,7 @@ int DMathView::saveAllObject(QString &name)
     writeInt(4, buffer, sum);
     writeInt(8, buffer, size);
     writeQString(12, buffer, DMSVersionInfo, 8);
-    FILE *fp = fopen(QTextCodec::codecForName("GBK")->fromUnicode(name), "wb");
+    FILE *fp = fopen(NOAH_PATH_C(QTextCodec::codecForName("GBK")->fromUnicode(name)), "wb");
     if (fp) {
         fwrite(buffer.data(), buffer.size(), 1, fp);
         fclose(fp);

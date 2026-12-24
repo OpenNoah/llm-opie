@@ -385,7 +385,11 @@ QString DMSEllipse::FormExpression(double *p)
         if (fabs(2 * p[3]) >= 0.01) {
             if (p[3] > 0)
                 exp += QString("+");
+#ifdef NOAH_HOST_PORT
+            exp += PointSavePos(2 * p[3]);
+#else
             exp += PointSavePos(p[3]);          // vendor: half of the coefficient
+#endif
             exp += names[3];
         }
         if (fabs(p[1]) >= 0.01) {

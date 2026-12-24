@@ -17,7 +17,7 @@
 #define EXP_LIMIT 1e100         // larger values count as infinite
 #define VALUE_LIMIT 10000       // graphs: larger values are not drawn
 #define SKIPPED 10001           // graphs: a step of floor, sgn or round lies before this point
-#define OUTSIDE 400             // graphs: screen coordinate of "no point"
+#define OUTSIDE gOutside             // graphs: screen coordinate of "no point"
 
 // a step of the function was met; index and values at the last points
 int floorisFirst = 1;
@@ -125,7 +125,7 @@ tag_CDMSPOLYGON FunctionCompute(char *func, int range, double a, double b)
     p->count = 0;
     p->point = NULL;
     tag_CDMSPOLYGON result;
-    double right = ScreenXtoX(gScreenWidth);
+    double right = ScreenXtoX(gDrawWidth);
     double left = ScreenXtoX(0);
     double m, l, r;
     char *c;
@@ -153,6 +153,9 @@ tag_CDMSPOLYGON FunctionCompute(char *func, int range, double a, double b)
             break;
     if (*c) {
         n = PicLevelPresion * 107 + 107;
+#ifdef NOAH_HOST_PORT
+        n = n * gDrawWidth / gScreenWidth;
+#endif
         STEP = (right - left) / (n - 2);
         p->point = new tag_CDMSPOINT[n];
         if (p->point == NULL)
@@ -359,6 +362,10 @@ double FunctionValue(const char *func, int *state)
     } else if (!(y > -EXP_LIMIT && y < EXP_LIMIT)) {
         *state = 2;
     }
+#ifdef NOAH_HOST_PORT
+    if (error != NULL && *state == 0 && *func)
+        *state = 2;         // a formula with an error has no value
+#endif
     if (fabs(y) >= EXP_LIMIT) {
         if (y > 0)
             y = EXP_LIMIT;

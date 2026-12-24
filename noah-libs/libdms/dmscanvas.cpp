@@ -117,6 +117,21 @@ void DMSCanvas::CreatePixmap()
 
 void DMSCanvas::setSize(int w, int h)
 {
+#ifdef NOAH_HOST_PORT
+    // a host window can be larger than the screen
+    if (m_164 && (w > m_164->width() || h > m_164->height())) {
+        sem_wait(&eventSem);
+        const int width = QMAX(w, m_164->width());
+        const int height = QMAX(h, m_164->height());
+        m_168->end();
+        m_164->resize(width, height);
+        m_164->fill(Qt::white);
+        m_168->begin(m_164);
+        QCanvas::resize(width, height);
+        ComputeAll = 1;         // curves reach to the new edge
+        sem_post(&eventSem);
+    }
+#endif
     m_172 = w;
     m_176 = h;
 }

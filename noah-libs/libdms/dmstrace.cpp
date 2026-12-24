@@ -44,8 +44,8 @@ void DMSTrace::ComputePoint()
 void DMSTrace::draw(QPainter &p)
 {
     for (int i = 1; i < 36; i++) {
-        if (m_368.point(i - 1).y() >= -10 && m_368.point(i - 1).y() <= 250 && m_368.point(i).x() >= -10
-            && m_368.point(i).x() <= 330)
+        if (m_368.point(i - 1).y() >= -10 && m_368.point(i - 1).y() <= gDrawHeight + 10 && m_368.point(i).x() >= -10
+            && m_368.point(i).x() <= gDrawWidth + 10)
             p.drawLine(m_368.point(i - 1), m_368.point(i));
     }
     qDebug("--------------DMSTrace::draw() 0000111-------");

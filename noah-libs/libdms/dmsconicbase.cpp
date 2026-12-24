@@ -20,6 +20,10 @@
 
 #include "dmshostinit.h"
 
+#ifdef NOAH_HOST_PORT
+QColor hostPixel(QPainter &p, int x, int y);    // dmsline.cpp
+#endif
+
 DMSConicBase::DMSConicBase(QCanvas *canvas)
     : DMSBaseAttribute(canvas), QCanvasPolygon(canvas)
 {
@@ -144,10 +148,14 @@ QColor DMSConicBase::getPixel(const QPoint &pos)
 
 void DMSConicBase::AlphaBlendPixel(QPainter &p, int x, int y, int r, int g, int b, double alpha)
 {
-    if (x < 0 || x >= gScreenWidth || y < 0 || y >= gScreenHeight)
+    if (x < 0 || x >= gDrawWidth || y < 0 || y >= gDrawHeight)
         return;
     int r0, g0, b0;
+#ifdef NOAH_HOST_PORT
+    hostPixel(p, x, y).rgb(&r0, &g0, &b0);
+#else
     getPixel(QPoint(x, y)).rgb(&r0, &g0, &b0);
+#endif
     p.setPen(QColor((int)(alpha * r + (1 - alpha) * r0), (int)(alpha * g + (1 - alpha) * g0),
                     (int)(alpha * b + (1 - alpha) * b0)));
     p.drawPoint(x, y);

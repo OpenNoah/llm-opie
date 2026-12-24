@@ -1188,7 +1188,11 @@ void DMSAngle::drawShape(QPainter &p)
             p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
             w += 4;
             h += 4;
+#ifdef NOAH_HOST_PORT
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
+#else
             p.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
+#endif
         } else if (m_368->type == 4) {
             p.setPen(QPen(Qt::blue, 1, SolidLine));
             p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));

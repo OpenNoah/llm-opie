@@ -23,6 +23,7 @@
 #include "global.h"
 #include "qpeapplication.h"
 #include "dmshostinit.h"
+#include <qpe/noahrootfs.h>
 
 void createProcess(char *name, const char *arg);
 int detect_Process(char *name);
@@ -34,7 +35,7 @@ int DMS::Play(char type, int x, int y, int w, int h, const char *name, unsigned 
     setGeometry(x, y, w, h);
     if (m_176 != "") {
         if (istmpFile(m_176.latin1()))
-            remove(m_176.latin1());
+            remove(NOAH_PATH_C(m_176.latin1()));
     }
     if (size == 0)
         return 0;
@@ -42,7 +43,7 @@ int DMS::Play(char type, int x, int y, int w, int h, const char *name, unsigned 
     m_168 = false;
     char file[260];
     if (QString(name).right(4).lower().compare(QString("*.dms").right(4).lower()) != 0) {
-        FILE *fp = fopen(name, "rb");
+        FILE *fp = fopen(NOAH_PATH_C(name), "rb");
         if (!fp)
             return 0;
         char *data = new char[size];
@@ -60,15 +61,17 @@ int DMS::Play(char type, int x, int y, int w, int h, const char *name, unsigned 
         }
         fclose(fp);
         strcpy(file, "/tmp/nhdmstmp.dms");
-        fp = fopen(file, "wb");
+        fp = fopen(NOAH_PATH_C(file), "wb");
         if (!fp) {
             delete[] data;
             return 0;
         }
         fwrite(data, len, 1, fp);
         fclose(fp);
+#ifndef NOAH_HOST_PORT
         sync();
         system("cat /proc/jz/ssfdc ");
+#endif
         delete[] data;
     } else {
         HOST_COPY(file, name, sizeof(file));
@@ -153,7 +156,7 @@ DMS::~DMS()
     }
     if (m_176 != "") {
         if (istmpFile(m_176.latin1()) != 0)
-            remove(m_176.latin1());
+            remove(NOAH_PATH_C(m_176.latin1()));
     }
 }
 

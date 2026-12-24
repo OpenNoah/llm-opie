@@ -119,7 +119,12 @@ void DMSVariables::ComputePoint()
                 if (m_384 < 0) {
                     if (m_376 != "")        // the second "=" is missing here
                         setText(QTextCodec::codecForName("GBK")->toUnicode(m_376.latin1()) + "="
-                                + QTextCodec::codecForName("GBK")->toUnicode(m_400.latin1()) + tr("未定义"));
+                                + QTextCodec::codecForName("GBK")->toUnicode(m_400.latin1()) + 
+#ifdef NOAH_HOST_PORT
+                                tr("=未定义"));
+#else
+                                tr("未定义"));
+#endif
                     else
                         setText(QTextCodec::codecForName("GBK")->toUnicode(m_400.latin1()) + tr("=未定义"));
                 } else {
@@ -204,7 +209,11 @@ void DMSVariables::GetDependList(QList<DMSVariables> &list)
 // Vendor: looks for the names in the new expression, not in the old one.
 void DMSVariables::setChangeExpress(QString expression)
 {
+#ifdef NOAH_HOST_PORT
+    QString text = m_400;           // the old one
+#else
     QString text = expression;
+#endif
     for (int i = 0; i < (int)variablelist.count(); i++) {
         DMSVariables *variable = variablelist.at(i);
         QString name = variable->variableName();

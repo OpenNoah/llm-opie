@@ -12,6 +12,11 @@
 #include <qgfx_qws.h>
 #endif
 
+#ifdef NOAH_HOST_PORT
+#include <qpainter.h>
+#include <qpixmap.h>
+#endif
+
 #include "dmathview.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
@@ -36,7 +41,11 @@ static inline void drawAlphaPoint(QPainter &p, int x, int y, double alpha, int r
     if (x >= DmsWidth || x < 0 || y >= DmsHeigth || y < 0)
         return;
     int r0, g0, b0;
+#ifdef NOAH_HOST_PORT
+    hostPixel(p, x, y).rgb(&r0, &g0, &b0);
+#else
     screenColor(x, y, &r0, &g0, &b0);
+#endif
     p.setPen(QColor((int)(alpha * r + (1 - alpha) * r0), (int)(alpha * g + (1 - alpha) * g0),
                     (int)(alpha * b + (1 - alpha) * b0)));
     p.drawPoint(x, y);
@@ -178,6 +187,19 @@ QString DMSLine::FormExpession2()
         x = ScreenXtoX(m_368->m_368);
         y = ScreenYtoY(m_368->m_376);
     }
+#ifdef NOAH_HOST_PORT
+    // the unit vector along the line, to the right
+    double dx = m_432 - m_416;
+    double dy = m_424 - m_440;
+    if (dx < 0) {
+        dx = -dx;
+        dy = -dy;
+    }
+    const double length = sqrt(dx * dx + dy * dy);
+    exp = "(x,y)=(" + PointSavePos(x) + "," + PointSavePos(y) + ")+t(" + PointSavePos(dx / length) + ","
+          + PointSavePos(dy / length) + ")";
+    return exp;
+#endif
     if (fabs(m_384) > 0.0001)
         sprintf(buf, "(%s,%s)+t(%s,%s)", PointSavePos(x).latin1(), PointSavePos(y).latin1(),
                 PointSavePos(cos(m_376 / m_384)).latin1(), PointSavePos(sin(m_376 / m_384)).latin1());
@@ -514,6 +536,21 @@ bool DMSLine::IsSetPoint(DMSPoint *point)
 {
     return point != 0;
 }
+
+#ifdef NOAH_HOST_PORT
+// The colour below a place of the drawing. A window has no frame buffer of its own there; the canvas is painted into a
+// pixmap first, which has what lies below (the device takes the colour of the picture before).
+QColor hostPixel(QPainter &p, int x, int y)
+{
+    if (p.device() && p.device()->devType() == QInternal::Pixmap) {
+        QPixmap *pixmap = (QPixmap *)p.device();
+        const QPoint at = p.xForm(QPoint(x, y));
+        if (pixmap->depth() == 32 && pixmap->rect().contains(at))
+            return QColor(*((QRgb *)pixmap->scanLine(at.y()) + at.x()) | 0xff000000);
+    }
+    return QColor(Qt::white);
+}
+#endif
 
 int DMSLine::rtti() const
 {

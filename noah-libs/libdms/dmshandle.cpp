@@ -1703,7 +1703,7 @@ void DMSHandle::addMoveButton(QPoint pt)
         if (m_512.count() == 2) {
             DMSCtrlButton *button = new DMSCtrlButton(m_52);
             allotmeasureTextPos();
-            if (m_dmeasureTexty + 10 >= gScreenHeight - 5)
+            if (m_dmeasureTexty + 10 >= gDrawHeight - 5)
                 allotmeasureTextPos();
             button->m_364->move(m_dmeasureTextx + 3, m_dmeasureTexty);
             m_dmeasureTexty += 10;
@@ -1727,7 +1727,7 @@ void DMSHandle::addCartoonButton()
     if (dialog->exec(0) == 1) {
         DMSCtrlButton *button = new DMSCtrlButton(m_52);
         allotmeasureTextPos();
-        if (m_dmeasureTexty + 10 >= gScreenHeight - 5)
+        if (m_dmeasureTexty + 10 >= gDrawHeight - 5)
             allotmeasureTextPos();
         button->m_364->move(m_dmeasureTextx + 3, m_dmeasureTexty);
         m_dmeasureTexty += 10;
@@ -5437,6 +5437,9 @@ int ReplaceVariables(QString &result, QString text, QString &display)
     int from = 0;
     for (int i = 0; i < 3; i++) {
         s = inverse[i];
+#ifdef NOAH_HOST_PORT
+        from = 0;       // the vendor goes on behind the last one: cos(30) in front of a sin(30) was not converted
+#endif
         while ((pos = result.find(s, from)) >= 0) {
             uint end = pos + 4;
             int depth = 0;
@@ -5464,12 +5467,19 @@ int ReplaceVariables(QString &result, QString text, QString &display)
     from = 0;
     for (int i = 0; i < 3; i++) {
         s = normal[i];
+#ifdef NOAH_HOST_PORT
+        from = 0;       // the vendor goes on behind the last one: cos(30) in front of a sin(30) was not converted
+#endif
         while ((pos = result.find(s, from)) >= 0) {
             if (pos != 0) {
                 if (result.at(pos - 1).unicode() == 'a') {
                     // the vendor's: what follows an asin is not looked at any more
                     from = pos + 3;
+#ifdef NOAH_HOST_PORT
+                    continue;
+#else
                     break;
+#endif
                 }
             }
             int start = pos + 3;
@@ -5494,7 +5504,11 @@ int ReplaceVariables(QString &result, QString text, QString &display)
             if (pattern.find(QRegExp(inside), 0) == -1) {
                 result = result.insert(end, ")*(PI/180)");
                 result = result.insert(start, "(");
+#ifdef NOAH_HOST_PORT
+                from = start;           // sin(sin(30))
+#else
                 from = end + 11;
+#endif
             }
         }
     }
@@ -5969,8 +5983,10 @@ void DMSHandle::setDMSshape(int shape)
         Config config("dms_config");
         config.setGroup("Args");
         config.writeEntry("StateShow", QString::number(m_pMainWin->m_212->isHidden()));
+#ifndef NOAH_HOST_PORT
         sync();
         system("cat /proc/jz/ssfdc ");
+#endif
     } else if (shape == 258) {
         DMSDialog *dialog = new DMSDialog(3, m_pMainWin);
         dialog->setCaption(QObject::tr("设置坐标"));
@@ -6086,8 +6102,10 @@ void DMSHandle::setDMSshape(int shape)
             config.writeEntry("isIntegerPoint", QString::number(isIntegerPoint != 0));
             config.writeEntry("PicLevelPresion", QString::number(PicLevelPresion));
             config.writeEntry("XUnit", QString::number(dialog->getXUnit()));
+#ifndef NOAH_HOST_PORT
             sync();
             system("cat /proc/jz/ssfdc ");
+#endif
             if (level != oldLevel)
                 QMessageBox::information(0, QObject::tr("注意"), QObject::tr("功能级别改变为『") + names[level] + QObject::tr("』!") + "\n" + QObject::tr("程序下次启动时生效。"));
         }
@@ -8790,7 +8808,7 @@ void DMSHandle::DmsMouseReleaseEvent(QPoint pt)
         if ((int)m_372.count() != 0) {
             DMSCtrlButton *button = new DMSCtrlButton(m_52);
             allotmeasureTextPos();
-            if (m_dmeasureTexty + 10 >= gScreenHeight - 5)
+            if (m_dmeasureTexty + 10 >= gDrawHeight - 5)
                 allotmeasureTextPos();
             button->m_364->move(m_dmeasureTextx + 3, m_dmeasureTexty);
             m_dmeasureTexty += 10;

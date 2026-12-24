@@ -21,6 +21,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 
 // The dialog's geometry.
 static QRect sfdRect( 57, 67, 205, 79 );
@@ -66,6 +69,13 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
            QDir::Dirs | QDir::Files | QDir::Drives);
     m_info = getShortPathInfo(d.absPath());
 
+#ifdef NOAH_HOST_ROOTFS
+    // find(1) would give the host's paths; and no thread, see start()
+    const QStringList found = noahFind(dir, m_ext);
+    for (uint i = 0; i < found.count(); i++)
+        emit oneFileHaveFound(found[i]);
+    return;
+#endif
     QString cmd = QString(QString("find %1 -name ") + m_ext + " -print > /tmp/sslfile.lst").arg(dir);
     system(cmd.latin1());
 
@@ -192,8 +202,15 @@ void NK2SearchFileDialog::start(const QStringList &paths, const QString &ext)
     if (getExitState() != T_RUNNING) {
         m_paths = paths;
         m_ext = ext;
+#ifdef NOAH_HOST_ROOTFS
+        // QString of Qt 2 is not made for threads
+        setExitState(T_RUNNING);
+        run();
+        setExitState(T_FINISHED);
+#else
         pthread_t thread = 0;
         pthread_create(&thread, 0, searchThread, this);
+#endif
         m_updateTimer = startTimer(60);
         m_finishTimer = startTimer(100);
     }

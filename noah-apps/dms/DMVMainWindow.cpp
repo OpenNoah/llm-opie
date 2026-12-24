@@ -37,6 +37,9 @@ DMVMainWindow::DMVMainWindow(QWidget *parent, const char *name, WFlags f)
     m_publisher = 0;
     m_dmsWindow = 0;
     m_showWidget = 0;
+#ifdef NOAH_HOST_RESIZE
+    m_layout = 0;
+#endif
     QFont ft(font());
     ft.setPointSize(16);
     setFont(ft);
@@ -94,7 +97,21 @@ void DMVMainWindow::initUI()
         m_list->setGeometry(201, 54, 255, 165);
     }
     readRecordInitList();
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+    m_layout = new NoahStretch(this, QSize(320, 214));
+    m_layout->stretch(m_list);
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void DMVMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQMainWindow::resizeEvent(e);
+    if (m_layout)
+        m_layout->apply();
+}
+#endif
 
 QPixmap DMVMainWindow::getPixmap(const char *name)
 {
@@ -143,6 +160,10 @@ DMVMainWindow::~DMVMainWindow()
 {
     qApp->removeEventFilter(this);
     QPEApplication::ungrabKeyboard();
+#ifdef NOAH_HOST_RESIZE
+    delete m_layout;
+    m_layout = 0;
+#endif
     if (m_publisher) {
         delete m_publisher;
         m_publisher = 0;

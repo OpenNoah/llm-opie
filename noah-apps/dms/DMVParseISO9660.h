@@ -41,6 +41,11 @@ public:
     bool backDir();
     void setRootDir();
     bool setDir(QString dir);
+#ifdef NOAH_HOST_ROOTFS
+    // The package is unpacked into a directory of this object's own; the
+    // settings keep the device's name for it.
+    static QString deviceDir(QString dir);
+#endif
     QString getParentNodeName();
 
     bool isOk() const { return m_ok; }
@@ -65,6 +70,9 @@ private:
     void loadConfigInfo();
     QString getNodeText(QDomNode node);
     void umountAllLoop();
+#ifdef NOAH_HOST_ROOTFS
+    QString m_mount;
+#endif
 
     bool m_ok;
     bool m_onlyInfo;

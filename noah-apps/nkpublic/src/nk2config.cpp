@@ -15,7 +15,9 @@ void NK2Config::write(const QString &name)
     if (i > 0)
         createDir(filename.left(i));
     Config::write();
+#ifndef NOAH_HOST_PORT
     system("sync");
+#endif
 }
 
 QStringList NK2Config::readGroupKeys(const QString &group)

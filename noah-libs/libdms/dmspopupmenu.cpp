@@ -1,5 +1,6 @@
 // A popup menu that can show a second menu beside one of its items.
 
+#include "noahresize.h"
 #include "dmspopupmenu.h"
 
 DMSPopupMenu::DMSPopupMenu(QString name, QString text, QWidget *parent)
@@ -23,7 +24,15 @@ DMSPopupMenu::DMSPopupMenu(QWidget *parent, QPoint pos, int id)
 
 void DMSPopupMenu::PopupMe()
 {
+#ifdef NOAH_HOST_RESIZE
+    // The places are those on the screen. The menus of the title bar (y 27) follow its right side.
+    QPoint pos = m_244 + noahWindowShift(parentWidget());
+    if (m_244.y() == 27)
+        pos.rx() += parentWidget()->topLevelWidget()->width() - 320;
+    popup(pos);
+#else
     popup(m_244);
+#endif
     emit signalPopup(m_264);
     emit signalPopupName(m_268);
 }

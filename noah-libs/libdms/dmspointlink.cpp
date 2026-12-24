@@ -418,7 +418,11 @@ void DMSPointLink::ComputePoint()
 #endif
         if (m_376 > 1e100 || m_376 < -1e100) {
             m_376 = 0;
+#ifdef NOAH_HOST_PORT
+            m_364->setXY(line->m_368->m_368, line->m_368->m_376, true);
+#else
             m_364->setXY(line->m_368->m_368, line->m_372->m_368, true);
+#endif
         } else if (m_384) {
             double x = 0;
             double y = 0;
@@ -442,7 +446,11 @@ void DMSPointLink::ComputePoint()
                 setExist(true);
                 if (m_392 > 1e100 || m_392 < -1e100) {
                     m_392 = 0;
+#ifdef NOAH_HOST_PORT
+                    m_364->setXY(circle->getCenter()->m_368, circle->getCenter()->m_376, true);
+#else
                     m_364->setXY(circle->getCenter()->m_368, circle->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = circle->getCenter()->m_368 + circle->m_384 * cos(m_392);
                     double y = circle->getCenter()->m_376 - circle->m_384 * sin(m_392);
@@ -460,7 +468,11 @@ void DMSPointLink::ComputePoint()
                 setExist(true);
                 if (m_392 > 1e100 || m_392 < -1e100) {
                     m_392 = 0;
+#ifdef NOAH_HOST_PORT
+                    m_364->setXY(fan->getCenter()->m_368, fan->getCenter()->m_376, true);
+#else
                     m_364->setXY(fan->getCenter()->m_368, fan->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = fan->getCenter()->m_368 + fan->m_384 * cos(m_392);
                     double y = fan->getCenter()->m_376 - fan->m_384 * sin(m_392);
@@ -478,7 +490,11 @@ void DMSPointLink::ComputePoint()
                 setExist(true);
                 if (m_392 > 1e100 || m_392 < -1e100) {
                     m_392 = 0;
+#ifdef NOAH_HOST_PORT
+                    m_364->setXY(arc->getCenter()->m_368, arc->getCenter()->m_376, true);
+#else
                     m_364->setXY(arc->getCenter()->m_368, arc->getCenter()->m_368, true);
+#endif
                 } else {
                     double x = arc->getCenter()->m_368 + arc->m_400 * cos(m_392);
                     double y = arc->getCenter()->m_376 - arc->m_400 * sin(m_392);
@@ -740,7 +756,7 @@ void DMSPointLink::drawMoveCartoon()
                     break; \
                 } \
                 p = function->m_400[m_400]; \
-                while (p.x >= 400) { \
+                while (p.x >= gOutside) { \
                     m_400 += m_48; \
                     if (m_400 >= count) { \
                         m_400 = old; \
@@ -757,7 +773,7 @@ void DMSPointLink::drawMoveCartoon()
                     break; \
                 } \
                 p = function->m_400[m_400]; \
-                while (p.x >= 400) { \
+                while (p.x >= gOutside) { \
                     m_400 -= m_48; \
                     if (m_400 < 0) { \
                         m_400 = old; \

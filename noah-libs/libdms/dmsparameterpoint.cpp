@@ -31,10 +31,15 @@ void DMSParameterPoint::ComputePoint()
         m_524->setText(QTextCodec::codecForName("GBK")->toUnicode(dmsName().latin1()) + "[x]=" + PointSavePos(m_368));
         m_528->setText(QTextCodec::codecForName("GBK")->toUnicode(dmsName().latin1()) + "[y]=" + PointSavePos(m_376));
         // vendor: values below -5000 become 5000, too
+#ifdef NOAH_HOST_PORT
+        m_368 = QMAX(-5000, QMIN(5000, m_368));
+        m_376 = QMAX(-5000, QMIN(5000, m_376));
+#else
         if (m_368 > 5000 || m_368 < -5000)
             m_368 = 5000;
         if (m_376 > 5000 || m_376 < -5000)
             m_376 = 5000;
+#endif
     } else {
         if (ReplaceVariables(m_512, m_488, m_492)) {
             m_368 = FunctionValue(m_512.latin1(), &xBad);

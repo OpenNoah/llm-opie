@@ -84,6 +84,7 @@
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
 #include <qbuttongroup.h>  // not needed; with it the compiler makes the same code as the vendor's
+#include <qpe/noahrootfs.h>
 
 bool isApp;
 DMSRecord *m_pRecordObj;
@@ -2864,7 +2865,7 @@ int MainWindow::saveMulDocObject(QString &name)
             }
         }
     }
-    FILE *file = fopen(QTextCodec::codecForName("GBK")->fromUnicode(name).data(), "wb");
+    FILE *file = fopen(NOAH_PATH_C(QTextCodec::codecForName("GBK")->fromUnicode(name).data()), "wb");
     if (file) {
         fwrite(data.data(), data.size(), 1, file);
         fclose(file);
@@ -2903,8 +2904,10 @@ void MainWindow::saveDmsFile(QString file)
             if (QFile::exists(str))
                 QFile::remove(str);
         }
+#ifndef NOAH_HOST_PORT
         sync();
         system("cat /proc/jz/ssfdc ");
+#endif
     }
 }
 

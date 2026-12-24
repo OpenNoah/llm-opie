@@ -14,6 +14,7 @@ class QListViewItem;
 class DMVShowPublisher;
 class DMVShowWidget;
 class MainWindow;
+#include "noahresize.h"
 
 class DMVMainWindow : public NMQMainWindow
 {
@@ -34,6 +35,9 @@ public slots:
 
 protected:
     bool eventFilter(QObject *o, QEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     void initUI();
@@ -51,6 +55,9 @@ private:
     std::vector<QString> m_sourcePaths;    // the packages, directories and files of m_list
     std::vector<QString> m_dirPaths;
     std::vector<QString> m_fileNames;
+#ifdef NOAH_HOST_RESIZE
+    NoahStretch *m_layout;
+#endif
 };
 
 #endif

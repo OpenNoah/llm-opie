@@ -3101,6 +3101,9 @@ char *ChangeMinusstring(char **out, char *s)
 }
 
 /* Free bytes. The vendor's product overflows at 2 GB; elsewhere INT_MAX is the most. The callers ask for 1 MB. */
+#ifdef NOAH_HOST_ROOTFS
+const char *noahCPath(const char *path, char *buf, unsigned size);
+#endif
 int GetDiskFreeSize(char *path)
 {
 #ifdef _WIN32
@@ -3110,8 +3113,13 @@ int GetDiskFreeSize(char *path)
     return n.QuadPart > INT_MAX ? INT_MAX : (int)n.QuadPart;
 #else
     struct statfs st;
+#ifdef NOAH_HOST_ROOTFS
+    char host[4096];
+    if (statfs(noahCPath(path, host, sizeof(host)), &st) == 0)
+#else
     sync();
     if (statfs(path, &st) == 0)
+#endif
 #ifdef __mips__
         return st.f_bsize * st.f_bfree;
 #else

@@ -113,7 +113,11 @@ void DMSFunctionIntegral::setfunctionPara(int kind, QString from, QString to, QS
     text = DMSGiacFunction::Simplif(m_396.latin1());
     m_384 = FunctionValue(text.latin1(), &bad);
     if (bad)
+#ifdef NOAH_HOST_PORT
+        m_384 = 4;
+#else
         m_376 = 4;      // vendor: not m_384
+#endif
 }
 
 // m_424 is the text for the parser, m_460 its derivative (empty if there is none), m_420 the text of a polar curve.
@@ -204,9 +208,9 @@ void DMSFunctionIntegral::ComputePoint()
     } else if (m_472 == 2) {
         if (ScreenXtoX(0) > m_376)
             m_376 = ScreenXtoX(0);
-        if (ScreenXtoX(gScreenWidth) < m_384)
-            m_384 = ScreenXtoX(gScreenWidth);
-        m_400 = gScreenWidth;
+        if (ScreenXtoX(gDrawWidth) < m_384)
+            m_384 = ScreenXtoX(gDrawWidth);
+        m_400 = gDrawWidth;
         m_480 = (m_384 - m_376) / m_400;
     }
     if (ReplaceVariables(m_436, m_424, m_428)) {
@@ -323,9 +327,9 @@ void DMSFunctionIntegral::draw(QPainter &p)
 {
     p.setPen(dmsPen());
     for (int i = 1; i < m_368; i++) {
-        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250) {
+        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= gDrawHeight + 10) {
             if (m_360.point(i).x() >= -10
-                       && m_360.point(i).x() <= 330) {
+                       && m_360.point(i).x() <= gDrawWidth + 10) {
                 p.drawLine(m_360.point(i - 1), m_360.point(i));
             }
         }
@@ -357,8 +361,8 @@ void DMSFunctionIntegral::draw(QPainter &p)
         painter.setPen(pen);
         painter.setBrush(dmsBrush());
         for (int i = 1; i < m_368; i++) {
-            if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250 && m_360.point(i).x() >= -10
-                && m_360.point(i).x() <= 330)
+            if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= gDrawHeight + 10 && m_360.point(i).x() >= -10
+                && m_360.point(i).x() <= gDrawWidth + 10)
                 painter.drawLine(m_360.point(i - 1), m_360.point(i));
         }
         color++;
@@ -440,7 +444,11 @@ Tag_CDMSLine DMSFunctionIntegral::getFunctionLine()
         DMSGiacFunction::getFunctionLineCoeff((char *)text.latin1(), coef, 1);
         for (int i = 0; i < 2; i++) {
             v[i] = VariableFunctionValue(coef[i], 0, &ok);
+#ifdef NOAH_HOST_PORT
+            if (!ok)
+#else
             if (ok)     // vendor: 1 is success, so all become 0. The texts are not freed
+#endif
                 v[i] = 0;
         }
         line.a = v[0];

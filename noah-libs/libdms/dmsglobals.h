@@ -51,6 +51,17 @@ extern double DmsZoomY;
 extern double DmsZoom;
 extern double DmsWidth;
 extern double DmsHeigth;
+
+// How far curves and areas are computed: the screen, or a host window larger than it
+#ifdef NOAH_HOST_PORT
+#define gDrawWidth ((int)QMAX((double)gScreenWidth, DmsWidth))
+#define gDrawHeight ((int)QMAX((double)gScreenHeight, DmsHeigth))
+#define gOutside 9000
+#else
+#define gDrawWidth gScreenWidth
+#define gDrawHeight gScreenHeight
+#define gOutside 400            // graphs: screen coordinate of "no point"
+#endif
 extern int pointNubmer;
 extern int gScreenWidth;
 extern int gScreenHeight;

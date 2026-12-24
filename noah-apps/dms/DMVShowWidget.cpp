@@ -26,6 +26,9 @@
 #include "DMVParseISO9660.h"
 #include "mainwindow.h"
 #include "dmsstattable.h"
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 
 DMVShowWidget::DMVShowWidget(QMap<QString, QString> &tags, QString xmlFile, QWidget *parent,
                              const char *name, WFlags f)
@@ -218,7 +221,11 @@ DMVShowWidget::~DMVShowWidget()
         m_parse = 0;
     }
     if (QFile::exists("/tmp/tmpDMS/"))
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/tmp/tmpDMS/");
+#else
         system("rm -rf /tmp/tmpDMS/");
+#endif
     qApp->removeEventFilter(this);
 }
 
@@ -293,7 +300,11 @@ void DMVShowWidget::initUI()
         layout->addLayout(btnLayout);
     }
     if (!QFile::exists("/tmp/tmpDMS/")) {
+#ifdef NOAH_HOST_ROOTFS
+        if (noahMakeDir("/tmp/tmpDMS/")) {
+#else
         if (system("mkdir /tmp/tmpDMS/")) {
+#endif
             m_showEnterBtn = false;
             return;
         }

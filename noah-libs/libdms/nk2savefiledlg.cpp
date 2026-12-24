@@ -19,6 +19,7 @@
 #include "nmqdialog.h"
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
+#include <qpe/noahrootfs.h>
 
 QImage qembed_findImage_utility(const char *name);
 
@@ -52,7 +53,7 @@ void NK2SaveFileDlg::enterBtnClicked()
                 int n = QMessageBox::warning(this, tr("替换文件"), tr("确实要覆盖同名文\n件:") + str + "?", tr("是(Y)"), tr("否(N)"), QString(0), 1);
                 switch (n) {
                 case 0:
-                    remove((QString(PathDirectory[m_236]) + "/" + str).latin1());
+                    remove(NOAH_PATH_C((QString(PathDirectory[m_236]) + "/" + str).latin1()));
                     break;
                 case 1:
                     return;

@@ -525,8 +525,18 @@ void DMSRecord::load(QDataStream &s)
     if (version > 0) {
         s >> m_56;
         // the vendor reads ints here, save() writes two doubles
+#ifdef NOAH_HOST_PORT
+        double x = 0, y = 0;
+        s >> x;
+        s >> y;
+        if (x >= 1 && x < 1e6 && y >= 1 && y < 1e6) {
+            m_60 = (int)x;
+            m_64 = (int)y;
+        }
+#else
         s >> m_60;
         s >> m_64;
+#endif
     }
 }
 

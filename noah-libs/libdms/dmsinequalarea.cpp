@@ -243,8 +243,8 @@ void DMSInequalArea::ComputePoint()
         str += "[" + QString::number(coff->m_0) + "," + QString::number(coff->m_16) + "," + QString::number(coff->m_32) + "],";
     }
     double left = ScreenXtoX(0);
-    double right = ScreenXtoX(gScreenWidth);
-    double bottom = ScreenYtoY(gScreenHeight);
+    double right = ScreenXtoX(gDrawWidth);
+    double bottom = ScreenYtoY(gDrawHeight);
     double top = ScreenYtoY(0);
     str += "[1,0," + QString::number(left) + "],[1,0," + QString::number(right) + "],[0,1," + QString::number(bottom)
         + "],[0,1," + QString::number(top) + "]]";

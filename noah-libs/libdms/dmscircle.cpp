@@ -15,6 +15,13 @@
 #include "dmstracepixmap.h"
 #include "dmshostinit.h"
 
+// larger circles are not drawn
+#ifdef NOAH_HOST_PORT
+#define MAX_RADIUS (gDrawWidth + gDrawHeight)
+#else
+#define MAX_RADIUS 400
+#endif
+
 #ifndef __mips__
 // Three points on one line have no center: the vendor deletes it and then saves through the null pointer. Here a hidden
 // point takes its place in the file, and is skipped when the file is read again.
@@ -100,8 +107,13 @@ QString DMSCircle::FormExpession1()
     double x = ScreenXtoX(m_368);
     double y = ScreenYtoY(m_376);
     double r = m_384 / DmsZoom;
+#ifdef NOAH_HOST_PORT
+    double d = -2 * x;
+    double e = -2 * y;
+#else
     double d = 2 * x;
     double e = 2 * y;
+#endif
     double f = x * x + y * y - r * r;
     QString exp("x^2+y^2");
     if (fabs(d) > 0.01) {
@@ -189,7 +201,7 @@ void DMSCircle::drawShape(QPainter &p)
                 painter.setPen(NoPen);
             }
             painter.setBrush(brush);
-            if (m_384 > 400)
+            if (m_384 > MAX_RADIUS)
                 return;
             if (a1 == 0 && a2 == 16 * 360)
                 painter.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
@@ -205,7 +217,7 @@ void DMSCircle::drawShape(QPainter &p)
         p.setRasterOp(CopyROP);
     p.setBrush(dmsBrush());
     p.setPen(dmsPen());
-    if (m_384 > 400)
+    if (m_384 > MAX_RADIUS)
         return;
     if (a1 == 0 && a2 == 16 * 360)
         p.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
