@@ -19,6 +19,10 @@ MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
 # The sources are UTF-8, the strings in the binary GBK (see ../../noah-apps/HandBookcase).
 CXXFLAGS += -fPIC -finput-charset=UTF-8 -fexec-charset=GBK
+# Not on the device: the exceptions of Giac are caught in the wrappers around its calls.
+ifeq ($(findstring mips,$(TC)),)
+dmsgiacfunction.o: CXXFLAGS += -fexceptions
+endif
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libdms.so
 NCMP     ?= ../../../np1501/scripts/ncmp.py

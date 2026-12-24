@@ -2,6 +2,7 @@
 
 #include "dmspublic.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
@@ -61,8 +62,19 @@ void DMSFunctionReal::ConstructExpress()
     }
     if (m_564 == 0) {
         double *coef = (double *)malloc((m_572 + 1) * sizeof(double));      // vendor: never freed; not set by the call if
-                                                                                // they do not suffice (too few, same x): 0 on a host
+                                                                                // they do not suffice (too few, same x)
+#ifndef __mips__
+        for (int i = 0; i <= m_572; i++)
+            coef[i] = HUGE_VAL;         // stays if there is no line
+#endif
         DMSGiacFunction::Fittingequation(m_568, m_532.count(), coef, m_572);
+#ifndef __mips__
+        bool line = coef[0] != HUGE_VAL;    // vendor: y=nan*x+(nan)
+        if (line != dmsExist())
+            setExist(line);
+        for (int i = 0; !line && i <= m_572; i++)
+            coef[i] = 0;
+#endif
         for (int i = 0; i < m_572; i++)
             m_416 = m_416 + PointSavePos(coef[i]) + "*x+";
         m_416 = m_416 + "(" + PointSavePos(coef[m_572]) + ")";

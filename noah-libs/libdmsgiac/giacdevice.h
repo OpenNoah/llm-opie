@@ -132,4 +132,11 @@ void icas_eval(giac::gen &g, giac::gen &result, int &reading_file, std::string &
 
 }
 
+// What giachost.h has in another form
+#define TEXT(g) (g).print()
+#define ITEM(g, i) (*(g)._VECTptr)[i]
+#define SIZE(g) (g)._VECTptr->size()
+#define ARGUMENTS(v) v
+#define POINT(v) v
+
 #endif

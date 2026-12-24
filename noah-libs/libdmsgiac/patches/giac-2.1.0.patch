@@ -1,0 +1,98 @@
+For Giac 2.1.0 (giac_2.1.0-7.tar.gz, sha256 a392ec533115de8773489f10297b3e6c8b30bc96ab4603846ae099660e491620), configured with
+-DDOUBLEVAL in CXXFLAGS. The same changes fit 1.9.0-93 and 1.9.0-999. Remove
+config.h and src/config.h of the archive first: they belong to its author's machine and hide those that configure makes.
+Each change has its reason:
+
+first.h     -DDOUBLEVAL, which the header offers, had no effect on 64-bit little endian: doubles lost their last 5 bits.
+gen.cc      with DOUBLEVAL the display flag of a complex number was read from padding: i printed as a polar number at random.
+modpoly.cc  gcdmodpoly(): the local q hid the parameter q, the second division read freed memory. Two integrals crashed.
+prog.cc     rand() read the first item of an empty argument list.
+intg.cc     Romberg integration did not stop if its error is no number: acos(sgn(cos(x))) hung.
+moyal.cc    binomial(3,54.5,1/3) swapped its last two arguments without end: stack overflow.
+
+--- a/src/first.h
++++ b/src/first.h
+@@ -435,7 +435,7 @@
+ #endif
+ #endif
+ 
+-#if __BYTE_ORDER__ ==__ORDER_LITTLE_ENDIAN__ && SIZEOF_VOID_P==8 //(defined(__LP64__) || defined(_WIN64) || (defined(x86_64) && !defined(__ILP32__)) || defined(_M_X64) || defined(__ia64) || defined (_M_IA64) || defined(__aarch64__) || defined(__powerpc64__))
++#if __BYTE_ORDER__ ==__ORDER_LITTLE_ENDIAN__ && SIZEOF_VOID_P==8 && !defined DOUBLEVAL //(defined(__LP64__) || defined(_WIN64) || (defined(x86_64) && !defined(__ILP32__)) || defined(_M_X64) || defined(__ia64) || defined (_M_IA64) || defined(__aarch64__) || defined(__powerpc64__))
+ #if !defined(BUILDING_NODE_EXTENSION) || !defined(_WIN64)
+ #define SMARTPTR64
+ #endif
+--- a/src/gen.cc
++++ b/src/gen.cc
+@@ -705,7 +705,8 @@
+   int * complex_display_ptr(const gen & g) {
+     if (g.type!=_CPLX)
+       return 0;
+-    return (int *)(g._CPLXptr)-1;
++    // not (int *)(g._CPLXptr)-1: with DOUBLEVAL there are 4 unused bytes between display and re
++    return &((ref_complex *)((char *)g._CPLXptr-((char *)&((ref_complex *)16)->re-(char *)16)))->display;
+   }
+ 
+   gen::gen(long i) { 
+--- a/src/intg.cc
++++ b/src/intg.cc
+@@ -5454,6 +5454,9 @@
+ 	  cur_line.push_back((pui9*cur_line[j]-old_line[j])/(pui9-1));
+ 	}
+ 	gen err=abs(old_line[i]-cur_line[i+1],contextptr);
++	// no number: it cannot converge, and the expression grows with each step
++	if (evalf_double(err,1,contextptr).type!=_DOUBLE_ && err.type!=_REAL && err.type!=_FLOAT_)
++	  return undef;
+ 	if (i>nmax/2 && (ck_is_greater(eps,err,contextptr)
+ 			 || ck_is_greater(eps*abs(cur_line[i+1],contextptr),err,contextptr)) )
+ 	  return (old_line[i]+cur_line[i+1])/2;
+@@ -5496,6 +5499,9 @@
+ 	cur_line.push_back((pui4*cur_line[j]-old_line[j])/(pui4-1));
+       }
+       gen err=abs(old_line[i]-cur_line[i+1],contextptr);
++      // no number: it cannot converge, and the expression grows with each step
++      if (evalf_double(err,1,contextptr).type!=_DOUBLE_ && err.type!=_REAL && err.type!=_FLOAT_)
++        return undef;
+       if (i>nmax/2 && (ck_is_greater(eps,err,contextptr)
+ 		       || ck_is_greater(eps*abs(cur_line[i+1],contextptr),err,contextptr)) )
+ 	return (old_line[i]+cur_line[i+1])/2;
+--- a/src/modpoly.cc
++++ b/src/modpoly.cc
+@@ -6817,11 +6817,11 @@
+ 	env->complexe=true;
+ 	a=(g1+g2)-cst_i*ig*(g1-g2);
+ 	mulmodpoly(a,invmod(2,env->modulo),env,a);
+-	modpoly & q=g1; modpoly & r=g2;
+-	DivRem(p,a,env,q,r);
+-	if (r.empty()){
+-	  DivRem(q,a,env,q,r);
+-	  if (r.empty())
++	modpoly & quo=g1; modpoly & rem=g2; // not q, it would hide the second polynomial
++	DivRem(p,a,env,quo,rem);
++	if (rem.empty()){
++	  DivRem(q,a,env,quo,rem);
++	  if (rem.empty())
+ 	    return true;
+ 	}
+       }
+--- a/src/moyal.cc
++++ b/src/moyal.cc
+@@ -656,6 +656,8 @@
+     if (is_strictly_positive(k,contextptr) && is_strictly_greater(1,k,contextptr)){
+       if (is_strictly_positive(p,contextptr) && is_strictly_greater(1,p,contextptr))
+ 	return gensizeerr(contextptr);
++      if (pas_off_integers(p,contextptr)) // the call below would swap back, without end
++	return gensizeerr(contextptr);
+       return binomial(n,p,k,contextptr);	
+     }
+     if (k.type==_DOUBLE_ || k.type==_FLOAT_ || k.type==_FRAC || pas_off_integers(k,contextptr)){
+--- a/src/prog.cc
++++ b/src/prog.cc
+@@ -4344,7 +4344,7 @@
+     if (args.is_symb_of_sommet(at_discreted))
+       return vranm(1,args,contextptr)[0];
+ #endif
+-    if (args.type==_VECT && args._VECTptr->front()==at_multinomial) {
++    if (args.type==_VECT && !args._VECTptr->empty() && args._VECTptr->front()==at_multinomial) {
+       vecteur v=*args._VECTptr;
+       v.insert(v.begin(),1);
+       return _randvector(v,contextptr)._VECTptr->at(0);

@@ -230,6 +230,10 @@ struct tag_StatResult
         m_16 = "";
         m_20 = "";
         m_24 = 0.0;
+#ifndef __mips__
+        for (int i = 0; i < 1000; i++)      // vendor: unset without a result
+            m_32[i] = 0;
+#endif
     }
 
     QString m_0;

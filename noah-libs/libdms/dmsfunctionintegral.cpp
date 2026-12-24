@@ -25,6 +25,13 @@
 
 #include "dmshostinit.h"
 
+// Vendor: a second function without a value keeps the text of the one before.
+#ifdef __mips__
+#define SET_AGAIN 0
+#else
+#define SET_AGAIN 1
+#endif
+
 DMSFunctionIntegral::DMSFunctionIntegral(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)
 {
@@ -217,7 +224,7 @@ void DMSFunctionIntegral::ComputePoint()
             m_488 = DMSGiacFunction::GetFunctionIntegrateValue(s, &bad);
             qDebug("integralValue=%f", m_488);
             if (!bad) {
-                if (dmsExist()) {
+                if (dmsExist() || SET_AGAIN) {
                     setExist(false);
                     m_448->setText(QTextCodec::codecForName("GBK")->toUnicode("y") + "="
                                    + QTextCodec::codecForName("GBK")->toUnicode(m_432.latin1())
@@ -228,7 +235,7 @@ void DMSFunctionIntegral::ComputePoint()
             m_408 = (double *)malloc((m_400 + 1) * sizeof(double));
             bad = getRectHight((char *)m_436.latin1(), m_376, m_384, m_408, m_400 + 1);
             if (!bad) {
-                if (dmsExist()) {
+                if (dmsExist() || SET_AGAIN) {
                     setExist(false);
                     m_448->setText(QTextCodec::codecForName("GBK")->toUnicode("y") + "="
                                    + QTextCodec::codecForName("GBK")->toUnicode(m_432.latin1())
@@ -247,6 +254,10 @@ void DMSFunctionIntegral::ComputePoint()
                         m_408[i] = m_408[i + 1];
                 }
             }
+#ifndef __mips__
+            if (!dmsExist())        // vendor: with kind 2 it stays away once there was no value
+                setExist(true);
+#endif
             double sum = 0;
             for (int i = 0; i < m_400; i++)
                 sum += m_408[i];

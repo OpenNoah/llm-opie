@@ -175,10 +175,18 @@ double CMathParser::mypow( double x, double y )
 {
     double r;
     if (x < 0) {
-	if (Divided == 1 && AfterDivide == 2) {
+#ifdef __mips__
+	if (Divided == 1 && AfterDivide == 2) {		// vendor: also for 1/3*x^2, which gets the wrong sign
+#else
+	if (Divided == 1 && AfterDivide == 2 && y == Numerator / Denominator && y != floor(y)) {	// x^(1/3), but not 1/3*x^2
+#endif
 	    int n = dmsInt(Denominator) * 10000;
 	    int m = dmsInt(Numerator) * 10000;
 	    int d = maxCmd( n, m );
+#ifndef __mips__
+	    if (d == 0)		// vendor: both parts of the quotient between -1 and 1, the division by 0 ends the program
+		d = 1;		// n = 0 counts as even below
+#endif
 	    n = n / d;
 	    if (n % 2 != 0) {
 		m = m / d;

@@ -3,6 +3,9 @@
 #   make         build it against the vendor's libgiac (which is not in the tree)
 #   make cmp     compare it with the vendor library function by function
 #   make check   compare NEEDED, SONAME, RPATH, exports and imports
+#   make host    build host/libdmsgiac.so against a current Giac: GIACSRC=<source>, patched with patches/, and
+#                GIACBUILD=<build directory>, configured with -DDOUBLEVAL in CXXFLAGS; HOSTQTINC, HOSTQTLIB for Qt.
+#                Without -fno-exceptions: libdms catches what Giac throws.
 #
 # Flags: -O2; no .gcc_except_table and no typeinfo: -fno-exceptions -fno-rtti.
 
@@ -34,6 +37,22 @@ $(TARGET): $(OBJS)
 	$(TC)g++ -shared -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed -Wl,-rpath,$(RPATH) \
 		-L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTDIR)/lib $(LIBS)
 
+HOSTCXX   ?= g++
+HOSTQTINC ?= $(QTINC)
+HOSTQTLIB ?= $(QTDIR)/lib
+HOSTFLAGS ?= -O2 -fPIC -fno-rtti -fwrapv -fno-strict-aliasing -DQWS -w
+# as Giac's own files are compiled
+GIACFLAGS  = -DDOUBLEVAL -DHAVE_CONFIG_H -DIN_GIAC -DUSE_OBJET_BIDON -DGIAC_GENERIC_CONSTANTS -DTIMEOUT \
+             -U_GLIBCXX_ASSERTIONS -I$(GIACBUILD) -I$(GIACBUILD)/src -I$(GIACSRC)/src
+
+host: host/$(TARGET)
+
+host/$(TARGET): dmsgiac.cpp giachost.h dmsgiacprograms.h
+	@test -n "$(GIACSRC)" -a -n "$(GIACBUILD)" || { echo "GIACSRC= and GIACBUILD= are needed"; exit 1; }
+	@mkdir -p host
+	$(HOSTCXX) $(HOSTFLAGS) -fpermissive $(GIACFLAGS) -I. -I../libdms -I$(HOSTQTINC) -c dmsgiac.cpp -o host/dmsgiac.o
+	$(HOSTCXX) -shared -o $@ host/dmsgiac.o -L$(GIACBUILD)/src/.libs -lgiac -L$(HOSTQTLIB) -lqte
+
 cmp: $(TARGET)
 	-python3 $(NCMP) $(VENDOR) $(TARGET)
 
@@ -51,5 +70,6 @@ check: $(TARGET)
 
 clean:
 	rm -f *.o *.d *.ours *.vendor $(TARGET)
+	rm -rf host
 
-.PHONY: all cmp check clean
+.PHONY: all host cmp check clean
