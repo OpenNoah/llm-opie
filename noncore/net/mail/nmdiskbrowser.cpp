@@ -1,5 +1,6 @@
 /* NMDiskItem, NMDiskView, NMDiskBrowser -- see nmdiskbrowser.h. */
 
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "nmdiskbrowser.h"
 #include "nmfiletypeiconset.h"
 #include "nmshiftlabel.h"
@@ -331,7 +332,11 @@ void NMDiskView::generateDir( const QString &dir )
     emit dirChanged();
 
     // the directory is watched: signal SIGRTMIN+1, see NMDiskBrowser::init()
-    fd = open( path.local8Bit(), O_RDONLY );
+#ifdef NOAH_HOST_PORT
+    if ( fd > 0 )
+        ::close( fd );
+#endif
+    fd = open( NOAH_PATH_C( path.local8Bit() ), O_RDONLY );
     fcntl( fd, F_SETSIG, SIGRTMIN + 1 );
     fcntl( fd, F_NOTIFY, DN_DELETE | DN_CREATE | DN_RENAME );
 }
@@ -517,7 +522,7 @@ void NMDiskBrowser::updateDirMenu()
 void NMDiskBrowser::cleanUp()
 {
     QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
-    system( cmd.local8Bit() );
+    system( NOAH_SHELL_C( cmd.local8Bit() ) );
 }
 
 QString NMDiskBrowser::GetButtonImageSrc( WindowDecorationInterface::Button button, int state ) const
@@ -636,7 +641,12 @@ QString NMDiskView::nameFilter() const
 
 QString NMDiskView::getAddAttachmentPath()
 {
+#ifdef NOAH_HOST_PORT       // was the file clicked last, whichever is selected
+    NMDiskItem *i = (NMDiskItem *)currentItem();
+    return i && i->isSelected() && i->isFile() ? i->getFilePath() : QString( "" );
+#else
     return m_attachmentPath;
+#endif
 }
 
 void NMDiskBrowser::movingPath()

@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "smtpwrapper.h"
 #include "mailwrapper.h"
 #include "abstractmail.h"
@@ -109,7 +110,11 @@ void SMTPwrapper::smtpSend( mailmime *mail,bool later) {
 
     mailmessage * msg = 0;
     msg = mime_message_init(mail);
+#ifdef NOAH_HOST_PORT
+    mime_message_set_tmpdir(msg,NOAH_PATH_C("/tmp"));
+#else
     mime_message_set_tmpdir(msg,getenv( "HOME" ));
+#endif
     int r = mailmessage_fetch(msg,&data,&size);
     mime_message_detach_mime(msg);
     mailmessage_free(msg);
@@ -183,6 +188,9 @@ int SMTPwrapper::start_smtp_tls()
 
 void SMTPwrapper::connect_server()
 {
+#ifdef NOAH_HOST_PORT
+    QCString typedUser, typedPass;
+#endif
     const char *server, *user, *pass;
     bool ssl;
     uint16_t port;
@@ -236,6 +244,10 @@ void SMTPwrapper::connect_server()
         }
     }
 
+#ifdef NOAH_HOST_PORT       // no connection, nothing to encrypt
+    if (!result)
+        try_tls = false;
+#endif
     if (try_tls) {
         err = start_smtp_tls();
         if (err != MAILSMTP_NO_ERROR) {
@@ -259,8 +271,15 @@ void SMTPwrapper::connect_server()
             login.show();
             if ( QDialog::Accepted == login.exec() ) {
                 // ok
+#ifdef NOAH_HOST_PORT       // the dialog and its texts go
+                typedUser = login.getUser().latin1();
+                typedPass = login.getPassword().latin1();
+                user = typedUser;
+                pass = typedPass;
+#else
                 user = login.getUser().latin1();
                 pass = login.getPassword().latin1();
+#endif
             } else {
                 result = 0;
                 failuretext=tr("Login aborted - storing mail to localfolder");
@@ -280,6 +299,10 @@ void SMTPwrapper::connect_server()
             }
         }
     }
+#ifdef NOAH_HOST_PORT       // smtpSend() went on without the encryption or the login asked for
+    if (!result)
+        disc_server();
+#endif
 }
 
 void SMTPwrapper::disc_server()
@@ -292,6 +315,38 @@ void SMTPwrapper::disc_server()
     }
 }
 
+#ifdef NOAH_HOST_PORT
+/* The mail without its Bcc lines, which everybody would get to read. */
+static QCString withoutBcc(const char*data,size_t size)
+{
+    QCString out(size+1);
+    size_t o = 0, i = 0;
+    bool skip = false;
+    while (i < size) {
+        size_t e = i;
+        while (e < size && data[e] != '\n')
+            ++e;
+        if (e < size)
+            ++e;
+        if (e-i <= 2 && (data[i] == '\n' || data[i] == '\r')) {   // the text follows
+            memcpy(out.data()+o,data+i,size-i);
+            o += size-i;
+            break;
+        }
+        if (data[i] != ' ' && data[i] != '\t')
+            skip = e-i > 4 && qstrnicmp(data+i,"bcc:",4) == 0;
+        if (!skip) {
+            memcpy(out.data()+o,data+i,e-i);
+            o += e-i;
+        }
+        i = e;
+    }
+    out.data()[o] = 0;
+    out.truncate(o);
+    return out;
+}
+#endif
+
 int SMTPwrapper::smtpSend(char*from,clist*rcpts,const char*data,size_t size )
 {
     int err,result;
@@ -301,7 +356,12 @@ int SMTPwrapper::smtpSend(char*from,clist*rcpts,const char*data,size_t size )
 
     result = 1;
     if (m_smtp) {
+#ifdef NOAH_HOST_PORT
+        QCString toSend = withoutBcc(data,size);
+        err = mailsmtp_send( m_smtp, from, rcpts, toSend.data(), toSend.length() );
+#else
         err = mailsmtp_send( m_smtp, from, rcpts, data, size );
+#endif
         if ( err != MAILSMTP_NO_ERROR ) {
             failuretext=tr("Error sending mail: %1").arg(mailsmtpError(err));
             result = 0;
@@ -353,7 +413,9 @@ int SMTPwrapper::sendQueuedMail(AbstractMail*wrap,const RecMailP&which) {
     int err = mailimf_fields_parse( data->Content(), data->Length(), &curTok, &fields );
     if (err != MAILIMF_NO_ERROR) {
         delete data;
+#ifndef NOAH_HOST_PORT      // flushOutbox() uses and deletes it
         delete wrap;
+#endif
         return 0;
     }
 

@@ -314,7 +314,11 @@ QString Genericwrapper::parseMailbox( mailimf_mailbox *box )
     if ( box->mb_display_name == NULL ) {
         result.append( box->mb_addr_spec );
     } else {
+#ifdef NOAH_HOST_PORT       // latin1 has no Chinese names
+        result.append( convert_String(box->mb_display_name) );
+#else
         result.append( convert_String(box->mb_display_name).latin1() );
+#endif
         result.append( " <" );
         result.append( box->mb_addr_spec );
         result.append( ">" );
@@ -455,7 +459,11 @@ void Genericwrapper::parseList(QValueList<Opie::Core::OSmartPointer<RecMail> > &
         if (single_fields.fld_subject)
             mail->setSubject( convert_String(single_fields.fld_subject->sbj_value));
         if (single_fields.fld_from)
+#ifdef NOAH_HOST_PORT       // is decoded already
+            mail->setFrom(parseMailboxList(single_fields.fld_from->frm_mb_list));
+#else
             mail->setFrom(convert_String(parseMailboxList(single_fields.fld_from->frm_mb_list).latin1())); // np1501
+#endif
         if (!mbox_as_to) {
             if (single_fields.fld_to)
                 mail->setTo( parseAddressList( single_fields.fld_to->to_addr_list ) );

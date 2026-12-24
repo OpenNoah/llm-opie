@@ -1,3 +1,5 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
+#include <sys/stat.h>
 #include <stdlib.h>
 #include <qdir.h>
 #include <qapplication.h>
@@ -27,10 +29,23 @@ void Settings::checkDirectory()
 {
     // np1501: the accounts are on the user disk, was $HOME/Applications/opiemail
     if ( !QDir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + tr( "E-mail" ) ).exists() ) {
+#ifdef NOAH_HOST_PORT
+        QStringList dirs = QStringList::split( '/', tr( "E-mail" ) );
+        QString path = "/mnt/UsrDisk";
+        for ( QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it ) {
+            path += "/" + *it;
+            QDir().mkdir( path );
+        }
+#else
         QString cmd = "mkdir -p " + (QString) getenv( "HOME" ) + (QString) "/mnt/UsrDisk/" + tr( "E-mail" );
         system( cmd.local8Bit() );
+#endif
         odebug << "/mnt/UsrDisk/E-mail created" << oendl;
     }
+#ifdef NOAH_HOST_PORT
+    // the passwords in there are only scrambled
+    chmod( NOAH_PATH_C( ( "/mnt/UsrDisk/" + tr( "E-mail" ) ).local8Bit() ), 0700 );
+#endif
 }
 
 QList<Account> Settings::getAccounts()

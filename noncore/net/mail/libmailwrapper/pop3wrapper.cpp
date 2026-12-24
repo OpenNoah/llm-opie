@@ -89,8 +89,21 @@ RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {
         msg_cache.open(IO_ReadWrite|IO_Truncate);
         last_msg_id = mail->getNumber();
         err = mailsession_get_message(m_pop3->sto_session, mail->getNumber(), &mailmsg);
+#ifdef NOAH_HOST_PORT       // went on with the message it had not got
+        if (err != MAIL_NO_ERROR) {
+            last_msg_id = 0;
+            return body;
+        }
+#endif
         odebug << "liuhuang-----POP3wrapper::fetchBody:" << err << oendl;
         err = mailmessage_fetch(mailmsg,&message,&length);
+#ifdef NOAH_HOST_PORT
+        if (err != MAIL_NO_ERROR) {
+            last_msg_id = 0;
+            mailmessage_free(mailmsg);
+            return body;
+        }
+#endif
         odebug << "liuhuang-----POP3wrapper::fetchBody:" << err << oendl;
         msg_cache.writeBlock(message,length);
         // np1501
@@ -154,6 +167,9 @@ void POP3wrapper::listMessages(const QString &, QValueList<Opie::Core::OSmartPoi
 
 void POP3wrapper::login()
 {
+#ifdef NOAH_HOST_PORT
+    QCString typedUser, typedPass;
+#endif
     odebug << "-----liuhuang POP3wrapper::login()" << oendl;
     if (account->getOffline())
         return;
@@ -173,8 +189,15 @@ void POP3wrapper::login()
         login.show();
         if ( QDialog::Accepted == login.exec() ) {
             // ok
+#ifdef NOAH_HOST_PORT       // the dialog and its texts go
+            typedUser = login.getUser().latin1();
+            typedPass = login.getPassword().latin1();
+            user = typedUser;
+            pass = typedPass;
+#else
             user = login.getUser().latin1();
             pass = login.getPassword().latin1();
+#endif
         } else {
             // cancel
             odebug << "POP3: Login canceled" << oendl;
@@ -298,6 +321,10 @@ encodedString* POP3wrapper::fetchRawBody(const RecMailP&mail) {
     encodedString*res = 0;
     mailmessage * mailmsg = 0;
     int err = mailsession_get_message(m_pop3->sto_session, mail->getNumber(), &mailmsg);
+#ifdef NOAH_HOST_PORT
+    if (err != MAIL_NO_ERROR)
+        return 0;
+#endif
     err = mailmessage_fetch(mailmsg,&target,&length);
     if (mailmsg)
         mailmessage_free(mailmsg);

@@ -2,6 +2,10 @@
 
 /* OPIE */
 #include <opie2/odebug.h>
+#ifdef NOAH_HOST_PORT       // without libopiecore2, as the theme does
+#undef owarn
+#define owarn Opie::Core::ondDebug()
+#endif
 #include <qpe/timestring.h>
 /* QT */
 #include <qobject.h>

@@ -383,6 +383,9 @@ void OpieMail::mailLeftClicked(int button, QListViewItem *item,const QPoint&,int
 {
     // np1501: no second click while a mail opens. Vendor bug: after a click beside the mails none opens any more.
     if (!m_canClick) return;
+#ifdef NOAH_HOST_PORT
+    if (!m_clickopens || button!=1 || !item) return;
+#endif
     m_canClick = false;
     if (!m_clickopens) return;
     /* just LEFT button - or tap with stylus on pda */

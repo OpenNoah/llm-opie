@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "composemail.h"
 #include "viewmail.h"
 #include "nmdiskbrowser.h"
@@ -8,7 +9,9 @@
 
 /* OPIE */
 #include <opie2/odebug.h>
+#ifndef NOAH_HOST_PORT      // not used any more
 #include <opie2/ofiledialog.h>
+#endif
 #include <opie2/oimagescrollview.h>
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
@@ -208,6 +211,30 @@ void ViewMail::slotShowHtml( bool state )
     setMainText();
 }
 
+#ifdef NOAH_HOST_PORT
+/* The name to save an attachment under: the mail's without directories,
+ * and not that of a file that is there. */
+static QString attachmentName( const QString &dir, const QString &mailName )
+{
+    QString name = mailName;
+    for ( unsigned i = 0; i < name.length(); i++ )
+        if ( name[i] < ' ' )
+            name[i] = '_';
+    name = name.mid( QMAX( name.findRev( '/' ), name.findRev( '\\' ) ) + 1 );
+    while ( name[0] == '.' )
+        name = name.mid( 1 );
+    if ( name.isEmpty() )
+        name = "attachment";
+    int dot = name.findRev( '.' );
+    if ( dot < 0 )
+        dot = name.length();
+    QString s = name;
+    for ( int n = 2; QFile::exists( dir + "/" + s ); n++ )
+        s = name.left( dot ) + QString( "-%1" ).arg( n ) + name.mid( dot );
+    return s;
+}
+#endif
+
 void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int )
 {
     if (!item )
@@ -237,8 +264,10 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
     {
     case 0:
         {
+#ifndef NOAH_HOST_PORT
             MimeTypes types;
             types.insert( "all", "*" );
+#endif
             // np1501: the vendor's file browser instead of OFileDialog
             m_savePath = "";
             m_diskBrowser->exec( false );
@@ -253,7 +282,7 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
                     if ( m_savePath.compare( "/mnt" ) == 0 || m_savePath.compare( "/" ) == 0 )
                         m_savePath = "/mnt/UsrDisk";
                     struct statfs fs;
-                    if ( statfs( "/mnt/UsrDisk", &fs ) == -1 ) {
+                    if ( statfs( NOAH_PATH_C( "/mnt/UsrDisk" ), &fs ) == -1 ) {
                         perror( "statfs error!" );
                         delete content;
                         return;
@@ -265,9 +294,15 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
                         delete content;
                         return;
                     }
+#ifdef NOAH_HOST_PORT
+                    m_fileName = attachmentName( m_savePath, item->text( 2 ) );
+#endif
                     // Vendor bug: m_fileName is the name of the last attachment, whichever is saved
                     QFile output( m_savePath + "/" + m_fileName );
                     if ( !output.open( IO_WriteOnly ) ) {
+#ifdef NOAH_HOST_PORT
+                        QMessageBox::warning( 0, tr( "" ), QString::fromLocal8Bit( "附件保存失败" ), tr( "Ok" ) );
+#endif
                         delete content;
                         return;
                     }
@@ -287,6 +322,12 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
                         }
 #else
                         QFile::remove( str );
+#endif
+#ifdef NOAH_HOST_PORT
+                        // went on to say that it was saved
+                        delete content;
+                        QMessageBox::warning( 0, tr( "" ), QString::fromLocal8Bit( "附件保存失败" ), tr( "Ok" ) );
+                        return;
 #endif
                     }
                     delete content;
@@ -379,7 +420,11 @@ void ViewMail::setMail(const RecMailP&mail )
     m_mail2[1] = mail->CC();
     m_mail2[2] = mail->Bcc();
 
+#ifdef NOAH_HOST_PORT
+    setCaption( tr("E-Mail by %1").arg( m_mail[0] ) );
+#else
     setCaption( tr("E-Mail by %1") ); // np1501: vendor bug, the sender is not filled in
+#endif
     m_lasttextpart=-2;
     setMainText();
 }

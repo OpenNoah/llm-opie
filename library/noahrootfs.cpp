@@ -93,8 +93,17 @@ static QString followLinks( const QString &p )
 }
 #endif
 
-static QString mapPath( const QString &p )
+static QString mapPath( const QString &path )
 {
+    /* $HOME + "/mnt/...", the device's $HOME being "/" */
+    QString p = path;
+    if ( p.left( 2 ) == "//" ) {
+        int i = 1;
+        while ( p[i + 1] == '/' )
+            i++;
+        if ( deviceRootAt( p, i ) )
+            p = p.mid( i );
+    }
 #ifdef _WIN32
     if ( deviceRootAt( p, 0 ) )
         return QString( rootfs() ) + followLinks( p );

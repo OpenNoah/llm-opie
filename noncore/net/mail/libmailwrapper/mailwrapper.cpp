@@ -179,7 +179,11 @@ void Mail::setMessage(const QString&s)
 {
     QCString str;
     message = s;
+#ifdef NOAH_HOST_PORT       // any character, not only GB2312's
+    str = message.utf8();
+#else
     str = QTextCodec::codecForName("GB2312")->fromUnicode(message);
+#endif
     if (m_gb2312Message) free(m_gb2312Message);
     m_gb2312Message = (char*)malloc(str.length()+1);
     memcpy(m_gb2312Message, str.data(), str.length());

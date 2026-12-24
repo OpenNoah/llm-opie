@@ -8,6 +8,12 @@
 #include <qpe/global.h>
 #include <opie2/oprocess.h>
 #include <opie2/odebug.h>
+#ifdef NOAH_HOST_PORT
+/* libetpan opens the folders: MHPath is the host's, in the host's UTF-8 */
+#include <qfile.h>
+#define local8Bit utf8
+#define fromLocal8Bit fromUtf8
+#endif
 
 using namespace Opie::Core;
 // np1501: the folder names are in the local character set everywhere here, was latin1()
@@ -19,6 +25,9 @@ MHwrapper::MHwrapper(const QString & mbox_dir,const QString&mbox_name)
             MHPath=MHPath.left(MHPath.length()-1);
         }
         odebug << MHPath << oendl;
+#ifdef NOAH_HOST_PORT
+        MHPath = QString::fromUtf8(QFile::encodeName(MHPath));
+#endif
         QDir dir(MHPath);
         if (!dir.exists()) {
             dir.mkdir(MHPath);
@@ -79,6 +88,21 @@ void MHwrapper::listMessages(const QString & mailbox, QValueList<Opie::Core::OSm
     Global::statusMessage(tr("Mailbox has %1 mail(s)").arg(target.count()));
 }
 
+#ifdef NOAH_HOST_PORT
+/* The folders below path (whose own name is not listed), parents first. */
+static void addFolders(QStringList &l, const QString &path)
+{
+    QDir d(path);
+    d.setFilter(QDir::Dirs|QDir::NoSymLinks);
+    for (unsigned i = 0; i < d.count(); ++i) {
+        if (d[i][0] == '.')
+            continue;
+        l.append(path+"/"+d[i]);
+        addFolders(l,path+"/"+d[i]);
+    }
+}
+#endif
+
 QValueList<Opie::Core::OSmartPointer<Folder> >* MHwrapper::listFolders()
 {
     QValueList<Opie::Core::OSmartPointer<Folder> >* folders = new QValueList<Opie::Core::OSmartPointer<Folder> >();
@@ -88,6 +112,13 @@ QValueList<Opie::Core::OSmartPointer<Folder> >* MHwrapper::listFolders()
     if (!m_storage) {
         return folders;
     }
+#ifdef NOAH_HOST_PORT
+    /* libetpan 1.9.4 frees the names it lists */
+    QStringList names(MHPath);
+    addFolders(names,MHPath);
+    for (QStringList::Iterator it = names.begin(); it != names.end(); ++it)
+        folders->append(new MHFolder((*it).mid(MHPath.length()),MHPath));
+#else
     mail_list*flist = 0;
     clistcell*current=0;
     int r = mailsession_list_folders(m_storage->sto_session,NULL,&flist);
@@ -101,6 +132,7 @@ QValueList<Opie::Core::OSmartPointer<Folder> >* MHwrapper::listFolders()
         folders->append(new MHFolder(t,MHPath));
     }
     mail_list_free(flist);
+#endif
     return folders;
 }
 
@@ -320,6 +352,19 @@ int MHwrapper::deleteMbox(const FolderP&tfolder)
     memset(cmd,0,sizeof(cmd));
     sprintf(cmd,"rm -rf %s",(const char*)tfolder->getName().local8Bit());
     int err = system(cmd);
+#elif defined(NOAH_HOST_PORT)
+    /* never a command: the name can be one like "/home" (it is that of the
+       folder below MHPath) */
+    int err = 0;
+    QString path = MHPath+"/"+tfolder->getName();
+    if (tfolder->getName().find("..")<0) {
+        QDir d(path);
+        d.setFilter(QDir::Files|QDir::Hidden|QDir::NoSymLinks);
+        for (unsigned i = 0; i < d.count(); ++i)
+            d.remove(d[i]);
+        if (d.exists() && !d.rmdir(path))
+            err = -1;
+    }
 #else
     OProcess process;
     process << "rm" << "-rf" << "--" << (const char*)tfolder->getName().local8Bit();

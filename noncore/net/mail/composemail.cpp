@@ -8,7 +8,9 @@
 #include <libmailwrapper/mailtypes.h>
 
 /* OPIE */
+#ifndef NOAH_HOST_PORT      // not used any more
 #include <opie2/ofiledialog.h>
+#endif
 #include <opie2/odebug.h>
 #include <qpe/resource.h>
 #include <qpe/config.h>
@@ -23,7 +25,9 @@
 
 
 using namespace Opie::Core;
+#ifndef NOAH_HOST_PORT
 using namespace Opie::Ui;
+#endif
 ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool modal, WFlags flags )
     : ComposeMailUI( parent, name, modal, flags ), m_diskBrowser( 0 )
 {

@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "generatemail.h"
 #include "mailwrapper.h"
 
@@ -10,6 +11,52 @@
 
 using namespace Opie::Core;
 const char* Generatemail::USER_AGENT="OpieMail v0.6";
+
+#ifdef NOAH_HOST_PORT
+/* Text for a header: RFC 2047 words of UTF-8 if it is not ASCII (it was sent
+ * as raw GB2312, names and addresses as latin1 with "?"). */
+static QCString headerText( const QString &s )
+{
+    static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    unsigned i;
+    for ( i = 0; i < s.length(); i++ )
+        if ( s[i].unicode() >= 0x7f || s[i].unicode() < ' ' )
+            break;
+    if ( i == s.length() )
+        return QCString( s.latin1() );
+    QCString out;
+    // 15 characters are 45 bytes at most, a word may have 75 characters
+    for ( unsigned pos = 0; pos < s.length(); pos += 15 ) {
+        QCString u = s.mid( pos, 15 ).utf8();
+        out += pos ? " =?UTF-8?B?" : "=?UTF-8?B?";
+        for ( unsigned b = 0; b < u.length(); b += 3 ) {
+            unsigned left = u.length() - b;
+            unsigned v = (uchar)u[(int)b] << 16;
+            if ( left > 1 ) v |= (uchar)u[(int)b + 1] << 8;
+            if ( left > 2 ) v |= (uchar)u[(int)b + 2];
+            out += digits[v >> 18];
+            out += digits[( v >> 12 ) & 63];
+            out += left > 1 ? digits[( v >> 6 ) & 63] : '=';
+            out += left > 2 ? digits[v & 63] : '=';
+        }
+        out += "?=";
+    }
+    return out;
+}
+
+/* "name <address>" with the name as above */
+static QCString addressText( const QString &s )
+{
+    int lt = s.findRev( '<' );
+    if ( lt < 0 )
+        return QCString( s.latin1() );
+    QString name = s.left( lt ).stripWhiteSpace();
+    QCString h = headerText( name );
+    if ( h != QCString( name.latin1() ) && name[0] == '"' && name.right( 1 ) == "\"" )
+        h = headerText( name.mid( 1, name.length() - 2 ) );
+    return h + " " + s.mid( lt ).latin1();
+}
+#endif
 
 Generatemail::Generatemail()
 {
@@ -117,7 +164,12 @@ mailimf_address_list *Generatemail::parseAddresses(const QString&addr ) {
     }
     QStringList::Iterator it;
     for ( it = list.begin(); it != list.end(); it++ ) {
+#ifdef NOAH_HOST_PORT
+        QCString text = addressText( *it );
+        int err = mailimf_address_list_add_parse( addresses, text.data() );
+#else
         int err = mailimf_address_list_add_parse( addresses, (char*)(*it).latin1() );
+#endif
         if ( err != MAILIMF_NO_ERROR ) {
             odebug << "Error parsing" << oendl; 
             odebug << *it << oendl; 
@@ -141,18 +193,24 @@ mailmime *Generatemail::buildFilePart(const QString&filename,const QString&mimet
 
     if (filename.length()>0) {
         QString tmp = filename.right( filename.length() - ( pos + 1 ) );
+#ifdef NOAH_HOST_PORT
+        name = strdup( headerText( tmp ) );
+#else
         name = strdup( tmp.local8Bit() );     // just filename
-        file = strdup( filename.local8Bit() );// full name with path
+#endif
+        file = strdup( NOAH_PATH_C( filename.local8Bit() ) );// full name with path
     }
 
     int disptype = MAILMIME_DISPOSITION_TYPE_ATTACHMENT;
     int mechanism = MAILMIME_MECHANISM_BASE64;
 
+#ifndef NOAH_HOST_PORT      // a file as it is: its character set is not known
     if ( mimetype.startsWith( "text/" ) ) {
         param = mailmime_parameter_new( strdup( "charset" ),
                                         strdup( "iso-8859-1" ) );
         mechanism = MAILMIME_MECHANISM_QUOTED_PRINTABLE;
     }
+#endif
 
     fields = mailmime_fields_new_filename(
                  disptype, name,
@@ -165,7 +223,12 @@ mailmime *Generatemail::buildFilePart(const QString&filename,const QString&mimet
         }
         if (filename.length()>0) {
             QFileInfo f(filename);
-            param = mailmime_parameter_new(strdup("name"),strdup(f.fileName().latin1()));
+            param = mailmime_parameter_new(strdup("name"),
+#ifdef NOAH_HOST_PORT
+                                           strdup(headerText(f.fileName())));
+#else
+                                           strdup(f.fileName().latin1()));
+#endif
             clist_append(content->ct_parameters,param);
             param = 0;
         }
@@ -242,7 +305,12 @@ mailmime *Generatemail::buildTxtPart(const char*str ) {
         return NULL;
 
     param = mailmime_parameter_new( strdup( "charset" ),
+
+#ifdef NOAH_HOST_PORT       // see Mail::setMessage()
+                                    strdup( "UTF-8" ) );
+#else
                                     strdup( "GB2312" ) );
+#endif
     if ( param == NULL )
         goto err_free;
 
@@ -283,7 +351,11 @@ err_free:
 }
 
 mailimf_mailbox *Generatemail::newMailbox(const QString&name, const QString&mail ) {
+#ifdef NOAH_HOST_PORT
+    return mailimf_mailbox_new( strdup( headerText( name ) ),
+#else
     return mailimf_mailbox_new( strdup( name.latin1() ),
+#endif
                                 strdup( mail.latin1() ) );
 }
 
@@ -296,7 +368,11 @@ mailimf_fields *Generatemail::createImfFields(const Opie::Core::OSmartPointer<Ma
     mailimf_address_list *to=0, *cc=0, *bcc=0, *reply=0;
     clist*in_reply_to = 0;
     // np1501: GB2312, was latin1()
+#ifdef NOAH_HOST_PORT
+    char *subject = strdup( headerText( mail->getSubject() ) );
+#else
     char *subject = strdup( QTextCodec::codecForName( "GB2312" )->fromUnicode( mail->getSubject() ) );
+#endif
     int err;
     int res = 1;
 

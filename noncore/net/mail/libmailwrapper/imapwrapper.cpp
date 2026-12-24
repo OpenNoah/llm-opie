@@ -113,6 +113,9 @@ bool IMAPwrapper::start_tls(bool force_tls)
 
 void IMAPwrapper::login()
 {
+#ifdef NOAH_HOST_PORT
+    QCString typedUser, typedPass;
+#endif
     const char *server, *user, *pass;
     uint16_t port;
     int err = MAILIMAP_NO_ERROR;
@@ -136,8 +139,15 @@ void IMAPwrapper::login()
       login.show();
       if ( QDialog::Accepted == login.exec() ) {
         // ok
+#ifdef NOAH_HOST_PORT       // the dialog and its texts go
+        typedUser = login.getUser().latin1();
+        typedPass = login.getPassword().latin1();
+        user = typedUser;
+        pass = typedPass;
+#else
         user = login.getUser().latin1();
         pass = login.getPassword().latin1();
+#endif
       } else {
         // cancel
         odebug << "IMAP: Login canceled" << oendl;

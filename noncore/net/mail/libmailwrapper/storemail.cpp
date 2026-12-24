@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include "storemail.h"
 #include "mailwrapper.h"
 #include "settings.h"
@@ -67,7 +68,11 @@ int Storemail::storeMail(const Opie::Core::OSmartPointer<Mail>&mail)
 
     mailmessage * msg = 0;
     msg = mime_message_init(mimeMail);
+#ifdef NOAH_HOST_PORT
+    mime_message_set_tmpdir(msg,NOAH_PATH_C("/tmp"));
+#else
     mime_message_set_tmpdir(msg,getenv( "HOME" ));
+#endif
     int r = mailmessage_fetch(msg,&data,&size);
     mime_message_detach_mime(msg);
     mailmessage_free(msg);
