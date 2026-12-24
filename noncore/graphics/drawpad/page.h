@@ -24,6 +24,7 @@ class Page : public QObject
 {
 public:
     Page();
+    Page(QString fileName); // np1501: a picture file
     Page(QString title, int w, int h);
     Page(QString title, const QSize& size);
 
@@ -42,6 +43,8 @@ public:
     void backup();
     void undo();
     void redo();
+    void comeback(); // np1501: does nothing
+    void setCurrentPixmap(QPixmap* pixmap); // np1501
 
 private:
     QString m_title;

@@ -11,9 +11,58 @@
  *                                                                         *
  ***************************************************************************/
 
-#include "drawpad.h"
+#include "nk2artist.h"
 
-#include <opie2/oapplicationfactory.h>
+#include <qpe/qpeapplication.h>
 
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<DrawPad> )
+#include <qstring.h>
+#include <qtextcodec.h>
+#include <qtranslator.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+
+// np1501: a program with main(), not a quicklauncher plug-in
+void myMessageOutput(QtMsgType type, const char* msg)
+{
+    switch (type) {
+    case QtDebugMsg:
+        fprintf(stderr, "Debug: %s\n", msg);
+        break;
+    case QtWarningMsg:
+        fprintf(stderr, "警告： %s\n", msg);
+        break;
+    case QtFatalMsg:
+        fprintf(stderr, "Fatal: %s\n", msg);
+        abort();
+    }
+}
+
+int main(int argc, char** argv)
+{
+    QPEApplication a(argc, argv);
+
+    qInstallMsgHandler(myMessageOutput);
+    a.setDefaultCodec(QTextCodec::codecForName("gbk"));
+
+    QTranslator* translator = new QTranslator(qApp);
+    if (translator->load(QPEApplication::qpeDir() + QString("i18n/") + QTextCodec::locale() + "/libnmui.qm"))
+        a.installTranslator(translator);
+    else
+        delete translator;
+
+    if (argc == 2) {
+        printf("run here\n");
+        NK2Artist artist(argv[1], 0, "mainWindow");
+        artist.resize(320, 200);
+        a.setMainWidget(&artist);
+        artist.showMaximized();
+        return a.exec();
+    } else {
+        NK2Artist artist(0, "mainWindow");
+        artist.resize(320, 200);
+        a.setMainWidget(&artist);
+        artist.showMaximized();
+        return a.exec();
+    }
+}

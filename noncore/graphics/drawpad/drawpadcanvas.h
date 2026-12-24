@@ -31,6 +31,7 @@ public:
     ~DrawPadCanvas();
 
     void load(QIODevice* ioDevice);
+    void load(const QString& fileName); // np1501: a page is a picture file
     void initialPage();
     void save(QIODevice* ioDevice);
 
@@ -50,6 +51,8 @@ public:
     void selectPage(uint pagePosition);
     void backupPage();
 
+    void comeback(); // np1501
+
 public slots:
     void deleteAll();
     void newPage(QString title, uint width, uint height, const QColor& color);
@@ -60,6 +63,7 @@ public slots:
 
     void undo();
     void redo();
+    void setCurrentPixmap(QPixmap* pixmap); // np1501
 
     void goFirstPage();
     void goPreviousPage();
@@ -68,6 +72,7 @@ public slots:
 
 signals:
     void pagesChanged();
+    void pagesChanging(); // np1501
 
 protected:
     void contentsMousePressEvent(QMouseEvent* e);

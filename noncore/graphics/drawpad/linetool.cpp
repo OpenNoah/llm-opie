@@ -33,6 +33,10 @@ void LineTool::drawFinalShape(QPainter& p)
     p.drawLine(m_polyline[2], m_polyline[0]);
     p.setRasterOp(Qt::CopyROP);
 
+    // np1501: the plain line first, in both cases
+    p.setPen(m_pDrawPad->pen());
+    p.drawLine(m_polyline[2], m_polyline[0]);
+
     if (m_pDrawPad->antiAliasing()) {
         QRect r = m_polyline.boundingRect();
         r = r.normalize();

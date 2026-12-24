@@ -23,6 +23,10 @@ ShapeTool::ShapeTool(DrawPad* drawPad, DrawPadCanvas* drawPadCanvas)
 {
     m_mousePressed = false;
     m_polyline.resize(3);
+    // np1501
+    m_polyline.setPoint(0, 0, 0);
+    m_polyline.setPoint(1, 0, 0);
+    m_polyline.setPoint(2, 0, 0);
 }
 
 ShapeTool::~ShapeTool()
@@ -40,6 +44,9 @@ void ShapeTool::mousePressEvent(QMouseEvent* e)
 void ShapeTool::mouseReleaseEvent(QMouseEvent* e)
 {
     Q_UNUSED(e)
+
+    if (!m_mousePressed) // np1501
+        return;
 
     QPainter painter;
     painter.begin(m_pDrawPadCanvas->currentPage()->pixmap());

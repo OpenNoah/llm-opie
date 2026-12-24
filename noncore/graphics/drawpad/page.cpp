@@ -20,6 +20,19 @@ Page::Page()
     m_title = "";
     m_lastModified = QDateTime::currentDateTime();
     m_pPixmap = new QPixmap();
+    m_pPixmap->setOptimization(QPixmap::NoOptim); // np1501
+
+    m_backHistory.setAutoDelete(true);
+    m_forwardHistory.setAutoDelete(true);
+}
+
+// np1501
+Page::Page(QString fileName)
+{
+    m_title = fileName;
+    m_lastModified = QDateTime::currentDateTime();
+    m_pPixmap = new QPixmap(fileName);
+    m_pPixmap->setOptimization(QPixmap::NoOptim);
 
     m_backHistory.setAutoDelete(true);
     m_forwardHistory.setAutoDelete(true);
@@ -30,6 +43,7 @@ Page::Page(QString title, int w, int h)
     m_title = title;
     m_lastModified = QDateTime::currentDateTime();
     m_pPixmap = new QPixmap(w, h);
+    m_pPixmap->setOptimization(QPixmap::NoOptim); // np1501
 
     m_backHistory.setAutoDelete(true);
     m_forwardHistory.setAutoDelete(true);
@@ -40,6 +54,7 @@ Page::Page(QString title, const QSize& size)
     m_title = title;
     m_lastModified = QDateTime::currentDateTime();
     m_pPixmap = new QPixmap(size);
+    m_pPixmap->setOptimization(QPixmap::NoOptim); // np1501
 
     m_backHistory.setAutoDelete(true);
     m_forwardHistory.setAutoDelete(true);
@@ -48,6 +63,8 @@ Page::Page(QString title, const QSize& size)
 Page::~Page()
 {
     delete m_pPixmap;
+    m_backHistory.clear(); // np1501
+    m_forwardHistory.clear();
 }
 
 QString Page::title() const
@@ -98,16 +115,42 @@ void Page::backup()
     m_forwardHistory.clear();
 }
 
-void Page::undo()
+// np1501: a new picture for the page; the undo list gets a copy of it
+void Page::setCurrentPixmap(QPixmap* pixmap)
 {
-    m_forwardHistory.append(new QPixmap(*m_pPixmap));
-    m_pPixmap = new QPixmap(*(m_backHistory.last()));
-    m_backHistory.removeLast();
+    setLastModified(QDateTime::currentDateTime());
+
+    while (m_backHistory.count() >= (PAGE_BACKUPS + 1)) {
+        m_backHistory.removeFirst();
+    }
+
+    m_backHistory.append(new QPixmap(*pixmap));
+    m_forwardHistory.clear();
+    delete m_pPixmap;
+    m_pPixmap = new QPixmap(*pixmap);
 }
 
 void Page::redo()
 {
     m_backHistory.append(new QPixmap(*m_pPixmap));
+    delete m_pPixmap; // np1501
     m_pPixmap = new QPixmap(*(m_forwardHistory.last()));
+    m_pPixmap->setOptimization(QPixmap::NoOptim); // np1501
     m_forwardHistory.removeLast();
+}
+
+void Page::undo()
+{
+    if (!m_backHistory.last()) // np1501
+        return;
+
+    m_forwardHistory.append(new QPixmap(*m_pPixmap));
+    delete m_pPixmap; // np1501
+    m_pPixmap = new QPixmap(*(m_backHistory.last()));
+    m_pPixmap->setOptimization(QPixmap::NoOptim); // np1501
+    m_backHistory.removeLast();
+}
+
+void Page::comeback()
+{
 }

@@ -14,19 +14,19 @@
 #ifndef DRAWPAD_H
 #define DRAWPAD_H
 
-#include <qmainwindow.h>
+#include <qbrush.h>
+#include <qcolor.h>
 #include <qpen.h>
+#include <qstring.h>
+#include <qwidget.h>
 
 class DrawPadCanvas;
 class Tool;
 
-class QAction;
-class QColor;
-class QSpinBox;
-class QToolButton;
-class QWidgetStack;
+class QClipboard;
 
-class DrawPad : public QMainWindow
+// np1501: the drawing, without menu and tool bars; those are in NK2Artist and NK2ArtistTool
+class DrawPad : public QWidget
 {
     Q_OBJECT
 
@@ -34,15 +34,38 @@ public:
     DrawPad(QWidget* parent = 0, const char* name = 0, WFlags fl = 0);
     ~DrawPad();
 
-    static QString appName() { return QString::fromLatin1("drawpad"); }
-
     Tool* tool() { return m_pTool; }
     QPen pen() { return m_pen; }
     QBrush brush() { return m_brush; }
 
     bool antiAliasing();
 
+    // np1501
+    QColor color() { return m_color; }
+    QString fileName() { return m_fileName; }
+    bool isEdited() { return m_edited; }
+    void resumeBakTool();
+
+signals:
+    void sendSaveFileSignal();
+    void sendStampToolChange(int mode);
+
+public slots:
+    void pastePixmap();
+    void cutPixmap();
+    void copyPixmap();
+    void savePixmap(const QString& fileName);
+    void newPixmap();
+    void loadPixmap(const QString& fileName);
+    void setPainterMode(int mode, int item);
+    void setStamp(const QString& name);
+    void setPainterColor(const QColor& color);
+    void setEditFlag();
+    bool saveEditFile();
+    void dealSpecial();
+
 private slots:
+    void changeToolTo();
     void finishStartup();
 
     void newPage();
@@ -55,11 +78,14 @@ private slots:
     void setLineTool();
     void setRectangleTool();
     void setFilledRectangleTool();
+    void setClearedRectangleTool();
     void setEllipseTool();
     void setFilledEllipseTool();
+    void setClearedEllipseTool();
     void setTextTool();
     void setFillTool();
     void setEraseTool();
+    void setSelectedRectangleTool();
 
     void changePenWidth(int value);
     void changePenColor(const QColor& color);
@@ -76,40 +102,23 @@ private slots:
 private:
     void loadConfig();
     void saveConfig();
+    void initUI();
+    QString getPicturePath();
+
+    QString m_fileName;
+    QString m_format;
 
     DrawPadCanvas* m_pDrawPadCanvas;
 
     Tool* m_pTool;
+    Tool* m_pBakTool; // put aside while something is pasted
     QPen m_pen;
     QBrush m_brush;
 
-    QAction* m_pAntiAliasingAction;
-
-    QAction* m_pUndoAction;
-    QAction* m_pRedoAction;
-
-    QAction* m_pFirstPageAction;
-    QAction* m_pPreviousPageAction;
-    QAction* m_pNextPageAction;
-    QAction* m_pLastPageAction;
-
-    QAction* m_pPointToolAction;
-    QAction* m_pLineToolAction;
-    QAction* m_pRectangleToolAction;
-    QAction* m_pFilledRectangleToolAction;
-    QAction* m_pEllipseToolAction;
-    QAction* m_pFilledEllipseToolAction;
-    QAction* m_pTextToolAction;
-    QAction* m_pFillToolAction;
-    QAction* m_pEraseToolAction;
-
-    QToolButton* m_pLineToolButton;
-    QToolButton* m_pRectangleToolButton;
-    QToolButton* m_pEllipseToolButton;
-    QToolButton* m_pPenColorToolButton;
-    QToolButton* m_pBrushColorToolButton;
-
-    QSpinBox* m_pPenWidthSpinBox;
+    QClipboard* m_pClipboard;
+    QColor m_color;
+    bool m_edited;
+    int m_copies; // pictures cut or copied
 };
 
 #endif // DRAWPAD_H

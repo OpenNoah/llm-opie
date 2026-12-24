@@ -16,11 +16,12 @@
 
 #include "tool.h"
 
-#include <qdialog.h>
+#include <nmqdialog.h>
 
 class QLineEdit;
+class QPushButton;
 
-class TextToolDialog : public QDialog
+class TextToolDialog : public NMQDialog
 {
     Q_OBJECT
 public:
@@ -31,6 +32,8 @@ public:
 
 private:
     QLineEdit* m_pLineEdit;
+    QPushButton* m_pEnterBtn; // np1501
+    QPushButton* m_pCancelBtn;
 };
 
 class TextTool : public Tool

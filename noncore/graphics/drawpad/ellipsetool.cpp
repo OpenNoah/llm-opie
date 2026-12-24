@@ -33,43 +33,23 @@ void EllipseTool::drawFinalShape(QPainter& p)
     p.drawRect(QRect(m_polyline[2], m_polyline[0]));
     p.setRasterOp(Qt::CopyROP);
 
-    if (m_pDrawPad->antiAliasing()) {
-        QRect r = m_polyline.boundingRect();
-        r = r.normalize();
-        r.setLeft(r.left() - m_pDrawPad->pen().width());
-        r.setTop(r.top() - m_pDrawPad->pen().width());
-        r.setRight(r.right() + m_pDrawPad->pen().width());
-        r.setBottom(r.bottom() + m_pDrawPad->pen().width());
-
-        QPixmap areaPixmap(r.width(), r.height());
-        bitBlt(&areaPixmap, QPoint(0, 0), p.device(), r);
-
-        QImage areaImage = areaPixmap.convertToImage();
-        QImage bigAreaImage = areaImage.smoothScale(areaImage.width() * 3, areaImage.height() * 3);
-
-        QPixmap bigAreaPixmap;
-        bigAreaPixmap.convertFromImage(bigAreaImage);
-
-        QPen bigAreaPen = m_pDrawPad->pen();
-        bigAreaPen.setWidth(bigAreaPen.width() * 3);
-
-        QPainter bigAreaPainter;
-        bigAreaPainter.begin(&bigAreaPixmap);
-        bigAreaPainter.setPen(bigAreaPen);
-        bigAreaPainter.drawEllipse(QRect(bigAreaPen.width() + 1, bigAreaPen.width() + 1,
-                                        bigAreaPixmap.width() - 2 * (bigAreaPen.width() + 1),
-                                        bigAreaPixmap.height() - 2 * (bigAreaPen.width() + 1)));
-        bigAreaPainter.end();
-
-        bigAreaImage = bigAreaPixmap.convertToImage();
-        areaImage = bigAreaImage.smoothScale(bigAreaImage.width() / 3, bigAreaImage.height() / 3);
-        areaPixmap.convertFromImage(areaImage);
-
-        p.drawPixmap(r.x(), r.y(), areaPixmap);
-    } else {
-        p.setPen(m_pDrawPad->pen());
-        p.drawEllipse(QRect(m_polyline[2], m_polyline[0]));
-    }
+    // np1501: no anti-aliasing here
+    p.setPen(m_pDrawPad->pen());
+    QRect r(m_polyline[2], m_polyline[0]);
+    int w = r.left() - r.right();
+    int h = r.top() - r.bottom();
+    int x, y;
+    if (w > 0)
+        x = r.right();
+    else
+        x = r.left();
+    if (h > 0)
+        y = r.bottom();
+    else
+        y = r.top();
+    w = w < 0 ? -w : w;
+    h = h < 0 ? -h : h;
+    p.drawEllipse(x, y, w, h);
 }
 
 void EllipseTool::drawTemporaryShape(QPainter& p)

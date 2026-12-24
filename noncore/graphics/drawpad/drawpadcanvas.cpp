@@ -208,14 +208,27 @@ void DrawPadCanvas::load(QIODevice* ioDevice)
     emit pagesChanged();
 }
 
+// np1501
+void DrawPadCanvas::load(const QString& fileName)
+{
+    m_pages.append(new Page(fileName));
+
+    if (m_pages.isEmpty()) {
+        m_pages.append(new Page("",
+	    clipper()->width()+(verticalScrollBar()->isVisible()?verticalScrollBar()->width():0),
+	    clipper()->height()+(horizontalScrollBar()->isVisible()?horizontalScrollBar()->height():0)));
+        m_pages.current()->pixmap()->fill(Qt::white);
+    }
+
+    resizeContents(m_pages.current()->pixmap()->width(), m_pages.current()->pixmap()->height());
+    viewport()->update();
+
+    emit pagesChanged();
+}
+
 void DrawPadCanvas::initialPage()
 {
-    /*
-     * by setDocument we've set a page already so
-     * don't add an empty one. This comes due the delayed initialisation
-     */
-    if (!m_pages.isEmpty() )
-        return;
+    m_pages.clear(); // np1501
 
     m_pages.append(new Page("",
 	clipper()->width()+(verticalScrollBar()->isVisible()?verticalScrollBar()->width():0),
@@ -462,12 +475,35 @@ bool DrawPadCanvas::goPreviousPageEnabled()
 
 bool DrawPadCanvas::goNextPageEnabled()
 {
-    return (m_pages.current() != m_pages.getLast());
+    if (m_pages.current() != m_pages.getLast())
+        return true;
+    return false;
+}
+
+// np1501
+void DrawPadCanvas::comeback()
+{
+    m_pages.current()->comeback();
+
+    emit pagesChanged();
 }
 
 void DrawPadCanvas::undo()
 {
+    if (!m_pages.current()) // np1501
+        return;
+
     m_pages.current()->undo();
+
+    viewport()->update();
+
+    emit pagesChanged();
+}
+
+// np1501
+void DrawPadCanvas::setCurrentPixmap(QPixmap* pixmap)
+{
+    m_pages.current()->setCurrentPixmap(pixmap);
 
     viewport()->update();
 
@@ -530,10 +566,12 @@ void DrawPadCanvas::contentsMousePressEvent(QMouseEvent* e)
 void DrawPadCanvas::contentsMouseReleaseEvent(QMouseEvent* e)
 {
     m_pDrawPad->tool()->mouseReleaseEvent(e);
+    m_pDrawPad->resumeBakTool(); // np1501
 }
 
 void DrawPadCanvas::contentsMouseMoveEvent(QMouseEvent* e)
 {
+    emit pagesChanging(); // np1501
     m_pDrawPad->tool()->mouseMoveEvent(e);
 }
 

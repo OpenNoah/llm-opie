@@ -15,6 +15,7 @@
 #define TOOL_H
 
 #include <qobject.h>
+#include <qstring.h> // np1501
 
 class DrawPad;
 class DrawPadCanvas;
@@ -30,6 +31,9 @@ public:
     virtual void mousePressEvent(QMouseEvent* e) = 0;
     virtual void mouseReleaseEvent(QMouseEvent* e) = 0;
     virtual void mouseMoveEvent(QMouseEvent* e) = 0;
+
+    // np1501: DrawPad asks for the kind of tool by name
+    virtual QString getNameString() { return QString("Tool"); }
 
 protected:
     DrawPad* m_pDrawPad;

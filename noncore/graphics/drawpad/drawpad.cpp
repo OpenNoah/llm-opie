@@ -13,312 +13,113 @@
 
 #include "drawpad.h"
 
+#include "clearedellipsetool.h"
+#include "clearedrectangletool.h"
 #include "drawpadcanvas.h"
 #include "ellipsetool.h"
 #include "erasetool.h"
-#include "exportdialog.h"
 #include "filledellipsetool.h"
 #include "filledrectangletool.h"
 #include "filltool.h"
-#include "importdialog.h"
 #include "linetool.h"
 #include "newpagedialog.h"
 #include "page.h"
 #include "pageinformationdialog.h"
+#include "pastetool.h"
 #include "pointtool.h"
 #include "rectangletool.h"
+#include "selectedrectangletool.h"
+#include "stamptool.h"
 #include "texttool.h"
 #include "thumbnailview.h"
 
-#include <opie2/qcolordialog.h>
-#include <opie2/ocolorpopupmenu.h>
+#include <iostream>
+#include <stdlib.h>
+#include <sys/vfs.h>
+#include <unistd.h>
 
-#include <qpe/applnk.h>
 #include <qpe/config.h>
-#include <qtoolbar.h>
-#include <qpe/resource.h>
 #include <qpe/qpeapplication.h>
 
-#include <qmenubar.h>
-#include <qaction.h>
+#include <qclipboard.h>
+#include <qdatastream.h>
+#include <qdir.h>
 #include <qfile.h>
+#include <qimage.h>
 #include <qmessagebox.h>
-#include <qspinbox.h>
-#include <qtoolbutton.h>
-#include <qtooltip.h>
-#include <qwhatsthis.h>
+#include <qpainter.h>
+#include <qtextcodec.h>
 
-using namespace Opie::Ui;
-DrawPad::DrawPad(QWidget* parent, const char* name,  WFlags /*fl*/ )
-    : QMainWindow(parent, name, WStyle_ContextHelp)
+// np1501: free bytes of the file system
+unsigned int GetDiskFreeSize(const char* path)
 {
-    // init members
-    connect( qApp, SIGNAL(appMessage(const QCString&, const QByteArray&)),
-             this, SLOT(slotAppMessage(const QCString&, const QByteArray&)) );
-
-    m_pDrawPadCanvas = new DrawPadCanvas(this, this);
-
-    connect(m_pDrawPadCanvas, SIGNAL(pagesChanged()), this, SLOT(updateView()));
-
-    setCentralWidget(m_pDrawPadCanvas);
-
-    // init menu
-
-    setToolBarsMovable(false);
-
-    QToolBar* menuToolBar = new QToolBar(this);
-    QMenuBar* menuBar = new QMenuBar(menuToolBar);
-
-    QPopupMenu* toolsPopupMenu = new QPopupMenu(menuBar);
-
-    QAction* deleteAllAction = new QAction(tr("Delete All"), QString::null, 0, this);
-    connect(deleteAllAction, SIGNAL(activated()), this, SLOT(deleteAll()));
-    deleteAllAction->addTo(toolsPopupMenu);
-
-    toolsPopupMenu->insertSeparator();
-
-    QAction* importPageAction = new QAction(tr("Import"), tr("Import..."), 0, this);
-    connect(importPageAction, SIGNAL(activated()), this, SLOT(importPage()));
-    importPageAction->addTo(toolsPopupMenu);
-
-    QAction* exportPageAction = new QAction(tr("Export"), tr("Export..."), 0, this);
-    connect(exportPageAction, SIGNAL(activated()), this, SLOT(exportPage()));
-    exportPageAction->addTo(toolsPopupMenu);
-
-    toolsPopupMenu->insertSeparator();
-
-    QAction* thumbnailViewAction = new QAction(tr("Thumbnail View"), tr("Thumbnail View..."), 0, this);
-    connect(thumbnailViewAction, SIGNAL(activated()), this, SLOT(thumbnailView()));
-    thumbnailViewAction->addTo(toolsPopupMenu);
-
-    QAction* pageInformationAction = new QAction(tr("Page Information"), tr("Page Information..."), 0, this);
-    connect(pageInformationAction, SIGNAL(activated()), this, SLOT(pageInformation()));
-    pageInformationAction->addTo(toolsPopupMenu);
-
-    toolsPopupMenu->insertSeparator();
-
-    m_pAntiAliasingAction = new QAction(tr("Anti-Aliasing"), QString::null, 0, this);
-    m_pAntiAliasingAction->setToggleAction(true);
-    m_pAntiAliasingAction->addTo(toolsPopupMenu);
-
-    menuBar->insertItem(tr("Tools"), toolsPopupMenu);
-
-    // init page toolbar
-
-    QToolBar* pageToolBar = new QToolBar(this);
-
-    QAction* newPageAction = new QAction(tr("New Page"), Resource::loadPixmap("new"), QString::null, 0, this);
-    connect(newPageAction, SIGNAL(activated()), this, SLOT(newPage()));
-    newPageAction->addTo(pageToolBar);
-    newPageAction->setWhatsThis( tr( "Click here to add a new sheet." ) );
-
-    QAction* clearPageAction = new QAction(tr("Clear Page"), Resource::loadPixmap("drawpad/clear"), QString::null, 0, this);
-    connect(clearPageAction, SIGNAL(activated()), this, SLOT(clearPage()));
-    clearPageAction->addTo(pageToolBar);
-    clearPageAction->setWhatsThis( tr( "Click here to erase the current sheet." ) );
-
-    QAction* deletePageAction = new QAction(tr("Delete Page"), Resource::loadPixmap("trash"), QString::null, 0, this);
-    connect(deletePageAction, SIGNAL(activated()), this, SLOT(deletePage()));
-    deletePageAction->addTo(pageToolBar);
-    deletePageAction->setWhatsThis( tr( "Click here to remove the current sheet." ) );
-
-    QToolBar* emptyToolBar = new QToolBar(this);
-    emptyToolBar->setHorizontalStretchable(true);
-
-    // init navigation toolbar
-
-    QToolBar* navigationToolBar = new QToolBar(this);
-
-    m_pUndoAction = new QAction(tr("Undo"), Resource::loadIconSet("undo"), QString::null, 0, this);
-    connect(m_pUndoAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(undo()));
-    m_pUndoAction->addTo(navigationToolBar);
-    m_pUndoAction->setWhatsThis( tr( "Click here to undo the last action." ) );
-
-    m_pRedoAction = new QAction(tr("Redo"), Resource::loadIconSet("redo"), QString::null, 0, this);
-    connect(m_pRedoAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(redo()));
-    m_pRedoAction->addTo(navigationToolBar);
-    m_pRedoAction->setWhatsThis( tr( "Click here to re-perform the last action." ) );
-
-    m_pFirstPageAction = new QAction(tr("First Page"), Resource::loadIconSet("fastback"), QString::null, 0, this);
-    connect(m_pFirstPageAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(goFirstPage()));
-    m_pFirstPageAction->addTo(navigationToolBar);
-    m_pFirstPageAction->setWhatsThis( tr( "Click here to view the first page." ) );
-
-    m_pPreviousPageAction = new QAction(tr("Previous Page"), Resource::loadIconSet("back"), QString::null, 0, this);
-    connect(m_pPreviousPageAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(goPreviousPage()));
-    m_pPreviousPageAction->addTo(navigationToolBar);
-    m_pPreviousPageAction->setWhatsThis( tr( "Click here to view the previous page." ) );
-
-    m_pNextPageAction = new QAction(tr("Next Page"), Resource::loadIconSet("forward"), QString::null, 0, this);
-    connect(m_pNextPageAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(goNextPage()));
-    m_pNextPageAction->addTo(navigationToolBar);
-    m_pNextPageAction->setWhatsThis( tr( "Click here to view the next page." ) );
-
-    m_pLastPageAction = new QAction(tr("Last Page"), Resource::loadIconSet("fastforward"), QString::null, 0, this);
-    connect(m_pLastPageAction, SIGNAL(activated()), m_pDrawPadCanvas, SLOT(goLastPage()));
-    m_pLastPageAction->addTo(navigationToolBar);
-    m_pLastPageAction->setWhatsThis( tr( "Click here to view the last page." ) );
-
-    // init draw mode toolbar
-
-    QToolBar* drawModeToolBar = new QToolBar(this);
-
-    m_pLineToolButton = new QToolButton(drawModeToolBar);
-    m_pLineToolButton->setToggleButton(true);
-    QWhatsThis::add( m_pLineToolButton, tr( "Click here to select one of the available tools to draw lines." ) );
-
-
-    QPopupMenu* linePopupMenu = new QPopupMenu(m_pLineToolButton);
-
-    m_pPointToolAction = new QAction(tr("Draw Point"), Resource::loadPixmap("drawpad/point"), "", 0, this);
-    connect(m_pPointToolAction, SIGNAL(activated()), this, SLOT(setPointTool()));
-    m_pPointToolAction->addTo(linePopupMenu);
-
-    m_pLineToolAction = new QAction(tr("Draw Line"), Resource::loadPixmap("drawpad/line"), "", 0, this);
-    connect(m_pLineToolAction, SIGNAL(activated()), this, SLOT(setLineTool()));
-    m_pLineToolAction->addTo(linePopupMenu);
-
-    m_pLineToolButton->setPopup(linePopupMenu);
-    m_pLineToolButton->setPopupDelay(0);
-
-    m_pRectangleToolButton = new QToolButton(drawModeToolBar);
-    m_pRectangleToolButton->setToggleButton(true);
-    QWhatsThis::add( m_pRectangleToolButton, tr( "Click here to select one of the available tools to draw rectangles." ) );
-
-    QPopupMenu* rectanglePopupMenu = new QPopupMenu(m_pRectangleToolButton);
-
-    m_pRectangleToolAction = new QAction(tr("Draw Rectangle"), Resource::loadPixmap("drawpad/rectangle"), "", 0, this);
-    connect(m_pRectangleToolAction, SIGNAL(activated()), this, SLOT(setRectangleTool()));
-    m_pRectangleToolAction->addTo(rectanglePopupMenu);
-
-    m_pFilledRectangleToolAction = new QAction(tr("Draw Filled Rectangle"), Resource::loadPixmap("drawpad/filledrectangle"), "", 0, this);
-    connect(m_pFilledRectangleToolAction, SIGNAL(activated()), this, SLOT(setFilledRectangleTool()));
-    m_pFilledRectangleToolAction->addTo(rectanglePopupMenu);
-
-    m_pRectangleToolButton->setPopup(rectanglePopupMenu);
-    m_pRectangleToolButton->setPopupDelay(0);
-
-    m_pEllipseToolButton = new QToolButton(drawModeToolBar);
-    m_pEllipseToolButton->setToggleButton(true);
-    QWhatsThis::add( m_pEllipseToolButton, tr( "Click here to select one of the available tools to draw ellipses." ) );
-
-    QPopupMenu* ellipsePopupMenu = new QPopupMenu(m_pEllipseToolButton);
-
-    m_pEllipseToolAction = new QAction(tr("Draw Ellipse"), Resource::loadPixmap("drawpad/ellipse"), "", 0, this);
-    connect(m_pEllipseToolAction, SIGNAL(activated()), this, SLOT(setEllipseTool()));
-    m_pEllipseToolAction->addTo(ellipsePopupMenu);
-
-    m_pFilledEllipseToolAction = new QAction(tr("Draw Filled Ellipse"), Resource::loadPixmap("drawpad/filledellipse"), "", 0, this);
-    connect(m_pFilledEllipseToolAction, SIGNAL(activated()), this, SLOT(setFilledEllipseTool()));
-    m_pFilledEllipseToolAction->addTo(ellipsePopupMenu);
-
-    m_pEllipseToolButton->setPopup(ellipsePopupMenu);
-    m_pEllipseToolButton->setPopupDelay(0);
-
-    m_pTextToolAction = new QAction(tr("Insert Text"), Resource::loadPixmap("drawpad/text"), QString::null, 0, this);
-    m_pTextToolAction->setToggleAction(true);
-    connect(m_pTextToolAction, SIGNAL(activated()), this, SLOT(setTextTool()));
-    m_pTextToolAction->addTo(drawModeToolBar);
-    m_pTextToolAction->setWhatsThis( tr( "Click here to select the text drawing tool." ) );
-
-    m_pFillToolAction = new QAction(tr("Fill Region"), Resource::loadPixmap("drawpad/fill"), QString::null, 0, this);
-    m_pFillToolAction->setToggleAction(true);
-    connect(m_pFillToolAction, SIGNAL(activated()), this, SLOT(setFillTool()));
-    m_pFillToolAction->addTo(drawModeToolBar);
-    m_pFillToolAction->setWhatsThis( tr( "Click here to select the fill tool." ) );
-
-    m_pEraseToolAction = new QAction(tr("Erase Point"), Resource::loadPixmap("drawpad/erase"), QString::null, 0, this);
-    m_pEraseToolAction->setToggleAction(true);
-    connect(m_pEraseToolAction, SIGNAL(activated()), this, SLOT(setEraseTool()));
-    m_pEraseToolAction->addTo(drawModeToolBar);
-    m_pEraseToolAction->setWhatsThis( tr( "Click here to select the eraser tool." ) );
-
-    m_pTool = 0;
-    setRectangleTool();
-    setEllipseTool();
-    setPointTool();
-
-    emptyToolBar = new QToolBar(this);
-    emptyToolBar->setHorizontalStretchable(true);
-    emptyToolBar->addSeparator();
-
-    // init draw parameters toolbar
-
-    QToolBar* drawParametersToolBar = new QToolBar(this);
-
-    m_pPenWidthSpinBox = new QSpinBox(1, 9, 1, drawParametersToolBar);
-    connect(m_pPenWidthSpinBox, SIGNAL(valueChanged(int)), this, SLOT(changePenWidth(int)));
-
-    QToolTip::add(m_pPenWidthSpinBox, tr("Pen Width"));
-    m_pPenWidthSpinBox->setValue(1);
-    m_pPenWidthSpinBox->setFocusPolicy(QWidget::NoFocus);
-    QWhatsThis::add( m_pPenWidthSpinBox, tr( "Click here to select the width of the drawing pen." ) );
-
-    m_pPenColorToolButton = new QToolButton(drawParametersToolBar);
-    m_pPenColorToolButton->setPixmap(Resource::loadPixmap("drawpad/pencolor"));
-    QWhatsThis::add( m_pPenColorToolButton, tr( "Click here to select the color used when drawing." ) );
-
-    Opie::OColorPopupMenu* penColorPopupMenu = new Opie::OColorPopupMenu(Qt::black, m_pPenColorToolButton);
-    connect(penColorPopupMenu, SIGNAL(colorSelected(const QColor&)), this, SLOT(changePenColor(const QColor&)));
-
-    QToolTip::add(m_pPenColorToolButton, tr("Pen Color"));
-    m_pPenColorToolButton->setPopup(penColorPopupMenu);
-    m_pPenColorToolButton->setPopupDelay(0);
-
-    changePenColor(Qt::black);
-
-    m_pBrushColorToolButton = new QToolButton(drawParametersToolBar);
-    m_pBrushColorToolButton->setPixmap(Resource::loadPixmap("drawpad/brushcolor"));
-    QWhatsThis::add( m_pBrushColorToolButton, tr( "Click here to select the color used when filling in areas." ) );
-
-    Opie::OColorPopupMenu* brushColorPopupMenu = new Opie::OColorPopupMenu(Qt::white, m_pBrushColorToolButton);
-    connect(brushColorPopupMenu, SIGNAL(colorSelected(const QColor&)), this, SLOT(changeBrushColor(const QColor&)));
-
-    QToolTip::add(m_pBrushColorToolButton, tr("Fill Color"));
-    m_pBrushColorToolButton->setPopup(brushColorPopupMenu);
-    m_pBrushColorToolButton->setPopupDelay(0);
-
-    changeBrushColor(Qt::white);
-
-    // delay the rest of the initialization and do it from within the mainloop
-    // if we don't do this, the widget layout may not be constructed upon
-    // and we will end up with a wrong QScrollview page size (Mickeyl)
-    QTimer::singleShot( 100, this, SLOT( finishStartup() ) );
+    struct statfs fs;
+    unsigned int size = 0;
+
+    sync();
+    system("cat /proc/jz/ssfdc");
+    if (statfs(path, &fs) == 0)
+        size = fs.f_bsize * fs.f_bfree;
+    return size;
 }
 
-
-void DrawPad::finishStartup()
+DrawPad::DrawPad(QWidget* parent, const char* name, WFlags fl)
+    : QWidget(parent, name)
 {
-    // init pages
+    initUI();
 
-    QFile file(Global::applicationFileName("drawpad", "drawpad.xml"));
-
-    if (file.open(IO_ReadOnly)) {
-        m_pDrawPadCanvas->load(&file);
-        file.close();
+    if (m_fileName == "") {
+        m_fileName = tr("未命名.bmp");
+        newPixmap();
     } else {
-        m_pDrawPadCanvas->initialPage();
+        loadPixmap(getPicturePath() + m_fileName);
     }
-
-    loadConfig();
-
+    m_pBakTool = 0;
 }
 
 DrawPad::~DrawPad()
 {
-    saveConfig();
-
-    QFile file(Global::applicationFileName("drawpad", "drawpad.xml"));
-
-    if (file.open(IO_WriteOnly)) {
-        m_pDrawPadCanvas->save(&file);
-        file.close();
+    if (m_pTool) {
+        delete m_pTool;
+        m_pTool = 0;
+    }
+    if (m_pBakTool) {
+        delete m_pBakTool;
+        m_pBakTool = 0;
     }
 }
 
-bool DrawPad::antiAliasing()
+void DrawPad::initUI()
 {
-    return (m_pAntiAliasingAction->isOn());
+    m_pDrawPadCanvas = new DrawPadCanvas(this, this);
+    m_pDrawPadCanvas->resize(266, 214);
+
+    connect(m_pDrawPadCanvas, SIGNAL(pagesChanged()), this, SLOT(updateView()));
+    connect(m_pDrawPadCanvas, SIGNAL(pagesChanging()), this, SLOT(setEditFlag()));
+
+    m_pTool = new PointTool(this, m_pDrawPadCanvas);
+
+    changePenWidth(1);
+    changePenColor(Qt::black);
+    changeBrushColor(Qt::white);
+    m_brush = QBrush(Qt::black);
+
+    m_pClipboard = QApplication::clipboard();
+    m_pClipboard->clear();
+
+    finishStartup();
+    m_edited = false;
+    m_copies = 0;
+}
+
+QString DrawPad::getPicturePath()
+{
+    return QTextCodec::codecForName("GBK")->toUnicode("/mnt/UsrDisk/娱乐/诺亚画王/");
+}
+
+void DrawPad::finishStartup()
+{
+    m_pDrawPadCanvas->initialPage();
 }
 
 void DrawPad::newPage()
@@ -370,19 +171,6 @@ void DrawPad::setPointTool()
     }
 
     m_pTool = new PointTool(this, m_pDrawPadCanvas);
-
-    m_pLineToolButton->setIconSet(m_pPointToolAction->iconSet());
-    QToolTip::add(m_pLineToolButton, m_pPointToolAction->text());
-
-    disconnect(m_pLineToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pLineToolButton, SIGNAL(clicked()), m_pPointToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(true);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setLineTool()
@@ -392,19 +180,6 @@ void DrawPad::setLineTool()
     }
 
     m_pTool = new LineTool(this, m_pDrawPadCanvas);
-
-    m_pLineToolButton->setIconSet(m_pLineToolAction->iconSet());
-    QToolTip::add(m_pLineToolButton, m_pLineToolAction->text());
-
-    disconnect(m_pLineToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pLineToolButton, SIGNAL(clicked()), m_pLineToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(true);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setRectangleTool()
@@ -414,19 +189,6 @@ void DrawPad::setRectangleTool()
     }
 
     m_pTool = new RectangleTool(this, m_pDrawPadCanvas);
-
-    m_pRectangleToolButton->setIconSet(m_pRectangleToolAction->iconSet());
-    QToolTip::add(m_pRectangleToolButton, m_pRectangleToolAction->text());
-
-    disconnect(m_pRectangleToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pRectangleToolButton, SIGNAL(clicked()), m_pRectangleToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(true);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setFilledRectangleTool()
@@ -436,19 +198,15 @@ void DrawPad::setFilledRectangleTool()
     }
 
     m_pTool = new FilledRectangleTool(this, m_pDrawPadCanvas);
+}
 
-    m_pRectangleToolButton->setIconSet(m_pFilledRectangleToolAction->iconSet());
-    QToolTip::add(m_pRectangleToolButton, m_pFilledRectangleToolAction->text());
+void DrawPad::setClearedRectangleTool()
+{
+    if (m_pTool) {
+        delete m_pTool;
+    }
 
-    disconnect(m_pRectangleToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pRectangleToolButton, SIGNAL(clicked()), m_pFilledRectangleToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(true);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
+    m_pTool = new ClearedRectangleTool(this, m_pDrawPadCanvas);
 }
 
 void DrawPad::setEllipseTool()
@@ -458,19 +216,6 @@ void DrawPad::setEllipseTool()
     }
 
     m_pTool = new EllipseTool(this, m_pDrawPadCanvas);
-
-    m_pEllipseToolButton->setIconSet(m_pEllipseToolAction->iconSet());
-    QToolTip::add(m_pEllipseToolButton, m_pEllipseToolAction->text());
-
-    disconnect(m_pEllipseToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pEllipseToolButton, SIGNAL(clicked()), m_pEllipseToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(true);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setFilledEllipseTool()
@@ -480,19 +225,15 @@ void DrawPad::setFilledEllipseTool()
     }
 
     m_pTool = new FilledEllipseTool(this, m_pDrawPadCanvas);
+}
 
-    m_pEllipseToolButton->setIconSet(m_pFilledEllipseToolAction->iconSet());
-    QToolTip::add(m_pEllipseToolButton, m_pFilledEllipseToolAction->text());
+void DrawPad::setClearedEllipseTool()
+{
+    if (m_pTool) {
+        delete m_pTool;
+    }
 
-    disconnect(m_pEllipseToolButton, SIGNAL(clicked()), 0, 0);
-    connect(m_pEllipseToolButton, SIGNAL(clicked()), m_pFilledEllipseToolAction, SIGNAL(activated()));
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(true);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
+    m_pTool = new ClearedEllipseTool(this, m_pDrawPadCanvas);
 }
 
 void DrawPad::setTextTool()
@@ -502,13 +243,6 @@ void DrawPad::setTextTool()
     }
 
     m_pTool = new TextTool(this, m_pDrawPadCanvas);
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(true);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setFillTool()
@@ -518,13 +252,6 @@ void DrawPad::setFillTool()
     }
 
     m_pTool = new FillTool(this, m_pDrawPadCanvas);
-
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(true);
-    m_pEraseToolAction->setOn(false);
 }
 
 void DrawPad::setEraseTool()
@@ -534,13 +261,70 @@ void DrawPad::setEraseTool()
     }
 
     m_pTool = new EraseTool(this, m_pDrawPadCanvas);
+}
 
-    m_pLineToolButton->setOn(false);
-    m_pRectangleToolButton->setOn(false);
-    m_pEllipseToolButton->setOn(false);
-    m_pTextToolAction->setOn(false);
-    m_pFillToolAction->setOn(false);
-    m_pEraseToolAction->setOn(true);
+void DrawPad::setSelectedRectangleTool()
+{
+    if (m_pTool) {
+        delete m_pTool;
+    }
+
+    m_pTool = new SelectedRectangleTool(this, m_pDrawPadCanvas);
+}
+
+void DrawPad::setStamp(const QString& name)
+{
+    if (m_pTool) {
+        delete m_pTool;
+    }
+
+    m_pTool = new StampTool(name, this, m_pDrawPadCanvas);
+}
+
+// the number of a tool is the place of its button (NK2ArtistTool), item the button below the tools
+void DrawPad::setPainterMode(int mode, int item)
+{
+    switch (mode) {
+    case 0:
+        setSelectedRectangleTool();
+        break;
+    case 1:
+        setLineTool();
+        changePenWidth(item + 1);
+        break;
+    case 2:
+        if (item == 0)
+            setRectangleTool();
+        else if (item == 1)
+            setFilledRectangleTool();
+        else
+            setClearedRectangleTool();
+        break;
+    case 3:
+        if (item == 0)
+            setEllipseTool();
+        else if (item == 1)
+            setFilledEllipseTool();
+        else
+            setClearedEllipseTool();
+        break;
+    case 4:
+        setPointTool();
+        changePenWidth(item + 1);
+        break;
+    case 5:
+        setFillTool();
+        break;
+    case 7:
+        setEraseTool();
+        changePenWidth(item * 2 + 2);
+        break;
+    case 10:
+        setTextTool();
+        break;
+    default:
+        break;
+    }
 }
 
 void DrawPad::changePenWidth(int value)
@@ -551,41 +335,22 @@ void DrawPad::changePenWidth(int value)
 void DrawPad::changePenColor(const QColor& color)
 {
     m_pen.setColor(color);
-
-    QPainter painter;
-    painter.begin(m_pPenColorToolButton->pixmap());
-    painter.fillRect(QRect(0, 12, 14, 2), m_pen.color());
-    painter.end();
-
-    m_pPenColorToolButton->popup()->hide();
 }
 
 void DrawPad::changeBrushColor(const QColor& color)
 {
     m_brush = QBrush(color);
+}
 
-    QPainter painter;
-    painter.begin(m_pBrushColorToolButton->pixmap());
-    painter.fillRect(QRect(0, 12, 14, 2), m_brush.color());
-    painter.end();
-
-    m_pBrushColorToolButton->popup()->hide();
+void DrawPad::setPainterColor(const QColor& color)
+{
+    m_color = color;
+    changePenColor(color);
+    changeBrushColor(color);
 }
 
 void DrawPad::updateView()
 {
-    uint pagePosition = m_pDrawPadCanvas->pagePosition();
-    uint pageCount = m_pDrawPadCanvas->pageCount();
-
-    setCaption( tr( "DrawPad - Page %1/%2" ).arg( pagePosition ).arg( pageCount ) );
-
-    m_pUndoAction->setEnabled(m_pDrawPadCanvas->currentPage()->undoEnabled());
-    m_pRedoAction->setEnabled(m_pDrawPadCanvas->currentPage()->redoEnabled());
-
-    m_pFirstPageAction->setEnabled(m_pDrawPadCanvas->goPreviousPageEnabled());
-    m_pPreviousPageAction->setEnabled(m_pDrawPadCanvas->goPreviousPageEnabled());
-    m_pNextPageAction->setEnabled(m_pDrawPadCanvas->goNextPageEnabled());
-    m_pLastPageAction->setEnabled(m_pDrawPadCanvas->goNextPageEnabled());
 }
 
 void DrawPad::deleteAll()
@@ -605,26 +370,10 @@ void DrawPad::deleteAll()
 
 void DrawPad::importPage()
 {
-    ImportDialog importDialog(this);
-
-    if ( QPEApplication::execDialog( &importDialog ) == QDialog::Accepted ) {
-        const DocLnk* docLnk = importDialog.selected();
-
-        if (docLnk) {
-            m_pDrawPadCanvas->importPage(docLnk->file());
-            delete docLnk;
-        }
-    }
 }
 
 void DrawPad::exportPage()
 {
-    ExportDialog exportDialog(m_pDrawPadCanvas->pagePosition(), m_pDrawPadCanvas->pageCount(), this);
-
-    if ( QPEApplication::execDialog( &exportDialog ) == QDialog::Accepted ) {
-        m_pDrawPadCanvas->exportPage(exportDialog.selectedFromPage(), exportDialog.selectedToPage(),
-                                     exportDialog.selectedName(), exportDialog.selectedFormat());
-    }
 }
 
 void DrawPad::thumbnailView()
@@ -646,28 +395,274 @@ void DrawPad::pageInformation()
 
 void DrawPad::loadConfig()
 {
-    Config config("drawpad");
+    Config config("/mnt/Settings/artist.conf", Config::File);
     config.setGroup("General");
 
-    m_pAntiAliasingAction->setOn(config.readBoolEntry("AntiAliasing", false));
-    m_pPenWidthSpinBox->setValue(config.readNumEntry("PenWidth", 1));
-    changePenColor(QColor(config.readEntry("PenColor", Qt::black.name())));
-    changeBrushColor(QColor(config.readEntry("BrushColor", Qt::white.name())));
-    m_pDrawPadCanvas->selectPage(config.readNumEntry("PagePosition", 1));
+    changePenColor(QColor(config.readEntry("m_pen", Qt::black.name())));
+    changeBrushColor(QColor(config.readEntry("m_brush", Qt::white.name())));
 }
 
 void DrawPad::saveConfig()
 {
-    Config config("drawpad");
+    Config config("/mnt/Settings/artist.conf", Config::File);
     config.setGroup("General");
 
-    config.writeEntry("PagePosition", (int)m_pDrawPadCanvas->pagePosition());
-    config.writeEntry("AntiAliasing", antiAliasing());
-    config.writeEntry("PenWidth", (int)m_pen.width());
-    config.writeEntry("PenColor", m_pen.color().name());
-    config.writeEntry("BrushColor", m_brush.color().name());
+    config.writeEntry("m_pen", m_pen.color().name());
+    config.writeEntry("m_brush", m_brush.color().name());
 }
 
+void DrawPad::copyPixmap()
+{
+    if (QString::compare(m_pTool->getNameString(), QString("SelectedRectangleTool")) != 0)
+        return;
+
+    QRect rect = ((SelectedRectangleTool*)m_pTool)->m_rect;
+    if (rect.width() > 2 && rect.height() > 2) {
+        QPixmap pixmap(rect.width() - 2, rect.height() - 2);
+        bitBlt(&pixmap, 0, 0, m_pDrawPadCanvas->currentPage()->pixmap(), rect.x() + 1, rect.y() + 1, rect.width() - 2, rect.height() - 2);
+        m_pClipboard->clear();
+        m_pClipboard->setPixmap(pixmap);
+        m_copies++;
+        ((SelectedRectangleTool*)m_pTool)->clearSelectedRect();
+    }
+}
+
+void DrawPad::cutPixmap()
+{
+    if (QString::compare(m_pTool->getNameString(), QString("SelectedRectangleTool")) != 0)
+        return;
+
+    QRect rect = ((SelectedRectangleTool*)m_pTool)->m_rect;
+    if (rect.width() > 2 && rect.height() > 2) {
+        QPixmap pixmap(rect.width() - 2, rect.height() - 2);
+        bitBlt(&pixmap, 0, 0, m_pDrawPadCanvas->currentPage()->pixmap(), rect.x() + 1, rect.y() + 1,
+               rect.width() - 2, rect.height() - 2);
+        QPainter painter;
+        painter.begin(m_pDrawPadCanvas->currentPage()->pixmap());
+        painter.setRasterOp(Qt::CopyROP);
+        painter.fillRect(rect, Qt::white);
+        painter.end();
+        m_pDrawPadCanvas->viewport()->update();
+        ((SelectedRectangleTool*)m_pTool)->savePasteToOldPixmap();
+        m_pClipboard->clear();
+        m_pClipboard->setPixmap(pixmap);
+        m_copies++;
+    }
+}
+
+// $OPIEDIR with a slash at the end; not used, name ours
+QString opieDir()
+{
+    QString path = getenv("OPIEDIR");
+    if (path.right(1) != "/")
+        path += QString("/");
+    return path;
+}
+
+void DrawPad::pastePixmap()
+{
+    if (m_copies <= 0 || !m_pClipboard)
+        return;
+
+    bool pasting = false;
+    if (m_pTool) {
+        if (m_pTool->getNameString() != "PasteTool") {
+            m_pBakTool = m_pTool;
+            if (m_pTool->getNameString() == "SelectedRectangleTool")
+                ((SelectedRectangleTool*)m_pTool)->clearSelectedRect();
+            else if (m_pTool->getNameString() == "StampTool")
+                ((StampTool*)m_pTool)->clearSelectedRect();
+        } else {
+            pasting = true;
+        }
+    }
+
+    QPixmap pixmap = m_pClipboard->pixmap();
+    if (!pixmap.isNull()) {
+        if (!pasting)
+            m_pTool = new PasteTool(pixmap, this, m_pDrawPadCanvas);
+        else
+            ((PasteTool*)m_pTool)->setPasteToolPixmap(pixmap);
+    }
+}
+
+void DrawPad::newPixmap()
+{
+    if (m_edited) {
+        if (!saveEditFile())
+            return;
+    }
+    m_edited = false;
+
+    if (m_pTool->getNameString() == "PasteTool") {
+        ((PasteTool*)m_pTool)->initBakPixmap();
+        if (m_pBakTool) {
+            delete m_pBakTool;
+            m_pBakTool = 0;
+        }
+        emit sendStampToolChange(4);
+    } else if (m_pTool->getNameString() == "StampTool") {
+        emit sendStampToolChange(4);
+    } else if (m_pTool->getNameString() == "SelectedRectangleTool") {
+        ((SelectedRectangleTool*)m_pTool)->initNewPage();
+        if (m_pBakTool) {
+            delete m_pBakTool;
+            m_pBakTool = 0;
+        }
+        emit sendStampToolChange(4);
+    }
+
+    m_pDrawPadCanvas->deleteAll();
+    m_pDrawPadCanvas->initialPage();
+    m_fileName = tr("未命名.bmp");
+}
+
+void DrawPad::loadPixmap(const QString& fileName)
+{
+    if (m_edited) {
+        if (!saveEditFile())
+            return;
+    }
+
+    if (m_pTool->getNameString() == "PasteTool") {
+        ((PasteTool*)m_pTool)->initBakPixmap();
+        if (m_pBakTool) {
+            delete m_pBakTool;
+            m_pBakTool = 0;
+        }
+        emit sendStampToolChange(4);
+    } else if (m_pTool->getNameString() == "StampTool") {
+        emit sendStampToolChange(4);
+    } else if (m_pTool->getNameString() == "SelectedRectangleTool") {
+        ((SelectedRectangleTool*)m_pTool)->initNewPage();
+        if (m_pBakTool) {
+            delete m_pBakTool;
+            m_pBakTool = 0;
+        }
+        emit sendStampToolChange(4);
+    }
+
+    QFile file(fileName);
+    if (file.open(IO_ReadOnly)) {
+        // the first two bytes and the last one; never freed (vendor)
+        char* mark = new char[3];
+#ifndef __mips__
+        mark[0] = mark[1] = mark[2] = 0; // an empty file fills none of them
+#endif
+        file.readBlock(mark, 2);
+        file.at(file.size() - 1);
+        file.readBlock(mark + 2, 1);
+        if ((mark[0] == 'B' && mark[1] == 'M') || (mark[0] == (char)0x89 && mark[1] == 'P')
+                || (mark[0] == (char)0xff && mark[2] == (char)0xd9)) {
+            bool fits = false;
+            {
+                QImage image(fileName);
+                if (image.width() <= 320 && image.height() <= 240)
+                    fits = true;
+            }
+            if (fits) {
+                file.close();
+                m_pDrawPadCanvas->load(fileName);
+                m_fileName = fileName.mid(fileName.findRev("/") + 1);
+            } else {
+                file.close();
+                QMessageBox::information(this, tr("警告"), tr("<qt>图片太大，请使用320X240以内的图片.</qt>"));
+            }
+            return;
+        }
+    }
+    file.close();
+    QMessageBox::information(this, tr("警告"), tr("<qt>格式不支持，支持的图片格式为BMP、PNG、JPEG.</qt>"));
+}
+
+void DrawPad::savePixmap(const QString& fileName)
+{
+    m_edited = false;
+
+    QString mnt = QTextCodec::codecForName("GBK")->toUnicode("/mnt");
+    QString disk = QTextCodec::codecForName("GBK")->toUnicode("/mnt/UsrDisk");
+    QString amusement = QTextCodec::codecForName("GBK")->toUnicode("/mnt/UsrDisk/娱乐");
+    QString artist = QTextCodec::codecForName("GBK")->toUnicode("/mnt/UsrDisk/娱乐/诺亚画王");
+    QDir dir(mnt);
+
+    if ((!dir.exists() && !dir.mkdir(mnt)) || (!dir.cd(disk) && !dir.mkdir(disk)) || (!dir.cd(amusement) && !dir.mkdir(amusement))
+        || (!dir.cd(artist) && !dir.mkdir(artist))) {
+        QMessageBox::information(this, tr("警告"), tr("不能建立文件夹:/本地\n磁盘/娱乐/诺亚画王!"));
+        if (QFile::exists(fileName))
+            QFile::remove(fileName);
+        m_edited = true;
+        return;
+    }
+
+    bool saved = false;
+    if (GetDiskFreeSize("/mnt/UsrDisk/") >= 0x100000) {
+        m_fileName = fileName.mid(fileName.findRev("/") + 1);
+        m_format = fileName.mid(fileName.findRev(".") + 1).upper();
+        if (m_format == "JPG")
+            m_format = "JPEG";
+        m_pDrawPadCanvas->currentPage()->pixmap()->save(fileName, m_format.latin1(), 100);
+
+        QFile file(fileName);
+        if (file.size() > 54 && file.open(IO_ReadOnly)) {
+            // the size a bitmap file has in its header
+            unsigned int size = 0;
+            file.at(2);
+            file.readBlock((char*)&size, 4);
+            m_format = fileName.mid(fileName.findRev(".") + 1).upper();
+            if (file.size() == size || m_format != "JPG" || m_format != "JPEG")
+                ; // a wrong size changes nothing (vendor)
+            file.close();
+            saved = true;
+        }
+    }
+
+    if (!saved) {
+        QMessageBox::information(this, tr("警告"), tr("文件保存失败,可能\n是存储空间不足."));
+        if (QFile::exists(fileName))
+            QFile::remove(fileName);
+        m_edited = true;
+    }
+
+    sync();
+    system("cat /proc/jz/ssfdc ");
+}
+
+bool DrawPad::saveEditFile()
+{
+    int result = QMessageBox::information(this, tr("提示"), tr("是否保存更改?"), tr("是"), tr("否"), tr("取消"), 0, 2);
+    switch (result) {
+    case 0:
+        emit sendSaveFileSignal();
+        break;
+    case 1:
+        m_edited = false;
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+void DrawPad::resumeBakTool()
+{
+    if (m_pTool->getNameString() == "PasteTool") {
+        if (!((PasteTool*)m_pTool)->m_active) {
+            delete m_pTool;
+            m_pTool = m_pBakTool;
+            m_pBakTool = 0;
+            if (m_pTool->getNameString() == "SelectedRectangleTool")
+                ((SelectedRectangleTool*)m_pTool)->savePasteToOldPixmap();
+            else if (m_pTool->getNameString() == "StampTool")
+                ((StampTool*)m_pTool)->saveStampToPixmap();
+        }
+    }
+}
+
+void DrawPad::dealSpecial()
+{
+    if (m_pTool->isA("StampTool"))
+        ((StampTool*)m_pTool)->drawFinalStamp();
+}
 
 /*
  * Import a  Thumbnail from SCAP or similiar
@@ -683,4 +678,19 @@ void DrawPad::slotAppMessage( const QCString& str, const QByteArray& ar ) {
         m_pDrawPadCanvas->importPixmap( pix );
         QPEApplication::setKeepRunning();
     }
+}
+
+// np1501: always on
+bool DrawPad::antiAliasing()
+{
+    return true;
+}
+
+void DrawPad::setEditFlag()
+{
+    m_edited = true;
+}
+
+void DrawPad::changeToolTo()
+{
 }

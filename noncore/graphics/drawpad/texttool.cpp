@@ -19,17 +19,38 @@
 
 #include <qlayout.h>
 #include <qlineedit.h>
+#include <qpushbutton.h>
 
 TextToolDialog::TextToolDialog(QWidget* parent, const char* name)
-    : QDialog(parent, name, true)
+    : NMQDialog(parent, name, false, 0, true) // np1501: a dialog of the vendor, with buttons
 {
-    setCaption(tr("Insert Text"));
+    setCaption(tr("插入文本"));
+    clearWFlags(WStyle_Minimize | WStyle_ContextHelp);
+    setFixedSize(150, 80);
+    SetCustomButtons(0);
 
     m_pLineEdit = new QLineEdit(this);
+    m_pLineEdit->setDefInputMethods(16383, 16);
 
-    QVBoxLayout* mainLayout = new QVBoxLayout(this, 4, 4);
+    QVBoxLayout* mainLayout = new QVBoxLayout(this, 4, 6);
 
     mainLayout->addWidget(m_pLineEdit);
+
+    QHBoxLayout* layout = new QHBoxLayout(this, 4, 6);
+    mainLayout->addLayout(layout);
+
+    m_pEnterBtn = new QPushButton(this);
+    m_pEnterBtn->setText(tr("确定"));
+    m_pEnterBtn->setDefault(true);
+    layout->addWidget(m_pEnterBtn);
+
+    m_pCancelBtn = new QPushButton(this);
+    m_pCancelBtn->setText(tr("取消"));
+    m_pCancelBtn->setAccel(Key_Escape);
+    layout->addWidget(m_pCancelBtn);
+
+    connect(m_pEnterBtn, SIGNAL(clicked()), this, SLOT(accept()));
+    connect(m_pCancelBtn, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
 TextToolDialog::~TextToolDialog()
@@ -54,7 +75,7 @@ void TextTool::mousePressEvent(QMouseEvent* e)
 {
     TextToolDialog textToolDialog(m_pDrawPad);
 
-    if (textToolDialog.exec() == QDialog::Accepted && !textToolDialog.text().isEmpty()) {
+    if (textToolDialog.exec(false) == QDialog::Accepted && !textToolDialog.text().isEmpty()) {
         m_pDrawPadCanvas->backupPage();
 
         QPainter painter;

@@ -28,6 +28,8 @@ public:
     void mouseReleaseEvent(QMouseEvent* e);
     void mouseMoveEvent(QMouseEvent* e);
 
+    QString getNameString() { return QString("ShapeTool"); } // np1501
+
 protected:
     virtual void drawFinalShape(QPainter& p) = 0;
     virtual void drawTemporaryShape(QPainter& p) = 0;
