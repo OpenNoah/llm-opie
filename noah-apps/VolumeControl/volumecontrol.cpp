@@ -5,6 +5,11 @@
 #include <qpe/resource.h>
 #include "volumecontrol.h"
 
+void VolumeControl::closeEvent( QCloseEvent *e )
+{
+    QWidget::closeEvent( e );
+}
+
 VolumeControl::VolumeControl( QWidget *parent, const char *name, WFlags )
     : QFrame( parent, name, WType_Popup | WStyle_StaysOnTop | WRepaintNoErase )
 {
@@ -28,18 +33,6 @@ VolumeControl::VolumeControl( QWidget *parent, const char *name, WFlags )
     readConfig( TRUE );
     writeConfigEntry( "VolumePercent", m_percent );
     qApp->setMainWidget( this );
-}
-
-void VolumeControl::paintEvent( QPaintEvent *e )
-{
-    QRect r = e->rect();
-    QPixmap pix( r.size() );
-    pix.fill( this, r.topLeft() );
-    QPainter p( &pix );
-    p.translate( -r.x(), -r.y() );
-    paintContent( p );
-    p.end();
-    bitBlt( this, r.x() + 5, r.y() + 5, &pix, 5, 5, pix.width() - 15, pix.height() - 15 );
 }
 
 void VolumeControl::paintContent( QPainter &p )
@@ -73,11 +66,6 @@ void VolumeControl::paintContent( QPainter &p )
                   y + ( m_left.height() - m_ball.height() ) / 2 - 1, m_ball );
 }
 
-void VolumeControl::volumeChanged( bool )
-{
-    readConfig( FALSE );
-}
-
 void VolumeControl::readConfig( bool )
 {
     Config cfg( "qpe" );
@@ -105,7 +93,7 @@ void VolumeControl::mouseMoveEvent( QMouseEvent *e )
 void VolumeControl::mousePressEvent( QMouseEvent *e )
 {
     int x = e->x();
-    int y = e->y();
+    int y = e->pos().y();
     if ( x < 0 || x > width() || y < 0 || y > height() ) {
         QWidget::mousePressEvent( e );
         return;
@@ -120,10 +108,16 @@ void VolumeControl::mousePressEvent( QMouseEvent *e )
     update();
 }
 
+// Not used. RE: the binary has no name for it
+int VolumeControl::volume()
+{
+    return m_percent;
+}
+
 void VolumeControl::mouseReleaseEvent( QMouseEvent *e )
 {
     int x = e->x();
-    int y = e->y();
+    int y = e->pos().y();
     if ( x < 0 || x > width() || y < 0 || y > height() ) {
         QWidget::mousePressEvent( e );    // RE: vendor: not mouseReleaseEvent
         return;
@@ -160,13 +154,16 @@ void VolumeControl::keyReleaseEvent( QKeyEvent *e )
     volMoved( m_index );
 }
 
-void VolumeControl::volMoved( int index )
+void VolumeControl::paintEvent( QPaintEvent *e )
 {
-    m_percent = index * 10;
-    m_percent = m_percent > 100 ? 100 : m_percent;
-    m_percent = m_percent < 0 ? 0 : m_percent;
-    QCopEnvelope( "QPE/System", "setVolume(int,int)" ) << 0 << m_percent;
-    writeConfigEntry( "VolumePercent", m_percent );
+    QRect r = e->rect();
+    QPixmap pix( r.size() );
+    pix.fill( this, r.topLeft() );
+    QPainter p( &pix );
+    p.translate( -r.x(), -r.y() );
+    paintContent( p );
+    p.end();
+    bitBlt( this, r.x() + 5, r.y() + 5, &pix, 5, 5, pix.width() - 15, pix.height() - 15 );
 }
 
 void VolumeControl::writeConfigEntry( const char *key, int value )
@@ -174,6 +171,26 @@ void VolumeControl::writeConfigEntry( const char *key, int value )
     Config cfg( "qpe" );
     cfg.setGroup( "Volume" );
     cfg.writeEntry( key, value );
+}
+
+int VolumeControl::xToIndex( int x )
+{
+    int left = ( width() - m_slider.width() - 5 ) / 2;
+    return ( x - left ) / ( m_slider.width() / 10 );
+}
+
+void VolumeControl::volumeChanged( bool )
+{
+    readConfig( FALSE );
+}
+
+void VolumeControl::volMoved( int index )
+{
+    m_percent = index * 10;
+    m_percent = m_percent > 100 ? 100 : m_percent;
+    m_percent = m_percent < 0 ? 0 : m_percent;
+    QCopEnvelope( "QPE/System", "setVolume(int,int)" ) << 0 << m_percent;
+    writeConfigEntry( "VolumePercent", m_percent );
 }
 
 void VolumeControl::keyPressEvent( QKeyEvent *e )
@@ -185,24 +202,7 @@ void VolumeControl::keyPressEvent( QKeyEvent *e )
 void VolumeControl::showMaximized()
 {
     int x = ( qApp->desktop()->width() - width() ) / 2;
-    int y = ( qApp->desktop()->height() - height() ) / 2;
+    int y = ( qApp->desktop()->height() - rect().height() ) / 2;
     move( x, y );
     QWidget::show();
-}
-
-void VolumeControl::closeEvent( QCloseEvent *e )
-{
-    QWidget::closeEvent( e );
-}
-
-int VolumeControl::xToIndex( int x )
-{
-    int left = ( width() - m_slider.width() - 5 ) / 2;
-    return ( x - left ) / ( m_slider.width() / 10 );
-}
-
-// Not used. RE: the binary has no name for it
-int VolumeControl::volume()
-{
-    return m_percent;
 }

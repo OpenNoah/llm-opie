@@ -4,11 +4,28 @@
 #include <qtextcodec.h>
 #include "nmbatteryview.h"
 
-static QString toUnicode( const char *text )
+// Not used. RE: the binary has no name for it
+void NMBatteryView::initialize()
 {
-    QString s = text;
-    s = QTextCodec::codecForName( "GBK" )->toUnicode( text );
-    return s;
+}
+
+NMBatteryView::NMBatteryView( QWidget *parent, const char *name, WFlags )
+    : QWidget( parent, name, WRepaintNoErase )
+{
+    m_slider = new QSlider( 0, 10, 1, 5, QSlider::Horizontal, this );
+    m_slider->setGeometry( 40, 70, 150, 15 );
+}
+
+void NMBatteryView::showBattery()
+{
+}
+
+void NMBatteryView::updateStatus()
+{
+}
+
+NMBatteryView::~NMBatteryView()
+{
 }
 
 void NMBatteryView::paintEvent( QPaintEvent *e )
@@ -24,22 +41,9 @@ void NMBatteryView::paintEvent( QPaintEvent *e )
     bitBlt( this, r.x(), r.y(), &pix );
 }
 
-void NMBatteryView::paintContent( QPainter &p )
+void NMBatteryView::setValue( int value )
 {
-    p.drawText( 20, 50, 190, 55, AlignLeft | AlignVCenter, toUnicode( "慢" ) );
-    p.drawText( 20, 50, 190, 55, AlignRight | AlignVCenter, toUnicode( "快" ) );
-    p.drawText( 20, 50, 190, 55, AlignHCenter | AlignBottom, toUnicode( "正常" ) );
-}
-
-NMBatteryView::NMBatteryView( QWidget *parent, const char *name, WFlags )
-    : QWidget( parent, name, WRepaintNoErase )
-{
-    m_slider = new QSlider( 0, 10, 1, 5, QSlider::Horizontal, this );
-    m_slider->setGeometry( 40, 70, 150, 15 );
-}
-
-NMBatteryView::~NMBatteryView()
-{
+    m_slider->setValue( value );
 }
 
 int NMBatteryView::value()
@@ -47,20 +51,16 @@ int NMBatteryView::value()
     return m_slider->value();
 }
 
-void NMBatteryView::setValue( int value )
+static QString toUnicode( const char *text )
 {
-    m_slider->setValue( value );
+    QString s = text;
+    s = QTextCodec::codecForName( "GBK" )->toUnicode( text );
+    return s;
 }
 
-void NMBatteryView::updateStatus()
+void NMBatteryView::paintContent( QPainter &p )
 {
-}
-
-void NMBatteryView::showBattery()
-{
-}
-
-// Not used. RE: the binary has no name for it
-void NMBatteryView::initialize()
-{
+    p.drawText( 20, 50, 190, 55, AlignLeft | AlignVCenter, toUnicode( "慢" ) );
+    p.drawText( 20, 50, 190, 55, AlignRight | AlignVCenter, toUnicode( "快" ) );
+    p.drawText( 20, 50, 190, 55, AlignHCenter | AlignBottom, toUnicode( "正常" ) );
 }

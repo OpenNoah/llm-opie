@@ -106,52 +106,15 @@ void TravelWindow::initialProperty()
     m_reminder = MyTime( 0, 0, 0 );
 }
 
-void TravelWindow::createChildWidget()
+void TravelWindow::typeNameReceiver( int type )
 {
-    m_frame = new QFrame( this );
-    m_frame->setMaximumSize( 300, 214 );
-    m_view = new QScrollView( this );
-    m_typeLabel = new QLabel( tr( "Type:" ), m_frame );
-    m_type = new QComboBox( m_frame );
-    m_typeText = new NLineEdit( m_frame );
-    m_nameLabel = new QLabel( tr( "typeName" ), m_frame );
-    m_name = new QComboBox( m_frame );
-    m_nameText = new NLineEdit( m_frame );
-    m_timeLabel = new QLabel( tr( "time:" ), m_frame );
-    m_timeText = new NLineEdit( m_frame );
-    m_reminderLabel = new QLabel( tr( "remind:" ), m_frame );
-    m_reminderText = new NLineEdit( m_frame );
-    m_contentLabel = new QLabel( tr( "content" ), m_frame );
-    m_content = new TextEdit( m_frame );
-    if ( m_edit )
-        SetCustomButtons( 1 );
+    QDate date = QDate::currentDate();
+    if ( type == 1 )
+        m_date.setYMD( date.year(), date.month(), date.dayOfWeek() );
     else
-        SetCustomButtons( 3 );
-    m_typeBox = new QHBoxLayout();
-    m_timeBox = new QHBoxLayout();
-    m_reminderBox = new QHBoxLayout();
-    m_labelBox = new QVBoxLayout();
-    m_contentBox = new QHBoxLayout();
-    m_frameLayout = new QVBoxLayout( m_frame, 0, 4 );
-    m_typeLabel->setAlignment( AlignCenter );
-    m_typeLabel->setFixedWidth( 50 );
-    m_nameLabel->setAlignment( AlignCenter );
-    m_nameLabel->setFixedWidth( 50 );
-    m_timeLabel->setAlignment( AlignCenter );
-    m_timeLabel->setFixedWidth( 50 );
-    m_reminderLabel->setAlignment( AlignCenter );
-    m_reminderLabel->setFixedWidth( 50 );
-    m_contentLabel->setAlignment( AlignCenter );
-    m_contentLabel->setFixedWidth( 50 );
-    m_reminderBox->setAlignment( AlignLeft );
-    m_labelBox->setAlignment( AlignTop );
-    QString path = QPEApplication::qpeDir() + PICS;
-    m_view->setResizePolicy( QScrollView::AutoOne );
-    m_view->setHScrollBarMode( QScrollView::AlwaysOff );
-    m_view->setVScrollBarMode( QScrollView::AlwaysOn );
-    m_view->addChild( m_frame );
-    m_layout = new QVBoxLayout( this );
-    m_layout->addWidget( m_view );
+        m_date.setYMD( date.year(), date.month(), date.day() );
+    setTravelChanged();
+    updateTypeName( type );
 }
 
 void TravelWindow::initChildContent()
@@ -324,15 +287,52 @@ void TravelWindow::setTravelChanged()
         m_changed = 1;
 }
 
-void TravelWindow::typeNameReceiver( int type )
+void TravelWindow::createChildWidget()
 {
-    QDate date = QDate::currentDate();
-    if ( type == 1 )
-        m_date.setYMD( date.year(), date.month(), date.dayOfWeek() );
+    m_frame = new QFrame( this );
+    m_frame->setMaximumSize( 300, 214 );
+    m_view = new QScrollView( this );
+    m_typeLabel = new QLabel( tr( "Type:" ), m_frame );
+    m_type = new QComboBox( m_frame );
+    m_typeText = new NLineEdit( m_frame );
+    m_nameLabel = new QLabel( tr( "typeName" ), m_frame );
+    m_name = new QComboBox( m_frame );
+    m_nameText = new NLineEdit( m_frame );
+    m_timeLabel = new QLabel( tr( "time:" ), m_frame );
+    m_timeText = new NLineEdit( m_frame );
+    m_reminderLabel = new QLabel( tr( "remind:" ), m_frame );
+    m_reminderText = new NLineEdit( m_frame );
+    m_contentLabel = new QLabel( tr( "content" ), m_frame );
+    m_content = new TextEdit( m_frame );
+    if ( m_edit )
+        SetCustomButtons( 1 );
     else
-        m_date.setYMD( date.year(), date.month(), date.day() );
-    setTravelChanged();
-    updateTypeName( type );
+        SetCustomButtons( 3 );
+    m_typeBox = new QHBoxLayout();
+    m_timeBox = new QHBoxLayout();
+    m_reminderBox = new QHBoxLayout();
+    m_labelBox = new QVBoxLayout();
+    m_contentBox = new QHBoxLayout();
+    m_frameLayout = new QVBoxLayout( m_frame, 0, 4 );
+    m_typeLabel->setAlignment( AlignCenter );
+    m_typeLabel->setFixedWidth( 50 );
+    m_nameLabel->setAlignment( AlignCenter );
+    m_nameLabel->setFixedWidth( 50 );
+    m_timeLabel->setAlignment( AlignCenter );
+    m_timeLabel->setFixedWidth( 50 );
+    m_reminderLabel->setAlignment( AlignCenter );
+    m_reminderLabel->setFixedWidth( 50 );
+    m_contentLabel->setAlignment( AlignCenter );
+    m_contentLabel->setFixedWidth( 50 );
+    m_reminderBox->setAlignment( AlignLeft );
+    m_labelBox->setAlignment( AlignTop );
+    QString path = QPEApplication::qpeDir() + PICS;
+    m_view->setResizePolicy( QScrollView::AutoOne );
+    m_view->setHScrollBarMode( QScrollView::AlwaysOff );
+    m_view->setVScrollBarMode( QScrollView::AlwaysOn );
+    m_view->addChild( m_frame );
+    m_layout = new QVBoxLayout( this );
+    m_layout->addWidget( m_view );
 }
 
 void TravelWindow::editTypeNameCmbox( int index )

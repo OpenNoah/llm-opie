@@ -13,11 +13,88 @@
 #include "powermanager.h"
 #include "tts.h"
 
+void PowerManager::paintEvent( QPaintEvent *e )
+{
+    QFrame::paintEvent( e );
+    QRect r = e->rect();
+    QPixmap pix( r.size() );
+    pix.fill( this, r.topLeft() );
+    QPainter p( &pix );
+    p.translate( -r.x(), -r.y() );
+    p.end();
+    bitBlt( this, r.x(), r.y(), &pix );
+}
+
+void PowerManager::procCancel()
+{
+    close();
+}
+
+bool PowerManager::eventFilter( QObject *, QEvent *e )
+{
+    if ( e->type() == QEvent::KeyPress ) {
+        int key = ( (QKeyEvent *)e )->key();
+        if ( key == Key_Escape ) {
+            close();
+            return TRUE;
+        } else if ( ( (QKeyEvent *)e )->key() == Key_Enter ) {
+            applyAllChanged();
+            close();
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+void PowerManager::goScreenSet()
+{
+    m_roleTab->setSelected( TRUE );
+    m_speedTab->setSelected( FALSE );
+    m_stack->raiseWidget( 0 );
+}
+
+void PowerManager::procOK()
+{
+    applyAllChanged();
+    close();
+}
+
+void PowerManager::goShutdownSet()
+{
+    m_roleTab->setSelected( FALSE );
+    m_speedTab->setSelected( FALSE );
+    m_stack->raiseWidget( 1 );
+}
+
+void PowerManager::applyAllChanged()
+{
+    Config cfg( "tts" );
+    cfg.setGroup( "config" );
+    m_speed = m_speedView->value();
+    cfg.writeEntry( "VoiceSpeed", m_speed );
+    m_role = m_roles->id( m_roles->selected() );
+    cfg.writeEntry( "Role", m_role );
+    cfg.write();
+    TTS_TtsModeChanged();
+}
+
+void PowerManager::goBatterySat()
+{
+    m_roleTab->setSelected( FALSE );
+    m_speedTab->setSelected( TRUE );
+    m_stack->raiseWidget( 2 );
+}
+
 static QString toUnicode( const char *text )
 {
     QString s = text;
     s = QTextCodec::codecForName( "GBK" )->toUnicode( text );
     return s;
+}
+
+// Not used. RE: the binary has no name for it
+void PowerManager::initialize()
+{
 }
 
 PowerManager::PowerManager( QWidget *parent, const char *name, WFlags )
@@ -90,84 +167,7 @@ void PowerManager::initConfig()
         m_speedView->setValue( m_speed );
 }
 
-bool PowerManager::eventFilter( QObject *, QEvent *e )
-{
-    if ( e->type() == QEvent::KeyPress ) {
-        int key = ( (QKeyEvent *)e )->key();
-        if ( key == Key_Escape ) {
-            close();
-            return TRUE;
-        } else if ( key == Key_Enter ) {
-            applyAllChanged();
-            close();
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-void PowerManager::procOK()
-{
-    applyAllChanged();
-    close();
-}
-
 void PowerManager::procApply()
 {
     applyAllChanged();
-}
-
-void PowerManager::applyAllChanged()
-{
-    Config cfg( "tts" );
-    cfg.setGroup( "config" );
-    m_speed = m_speedView->value();
-    cfg.writeEntry( "VoiceSpeed", m_speed );
-    m_role = m_roles->id( m_roles->selected() );
-    cfg.writeEntry( "Role", m_role );
-    cfg.write();
-    TTS_TtsModeChanged();
-}
-
-void PowerManager::procCancel()
-{
-    close();
-}
-
-void PowerManager::paintEvent( QPaintEvent *e )
-{
-    QFrame::paintEvent( e );
-    QRect r = e->rect();
-    QPixmap pix( r.size() );
-    pix.fill( this, r.topLeft() );
-    QPainter p( &pix );
-    p.translate( -r.x(), -r.y() );
-    p.end();
-    bitBlt( this, r.x(), r.y(), &pix );
-}
-
-void PowerManager::goScreenSet()
-{
-    m_roleTab->setSelected( TRUE );
-    m_speedTab->setSelected( FALSE );
-    m_stack->raiseWidget( 0 );
-}
-
-void PowerManager::goShutdownSet()
-{
-    m_roleTab->setSelected( FALSE );
-    m_speedTab->setSelected( FALSE );
-    m_stack->raiseWidget( 1 );
-}
-
-void PowerManager::goBatterySat()
-{
-    m_roleTab->setSelected( FALSE );
-    m_speedTab->setSelected( TRUE );
-    m_stack->raiseWidget( 2 );
-}
-
-// Not used. RE: the binary has no name for it
-void PowerManager::initialize()
-{
 }

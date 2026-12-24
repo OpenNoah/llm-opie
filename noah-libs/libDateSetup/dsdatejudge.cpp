@@ -3,29 +3,12 @@
 #define MIN_YEAR 1901
 #define MAX_YEAR 2100
 
-bool DSDateJudge::isValidMonth( INT32 month )
+bool DSDateJudge::isValid( const QDate &date )
 {
-    return month >= 1 && month <= 12;
-}
-
-INT32 DSDateJudge::getMinYear()
-{
-    return MIN_YEAR;
-}
-
-INT32 DSDateJudge::getMaxYear()
-{
-    return MAX_YEAR;
-}
-
-bool DSDateJudge::isMaxYear( const QDate &date )
-{
-    return date.year() == MAX_YEAR;
-}
-
-bool DSDateJudge::isMinYear( const QDate &date )
-{
-    return date.year() == MIN_YEAR;
+    if ( !date.isValid() )
+        return FALSE;
+    INT32 year = date.year();
+    return year >= MIN_YEAR && year <= MAX_YEAR;
 }
 
 bool DSDateJudge::isValidYear( INT32 year )
@@ -35,10 +18,27 @@ bool DSDateJudge::isValidYear( INT32 year )
     return year >= MIN_YEAR && year <= MAX_YEAR;
 }
 
-bool DSDateJudge::isValid( const QDate &date )
+bool DSDateJudge::isMinYear( const QDate &date )
 {
-    if ( !date.isValid() )
-        return FALSE;
-    INT32 year = date.year();
-    return year >= MIN_YEAR && year <= MAX_YEAR;
+    return date.year() == MIN_YEAR;
+}
+
+bool DSDateJudge::isMaxYear( const QDate &date )
+{
+    return date.year() == MAX_YEAR;
+}
+
+INT32 DSDateJudge::getMaxYear()
+{
+    return MAX_YEAR;
+}
+
+INT32 DSDateJudge::getMinYear()
+{
+    return MIN_YEAR;
+}
+
+bool DSDateJudge::isValidMonth( INT32 month )
+{
+    return month >= 1 && month <= 12;
 }

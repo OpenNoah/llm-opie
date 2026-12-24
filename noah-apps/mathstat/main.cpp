@@ -6,12 +6,12 @@
 //
 // Reconstructed from bin/mathstat.
 
+#include <iostream>     // RE: not used; before the Qt headers, or .text differs
 #include <qpe/qpeapplication.h>
 #include <qtranslator.h>
 #include <qtextcodec.h>
 #include "dmspublic.h"
 #include "dmsstattable.h"
-#include <iostream>     // vendor: not used
 
 int main(int argc, char **argv)
 {

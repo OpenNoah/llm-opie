@@ -11,6 +11,23 @@
 // The middle of the ten steps
 static const int position[10] = { 26, 49, 75, 102, 131, 157, 182, 209, 240, 276 };
 
+void VolumeControl::volMoved( int index )
+{
+    m_percent = index * 10;
+    m_percent = m_percent > 100 ? 100 : m_percent;
+    m_percent = m_percent < 0 ? 0 : m_percent;
+    QCopEnvelope( "QPE/System", "setVolume(int,int)" ) << 0 << m_percent;
+    writeConfigEntry( "VolumePercent", m_percent );
+}
+
+void VolumeControl::readConfig( bool )
+{
+    Config cfg( "qpe" );
+    cfg.setGroup( "Volume" );
+    m_percent = cfg.readNumEntry( "VolumePercent", 80 );
+    m_index = m_percent / 10;
+}
+
 static QString toUnicode( const char *text )
 {
     QString s = text;
@@ -18,17 +35,76 @@ static QString toUnicode( const char *text )
     return s;
 }
 
-void VolumeControl::paintEvent( QPaintEvent *e )
+VolumeControl::~VolumeControl()
 {
-    QFrame::paintEvent( e );
-    QRect r = e->rect();
-    QPixmap pix( r.size() );
-    pix.fill( this, r.topLeft() );
-    QPainter p( &pix );
-    p.translate( -r.x(), -r.y() );
-    paintContent( p );
-    p.end();
-    bitBlt( this, r.x(), r.y(), &pix );
+    procCancel();
+}
+
+void VolumeControl::mouseMoveEvent( QMouseEvent *e )
+{
+    if ( height() - 33 > e->y() ) {
+        int i = volIndex( e->x() );
+        if ( i > 9 )
+            i = 9;
+        if ( i < 0 )
+            i = 0;
+        if ( i != m_index ) {
+            m_index = i;
+            update();
+            volMoved( m_index );
+        }
+    }
+}
+
+void VolumeControl::mousePressEvent( QMouseEvent *e )
+{
+    int x = e->x();
+    int y = e->y();
+    if ( x < 0 || x > width() || y < 0 || y > height() - 33 ) {
+        QWidget::mousePressEvent( e );
+        return;
+    }
+    int i = volIndex( x );
+    if ( i > 9 )
+        i = 9;
+    if ( i < 0 )
+        i = 0;
+    m_index = i;
+    volMoved( m_index );
+    update();
+}
+
+bool VolumeControl::eventFilter( QObject *, QEvent *e )
+{
+    if ( e->type() == QEvent::KeyPress ) {
+        int key = ( (QKeyEvent *)e )->key();
+        if ( key == Key_Escape ) {
+            procCancel();
+            return TRUE;
+        } else if ( key == Key_Enter ) {
+            procOK();
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+void VolumeControl::mouseReleaseEvent( QMouseEvent *e )
+{
+    int x = e->x();
+    int y = e->y();
+    if ( x < 0 || x > width() || y < 0 || y > height() - 33 ) {
+        QWidget::mousePressEvent( e );    // RE: vendor: not mouseReleaseEvent
+        return;
+    }
+    int i = volIndex( x );
+    if ( i > 9 )
+        i = 9;
+    if ( i < 0 )
+        i = 0;
+    m_index = i;
+    volMoved( m_index );
+    update();
 }
 
 void VolumeControl::paintContent( QPainter &p )
@@ -70,6 +146,48 @@ void VolumeControl::paintContent( QPainter &p )
     p.drawPixmap( position[m_index] - ball.width() / 2, 150 - ball.height() / 2, ball );
 }
 
+void VolumeControl::writeConfigEntry( const char *key, int value )
+{
+    Config cfg( "qpe" );
+    cfg.setGroup( "Volume" );
+    cfg.writeEntry( key, value );
+}
+
+void VolumeControl::keyReleaseEvent( QKeyEvent *e )
+{
+    switch ( e->key() ) {
+    case Key_Right:
+    case Key_F9:
+        m_index++;
+        if ( m_index < 0 || m_index > 9 )
+            m_index = 9;
+        break;
+    case Key_Left:
+    case Key_F10:
+        m_index--;
+        if ( m_index < 0 || m_index > 9 )
+            m_index = 0;
+        break;
+    default:
+        return;
+    }
+    update();
+    volMoved( m_index );
+}
+
+void VolumeControl::paintEvent( QPaintEvent *e )
+{
+    QFrame::paintEvent( e );
+    QRect r = e->rect();
+    QPixmap pix( r.size() );
+    pix.fill( this, r.topLeft() );
+    QPainter p( &pix );
+    p.translate( -r.x(), -r.y() );
+    paintContent( p );
+    p.end();
+    bitBlt( this, r.x(), r.y(), &pix );
+}
+
 VolumeControl::VolumeControl( QWidget *parent, const char *name, WFlags )
     : QFrame( parent, name, WStyle_Maximize | WStyle_ContextHelp | WRepaintNoErase )
 {
@@ -99,120 +217,10 @@ VolumeControl::VolumeControl( QWidget *parent, const char *name, WFlags )
     qApp->installEventFilter( this );
 }
 
-void VolumeControl::volumeChanged( bool )
+// Not used. RE: the binary has no name for it
+int VolumeControl::volume()
 {
-    readConfig( FALSE );
-}
-
-void VolumeControl::readConfig( bool )
-{
-    Config cfg( "qpe" );
-    cfg.setGroup( "Volume" );
-    m_percent = cfg.readNumEntry( "VolumePercent", 80 );
-    m_index = m_percent / 10;
-}
-
-void VolumeControl::mouseMoveEvent( QMouseEvent *e )
-{
-    if ( height() - 33 > e->y() ) {
-        int i = volIndex( e->x() );
-        if ( i > 9 )
-            i = 9;
-        if ( i < 0 )
-            i = 0;
-        if ( i != m_index ) {
-            m_index = i;
-            update();
-            volMoved( m_index );
-        }
-    }
-}
-
-void VolumeControl::mousePressEvent( QMouseEvent *e )
-{
-    int x = e->x();
-    int y = e->y();
-    if ( x < 0 || x > width() || y < 0 || y > height() - 33 ) {
-        QWidget::mousePressEvent( e );
-        return;
-    }
-    int i = volIndex( x );
-    if ( i > 9 )
-        i = 9;
-    if ( i < 0 )
-        i = 0;
-    m_index = i;
-    volMoved( m_index );
-    update();
-}
-
-void VolumeControl::mouseReleaseEvent( QMouseEvent *e )
-{
-    int x = e->x();
-    int y = e->y();
-    if ( x < 0 || x > width() || y < 0 || y > height() - 33 ) {
-        QWidget::mousePressEvent( e );    // RE: vendor: not mouseReleaseEvent
-        return;
-    }
-    int i = volIndex( x );
-    if ( i > 9 )
-        i = 9;
-    if ( i < 0 )
-        i = 0;
-    m_index = i;
-    volMoved( m_index );
-    update();
-}
-
-void VolumeControl::keyReleaseEvent( QKeyEvent *e )
-{
-    switch ( e->key() ) {
-    case Key_Right:
-    case Key_F9:
-        m_index++;
-        if ( m_index < 0 || m_index > 9 )
-            m_index = 9;
-        break;
-    case Key_Left:
-    case Key_F10:
-        m_index--;
-        if ( m_index < 0 || m_index > 9 )
-            m_index = 0;
-        break;
-    default:
-        return;
-    }
-    update();
-    volMoved( m_index );
-}
-
-void VolumeControl::volMoved( int index )
-{
-    m_percent = index * 10;
-    m_percent = m_percent > 100 ? 100 : m_percent;
-    m_percent = m_percent < 0 ? 0 : m_percent;
-    QCopEnvelope( "QPE/System", "setVolume(int,int)" ) << 0 << m_percent;
-    writeConfigEntry( "VolumePercent", m_percent );
-}
-
-VolumeControl::~VolumeControl()
-{
-    procCancel();
-}
-
-bool VolumeControl::eventFilter( QObject *, QEvent *e )
-{
-    if ( e->type() == QEvent::KeyPress ) {
-        int key = ( (QKeyEvent *)e )->key();
-        if ( key == Key_Escape ) {
-            procCancel();
-            return TRUE;
-        } else if ( key == Key_Enter ) {
-            procOK();
-            return TRUE;
-        }
-    }
-    return FALSE;
+    return m_percent;
 }
 
 void VolumeControl::procCancel()
@@ -229,11 +237,9 @@ void VolumeControl::procOK()
     close();
 }
 
-void VolumeControl::writeConfigEntry( const char *key, int value )
+void VolumeControl::volumeChanged( bool )
 {
-    Config cfg( "qpe" );
-    cfg.setGroup( "Volume" );
-    cfg.writeEntry( key, value );
+    readConfig( FALSE );
 }
 
 int VolumeControl::volIndex( int x )
@@ -248,10 +254,4 @@ int VolumeControl::volIndex( int x )
     if ( x >= position[8] + ( position[9] - position[8] ) / 2 )
         return 9;
     return 8;
-}
-
-// Not used. RE: the binary has no name for it
-int VolumeControl::volume()
-{
-    return m_percent;
 }

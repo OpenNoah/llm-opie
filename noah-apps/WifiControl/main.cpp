@@ -47,6 +47,6 @@ int main( int argc, char **argv )
 
     QCopEnvelope( "QPE/System", "resetWifiStatus()" );
     qApp->processEvents();
-    printf( "###########QCopEnvelope  ( QPE/System, resetWifiStatus() );###########\n" );
+    printf( "###########QCopEnvelope  ( QPE/System, resetWifiStatus() );############\n" );
     return 0;
 }

@@ -19,23 +19,6 @@ static inline QString toUnicode( const char *text )
     return s;
 }
 
-bool OrgSettings::eventFilter( QObject *, QEvent *e )
-{
-    if ( m_busy || m_rebooting )
-        return FALSE;
-    if ( e->type() == QEvent::KeyPress ) {
-        int key = ( (QKeyEvent *)e )->key();
-        if ( key == Key_Escape ) {
-            close();
-            return TRUE;
-        } else if ( key == Key_Enter ) {
-            clickedOk();
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
 void OrgSettings::clickedOk()
 {
     qApp->removeEventFilter( this );
@@ -56,7 +39,7 @@ void OrgSettings::paintEvent( QPaintEvent *e )
     QPainter p( this );
     if ( m_busy ) {
         QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png" );
-        p.drawPixmap( ( width() - pix.width() ) / 2, ( height() - pix.height() ) / 2, pix );
+        p.drawPixmap( ( rect().width() - pix.width() ) / 2, ( rect().height() - pix.height() ) / 2, pix );
         QString text;
         if ( m_rebooting )
             text = toUnicode( "正在重启系统..." );
@@ -77,36 +60,6 @@ void OrgSettings::paintEvent( QPaintEvent *e )
         p.setPen( QColor( 0, 0, 255 ) );
         p.drawText( 103, 146, toUnicode( "是否恢复出厂设置?" ) );
         p.setPen( old );
-    }
-}
-
-OrgSettings::OrgSettings( QWidget *parent, const char *name, WFlags f )
-    : NMQWidget( parent, name, f )
-{
-    setWFlags( WStyle_ContextHelp );
-    m_busy = FALSE;
-    m_rebooting = FALSE;
-    QTextCodec *codec = qApp->defaultCodec();
-    qApp->setDefaultCodec( QTextCodec::codecForName( "GBK" ) );
-    bool ok = judgePassword( UserPassword, 0 );
-    qApp->setDefaultCodec( codec );
-    if ( ok ) {
-        setCaption( toUnicode( "出厂设置" ) );
-        setBackgroundPixmap( QPixmap( QPEApplication::qpeDir() + "pics/np1000/systemsettings/factory_bg.png" ) );
-        m_ok = new NMPushButton( toUnicode( "确定" ), this, 0, 0 );
-        m_ok->setFocusPolicy( NoFocus );
-        m_ok->setGeometry( 176, 175, 53, 22 );
-        connect( m_ok, SIGNAL(clicked()), this, SLOT(clickedOk()) );
-        m_cancel = new NMPushButton( toUnicode( "取消" ), this, 0, 0 );
-        m_cancel->setFocusPolicy( NoFocus );
-        m_cancel->setGeometry( 236, 175, 53, 22 );
-        connect( m_cancel, SIGNAL(clicked()), this, SLOT(close()) );
-        m_ok->installEventFilter( this );
-        m_cancel->installEventFilter( this );
-        qApp->installEventFilter( this );
-    } else {
-        printf( "####exit####\n" );
-        abort();
     }
 }
 
@@ -138,4 +91,50 @@ void OrgSettings::execOneCmd( const char *command )
 {
     printf( "#%s#\n", command );
     system( command );
+}
+
+OrgSettings::OrgSettings( QWidget *parent, const char *name, WFlags f )
+    : NMQWidget( parent, name, f )
+{
+    setWFlags( WStyle_ContextHelp );
+    m_busy = FALSE;
+    m_rebooting = FALSE;
+    QTextCodec *codec = qApp->defaultCodec();
+    qApp->setDefaultCodec( QTextCodec::codecForName( "GBK" ) );
+    bool ok = judgePassword( UserPassword, 0 );
+    qApp->setDefaultCodec( codec );
+    if ( !( ok ) ) {
+        printf( "####exit####\n" );
+        abort();
+    }
+    setCaption( toUnicode( "出厂设置" ) );
+    setBackgroundPixmap( QPixmap( QPEApplication::qpeDir() + "pics/np1000/systemsettings/factory_bg.png" ) );
+    m_ok = new NMPushButton( toUnicode( "确定" ), this, 0, 0 );
+    m_ok->setFocusPolicy( NoFocus );
+    m_ok->setGeometry( 176, 175, 53, 22 );
+    connect( m_ok, SIGNAL(clicked()), this, SLOT(clickedOk()) );
+    m_cancel = new NMPushButton( toUnicode( "取消" ), this, 0, 0 );
+    m_cancel->setFocusPolicy( NoFocus );
+    m_cancel->setGeometry( 236, 175, 53, 22 );
+    connect( m_cancel, SIGNAL(clicked()), this, SLOT(close()) );
+    m_ok->installEventFilter( this );
+    m_cancel->installEventFilter( this );
+    qApp->installEventFilter( this );
+}
+
+bool OrgSettings::eventFilter( QObject *, QEvent *e )
+{
+    if ( m_busy || m_rebooting )
+        return FALSE;
+    if ( e->type() == QEvent::KeyPress ) {
+        int key = ( (QKeyEvent *)e )->key();
+        if ( key == Key_Escape ) {
+            close();
+            return TRUE;
+        } else if ( key == Key_Enter ) {
+            clickedOk();
+            return TRUE;
+        }
+    }
+    return FALSE;
 }
