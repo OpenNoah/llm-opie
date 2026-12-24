@@ -130,7 +130,7 @@ int NM_DestroyCaret(QWidget *w);
 int NM_CreateCaret(QWidget *w, QPixmap *bitmap, int hotX, int hotY);
 
 void NM_UnloadBitmap(QPixmap *bitmap);
-int NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit);
+unsigned char NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit);
 int NM_DestroyWindow(QWidget *w);
 int NM_SetFocusChild(QWidget *w);
 void NM_SetCurIMEModel(unsigned short model);        /* does nothing */

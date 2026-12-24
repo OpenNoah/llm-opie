@@ -1,0 +1,9 @@
+*.o
+*.d
+moc_*.cpp
+acsync
+needed.*
+imports.*
+exports.*
+rpath.*
+.paths-*

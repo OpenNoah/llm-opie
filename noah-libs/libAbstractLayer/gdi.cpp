@@ -136,7 +136,7 @@ void NM_UnloadBitmap(QPixmap *bitmap)
 }
 
 /* Length of the first character: 2 for a GBK lead byte. */
-int NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit)
+unsigned char NM_GetTextFirstUnitLen(const unsigned char *text, int len, int *unit)
 {
     *unit = *text >= 0x81 && *text != 0xff ? 2 : 1;
     return 0;
