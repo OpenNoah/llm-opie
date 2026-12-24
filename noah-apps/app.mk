@@ -9,6 +9,7 @@
 #   MOCSRC    sources with Q_OBJECT that include their own .moc file
 #   UIGROUPS  Qt Designer forms: <name>.ui gives <name>.h, <name>.cpp and its moc file
 #   SONAME    set for a shared library: APP is its file name (OPT then needs -fPIC)
+#   SHARED    the same for a library without a SONAME
 #   LINK      $(TC)gcc for a C program
 #   VENDORQT  the vendor's Qt tree (__FILE__ in the asserts of the Qt headers)
 # and includes this file. Targets:
@@ -22,7 +23,7 @@
 TC       ?= mipsel-linux-
 TOP      ?= ../../..
 FIRMWARE ?= $(TOP)/np1501/fullrootfs
-VENDOR   ?= $(FIRMWARE)/mnt/ProgFS/QtPalmtop/$(if $(SONAME),lib,bin)/$(APP)
+VENDOR   ?= $(FIRMWARE)/mnt/ProgFS/QtPalmtop/$(if $(SONAME)$(SHARED),lib,bin)/$(APP)
 LIBDIR   ?= $(FIRMWARE)/mnt/ProgFS/QtPalmtop/lib
 SYSLIB   ?= $(FIRMWARE)/lib
 USRLIB   ?= $(FIRMWARE)/usr/lib
@@ -99,7 +100,7 @@ $(OBJS) $(MOCOBJS): $(addsuffix .h,$(UIGROUPS))
 
 LINK ?= $(TC)g++
 $(APP): $(OBJS) $(MOCOBJS)
-	$(LINK) $(if $(SONAME),-shared -Wl$(comma)-soname$(comma)$(SONAME)) -nodefaultlibs -o $@ $(OBJS) $(MOCOBJS) -Wl,--no-as-needed \
+	$(LINK) $(if $(SONAME)$(SHARED),-shared) $(if $(SONAME),-Wl$(comma)-soname$(comma)$(SONAME)) -nodefaultlibs -o $@ $(OBJS) $(MOCOBJS) -Wl,--no-as-needed \
 		$(if $(RPATH),-Wl$(comma)-rpath$(comma)$(RPATH)) -L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTDIR)/lib $(LIBS)
 comma := ,
 
