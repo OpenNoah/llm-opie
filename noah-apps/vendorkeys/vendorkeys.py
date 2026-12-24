@@ -62,12 +62,19 @@ def serial_key(firmware):
     return '{ ' + ', '.join('%d' % w for w in struct.unpack('<4i', key)) + ' }'
 
 
+def cnchess_about(firmware):
+    """bin/cnchess: the text of the About box, after its caption; it names its author."""
+    value = only(rb'\0\xb9\xd8\xd3\xda\0+([^\0]+)\0', rodata(firmware, BIN + 'cnchess'), 'cnchess')
+    return '"' + ''.join('\\%03o' % c for c in value) + '"'
+
+
 VALUES = [
     # The line edits turn line feeds into spaces and take 6 characters: this never matches
     ('VENDOR_MASTER_PASSWORD', 'accepted besides the passwords of the user (libpassword, password)',
      master_password, '"\\n(no master password)\\n"'),
     # serialno takes no key file at all if VENDOR_SERIAL_KEY_FOUND is 0
     ('VENDOR_SERIAL_KEY', 'XXTEA key of the key file (serialno)', serial_key, '{ 0, 0, 0, 0 }'),
+    ('CNCHESS_ABOUT', 'text of the About box, in GBK (cnchess)', cnchess_about, '"cnchess"'),
 ]
 
 
