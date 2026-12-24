@@ -81,6 +81,7 @@
 #include "../libnmui/nmsavefiledialog.h"
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
+#include <qbuttongroup.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 bool isApp;
 DMSRecord *m_pRecordObj;

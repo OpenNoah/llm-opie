@@ -118,9 +118,9 @@ void DMSAngle::drawShape(QPainter &p)
 void DMSAngle::drawRightArcMark(QPainter &p)
 {
     double start = m_376 * M_PI / 180;
+    double cx = m_368->line1.x2;
     double angle = m_384 * M_PI / 180;
     double cy = m_368->line1.y2;
-    double cx = m_368->line1.x2;
     int radius = m_372;
     int x2 = dmsPix(cx + radius * cos(start + angle));
     int y2 = dmsPix(cy - radius * sin(start + angle));
@@ -566,8 +566,8 @@ void DMSBisectorAngle::ComputePoint()
         for (int i = 0; i < count; i++)
             m_448.at(i)->setExist(true);
     } else {
-        setExist(false);
         int count = m_416.count();
+        setExist(false);
         for (int i = 0; i < count; i++)
             m_448.at(i)->setExist(false);
     }
@@ -600,8 +600,7 @@ void DMSBisectorAngle::ComputePoint()
     double y = m_404->m_376;
     right.x = ScreenXtoX(m_404->m_368 + 20);
     right.y = ScreenYtoY(y);
-    tag_CDMSANGLEVALUE start = TreePointAngle(right, p2, p1);
-    m_376 = start.angle * 180 / M_PI;
+    m_376 = (TreePointAngle(right, p2, p1)).angle * 180 / M_PI;
     double length1 = PointPointdistance(p1, p2) * DmsZoom;
     double length2 = PointPointdistance(p3, p2) * DmsZoom;
     double radius;
@@ -1303,10 +1302,11 @@ void DMSLineConstAngle::load(QDataStream &s)
     m_412->loadBaseAttr(s);
     if (version == 2) {
         // some files of version 2 end here
-        int pos = s.device()->at();
+        QIODevice *device = s.device();
+        int pos = device->at();
         int next = 0;
         s >> next;
-        s.device()->at(pos);
+        device->at(pos);
         if (next != 1)
             return;
     }

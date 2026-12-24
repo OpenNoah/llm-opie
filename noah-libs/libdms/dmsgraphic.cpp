@@ -20,6 +20,7 @@
 #include "dmsstattable.h"
 #include "myqheader.h"
 #include "dmshostinit.h"
+#include <qdatetime.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 int DMSGraphic::getMax(int start, int n)
 {

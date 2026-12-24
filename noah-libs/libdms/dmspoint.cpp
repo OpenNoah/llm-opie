@@ -17,6 +17,7 @@
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
 #include "dmshostinit.h"
+#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 QColor DISSELECTEDCOLOR(Qt::black);
 std::vector<PointeAttribute *> *DMSPoint::m_pPointList;
@@ -152,7 +153,7 @@ void DMSPoint::draw(QPainter &p, int x, int y, PointeAttribute *shape, QColor co
     unsigned char *pixels = shape->pixels;
     p.setPen(color);
     int left = x - size;
-    int top = y - size;
+    unsigned int top = y - size;
     for (int i = 1; i <= width; i++) {
         for (int j = 1; j <= width; j++) {
             if (pixels[(i - 1) * width + j - 1])

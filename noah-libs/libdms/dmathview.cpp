@@ -30,6 +30,7 @@
 #include "dmsrecord.h"
 #include "dmsthreepointangle.h"
 #include "dmstracepixmap.h"
+#include <qpushbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 bool bLoadSuccess = true;
 DMathView *m_pDMathView;
@@ -97,7 +98,8 @@ void writeQString(int pos, QArray<char> &array, QString &str, int size)
 {
     char *data = array.data();
     const char *text = str.latin1();
-    int length = str.length();
+    int n = str.length();
+    int length = n;
     for (int i = 0; i < size; i++) {
         if (i < length)
             data[pos + i] = text[i];
@@ -264,7 +266,9 @@ void DMathView::viewportResizeEvent(QResizeEvent *e)
 {
     int w = e->size().width();
     int h = e->size().height();
-    if (w > 0 && h > 0) {
+    if (w <= 0 || h <= 0) {
+        QScrollView::viewportResizeEvent(e);
+    } else {
         DmsWidth = w;
         DmsHeigth = h;
         if (m_pCanvas)
@@ -273,8 +277,6 @@ void DMathView::viewportResizeEvent(QResizeEvent *e)
             m_phandle->repaintAxesAndGrid();
         QScrollView::viewportResizeEvent(e);
         QApplication::postEvent(this, new QCustomEvent(1100));
-    } else {
-        QScrollView::viewportResizeEvent(e);
     }
 }
 

@@ -37,6 +37,7 @@
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
 #include "dmshostinit.h"
+#include <qmultilineedit.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 int SPINWIDTH = 35;
 int COMBOWIDTH = 72;
@@ -2197,7 +2198,8 @@ QString DMSStatParametersetdlg::changeValue(QString str)
     char text[str.isNull() ? 1 : strlen(str.latin1()) + 1];
     HOST_COPY(text, str.latin1(), sizeof(text));
     int type = TestFunction(text);
-    if (type != 0 && type != 3) {
+    int editable = type != 0 && type != 3;
+    if (editable) {
         if (str.find("%") == -1) {
             QString value(DMSGiacFunction::ComputeStatFloatingPoint(str));
             if (value.find("x") == -1 && !(value == "infinity"))

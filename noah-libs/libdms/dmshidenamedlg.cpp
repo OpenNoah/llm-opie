@@ -26,6 +26,8 @@
 #include "dmstext.h"
 #include "nmqdialog.h"
 #include "qpeapplication.h"
+#include <qobjectlist.h>  // not needed; with it the compiler makes the same code as the vendor's
+#include <qtextbrowser.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 static QString attrNames[29] = {
     " ", QObject::tr("点 "), QObject::tr("线 "), QObject::tr("圆 "), "", "", QObject::tr("曲线 "),

@@ -12,6 +12,7 @@
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "mynumberlineedit.h"
+#include <qtextstream.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 int gScreenFlag;
 QString DMSPATH("");

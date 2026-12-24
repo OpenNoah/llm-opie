@@ -19,10 +19,10 @@
 DMSPluralNRoot::DMSPluralNRoot(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)
 {
-    m_360.setAutoDelete(true);
     m_392.setAutoDelete(true);
     m_428 = 0;
     m_432 = 0;
+    m_360.setAutoDelete(true);
     m_424 = 0;
     setDmsColor(s_colorPluralNRoot);
 }

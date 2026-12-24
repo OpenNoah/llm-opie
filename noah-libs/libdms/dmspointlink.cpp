@@ -423,20 +423,22 @@ void DMSPointLink::ComputePoint()
     }
     case 0x400:
         switch (m_368->getRTTI() & 0xfff0) {
-        case 0x420:
+        case 0x410:
+        case 0x440:
             if (m_385) {
-                DMSArc *arc = (DMSArc *)m_368;
-                if (!arc->m_165) {
+                DMSCircle *circle = (DMSCircle *)m_368;
+                if (!circle->m_165) {
                     setExist(false);
                     return;
                 }
                 setExist(true);
                 if (m_392 > 1e100 || m_392 < -1e100) {
                     m_392 = 0;
-                    m_364->setXY(arc->getCenter()->m_368, arc->getCenter()->m_368, true);
+                    m_364->setXY(circle->getCenter()->m_368, circle->getCenter()->m_368, true);
                 } else {
-                    m_364->setXY(arc->getCenter()->m_368 + arc->m_400 * cos(m_392),
-                          arc->getCenter()->m_376 - arc->m_400 * sin(m_392), true);
+                    double x = circle->getCenter()->m_368 + circle->m_384 * cos(m_392);
+                    double y = circle->getCenter()->m_376 - circle->m_384 * sin(m_392);
+                    m_364->setXY(x, y, true);
                 }
             }
             break;
@@ -452,26 +454,27 @@ void DMSPointLink::ComputePoint()
                     m_392 = 0;
                     m_364->setXY(fan->getCenter()->m_368, fan->getCenter()->m_368, true);
                 } else {
-                    m_364->setXY(fan->getCenter()->m_368 + fan->m_384 * cos(m_392),
-                          fan->getCenter()->m_376 - fan->m_384 * sin(m_392), true);
+                    double x = fan->getCenter()->m_368 + fan->m_384 * cos(m_392);
+                    double y = fan->getCenter()->m_376 - fan->m_384 * sin(m_392);
+                    m_364->setXY(x, y, true);
                 }
             }
             break;
-        case 0x410:
-        case 0x440:
+        case 0x420:
             if (m_385) {
-                DMSCircle *circle = (DMSCircle *)m_368;
-                if (!circle->m_165) {
+                DMSArc *arc = (DMSArc *)m_368;
+                if (!arc->m_165) {
                     setExist(false);
                     return;
                 }
                 setExist(true);
                 if (m_392 > 1e100 || m_392 < -1e100) {
                     m_392 = 0;
-                    m_364->setXY(circle->getCenter()->m_368, circle->getCenter()->m_368, true);
+                    m_364->setXY(arc->getCenter()->m_368, arc->getCenter()->m_368, true);
                 } else {
-                    m_364->setXY(circle->getCenter()->m_368 + circle->m_384 * cos(m_392),
-                          circle->getCenter()->m_376 - circle->m_384 * sin(m_392), true);
+                    double x = arc->getCenter()->m_368 + arc->m_400 * cos(m_392);
+                    double y = arc->getCenter()->m_376 - arc->m_400 * sin(m_392);
+                    m_364->setXY(x, y, true);
                 }
             }
             break;
@@ -857,10 +860,11 @@ unsigned int DMSPointLink::getArrayIndex(QPointArray &points, double x, double y
         return 0;
 #endif
     int count = points.size();
-    int index = 0;
+    unsigned int index = 0;
     double min = fabs(points.at(0).x() - x) + fabs(points.at(0).y() - y);
     for (int i = 1; i < count; i++) {
-        double d = fabs(points.at(i).x() - x) + fabs(points.at(i).y() - y);
+        double distance = fabs(points.at(i).x() - x) + fabs(points.at(i).y() - y);
+        double d = distance;
         if (d < min) {
             min = d;
             index = i;

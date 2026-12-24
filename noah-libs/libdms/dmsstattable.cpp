@@ -304,7 +304,7 @@ DMSStatTable::~DMSStatTable()
 
 int DMSStatTable::getTableChage()
 {
-    int changed = 0;
+    short changed = 0;
     for (int i = 0; i < m_204->numRows(); i++) {
         for (int j = 0; j < m_204->numCols(); j++) {
             if (m_204->text(i, j) != "") {
@@ -582,10 +582,10 @@ tag_TableSelected DMSStatTable::getAlldata()
     tag_TableSelected selected;
     int rows = m_204->numRows();
     int cols = m_204->numCols();
-    selected.leftCol = 0;
     selected.topRow = 0;
-    selected.rightCol = cols - 1;
     selected.bottomRow = rows - 1;
+    selected.leftCol = 0;
+    selected.rightCol = cols - 1;
     m_204->clearSelection();
     for (int i = 0; i < cols; i++) {
         MyQHeader *header = m_204->horizontalHeader();
@@ -924,7 +924,8 @@ QString DMSStatTable::changeValue(QString str)
     char text[str.isNull() ? 1 : strlen(str.latin1()) + 1];
     HOST_COPY(text, str.latin1(), sizeof(text));
     int type = TestFunction(text);
-    if (type != 0 && type != 3) {
+    int editable = type != 0 && type != 3;
+    if (editable) {
         if (str.find("%") == -1) {
             QString value(DMSGiacFunction::ComputeStatFloatingPoint(str));
             if (value.find("x") == -1 && !(value == "infinity"))
@@ -1071,21 +1072,7 @@ void DMSStatTable::SortThread()
         }
         BubbleSort(data, 0, rows - 1);
         tag_TableSelected all = getAlldata();
-        if (m_208 != 0) {
-            for (int i = 0; i < rows; i++) {
-                int row = data[i].m_0;
-                if (row != rows - 1 - i) {
-                    for (int j = 0; j < m_204->numCols(); j++)
-                        m_204->setText(rows - 1 - i, j, QTextCodec::codecForName("GBK")->toUnicode(all.columns.at(j)->values[row].latin1()));
-                    bool ok = false;
-                    data[rows - 1 - i].m_8.toDouble(&ok);
-                    if (ok)
-                        header->setLabel(i, QString::number(i));
-                    else
-                        header->setLabel(i, QTextCodec::codecForName("GBK")->toUnicode(data[rows - 1 - i].m_8.latin1()));
-                }
-            }
-        } else {
+        if (m_208 == 0) {
             for (int i = 0; i < rows; i++) {
                 int row = data[i].m_0;
                 if (row != i) {
@@ -1097,6 +1084,20 @@ void DMSStatTable::SortThread()
                         header->setLabel(i, QString::number(i));
                     else
                         header->setLabel(i, QTextCodec::codecForName("GBK")->toUnicode(data[i].m_8.latin1()));
+                }
+            }
+        } else {
+            for (int i = 0; i < rows; i++) {
+                int row = data[i].m_0;
+                if (row != rows - 1 - i) {
+                    for (int j = 0; j < m_204->numCols(); j++)
+                        m_204->setText(rows - 1 - i, j, QTextCodec::codecForName("GBK")->toUnicode(all.columns.at(j)->values[row].latin1()));
+                    bool ok = false;
+                    data[rows - 1 - i].m_8.toDouble(&ok);
+                    if (ok)
+                        header->setLabel(i, QString::number(i));
+                    else
+                        header->setLabel(i, QTextCodec::codecForName("GBK")->toUnicode(data[rows - 1 - i].m_8.latin1()));
                 }
             }
         }
@@ -1411,17 +1412,19 @@ void DMSStatTable::PutInData()
     browser->setMultiSelection(false);
     browser->setNameFilter("*.dst");
     browser->exec(true);
-    if (browser->result() == 1 && browser->selectedItem()) {
-        QString str = browser->selectedItem()->getFilePath();
-        DMSWaitingDlg *waitingDlg = new DMSWaitingDlg(tr("加载中..."), this);
-        if (gScreenFlag != 0)
-            waitingDlg->move((gScreenWidth - waitingDlg->width()) / 2, (gScreenHeight - waitingDlg->height()) / 2);
-        waitingDlg->start();
-        qApp->processEvents();
-        ReadDataFromFile(str);
-        waitingDlg->stop();
-        if (waitingDlg)
-            delete waitingDlg;
+    if (browser->result() == 1) {
+        if (browser->selectedItem()) {
+            QString str = browser->selectedItem()->getFilePath();
+            DMSWaitingDlg *waitingDlg = new DMSWaitingDlg(tr("加载中..."), this);
+            if (gScreenFlag != 0)
+                waitingDlg->move((gScreenWidth - waitingDlg->width()) / 2, (gScreenHeight - waitingDlg->height()) / 2);
+            waitingDlg->start();
+            qApp->processEvents();
+            ReadDataFromFile(str);
+            waitingDlg->stop();
+            if (waitingDlg)
+                delete waitingDlg;
+        }
     }
     delete browser;
 }

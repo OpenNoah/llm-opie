@@ -29,6 +29,7 @@
 #include "dmstypes.h"
 #include "myqtable.h"
 #include "nmqdialog.h"
+#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 void DMSGraphicWidget::closeEvent(QCloseEvent *closeEvent2)
 {

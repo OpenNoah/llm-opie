@@ -66,8 +66,8 @@ void DMSAngleMark::ComputePoint()
         m_393 = false;
         return;
     }
-    m_393 = true;
     m_368->type = m_412;
+    m_393 = true;
     m_368->line1.x1 = m_400->m_368;
     m_368->line1.y1 = m_400->m_376;
     m_368->line1.x2 = m_404->m_368;
@@ -82,7 +82,7 @@ void DMSAngleMark::ComputePoint()
     toUser(p3, m_408);
     tag_CDMSANGLEVALUE angle = TreePointAngle(p1, p2, p3);
     m_384 = angle.angle * 180 / M_PI;
-    if (m_phandle->m_600 < 2 && m_384 >= 180)
+    if ((int)m_phandle->m_600 < 2 && m_384 >= 180)
         m_384 -= 360;
     tag_CDMSPOINT right;    // to the right of the vertex
     double y = m_404->m_376;
@@ -96,10 +96,7 @@ void DMSAngleMark::ComputePoint()
     double radius = length1 > length2 ? length1 / 5 : length2 / 5;
     if (shorter / 3 < radius)
         radius = shorter / 3;
-    if (radius > 15)
-        m_372 = 15;
-    else
-        m_372 = dmsPix(radius);
+    m_372 = radius > 15 ? 15 : dmsPix(radius);
 }
 
 void DMSAngleMark::save(QDataStream &s)

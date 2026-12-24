@@ -43,6 +43,7 @@ public:
     void setvariablevalue(double);
     // inline in the vendor's header, name ours
     QString variableName() { return m_376; }
+    void setKind(char kind) { m_417 = kind; }
 
 public:
     QString                 m_376;

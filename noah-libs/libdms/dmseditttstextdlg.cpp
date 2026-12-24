@@ -305,10 +305,9 @@ void DMSEditTTStextDlg::clickAddBtn()
 void DMSEditTTStextDlg::initUI()
 {
     QScrollView *scrollView = new QScrollView(this);
-    int n = gScreenWidth;
     int n2 = gScreenHeight - 40;
     m_232 = scrollView;
-    scrollView->setMaximumSize(n, n2);
+    scrollView->setMaximumSize(gScreenWidth, n2);
     m_232->setVScrollBarMode(QScrollView::AlwaysOn);
     m_256 = new QLineEdit(this);
     m_256->setMaxLength(4);

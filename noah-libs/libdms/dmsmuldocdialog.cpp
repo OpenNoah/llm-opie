@@ -16,6 +16,7 @@
 #include "dmsglobals.h"
 #include "dmsmuldocdialog.h"
 #include "nmqdialog.h"
+#include <qmultilineedit.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 void DMSMulDocDialog::setLineEdit(const QString &str)
 {
@@ -141,7 +142,8 @@ void DMSMulDocDialog::renameItem()
         QMessageBox::warning(0, tr("警告"), tr("文档重名!!!"));
         return;
     }
-    m_216->changeItem(str, m_216->currentItem());
+    int index = m_216->currentItem();
+    m_216->changeItem(str, index);
     if (m_240.contains(old)) {
         QMap<QString, QString>::Iterator it = m_240.find(old);
         m_240.insert(str, it.data());

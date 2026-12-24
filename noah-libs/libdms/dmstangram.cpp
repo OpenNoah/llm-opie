@@ -113,7 +113,7 @@ void DMSTangram::DrawFish()
     QPointArray a(7);
     m_40 = QPoint(130, 120);
     for (int i = 0; i < 7; i++)
-        a.setPoint(i, points[i].x() + m_40.x(), points[i].y() + m_40.y());
+        a.setPoint(i, points[i] + m_40);
     m_52->setPoints(a);
     m_52->setBrush(QBrush(Qt::red, Qt::Dense3Pattern));
     m_52->show();
@@ -131,7 +131,7 @@ void DMSTangram::DrawRabbit()
     QPointArray a(17);
     m_40 = QPoint(150, 180);
     for (int i = 0; i < 17; i++)
-        a.setPoint(i, points[i].x() + m_40.x(), points[i].y() + m_40.y());
+        a.setPoint(i, points[i] + m_40);
     m_52->setPoints(a);
     m_52->setBrush(QBrush(Qt::green, Qt::Dense3Pattern));
     m_52->show();
@@ -149,7 +149,7 @@ void DMSTangram::DrawFox()
     QPointArray a(15);
     m_40 = QPoint(150, 205);
     for (int i = 0; i < 15; i++)
-        a.setPoint(i, points[i].x() + m_40.x(), points[i].y() + m_40.y());
+        a.setPoint(i, points[i] + m_40);
     m_52->setPoints(a);
     m_52->setBrush(QBrush(QColor(153, 50, 204), Qt::Dense3Pattern));
     m_52->show();
@@ -166,7 +166,7 @@ void DMSTangram::DrawBoat()
     QPointArray a(11);
     m_40 = QPoint(140, 150);
     for (int i = 0; i < 11; i++)
-        a.setPoint(i, points[i].x() + m_40.x(), points[i].y() + m_40.y());
+        a.setPoint(i, points[i] + m_40);
     m_52->setPoints(a);
     m_52->setBrush(QBrush(Qt::darkCyan, Qt::Dense3Pattern));
     m_52->show();

@@ -183,6 +183,7 @@ QString DMSFunTableDlg::replace(QString str, double d)
 
 void DMSFunTableDlg::calCurrentShow()
 {
+    double step;
     if (!m_280)
         return;
     m_284 = 5;
@@ -198,7 +199,7 @@ void DMSFunTableDlg::calCurrentShow()
     }
     double start = m_236->text().toDouble();
     double end = m_244->text().toDouble();
-    double step = m_252->text().toDouble();
+    step = m_252->text().toDouble();
     if (start < end && step > 0) {
     } else if (start > end && step < 0) {
         double t = start;

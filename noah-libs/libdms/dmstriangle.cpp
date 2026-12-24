@@ -314,7 +314,8 @@ void DMSTriangle::draw(QPainter &p)
     p.setBrush(dmsBrush());
     setPolyName();
     setDmsHideName(false);
-    if (!(fabs(m_444->m_368 - m_452->m_368) < 3 && fabs(m_444->m_376 - m_452->m_376) < 3))
+    int near = fabs(m_444->m_368 - m_452->m_368) < 3 && fabs(m_444->m_376 - m_452->m_376) < 3;
+    if (!near)
         setPoints(m_428);
 }
 

@@ -45,7 +45,25 @@ void DMSText::load(QDataStream &s)
     int magic = 0;          // version 3 and later, the older files go on with the text
     s >> magic;
     device->at(at);
-    if (magic == 0x55aa55aa) {
+    if (magic != 0x55aa55aa) {
+        QString text;
+        s >> text;
+        setText(text);
+        int on;
+        s >> on;
+        m_388 = (on == 1);
+        if (m_388) {
+            int id;
+            s >> id;
+            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
+            if (!item) {
+                bLoadSuccess = false;
+                qWarning("load DMSText Point!!!");
+                return;
+            }
+            setDMSPoint((DMSPoint *)item);
+        }
+    } else {
         s >> magic;
         if (version > 0) {
             QString text;
@@ -79,24 +97,6 @@ void DMSText::load(QDataStream &s)
             int on;
             s >> on;
             m_389 = (on == 1);
-        }
-    } else {
-        QString text;
-        s >> text;
-        setText(text);
-        int on;
-        s >> on;
-        m_388 = (on == 1);
-        if (m_388) {
-            int id;
-            s >> id;
-            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
-            if (!item) {
-                bLoadSuccess = false;
-                qWarning("load DMSText Point!!!");
-                return;
-            }
-            setDMSPoint((DMSPoint *)item);
         }
     }
     DMSBaseAttribute::load(s);

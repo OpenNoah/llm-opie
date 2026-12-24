@@ -35,7 +35,8 @@ void DMSPopupMenu::PopupChild(int id)
         return;
     int index = indexOf(id);
     if (index == m_256) {
-        m_252->popup(QPoint(x() + width(), height() / count() * index + (y() + m_260)));
+        QPoint p(x() + width(), y() + height() / count() * index + m_260);
+        m_252->popup(p);
     } else {
         m_252->close();
     }

@@ -212,7 +212,8 @@ void DMSTriangleWithCenter::compute()
 
 void DMSTriangleWithCenter::ComputePoint()
 {
-    if (m_444->m_165 && m_448->m_165) {
+    bool exist = m_444->m_165 && m_448->m_165;
+    if (exist) {
         for (int i = 0; i < (int)m_360.count(); i++)
             m_360.at(i)->setExist(true);
     } else {

@@ -18,6 +18,7 @@
 #include "dmstranslate.h"
 
 #include "dmshostinit.h"
+#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 int DMSGroup::IterateTimes = 3;
 
@@ -169,9 +170,9 @@ DMSImageData *DMSGroup::getFirstImage()
             if (SearchLine(m_460.at(i), m_460.at(j))) {
                 SearchValue *line = new SearchValue;
                 line->m_4 = j;
+                line->m_8 = -1;
                 line->m_16 = 0;
                 line->m_12 = 0;
-                line->m_8 = -1;
                 line->m_0 = i;
                 m_396.append(line);
             }

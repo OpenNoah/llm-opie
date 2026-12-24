@@ -17,6 +17,7 @@
 #include "dmsglobals.h"
 #include "dmsvariables.h"
 #include "nmqdialog.h"
+#include <qdatetime.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 bool DMSFunctionConicDlg::eventFilter(QObject *obj, QEvent *e)
 {
@@ -41,7 +42,8 @@ void DMSFunctionConicDlg::AddVar()
     m_328->insertItem("e", 1);
     int n = variablelist.count();
     for (int i = 2; i < n + 2; i++) {
-        DMSVariables *v = variablelist.at(i - 2);
+        DMSVariables *variable = variablelist.at(i - 2);
+        DMSVariables *v = variable;
         m_328->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(v->m_376).latin1()), i);
     }
 }

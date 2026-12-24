@@ -103,7 +103,8 @@ void DMSHyperbolaFocusOnPoint::saveBaseAttr(QDataStream &s)
 // The slope of the axis through both foci.
 double DMSHyperbolaFocusLenght::getHyperbolaAngle()
 {
-    if (m_1884->m_368 == m_1880->m_368 && m_1884->m_376 == m_1880->m_376)
+    int same = m_1884->m_368 == m_1880->m_368 && m_1884->m_376 == m_1880->m_376;
+    if (same)
         return 0;
     double x1 = ScreenXtoX(m_1884->m_368);
     double y1 = ScreenYtoY(m_1884->m_376);
@@ -129,7 +130,8 @@ int DMSHyperbolaFocusLenght::setLenght(double value)
 // The slope of the axis through both foci.
 double DMSHyperbolaFocusOnPoint::getHyperbolaAngle()
 {
-    if (m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376)
+    int same = m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376;
+    if (same)
         return 0;
     double x1 = ScreenXtoX(m_1880->m_368);
     double y1 = ScreenYtoY(m_1880->m_376);

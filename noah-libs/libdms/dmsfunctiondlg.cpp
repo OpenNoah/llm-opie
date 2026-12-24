@@ -76,7 +76,7 @@ void DMSFunctionDlg::ShowFuncEdit()
     memset(m_280, 0, 200);
     strcpy(m_280, prefix[m_480]);
     HOST_COPY(buf, m_172->text().ascii(), 200);
-    int len = strlen(m_280);
+    unsigned int len = strlen(m_280);
     for (int i = 0; i < 200; i++) {
 #ifndef __mips__
         if (i + len + 1 >= 200) {      // vendor: writes behind m_280

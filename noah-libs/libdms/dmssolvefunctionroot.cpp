@@ -25,6 +25,7 @@
 #include "dmsvariables.h"
 
 #include "dmshostinit.h"
+#include <qlayout.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 DMSSolveFunctionRoot::DMSSolveFunctionRoot(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)
@@ -99,8 +100,8 @@ void DMSSolveFunctionRoot::setDmsRelHide(bool on)
 // The interval; from is the start for the method of Newton. The numbers may be expressions.
 void DMSSolveFunctionRoot::setfunctionPara(int kind, QString from, QString to)
 {
-    QString text;
     int bad;
+    QString text;
     m_392 = from;
     m_396 = to;
     m_468 = kind;
@@ -239,9 +240,11 @@ void DMSSolveFunctionRoot::ComputePoint()
             name->setY(10);
         }
     }
-    if (dmsHideExp() && dmsExist()) {
-        setExpression(m_420);
-        setFormulaPos(36, 10);
+    if (dmsHideExp()) {
+        if (dmsExist()) {
+            setExpression(m_420);
+            setFormulaPos(36, 10);
+        }
     }
 }
 

@@ -42,6 +42,7 @@
 #include "qbitmap.h"
 #include "qbitarray.h"
 #include "qvector.h"
+#include <qlistbox.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 static const int GRIPMARGIN  = 4;		//half the size of the resize area
 static const int MARKSIZE = 32;
@@ -301,7 +302,8 @@ int MyQHeader::cellSize( int i ) const
 
 int MyQHeader::cellPos( int i ) const
 {
-    if ( i == count() && i > 0 )
+    int n = count();
+    if ( i == n && i > 0 )
 	return d->positions[i-1] + d->sizes[d->i2s[i-1]]; // compatibility
     return sectionPos( mapToSection(i) );
 }

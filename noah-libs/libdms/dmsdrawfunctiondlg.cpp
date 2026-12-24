@@ -19,6 +19,7 @@
 #include "dmspoint.h"
 #include "dmspolygon.h"
 #include "dmshostinit.h"
+#include <qmap.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 static QString pointNames[14] = {
     QObject::tr("点及向量"), "Point", "Ratiopoint", "Center", "Focus", "Vertex", "Centroid",
@@ -164,13 +165,14 @@ DMSDrawFunctionDlg::~DMSDrawFunctionDlg()
 
 void DMSDrawFunctionDlg::HelpBtnClicked()
 {
+    int i;
     int pos = m_168->cursorPosition();
     HOST_COPY(m_272, m_168->text().ascii(), sizeof(m_272));
     char name[24];
     int start;
     name[0] = 0;
     bool found = false;
-    for (int i = 0; i < 200; i++) {
+    for (i = 0; i < 200; i++) {
         if (IsCharAlpha(m_272[i]) && IsCharAlpha(m_272[i + 1]) && IsCharAlpha(m_272[i + 2])
             && ((i > 0 && !IsCharAlpha(m_272[i - 1])) || i == 0)) {
             if (i >= pos && found)

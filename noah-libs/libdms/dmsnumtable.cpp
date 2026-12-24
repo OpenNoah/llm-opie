@@ -118,7 +118,8 @@ void DMSNumTable::clearRowsCompute()
         updateCell(i, col);
     }
     DMSNumTableItem *it = (DMSNumTableItem *)item(row, col);
-    if (it && !it->computeType().m_1 && it->computeType().m_0 >= 0)
+    int plain = it && !it->computeType().m_1;
+    if (plain && it->computeType().m_0 >= 0)
         clearComputeType(row, col);
 }
 
@@ -182,9 +183,9 @@ void DMSNumTable::adjustRow()
     MyQHeader *header = verticalHeader();
     if (!header)
         return;
+    uint len = 0;
     int rows = numRows();
     int longest = 0;
-    uint len = 0;
     for (int i = 0; i < rows; i++) {
         if (header->label(i).length() > len) {
             len = header->label(i).length();

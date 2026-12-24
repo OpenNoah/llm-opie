@@ -53,8 +53,8 @@ DMSFunctionIntegral::DMSFunctionIntegral(QCanvas *canvas)
     m_448->setDmsHide(true);
     m_448->setText("");
     m_428 = "";
-    m_408 = 0;
     m_472 = 0;
+    m_408 = 0;
 #ifndef __mips__
     m_400 = 0;          // vendor: not set
     m_480 = 0;
@@ -95,8 +95,8 @@ void DMSFunctionIntegral::setDmsRelHide(bool on)
 // The interval and the number of rectangles; all three may be expressions.
 void DMSFunctionIntegral::setfunctionPara(int kind, QString from, QString to, QString count)
 {
-    QString text;
     int bad;
+    QString text;
     m_392 = from;
     m_396 = to;
     m_472 = kind;

@@ -278,8 +278,9 @@ void DMSONPoint::ComputePoint()
                     m_512 = 0;
                     setXY(arc->getCenter()->m_368, arc->getCenter()->m_368, true);
                 } else {
-                    setXY(arc->getCenter()->m_368 + arc->m_400 * cos(m_512),
-                          arc->getCenter()->m_376 - arc->m_400 * sin(m_512), true);
+                    double x = arc->getCenter()->m_368 + arc->m_400 * cos(m_512);
+                    double y = arc->getCenter()->m_376 - arc->m_400 * sin(m_512);
+                    setXY(x, y, true);
                 }
             }
             break;
@@ -295,8 +296,9 @@ void DMSONPoint::ComputePoint()
                     m_512 = 0;
                     setXY(fan->getCenter()->m_368, fan->getCenter()->m_368, true);
                 } else {
-                    setXY(fan->getCenter()->m_368 + fan->m_384 * cos(m_512),
-                          fan->getCenter()->m_376 - fan->m_384 * sin(m_512), true);
+                    double x = fan->getCenter()->m_368 + fan->m_384 * cos(m_512);
+                    double y = fan->getCenter()->m_376 - fan->m_384 * sin(m_512);
+                    setXY(x, y, true);
                 }
             }
             break;
@@ -313,8 +315,9 @@ void DMSONPoint::ComputePoint()
                     m_512 = 0;
                     setXY(circle->getCenter()->m_368, circle->getCenter()->m_368, true);
                 } else {
-                    setXY(circle->getCenter()->m_368 + circle->m_384 * cos(m_512),
-                          circle->getCenter()->m_376 - circle->m_384 * sin(m_512), true);
+                    double x = circle->getCenter()->m_368 + circle->m_384 * cos(m_512);
+                    double y = circle->getCenter()->m_376 - circle->m_384 * sin(m_512);
+                    setXY(x, y, true);
                 }
             }
             break;
@@ -363,9 +366,9 @@ void DMSONPoint::ComputePoint()
 #endif
             if (m_520 >= count)
                 m_520 = LAST_INDEX(count);
-            qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520,
-                   (int)function->m_400[m_520].x, (int)function->m_400[m_520].y);
-            setXY(function->m_400[m_520].x, function->m_400[m_520].y, true);
+            tag_CDMSPOINT p = function->m_400[m_520];
+            qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520, (int)p.x, (int)p.y);
+            setXY(p.x, p.y, true);
         } else if (m_500->rtti() == 0xc80) {
             qDebug("333333333");
             DMSFunction *function = (DMSFunction *)m_500;
@@ -382,9 +385,9 @@ void DMSONPoint::ComputePoint()
 #endif
             if (m_520 >= count)
                 m_520 = LAST_INDEX(count);
-            qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520,
-                   (int)function->m_400[m_520].x, (int)function->m_400[m_520].y);
-            setXY(function->m_400[m_520].x, function->m_400[m_520].y, true);
+            tag_CDMSPOINT p = function->m_400[m_520];
+            qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520, (int)p.x, (int)p.y);
+            setXY(p.x, p.y, true);
         }
         break;
     }
@@ -952,7 +955,7 @@ unsigned int DMSONPoint::getArrayIndex(QPointArray &points, double x, double y)
         return 0;
 #endif
     int count = points.size();
-    int index = 0;
+    unsigned int index = 0;
     double min = fabs(points.at(0).x() - x) + fabs(points.at(0).y() - y);
     for (int i = 1; i < count; i++) {
         double d = fabs(points.at(i).x() - x) + fabs(points.at(i).y() - y);

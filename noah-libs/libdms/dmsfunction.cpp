@@ -24,6 +24,7 @@
 #include "dmszline.h"
 
 #include "dmshostinit.h"
+#include <qpushbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 int DMSFunction::getFunctionStruct()
 {
@@ -813,9 +814,11 @@ void DMSFunction::ComputePoint()
             name->setY(10);
         }
     }
-    if (dmsHideExp() && dmsExist()) {
-        setExpression(m_416);
-        setFormulaPos(36, 10);
+    if (dmsHideExp()) {
+        if (dmsExist()) {
+            setExpression(m_416);
+            setFormulaPos(36, 10);
+        }
     }
 }
 

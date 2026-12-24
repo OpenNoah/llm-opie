@@ -22,6 +22,7 @@
 #include "mainwindow.h"
 
 #include "dmshostinit.h"
+#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 // Vendor: nothing catches the exceptions of Giac, so wrong input (x^2+ for a conic) ends the program. Elsewhere the call counts
 // as one without a result: what the function returns without the library, or GIAC_FAILED(..).

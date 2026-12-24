@@ -78,10 +78,10 @@ void DMSRecord::convertScreen(int &x, int &y)
         }
     } else if (gScreenFlag == 0) {
         if (m_56 == 1) {
-            double dx = (double)(x - 224) / m_60 * DmsZoomX + DmsSysX;
-            double dy = DmsSysY - (double)(131 - y) / m_64 * DmsZoomY;
-            x = dmsInt(dx);
-            y = dmsInt(dy);
+            double dy = (double)(131 - y) / m_64;
+            double dx = (double)(x - 224) / m_60;
+            x = dmsInt(dx * DmsZoomX + DmsSysX);
+            y = dmsInt(DmsSysY - dy * DmsZoomY);
             printf("------01-----\n");
         }
     }
@@ -290,8 +290,8 @@ void DMSRecordItem::createByteBuffer()
             int id = attr->m_76;
             if (id >= 0) {
                 s << id;
-                s << (int)attr->m_117;
-                s << (int)attr->m_116;
+                s << (attr->m_117 > 0);
+                s << (attr->m_116 > 0);
             } else {
                 s << id;
             }
@@ -304,7 +304,7 @@ void DMSRecordItem::createByteBuffer()
             int id = attr->m_76;
             if (id >= 0) {
                 s << id;
-                s << (int)attr->m_116;
+                s << (attr->m_116 > 0);
             } else {
                 s << id;
             }
@@ -350,11 +350,12 @@ DMSBaseAttribute *DMSRecordItem::getObjectFromName(QString name)
 {
     QListIterator<DMSBaseAttribute> it(DMSBaseAttribute::m_ItemIdList);
     it.toFirst();
-    DMSBaseAttribute *attr;
-    while ((attr = it.current())) {
+    DMSBaseAttribute *attr = it.current();
+    while (attr) {
         if (attr->dmsName() == name)
             break;
         ++it;
+        attr = it.current();
     }
     return attr;
 }

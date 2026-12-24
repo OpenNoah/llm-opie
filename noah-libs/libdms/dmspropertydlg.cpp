@@ -80,6 +80,7 @@
 #include "presslabel.h"
 #include "qpeapplication.h"
 #include "dmshostinit.h"
+#include <qtextbrowser.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 static int fontSizes[9] = { 8, 10, 12, 14, 16, 18, 20, 22, 24 };
 static int fillModes[2] = { 0, 2 };
@@ -779,8 +780,8 @@ void DMSPropertyDlg::SetLineTypeClicked(int n)
 
 void DMSPropertyDlg::SetLineWideClicked(int n)
 {
-    int type = GetAttrValue(m_216);
     int width = n + 1;
+    int type = GetAttrValue(m_216);
     if (type == 2) {
         ((DMSLine *)*m_216)->setDmsLineWidth(width);
         if (width != 1) {

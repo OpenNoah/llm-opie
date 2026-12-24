@@ -37,7 +37,8 @@ DMSParameterPoint::DMSParameterPoint(QCanvas *canvas)
     m_528->setDmsHide(true);
     m_524->setText("");
     m_528->setText("");
-    m_520 = m_521 = true;
+    m_520 = true;
+    m_521 = true;
     m_444 = 0;
 }
 

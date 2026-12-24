@@ -94,7 +94,8 @@ void PTree::FixMe(QPoint a, QPoint b)
     QPoint m((points[0].x() + points[2].x()) / 2, (points[0].y() + points[2].y()) / 2);
     int w = std::max(m.x(), 0);
     int h = std::max(m.y(), 0);
-    int i = dmsInt(min(Colornum - 1.0, atan((double)h / (double)w) * 180 / M_PI * Colornum / 360));
+    double part = atan((double)h / (double)w) * 180 / M_PI * Colornum;
+    int i = dmsInt(min(Colornum - 1.0, part / 360));
     i = i % (Colornum / 4);
     int n = Colornum / 12;
     int red = i - (int)max(0.0, i - n);

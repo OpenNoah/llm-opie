@@ -185,15 +185,12 @@ void DMS4P::DMSPointConvertToQPA(QList<DMSPoint> list)
 {
     QPointArray points(list.count());
     DMSPoint *point = list.first();
-    for (int i = 0; i < 4; i++) {
-        int x = 0;
-        int y = 0;
-        if (point) {
-            x = dmsPix(point->x());
-            y = dmsPix(point->y());
-        }
-        points.setPoint(i, x, y);
-        point = list.next();
+    for (int i = 0; i < 4; point = list.next()) {
+        if (!point)
+            points.setPoint(i, 0, 0);
+        else
+            points.setPoint(i, dmsPix(point->x()), dmsPix(point->y()));
+        i++;
     }
     m_360 = points;
 }

@@ -538,7 +538,7 @@ void DMSMeasureItem::load(QDataStream &s)
     if (version > 2) {
         id = 0;
         s >> id;
-        m_417 = (char)id;
+        setKind(id);
     }
     if (version > 3) {
         id = 0;

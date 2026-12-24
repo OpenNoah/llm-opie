@@ -3154,6 +3154,7 @@ static int cmpTableItems( const void *n1, const void *n2 )
 
 void MyQTable::sortColumn( int col, bool ascending, bool wholeRows )
 {
+    int j;
     int filledRows = 0, i;
     for ( i = 0; i < numRows(); ++i ) {
 	MyQTableItem *itm = item( i, col );
@@ -3165,7 +3166,7 @@ void MyQTable::sortColumn( int col, bool ascending, bool wholeRows )
 	return;
 
     SortableTableItem *items = new SortableTableItem[ filledRows ];
-    int j = 0;
+    j = 0;
     for ( i = 0; i < numRows(); ++i ) {
 	MyQTableItem *itm = item( i, col );
 	if ( !itm )
@@ -3839,7 +3840,7 @@ void MyQTableHeader::updateSelections()
     int start = QMIN( a, b );
     int end = QMAX( a, b );
     setUpdatesEnabled( FALSE );
-    for ( int i = 0; i < count(); ++i ) {
+    for ( short i = 0; i < count(); ++i ) {
 	if ( i < start || i > end )
 	    setSectionState( i, (MyQTableHeader::SectionState)oldStates[ i ] );
 	else
@@ -3970,7 +3971,7 @@ int MyQTableHeader::sectionAt( int pos ) const
 	return -1;
     int l = 0;
     int r = count() - 1;
-    int i = ( (l+r+1) / 2 );
+    unsigned int i = ( (l+r+1) / 2 );
     while ( r - l ) {
 	if ( sectionPoses[i] > pos )
 	    r = i -1;

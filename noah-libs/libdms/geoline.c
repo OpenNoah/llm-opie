@@ -450,10 +450,10 @@ Tag_CDMSLine PerpendicularSegment(tag_CDMSPOINT p, Tag_CDMSLine line)
             r.y2 = (-l.c - l.a * r.x2) / l.b;
         }
     }
-    r.x1 = p.x;
-    r.y1 = p.y;
     r.a = p.y - r.y2;
     r.b = r.x2 - p.x;
+    r.x1 = p.x;
+    r.y1 = p.y;
     r.c = p.x * r.y2 - p.y * r.x2;
     r.type = 1;
     return r;
@@ -1627,14 +1627,14 @@ int solvecubic(double a, double b, double c, double d, double *r)
             r[0] = pow_value(u, 1.0 / 3) + pow_value(v, 1.0 / 3) - b / 3;
             return 1;
         } else if (sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p)) <= 1e-12) {
-            if (fabs(q) > 1e-12) {
+            if (fabs(q) <= 1e-12) {
+                r[0] = -b / 3;
+                return 1;
+            } else {
                 r[0] = 2 * pow_value(u, 1.0 / 3) - b / 3;
                 r[1] = -pow_value(u, 1.0 / 3) - b / 3;
                 r[2] = -pow_value(u, 1.0 / 3) - b / 3;
                 return 3;
-            } else {
-                r[0] = -b / 3;
-                return 1;
             }
         } else {
             w = sqrt(fabs(p * p * p) / 27);

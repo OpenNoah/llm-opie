@@ -14,6 +14,7 @@
 #include "dmsobjectlist.h"
 #include "dmsvariables.h"
 #include "mainwindow.h"
+#include <qlayout.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 bool needShow;      // set by the settings of the statistics: execStat() shows its window
 

@@ -142,7 +142,8 @@ void DMSCircleGugan::ComputePoint()
     if (m_424 == m_404->m_368 && m_432 == m_404->m_376) {
         tag_CDMSPOINT p1, p2, p3;
         tag_CDMSANGLEVALUE value;
-        if (m_440 != m_408->m_368 || m_448 != m_408->m_376) {
+        int moved = m_440 != m_408->m_368 || m_448 != m_408->m_376;
+        if (moved) {
             p1.x = ScreenXtoX(m_400->m_368);
             p1.y = ScreenYtoY(m_400->m_376);
             p2.x = ScreenXtoX(m_404->m_368);

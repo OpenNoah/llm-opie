@@ -192,6 +192,7 @@
 #include "translatedlg.h"
 
 #include "dmshostinit.h"
+#include <qtextstream.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 // colours of the regions, one after the other
 static QColor s_regionColors[10] = {
@@ -702,7 +703,8 @@ int DMSHandle::load(QDataStream &s)
         }
         s >> PicLevelPresion;
     }
-    if (version < 8 && m_pDMathView->m_216 && gScreenFlag == 1) {
+    int moveObjects = version < 8 && m_pDMathView->m_216 && gScreenFlag == 1;
+    if (moveObjects) {
         gScreenWidth = 320;
         gScreenHeight = 240;
         PicLevelPresion = 0;
@@ -1766,7 +1768,8 @@ void DMSHandle::ShowStatTabel()
     int column = 0;
     for (int i = 0; (uint)i < variablelist.count(); i++) {
         DMSVariables *variable = variablelist.at(i);
-        if (variable && variable->m_416) {
+        int hasValue = variable && variable->m_416;
+        if (hasValue) {
             column++;
             if (variable->m_417 > 0) {
                 m_500->ShowOption(column, variable->m_417);
@@ -1800,7 +1803,8 @@ void DMSHandle::addTrace(QPoint pt)
         point1->drawMoveCartoon();
         if (m_pCanvas)
             m_pCanvas->update();
-        if (dmsInt(x) != dmsInt(point2->m_368) || dmsInt(y) != dmsInt(point2->m_376)) {
+        int moved = dmsInt(x) != dmsInt(point2->m_368) || dmsInt(y) != dmsInt(point2->m_376);
+        if (moved) {
             trace = new DMSTrace(m_52);
             trace->setRelatePoint(point1, point2);
             qDebug("--------point 2 ----- ");
@@ -2114,10 +2118,10 @@ void DMSHandle::initialize()
 
 void DMSHandle::initAxes()
 {
-    m_508 = true;
     m_460 = 0;
     m_509 = true;
     m_510 = false;
+    m_508 = true;
     m_504 = new DMSAxesAndGridItem(m_52);
     m_504->setZ(-5);
     m_504->setVisible(true);
@@ -2155,10 +2159,10 @@ DMSHandle::DMSHandle(QCanvas *canvas)
     m_dmeasureTextx = 0;
     m_544 = 288;
     m_548 = 210;
+    m_511 = true;
+    m_560 = 30;
     m_552 = 144;
     m_556 = 105;
-    m_560 = 30;
-    m_511 = true;
     m_512.setAutoDelete(false);
     m_460 = 0;
     m_72 = 0;
@@ -3540,7 +3544,9 @@ void DMSHandle::addRatioLine(QPoint pt)
         m_40++;
     }
     if (m_512.count() == 4) {
-        if (testRatioLine(m_512)) {
+        if (!testRatioLine(m_512)) {
+            QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("线段比例必须具备:线和此线上面的\n三个点,点依次为:P,P1,P2,比例是\nP1P2"));
+        } else {
             DMSLineRatio *ratio = new DMSLineRatio(m_52);
             ratio->setLine((DMSLine *)m_512.at(0));
             ratio->setRootPoint((DMSPoint *)m_512.at(1));
@@ -3556,8 +3562,6 @@ void DMSHandle::addRatioLine(QPoint pt)
             ratio->setXY(m_dmeasureTextx, m_dmeasureTexty);
             variablelist.append(ratio);
             clearSelList();
-        } else {
-            QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("线段比例必须具备:线和此线上面的\n三个点,点依次为:P,P1,P2,比例是\nP1P2"));
         }
     }
 }
@@ -4849,7 +4853,8 @@ void DMSHandle::addraypress(QPoint pt, double x, double y)
 
 void DMSHandle::addlinepress(QPoint pt)
 {
-    if (m_40 == 0) {
+    int first = m_40 == 0;
+    if (first) {
         clearSelList();
         DMSPoint *point = selectpoint(pt);
         m_512.append(point);
@@ -5671,9 +5676,11 @@ void DMSHandle::addFocusLenghtHyperbola(QPoint pt)
                 item->m_8.push_back(dialog->getValueVal());
                 m_pRecordObj->addCurrOperObj(item);
             }
-            if (dialog->m_412 == 2 && dialog->getValueVal().toDouble() <= 0) {
-                QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("双曲线实轴长度不能小于0!") + "\n" + QObject::tr("对象创建失败。"));
-                return;
+            if (dialog->m_412 == 2) {
+                if (dialog->getValueVal().toDouble() <= 0) {
+                    QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("双曲线实轴长度不能小于0!") + "\n" + QObject::tr("对象创建失败。"));
+                    return;
+                }
             }
             m_248 = new DMSHyperbolaFocusLenght(m_52);
             m_248->m_1916 = dialog->m_412 == 2;
@@ -5720,9 +5727,11 @@ void DMSHandle::addlengthline(QPoint pt, double x, double y)
             item->m_8.push_back(dialog->getValueVal());
             m_pRecordObj->addCurrOperObj(item);
         }
-        if (dialog->m_412 == 2 && dialog->getValueVal().toDouble() <= 0) {
-            QMessageBox::information(0, QObject::tr("警告"), QObject::tr("长度不能为负!!!"));
-            return;
+        if (dialog->m_412 == 2) {
+            if (dialog->getValueVal().toDouble() <= 0) {
+                QMessageBox::information(0, QObject::tr("警告"), QObject::tr("长度不能为负!!!"));
+                return;
+            }
         }
         DMSPoint *point = selectpoint(pt);
         DMSLengthSegment *line = new DMSLengthSegment(m_52);
@@ -5825,9 +5834,11 @@ void DMSHandle::addMidAndTopElliplse(QPoint pt)
                 item->m_8.push_back(dialog->getValueVal());
                 m_pRecordObj->addCurrOperObj(item);
             }
-            if (dialog->m_412 == 2 && dialog->getValueVal().toDouble() <= 0) {
-                QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("椭圆长轴长度不能小于0!") + "\n" + QObject::tr("对象创建失败。"));
-                return;
+            if (dialog->m_412 == 2) {
+                if (dialog->getValueVal().toDouble() <= 0) {
+                    QMessageBox::warning(0, QObject::tr("警告"), QObject::tr("椭圆长轴长度不能小于0!") + "\n" + QObject::tr("对象创建失败。"));
+                    return;
+                }
             }
             m_232 = new DMSEllipseFocusLenght(m_52);
             m_232->m_1916 = dialog->m_412 == 2;

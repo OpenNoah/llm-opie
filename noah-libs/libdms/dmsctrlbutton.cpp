@@ -247,10 +247,11 @@ bool DMSCtrlButton::getModified()
 // Follows objects that were shown or hidden by other means
 void DMSCtrlButton::checkState()
 {
+    int i;
     if (!m_356)
         return;
     bool same = true;
-    for (int i = 0; (uint)i < m_368.count(); i++) {
+    for (i = 0; (uint)i < m_368.count(); i++) {
         if (m_356 == 1) {
             DMSBaseAttribute *item = m_368.at(i);
             if (m_360 == item->m_164)

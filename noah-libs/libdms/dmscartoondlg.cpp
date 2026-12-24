@@ -180,7 +180,8 @@ void DMSCartoonDlg::SpeedActivated(int index)
         }
     } else {
         setTimeClicked();
-        if (m_204 && m_204->m_292 == 2)
+        bool playing = m_204 && m_204->m_292 == 2;
+        if (playing)
             m_204->m_292 = 1;
     }
 }
@@ -638,21 +639,23 @@ void DMSCartoonDlg::stopClicked()
 
 bool DMSCartoonDlg::eventFilter(QObject *obj, QEvent *e)
 {
-    if (e->type() == QEvent::KeyPress && isApp) {
-        ushort key = ((QKeyEvent *)e)->key();
-        switch (key) {
-        case Qt::Key_Left:
-            PauseAll();
-            return true;
-        case Qt::Key_Up:
-            stopClicked();
-            return true;
-        case Qt::Key_Down:
-            directClicked();
-            return true;
-        case Qt::Key_Right:
-            PlayAll();
-            return true;
+    if (e->type() == QEvent::KeyPress) {
+        if (isApp) {
+            ushort key = ((QKeyEvent *)e)->key();
+            switch (key) {
+            case Qt::Key_Left:
+                PauseAll();
+                return true;
+            case Qt::Key_Up:
+                stopClicked();
+                return true;
+            case Qt::Key_Down:
+                directClicked();
+                return true;
+            case Qt::Key_Right:
+                PlayAll();
+                return true;
+            }
         }
     }
     return QObject::eventFilter(obj, e);

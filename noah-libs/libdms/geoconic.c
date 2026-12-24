@@ -2851,13 +2851,13 @@ tag_CDMSPOINTLIST GetPointOnConic(tag_CDMSCONIC *conic)
     type = conic->type;
     if (conic->type == CONIC_PARABOLA || conic->type == CONIC_HYPERBOLA || conic->type == CONIC_ELLIPSE
         || conic->type == CONIC_CIRCLE) {
-        if (!(_ConvertConicToStandardConic(conic, a, &angle, &center) == 0)) {
+        if (_ConvertConicToStandardConic(conic, a, &angle, &center) == 0) {
+            conic->type = CONIC_EMPTY;
+        } else {
             conic->center = center;
             for (i = 0; i < 6; i++)
                 k.a[i] = a[i];
             k.center = center;
-        } else {
-            conic->type = CONIC_EMPTY;
         }
     }
     switch (conic->type) {

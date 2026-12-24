@@ -13,6 +13,7 @@
 #include "dmsobjectlist.h"
 #include "dmsunmovepoint.h"
 #include "dmshostinit.h"
+#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 DMSNP::DMSNP(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)
