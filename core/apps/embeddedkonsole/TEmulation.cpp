@@ -223,7 +223,7 @@ void TEmulation::onKeyPress( QKeyEvent* ev )
     // Note that the text is proper unicode.
     // We should do a conversion here, but since this
     // routine will never be used, we simply emit plain ascii.
-    emit sndBlock(ev->text().ascii(),ev->text().length());
+    emit sndBlock(ev->text().local8Bit(),ev->text().length());
   }
   else if (ev->ascii()>0)
   { unsigned char c[1];
@@ -242,13 +242,12 @@ void TEmulation::onRcvBlock(const char *s, int len)
 {
   bulkStart();
   bulk_incnt += 1;
-  for (int i = 0; i < len; i++)
+  QString r = decoder->toUnicode(s,len);	// RE: vendor: the whole block at once
+  for (int j = 0; j < r.length(); j++)
   {
-    QString result = decoder->toUnicode(&s[i],1);
-    int reslen = result.length();
-    for (int j = 0; j < reslen; j++)
-      onRcvChar(result[j].unicode());
-    if (s[i] == '\n') bulkNewline();
+    QChar c = r[j];
+    onRcvChar(c.unicode());
+    if (c == '\n') bulkNewline();
   }
   bulkEnd();
 }
@@ -353,8 +352,8 @@ void TEmulation::onImageSizeChange(int lines, int columns) {
   if (!connected) return;
   screen[0]->resizeImage(lines,columns);
   screen[1]->resizeImage(lines,columns);
-  showBulk();
   emit ImageSizeChanged(lines,columns);   // propagate event to serial line
+  showBulk();
 }
 
 void TEmulation::onHistoryCursorChange(int cursor) {

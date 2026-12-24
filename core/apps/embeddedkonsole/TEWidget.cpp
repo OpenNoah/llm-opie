@@ -47,7 +47,10 @@
    - set different 'rounding' styles? I.e. have a mode to show clipped chars?
 */
 
-// #include "config.h"
+// // RE: these headers, first: their order sets the order of operands and registers in the vendor's code
+#include <qlayout.h>
+
+#include "config.h"
 #include "TEWidget.h"
 #include "session.h"
 #include <qpe/config.h>
@@ -239,13 +242,11 @@ static QChar identicalMap(QChar c)
 
 void TEWidget::fontChange(const QFont &)
 {
-  QFontMetrics fm(font());
+  fm = QFontMetrics(font());	// RE: vendor: kept in the widget
   font_h = fm.height();
   //  font_w = fm.maxWidth();
   font_w = fm.width("m");
   font_a = fm.ascent();
-  printf("font h=%d max_width=%d width_m=%d assent=%d\n", font_h,
-	 fm.maxWidth(), font_w, font_a);
 
   //printf("font_h: %d\n",font_h);
   //printf("font_w: %d\n",font_w);
@@ -283,7 +284,7 @@ void TEWidget::setFont(const QFont &)
 /*                                                                           */
 /* ------------------------------------------------------------------------- */
 
-TEWidget::TEWidget(QWidget *parent, const char *name) : QFrame(parent,name)
+TEWidget::TEWidget(QWidget *parent, const char *name) : QFrame(parent,name), fm(font())
 {
 #ifndef QT_NO_CLIPBOARD
   cb = QApplication::clipboard();
@@ -337,7 +338,6 @@ TEWidget::TEWidget(QWidget *parent, const char *name) : QFrame(parent,name)
   useBeep = true;
 
   setMouseMarks(TRUE);
-  setVTFont( QFont("fixed") );
   setColorTable(base_color_table); // init color table
 
   qApp->installEventFilter( this ); //FIXME: see below
@@ -377,15 +377,17 @@ TEWidget::~TEWidget()
 void TEWidget::drawAttrStr(QPainter &paint, QRect rect,
                            QString& str, ca attr, BOOL pm, BOOL clear)
 {
+  QRect r = rect;
+  r.setWidth(fm.width(str));	// RE: vendor: for proportional and double width glyphs
   if (pm && color_table[attr.b].transparent)
   {
     paint.setBackgroundMode( TransparentMode );
-    if (clear) erase(rect);
+    if (clear) erase(r);
   }
   else
   {
     if (blinking)
-      paint.fillRect(rect, color_table[attr.b].color);
+      paint.fillRect(r, color_table[attr.b].color);
     else
     {
       paint.setBackgroundMode( OpaqueMode );
@@ -398,10 +400,10 @@ void TEWidget::drawAttrStr(QPainter &paint, QRect rect,
   else
     paint.setPen(color_table[attr.f].color);
 
-  paint.drawText(rect.x(),rect.y()+font_a, str);
+  paint.drawText(r.x(),r.y()+font_a, str);
 
   if (attr.r & RE_UNDERLINE)
-    paint.drawLine(rect.left(), rect.y()+font_a+1, rect.right(),rect.y()+font_a+1 );
+    paint.drawLine(r.left(), r.y()+font_a+1, r.right(),r.y()+font_a+1 );
 }
 
 /*!
@@ -412,6 +414,7 @@ void TEWidget::drawAttrStr(QPainter &paint, QRect rect,
 
 void TEWidget::setImage(const ca* const newimg, int lines, int columns)
 { int y,x,len;
+  clearImage();	// RE: vendor: everything counts as changed and is drawn
   const QPixmap* pm = backgroundPixmap();
   QPainter paint;
   setUpdatesEnabled(FALSE);
@@ -433,6 +436,7 @@ HCNT("setImage");
   for (y = 0; y < lins; y++) {
     const ca*       lcl = &image[y*this->columns];
     const ca* const ext = &newimg[y*columns];
+    int px = tLx+blX;	// RE: vendor: x position by the width of the text
     if (!resizing) // not while resizing, we're expecting a paintEvent
     for (x = 0; x < cols; x++)
     {
@@ -452,9 +456,11 @@ HCNT("setImage");
           disstrU[len] = fontMap(ext[x+len].c);
         }
         QString unistr(disstrU,len);
+        int w = fm.width(unistr);
         drawAttrStr(paint,
-                    QRect(blX+tLx+font_w*x,bY+tLy+font_h*y,font_w*len,font_h),
+                    QRect(px,bY+tLy+font_h*y,w,font_h),
                     unistr, ext[x], pm != NULL, true);
+        px += w;
         x += len - 1;
       }
     }
@@ -478,7 +484,7 @@ HCNT("setImage");
     image is used and the painting bound by the PaintEvent box.
 */
 
-void TEWidget::paintEvent( QPaintEvent* pe )
+void TEWidget::paintEvent( QPaintEvent* )
 {
 
 //{ static int cnt = 0; printf("paint %d\n",cnt++); }
@@ -495,7 +501,7 @@ HCNT("paintEvent");
   // can thus be larger than the image, but less then the size
   // of one character.
 
-  QRect rect = pe->rect().intersect(contentsRect());
+  QRect rect = this->rect().intersect(contentsRect());	// RE: vendor: always everything
 
   QPoint tL  = contentsRect().topLeft();
   int    tLx = tL.x();
@@ -517,6 +523,8 @@ HCNT("paintEvent");
 
   QChar *disstrU = new QChar[columns];
   for (int y = luy; y <= rly; y++)
+  {
+  int px = tLx+blX;	// RE: vendor
   for (int x = lux; x <= rlx; x++)
   {
     int len = 1;
@@ -533,10 +541,13 @@ HCNT("paintEvent");
       len += 1;
     }
     QString unistr(disstrU,len);
+    int w = fm.width(unistr);
     drawAttrStr(paint,
-                QRect(blX+tLx+font_w*x,bY+tLy+font_h*y,font_w*len,font_h),
+                QRect(px,bY+tLy+font_h*y,w,font_h),
                 unistr, image[loc(x,y)], pm != NULL, false);
+    px += w;
     x += len - 1;
+  }
   }
   delete [] disstrU;
   drawFrame( &paint );
@@ -566,6 +577,8 @@ HCNT("resizeEvent");
 
   // see comment in `paintEvent' concerning the rounding.
   //FIXME: could make a routine here; check width(),height()
+/* RE: the vendor's line numbers */
+#line 345
   assert(ev->size().width() == width());
   assert(ev->size().height() == height());
 
@@ -667,222 +680,24 @@ void TEWidget::setScrollbarLocation(int loc)
 /*!
 */
 
-void TEWidget::mousePressEvent(QMouseEvent* ev)
+void TEWidget::mousePressEvent(QMouseEvent*)
 {
-//printf("press [%d,%d] %d\n",ev->x()/font_w,ev->y()/font_h,ev->button());
-  if ( !contentsRect().contains(ev->pos()) ) return;
-  QPoint tL  = contentsRect().topLeft();
-  int    tLx = tL.x();
-  int    tLy = tL.y();
-
-  mouse_down_x = ev->x();
-  mouse_down_y = ev->y();
-
-//printf("press top left [%d,%d] by=%d\n",tLx,tLy, bY);
-  if ( ev->button() == LeftButton)
-  {
-    QPoint pos = QPoint((ev->x()-tLx-blX)/font_w,(ev->y()-tLy-bY)/font_h);
-
-    word_selection_mode = (ev->state() & ShiftButton);
-
-    if ( ev->state() & ControlButton ) preserve_line_breaks = FALSE ;
-
-    if (mouse_marks || (ev->state() & ShiftButton))
-    {
-      emit clearSelectionSignal();
-      iPntSel = pntSel = pos;
-      actSel = 1; // left mouse button pressed but nothing selected yet.
-      grabMouse(   /*crossCursor*/  ); // handle with care!
-    }
-    else
-    {
-      emit mouseSignal( 0, pos.x() + 1, pos.y() + 1 ); // left button
-    }
-  }
-  if ( ev->button() == MidButton )
-  {
-    emitSelection();
-  }
-  if ( ev->button() == RightButton ) // Configure
-  {
-    emit configureRequest( this, ev->state()&(ShiftButton|ControlButton), ev->x(), ev->y() );
-  }
+  // RE: vendor: no selection with the pen, everything removed
 }
 
-void TEWidget::mouseMoveEvent(QMouseEvent* ev)
+void TEWidget::mouseMoveEvent(QMouseEvent*)
 {
-  // for auto-hiding the cursor, we need mouseTracking
-  if (ev->state() == NoButton ) return;
-
-  if (actSel == 0) return;
-
- // don't extend selection while pasting
-  if (ev->state() & MidButton) return;
-
-  //if ( !contentsRect().contains(ev->pos()) ) return;
-  QPoint tL  = contentsRect().topLeft();
-  int    tLx = tL.x();
-  int    tLy = tL.y();
-  int    scroll = scrollbar->value();
-//  int    hScroll = hScrollbar->value();
-
-  // we're in the process of moving the mouse with the left button pressed
-  // the mouse cursor will kept catched within the bounds of the text in
-  // this widget.
-
-  // Adjust position within text area bounds. See FIXME above.
-  QPoint pos = ev->pos();
-  if ( pos.x() < tLx+blX )                  pos.setX( tLx+blX );
-  if ( pos.x() > tLx+blX+columns*font_w-1 ) pos.setX( tLx+blX+columns*font_w );
-  if ( pos.y() < tLy+bY )                   pos.setY( tLy+bY );
-  if ( pos.y() > tLy+bY+lines*font_h-1 )    pos.setY( tLy+bY+lines*font_h-1 );
-  // check if we produce a mouse move event by this
-  if ( pos != ev->pos() ) cursor().setPos(mapToGlobal(pos));
-
-  if ( pos.y() == tLy+bY+lines*font_h-1 )
-  {
-    scrollbar->setValue(scrollbar->value()+yMouseScroll); // scrollforward
-  }
-  if ( pos.y() == tLy+bY )
-  {
-    scrollbar->setValue(scrollbar->value()-yMouseScroll); // scrollback
-  }
-
-  QPoint here = QPoint((pos.x()-tLx-blX)/font_w,(pos.y()-tLy-bY)/font_h);
-  QPoint ohere;
-  bool swapping = FALSE;
-
-  if ( word_selection_mode )
-  {
-    // Extend to word boundaries
-    int i;
-    int selClass;
-
-    bool left_not_right = ( here.y() < iPntSel.y() ||
-     here.y() == iPntSel.y() && here.x() < iPntSel.x() );
-    bool old_left_not_right = ( pntSel.y() < iPntSel.y() ||
-     pntSel.y() == iPntSel.y() && pntSel.x() < iPntSel.x() );
-    swapping = left_not_right != old_left_not_right;
-
-    // Find left (left_not_right ? from here : from start)
-    QPoint left = left_not_right ? here : iPntSel;
-    i = loc(left.x(),left.y());
-    selClass = charClass(image[i].c);
-    while ( left.x() > 0 && charClass(image[i-1].c) == selClass )
-    { i--; left.rx()--; }
-
-    // Find left (left_not_right ? from start : from here)
-    QPoint right = left_not_right ? iPntSel : here;
-    i = loc(right.x(),right.y());
-    selClass = charClass(image[i].c);
-    while ( right.x() < columns-1 && charClass(image[i+1].c) == selClass )
-    { i++; right.rx()++; }
-
-    // Pick which is start (ohere) and which is extension (here)
-    if ( left_not_right )
-    {
-      here = left; ohere = right;
-    }
-    else
-    {
-      here = right; ohere = left;
-    }
-  }
-
-  if (here == pntSel && scroll == scrollbar->value()) return; // not moved
-
-  if ( word_selection_mode ) {
-    if ( actSel < 2 || swapping ) {
-      emit beginSelectionSignal( ohere.x(), ohere.y() );
-    }
-  } else if ( actSel < 2 ) {
-    emit beginSelectionSignal( pntSel.x(), pntSel.y() );
-  }
-
-  actSel = 2; // within selection
-  pntSel = here;
-  emit extendSelectionSignal( here.x(), here.y() );
+  // RE: vendor: no selection with the pen, everything removed
 }
 
-void TEWidget::mouseReleaseEvent(QMouseEvent* ev)
+void TEWidget::mouseReleaseEvent(QMouseEvent*)
 {
-//printf("release [%d,%d] %d\n",ev->x()/font_w,ev->y()/font_h,ev->button());
-  if ( ev->button() == LeftButton)
-  {
-    if (QABS(ev->x() - mouse_down_x) < 3
-	&& QABS(ev->y() - mouse_down_y) < 3
-	&& ev->y() < qApp->desktop()->height()/8) {
-      emit setFullScreen(false);
-    }
-
-    if ( actSel > 1 ) emit endSelectionSignal(preserve_line_breaks);
-    preserve_line_breaks = TRUE;
-    actSel = 0;
-
-    //FIXME: emits a release event even if the mouse is
-    //       outside the range. The procedure used in `mouseMoveEvent'
-    //       applies here, too.
-
-    QPoint tL  = contentsRect().topLeft();
-    int    tLx = tL.x();
-    int    tLy = tL.y();
-
-    if (!mouse_marks && !(ev->state() & ShiftButton))
-      emit mouseSignal( 3, // release
-                        (ev->x()-tLx-blX)/font_w + 1,
-                        (ev->y()-tLy-bY)/font_h + 1 );
-    releaseMouse();
-  }
+  // RE: vendor: no selection with the pen, everything removed
 }
 
-void TEWidget::mouseDoubleClickEvent(QMouseEvent* ev)
+void TEWidget::mouseDoubleClickEvent(QMouseEvent*)
 {
-  if ( ev->button() != LeftButton) return;
-
-  QPoint tL  = contentsRect().topLeft();
-  int    tLx = tL.x();
-  int    tLy = tL.y();
-  QPoint pos = QPoint((ev->x()-tLx-blX)/font_w,(ev->y()-tLy-bY)/font_h);
-
-  // pass on double click as two clicks.
-  if (!mouse_marks && !(ev->state() & ShiftButton))
-  {
-    emit mouseSignal( 0, pos.x()+1, pos.y()+1 ); // left button
-    emit mouseSignal( 3, pos.x()+1, pos.y()+1 ); // release
-    emit mouseSignal( 0, pos.x()+1, pos.y()+1 ); // left button
-    return;
-  }
-
-
-  emit clearSelectionSignal();
-  QPoint bgnSel = pos;
-  QPoint endSel = QPoint((ev->x()-tLx-blX)/font_w,(ev->y()-tLy-bY)/font_h);
-  int i = loc(bgnSel.x(),bgnSel.y());
-  iPntSel = bgnSel;
-
-  word_selection_mode = TRUE;
-
-  // find word boundaries...
-  int selClass = charClass(image[i].c);
-  {
-    // set the start...
-     int x = bgnSel.x();
-     while ( x > 0 && charClass(image[i-1].c) == selClass )
-     { i--; x--; }
-     bgnSel.setX(x);
-     emit beginSelectionSignal( bgnSel.x(), bgnSel.y() );
-
-     // set the end...
-     i = loc( endSel.x(), endSel.y() );
-     x = endSel.x();
-     while( x < columns-1 && charClass(image[i+1].c) == selClass )
-     { i++; x++ ; }
-     endSel.setX(x);
-     actSel = 2; // within selection
-     emit extendSelectionSignal( endSel.x(), endSel.y() );
-     emit endSelectionSignal(preserve_line_breaks);
-     preserve_line_breaks = TRUE;
-   }
+  // RE: vendor: no selection with the pen, everything removed
 }
 
 void TEWidget::focusInEvent( QFocusEvent * )
@@ -1012,6 +827,19 @@ void TEWidget::doHScroll(int lines) {
   hScrollbar->setValue( hScrollbar->value()+lines);
 }
 
+// RE: vendor: the text of the input method arrives as a key
+bool TEWidget::event( QEvent *e )
+{
+  if (!e) return false;
+  if (e->type() == QEvent::IMEnd)
+  {
+    QKeyEvent ke(QEvent::KeyPress, 0, -1, 0, ((QIMEvent*)e)->text());
+    emit keyPressedSignal(&ke);
+    return true;
+  }
+  return QFrame::event(e);
+}
+
 bool TEWidget::eventFilter( QObject *obj, QEvent *e )
 {
     if ( (e->type() == QEvent::Accel ||
@@ -1119,6 +947,7 @@ bool TEWidget::eventFilter( QObject *obj, QEvent *e )
 
 	case 0x201b:  // fn-5
 	case Key_F4:
+	case Key_Menu:	// RE: vendor
 	  emit toggleFullScreen();
 	  break;
 

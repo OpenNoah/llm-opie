@@ -197,40 +197,18 @@ private:
 
     // screen image ----------------
 
+    // RE: vendor's order of the members
+
     int lines;
     int columns;
-    ca *image; // [lines][columns]
-
-    // history buffer ---------------
 
     int histCursor;   // display position relative to start of the history buffer
-    HistoryScroll hist;
-
     int horzCursor;
-    
+
     // cursor location
 
     int cuX;
     int cuY;
-
-    // cursor color and rendition info
-
-    UINT8 cu_fg;      // foreground
-    UINT8 cu_bg;      // background
-    UINT8 cu_re;      // rendition
-
-    // margins ----------------
-
-    int tmargin;      // top margin
-    int bmargin;      // bottom margin
-
-    // states ----------------
-
-    ScreenParm currParm;
-
-    // ----------------------------
-
-    bool* tabstops;
 
     // selection -------------------
 
@@ -238,28 +216,45 @@ private:
     int sel_TL;    // TopLeft Location.
     int sel_BR;    // Bottom Right Location.
 
+    // save cursor location
+
+    int sa_cuX;
+    int sa_cuY;
+
+    // margins ----------------
+
+    int tmargin;      // top margin
+    int bmargin;      // bottom margin
+
+    ca *image; // [lines][columns]
+
+    // history buffer ---------------
+
+    HistoryScroll hist;
+
+    // cursor color and rendition info
+
+    UINT8 cu_fg;      // foreground
+    UINT8 cu_bg;      // background
+    UINT8 cu_re;      // rendition
+
     // effective colors and rendition ------------
 
     UINT8 ef_fg;      // These are derived from
     UINT8 ef_bg;      // the cu_* variables above
     UINT8 ef_re;      // to speed up operation
 
-    //
-    // save cursor, rendition & states ------------
-    // 
-
-    // cursor location
-
-    int sa_cuX;
-    int sa_cuY;
-
-    // rendition info
+    // save rendition info
 
     UINT8 sa_cu_re;
     UINT8 sa_cu_fg;
     UINT8 sa_cu_bg;
 
-    // modes
+    // states ----------------
+
+    ScreenParm currParm;
+
+    bool* tabstops;
 
     ScreenParm saveParm;
 };

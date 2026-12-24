@@ -20,7 +20,7 @@
 #define SESSION_H
 
 #include <qapplication.h>
-#include <qmainwindow.h>
+#include <qwidget.h>
 #include <qstrlist.h>
 
 #include "MyPty.h"
@@ -32,7 +32,7 @@ class TESession : public QObject
 
 public:
 
-  TESession(QMainWindow* main, TEWidget* w,
+  TESession(QWidget* main, TEWidget* w,
             const char* pgm, QStrList & _args,
 	    const char* term);
   ~TESession();

@@ -283,14 +283,13 @@ void TEmuVt102::onRcvChar(int cc)
     resetToken();
   }
   else // mode VT52
-  {
+    /* RE: vendor bug: the braces of the else are gone, so everything after the next line also runs after a control sequence in ANSI mode */
     if (lec(1,0,ESC))                                                      return;
     if (les(1,0,CHR)) { tau( TY_CHR___(       ), s[0],   0); resetToken(); return; }
     if (lec(2,1,'Y'))                                                      return;
     if (lec(3,1,'Y'))                                                      return;
     if (p < 4)        { tau( TY_VT52__(s[1]   ),    0,   0); resetToken(); return; }
                         tau( TY_VT52__(s[1]   ), s[2],s[3]); resetToken(); return;
-  }
 }
 
 void TEmuVt102::XtermHack()
@@ -766,8 +765,8 @@ void TEmuVt102::onKeyPress( QKeyEvent* ev )
      else if ((ev->state() & ControlButton) && (ev->text().upper().ascii()[0]=='Y')) sendString("\031");
      else if ((ev->state() & ControlButton) && (ev->text().upper().ascii()[0]=='Z')) sendString("\032");
    else {
-   QCString s = codec->fromUnicode(ev->text());     // encode for application
-    emit sndBlock(s.data(),s.length());              // we may well have s.length() > 1
+   QCString s = QTextCodec::codecForName("GBK")->fromUnicode(ev->text()); // encode for application
+    emit sndBlock(s.data(),strlen(s.data()));        // we may well have s.length() > 1
    }
     return;
   }
@@ -1011,5 +1010,5 @@ void TEmuVt102::scan_buffer_report()
 
 void TEmuVt102::ReportErrorToken()
 {
-  printf("undecodable "); scan_buffer_report();
+  scan_buffer_report();
 }

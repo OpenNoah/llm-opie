@@ -2,14 +2,13 @@
 #ifndef COMMAND_EDIT_DIALOG_H
 #define COMMAND_EDIT_DIALOG_H
 #include "commandeditdialogbase.h"
-class CommandEditDialog : public CommandEditDialogBase
+class CmdEditDlg : public CmdEditDlgBase
 {
 Q_OBJECT
 
 public:
 
-  CommandEditDialog( QWidget* parent = 0, const char* name = 0, WFlags fl = 0);
-  ~CommandEditDialog();
+  CmdEditDlg( QWidget* parent = 0, const char* name = 0, WFlags fl = 0);
 
 protected:
   void accept();

@@ -158,8 +158,7 @@ int MyPty::run(const char* cmd, QStrList &, const char*, int)
   // should be done with tty, so close it
   close(ttyfd);
   static struct termios ttmode;
-  if ( setsid() < 0 )
-      perror( "failed to set process group" );
+  setsid();	// RE: vendor: no message
 #if defined (TIOCSCTTY)
   // grabbed from APUE by Stevens
   ioctl(STDIN_FILENO, TIOCSCTTY, 0);

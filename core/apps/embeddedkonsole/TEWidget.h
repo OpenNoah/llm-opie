@@ -18,6 +18,7 @@
 #ifndef TE_WIDGET_H
 #define TE_WIDGET_H
 
+#include <qfontmetrics.h>
 #include <qwidget.h>
 #include <qlabel.h>
 #include <qtimer.h>
@@ -100,8 +101,10 @@ signals:
     void setFullScreen(bool);
     void changeSession(int);
     void newSession();
+    void menu_keyPress();	// RE: vendor
 
 protected:
+    virtual bool event( QEvent * );	// RE: vendor
     virtual void styleChange( QStyle& );
 
     bool eventFilter( QObject *, QEvent * );
@@ -202,6 +205,7 @@ private:
     QTimer* blinkT;  // active when hasBlinker
     QPopupMenu* m_drop;
     QString dropText;
+    QFontMetrics fm;	// RE: vendor
 
  public:
     // current session in this widget

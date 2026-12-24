@@ -23,7 +23,7 @@
 #define KONSOLE_H
 
 
-#include <qmainwindow.h>
+#include <qwidget.h>	// RE: vendor: a plain widget, not a main window
 #include <qaction.h>
 #include <qpopupmenu.h>
 #include <qstrlist.h>
@@ -31,6 +31,10 @@
 #include <qptrdict.h>
 #include <qtabwidget.h>
 #include <qtoolbar.h>
+#include <qtoolbutton.h>
+#include <qlayout.h>
+#include <qlabel.h>
+#include <qtimer.h>
 #include <qcombobox.h>
 #include <qcolor.h>
 
@@ -40,8 +44,9 @@
 #include "session.h"
 
 class EKNumTabWidget;
+class QCopChannel;
 
-class Konsole : public QMainWindow
+class Konsole : public QWidget
 {
     Q_OBJECT
 
@@ -69,9 +74,14 @@ public slots:
     void changeSession(int);
     void cycleZoom();
     void newSession();
+    void showMenu();
+    void nextPage();
+    void setDocument(const QString &);
+    void doDocument();
 
 private slots:
-    void setDocument(const QString &);
+    void showKeyboard();
+    void receive(const QCString &, const QByteArray &);
     void doneSession(TEWidget*,int);
     void changeTitle(TEWidget*, const QString&);
     void changeColumns(int);
@@ -90,6 +100,7 @@ private slots:
     void hitPaste();
     void hitUp();
     void hitDown();
+    void hitStop();
     void switchSession(QWidget *);
     void changeCommand(const QString &, int);
     void initCommandList();
@@ -101,6 +112,12 @@ private slots:
 
     void historyDialog();
     void fullscreenTimeout();
+    void sessionTimeout();
+    void procBrnGroupClick(int);
+
+protected:
+    bool event(QEvent *);
+    void showEvent(QShowEvent *);
 
 private:
     void doWrap();
@@ -162,43 +179,59 @@ private:
         int size;
     };
 
+    // RE: the order is the vendor's. Members marked "?" are not used by the
+    // program: only their place is known, the names are ours.
     EKNumTabWidget* tab;
-    int tabPos;
-    int nsessions;
     QList<VTFont> fonts;
-    int cfont;
     QCString se_pgm;
     QStrList se_args;
 
-    QToolBar *menuToolBar;
-    QToolBar *toolBar;
+    QToolBar *menuToolBar;                                      // ?
+    QToolBar *toolBar;                                          // ?
+    QToolBar *toolBar2;                                         // ?
     QComboBox *commonCombo;
+    QLabel *comboLabel;                                         // ?
 
-    QPopupMenu *fontList,*configMenu,*colorMenu,*scrollMenu,*editCommandListMenu;
+    QPopupMenu *fontList,*configMenu,*colorMenu,*scrollMenu;
+    QPopupMenu *editCommandListMenu;                            // ?
     QPopupMenu *sessionList, *tabMenu;
 
+    int         n_render;
+    int         n_scroll;                                       // ?
+    int         n_keytab;
+    int cfont;
+    int nsessions;
+    int tabPos;
+
     int sm_none, sm_left, sm_right;
-    int cm_beep, cm_wrap;
+    int cm_command, cm_beep, cm_wrap;
     int cm_default;
     int cm_bw, cm_wb, cm_gb, cm_bt, cm_br, cm_rb, cm_gy, cm_bm, cm_mb, cm_cw, cm_wc, cm_bb, cm_ab;
     int tm_top, tm_bottom, tm_hidden;
     int ec_edit, ec_cmdlist, ec_quick;
 
     bool show_fullscreen_msg;
-    QTimer *fullscreen_timer;
-    QLabel *fullscreen_msg;
-
-
     // history scrolling I think
     bool        b_scroll;
+    QTimer *fullscreen_timer;
+    QTimer *session_timer;
+    QLabel *fullscreen_msg;
+    QLabel *session_msg;
 
-    int         n_keytab;
-    int         n_scroll;
-    int         n_render;
     QString     pmPath; // pixmap path
     QString     dropText;
     QFont       defaultFont;
     QSize       defaultSize;
+
+    QToolButton *menuButton, *newButton, *nextButton, *zoomButton, *stopButton;
+    QToolButton *enterButton, *tabButton, *spaceButton, *upButton, *downButton;
+    QToolButton *closeButton, *keyboardButton;
+    QCopChannel *imeChannel;
+    int         imeShown;
+    QWidget     *buttonBox;
+    QHBoxLayout *buttonLayout;
+    QVBoxLayout *mainLayout;
+    QString     docCommand;
 
 };
 

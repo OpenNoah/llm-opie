@@ -21,19 +21,12 @@
 
 #include "konsole.h"
 
-#ifdef QT_QWS_OPIE
-
-#include <opie2/oapplicationfactory.h>
-
-/* --| main |------------------------------------------------------ */
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<Konsole> )
-
-#else //for non opie builds
-
+// RE: vendor: an ordinary program with main(), not a plugin
 #include <qpe/qpeapplication.h>
 
 #include <qfile.h>
+#include <qtextcodec.h>
+#include <qtranslator.h>
 
 #include <unistd.h>
 #include <stdio.h>
@@ -44,42 +37,51 @@ OPIE_EXPORT_APP( OApplicationFactory<Konsole> )
 
 
 /* --| main |------------------------------------------------------ */
-		int main(int argc, char* argv[]) {
-		if(setuid(getuid()) !=0) odebug << "setuid failed" << oendl; 
-		if(setgid(getgid()) != 0) odebug << "setgid failed" << oendl;  // drop privileges
+int main(int argc, char* argv[])
+{
+    setuid(getuid());
+    setgid(getgid());  // drop privileges
 
-		QPEApplication a( argc, argv );
-#ifdef FAKE_CTRL_AND_ALT
-    odebug << "Fake Ctrl and Alt defined" << oendl; 
-		QPEApplication::grabKeyboard(); // for CTRL and ALT
-#endif
+    QPEApplication a( argc, argv );
 
-		QStrList tmp;
-		const char* shell = getenv("SHELL");
+    a.setDefaultCodec( QTextCodec::codecForName( "GBK" ) );
+    QTranslator *trans = new QTranslator( 0 );
+    QString file = getenv( "OPIEDIR" ) + QString( "/i18n/" ) + QTextCodec::locale() + "/embeddedkonsole_zh_CN.qm";
+    trans->load( file );
+    qApp->installTranslator( trans );
 
-		if (shell == NULL || *shell == '\0') {
-				struct passwd *ent = 0;
-				uid_t me = getuid();
-				shell = "/bin/sh";
-    
-				while ( (ent = getpwent()) != 0 ) {
-						if (ent->pw_uid == me) {
-								if (ent->pw_shell != "")
-										shell = ent->pw_shell;
-								break;
-						}
-				}
-				endpwent();
-		}
+    QPEApplication::grabKeyboard(); // for CTRL and ALT
 
-		if( putenv((char*)"COLORTERM=") !=0)
-				odebug << "putenv failed" << oendl;  // to trigger mc's color detection
+    QStrList tmp;
+    const char* shell = getenv("SHELL");
 
-		Konsole m( "test", shell, tmp, TRUE  );
-		m.setCaption( Konsole::tr("Terminal") );
-		a.showMainWidget( &m );
+    if (shell == NULL || *shell == '\0') {
+        struct passwd *ent = 0;
+        uid_t me = getuid();
+        shell = "/bin/sh";
 
-		return a.exec();
+        while ( (ent = getpwent()) != 0 ) {
+            if (ent->pw_uid == me) {
+                if (ent->pw_shell != "")
+                    shell = ent->pw_shell;
+                break;
+            }
+        }
+        endpwent();
+    }
+
+    putenv((char*)"COLORTERM=");  // to trigger mc's color detection
+
+    Konsole m( "test", shell, tmp, TRUE  );
+    m.setCaption( Konsole::tr("Terminal") );
+    if ( argc > 1 )
+    {
+        QString cmd = QTextCodec::codecForName( "GBK" )->toUnicode( argv[1] );
+        if ( cmd == "-utf8" && argc > 2 )
+            cmd = QString::fromUtf8( argv[2] );
+        m.setDocument( cmd );
+    }
+    a.showMainWidget( &m );
+
+    return a.exec();
 }
-
-#endif

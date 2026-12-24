@@ -1,0 +1,8 @@
+*.d
+/embeddedkonsole
+exports.*
+imports.*
+moc_*.cpp
+needed.*
+*.o
+.paths-*

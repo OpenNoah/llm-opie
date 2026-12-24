@@ -22,6 +22,11 @@
 // enhancements added by L.J. Potter <ljp@llornkcor.com>
 // enhancements added by Phillip Kuhn
 
+// RE: these headers, first: their order sets the order of operands and registers in the vendor's code
+
+#include <math.h>
+#include <qmenubar.h>
+#include <algorithm>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <pwd.h>
@@ -29,19 +34,25 @@
 
 #ifdef  QT_QWS_OPIE
 #include <opie2/ocolorpopupmenu.h>
-#include <opie2/odebug.h>
 using namespace Opie;
 #endif
 
 #include <qpe/resource.h>
 
-#include <qmenubar.h>
 #include <qtabbar.h>
 #include <qpe/config.h>
 #include <qfontdatabase.h>
 #include <qfile.h>
 #include <qspinbox.h>
 #include <qlayout.h>
+#include <qtextcodec.h>
+#include <qtranslator.h>
+#include <qcopchannel_qws.h>
+#include <qdatastream.h>
+#include <qpe/qcopenvelope_qws.h>
+#include <qpe/qpeapplication.h>
+#include <qpe/global.h>
+#include <nmqdialog.h>
 
 #include <sys/wait.h>
 #include <stdio.h>
@@ -50,6 +61,11 @@ using namespace Opie;
 
 #include "konsole.h"
 #include "commandeditdialog.h"
+
+// RE: vendor: messages of the input method panel
+char IMECOPCHANNELSTR[] = "QPE/IMEStatus";
+char IMESHOWMSG[] = "imeShow(int)";
+char IMEHIDEMSG[] = "imeHide()";
 
 class EKNumTabBar : public QTabBar
 {
@@ -140,39 +156,38 @@ public:
 // file of the user
 static const char *commonCmds[] =
     {
-        "ls ", // I left this here, cause it looks better than the first alpha
-        "cardctl eject",
-        "cat ",
-        "cd ",
-        "chmod ",
+        "ls", // I left this here, cause it looks better than the first alpha
+        "cat",
+        "cd",
+        "chmod",
         "clear",
-        "cp ",
-        "dc ",
-        "df ",
+        "cp",
+        "dc",
+        "df",
         "dmesg",
-        "echo ",
+        "echo",
         "env",
-        "find ",
+        "find",
         "free",
-        "grep ",
-        "ifconfig ",
-        "ipkg ",
-        "mkdir ",
-        "mv ",
+        "grep",
+        "ifconfig",
+        "ipkg",
+        "mkdir",
+        "mv",
         "nc localhost 7776",
         "nc localhost 7777",
-        "netstat ",
-        "nslookup ",
-        "ping ",
+        "netstat",
+        "nslookup",
+        "ping",
         "ps aux",
-        "pwd ",
+        "pwd",
 //        "qcop QPE/System 'linkChanged(QString)' ''",
 //        "qcop QPE/System 'restart()'",
 //        "qcop QPE/System 'quit()'",
-        "rm ",
-        "rmdir ",
-        "route ",
-        "set ",
+        "rm",
+        "rmdir",
+        "route",
+        "set",
         "traceroute",
 
         /*
@@ -205,20 +220,16 @@ static const char *commonCmds[] =
 
 
 static void konsoleInit(const char** shell) {
-    if(setuid(getuid()) !=0) odebug << "setuid failed" << oendl;
-    if(setgid(getgid()) != 0) odebug << "setgid failed" << oendl;  // drop privileges
+    // RE: vendor: codec and translation, the input method needs the keyboard
+    qApp->setDefaultCodec( QTextCodec::codecForName( "gb2312" ) );
+    QTranslator *trans = new QTranslator( 0 );
+    QString file = getenv( "OPIEDIR" ) + QString( "/i18n/" ) + QTextCodec::locale() + "/embeddedkonsole_zh_CN.qm";
+    trans->load( file );
+    qApp->installTranslator( trans );
 
-
-//  QPEApplication::grabKeyboard(); // for CTRL and ALT
-
-    odebug << "keyboard grabbed" << oendl;
-#ifdef FAKE_CTRL_AND_ALT
-    odebug << "Fake Ctrl and Alt defined" << oendl;
     QPEApplication::grabKeyboard(); // for CTRL and ALT
-#endif
 
     *shell = getenv("SHELL");
-    owarn << "SHell initially is " << *shell << "" << oendl;
 
     if (shell == NULL || *shell == '\0') {
         struct passwd *ent = 0;
@@ -235,13 +246,12 @@ static void konsoleInit(const char** shell) {
         endpwent();
     }
 
-    if( putenv((char*)"COLORTERM=") !=0)
-        odebug << "putenv failed" << oendl;  // to trigger mc's color detection
+    putenv((char*)"COLORTERM=");  // to trigger mc's color detection
 }
 
 
 Konsole::Konsole(QWidget* parent, const char* name, WFlags fl) :
-        QMainWindow(parent, name, fl)
+        QWidget(parent, name, fl | WStyle_Customize)
 {
     QStrList tmp; const char* shell;
 
@@ -250,7 +260,7 @@ Konsole::Konsole(QWidget* parent, const char* name, WFlags fl) :
 }
 
 Konsole::Konsole(const char* name, const char* _pgm, QStrList & _args, int)
-        : QMainWindow(0, name)
+        : QWidget(0, name, WStyle_Customize)
 {
     init(_pgm,_args);
 }
@@ -352,18 +362,41 @@ static void sig_handler(int x)
     printf("got signal %d\n",x);
 }
 
+void Konsole::switchSession(QWidget* w)
+{
+    TEWidget* te = (TEWidget *) w;
+    QFont teFnt = te->getVTFont();
+    int familyNum = -1;
+
+    for(uint i = 0; i < fonts.count(); i++)
+    {
+        VTFont *fnt = fonts.at(i);
+        bool cf = fnt->getFont() == teFnt;
+        fontList->setItemChecked(i, cf);
+        if (cf)
+        {
+            cfont = i;
+            familyNum = fnt->getFamilyNum();
+        }
+    }
+    for(int i = 0; i < (int)fontList->count(); i++)
+    {
+        fontList->setItemChecked(i + 1000, i == familyNum);
+    }
+    if (! te->currentSession->Title().isEmpty() )
+    {
+        setCaption( te->currentSession->Title() + "-" + tr( "Konsole" ) );
+    }
+    else
+    {
+        setCaption( tr( "Konsole" ) );
+    }
+    //  colorMenuSelected(te->color_menu_item);
+}
+
 void Konsole::init(const char* _pgm, QStrList & _args)
 {
 
-#if 0
-    for(int i=1; i<=31; i++)
-    {
-        if (i != SIGPIPE && i != SIGPROF && i != SIGSEGV
-                && i != SIGINT && i != SIGILL && i != SIGTERM
-                && i != SIGBUS)
-            signal(i,sig_handler);
-    }
-#endif
     signal(SIGSTOP, sig_handler);
     signal(SIGCONT, sig_handler);
     signal(SIGTSTP, sig_handler);
@@ -376,7 +409,7 @@ void Konsole::init(const char* _pgm, QStrList & _args)
     fullscreen = false;
 
     setCaption( tr( "Konsole" ) );
-    setIcon( Resource::loadPixmap( "konsole/Terminal" ) );
+    setIcon( Resource::loadPixmap( "np1000/konsole/Terminal" ) );
 
     Config cfg( "Konsole" );
     cfg.setGroup("Font");
@@ -409,10 +442,10 @@ void Konsole::init(const char* _pgm, QStrList & _args)
         }
         s[0] = s[0].upper();
 
-        QValueList<int> sizes = fontDB.pointSizes( familyNames[j] );
+        if ( s == "HF_ZhiHei" )     // RE: vendor: not this font
+            continue;
 
-        printf("family[%d] = %s with %d sizes\n", j, familyNames[j].latin1(),
-               sizes.count());
+        QValueList<int> sizes = fontDB.pointSizes( familyNames[j] );
 
         if (sizes.count() > 0)
         {
@@ -421,22 +454,9 @@ void Konsole::init(const char* _pgm, QStrList & _args)
             int last_width = -1;
             sizeMenu = NULL;
 
-            for(uint i = 0; i < (uint)sizes.count() + 4; i++)
+            for(uint i = 0; i < (uint)sizes.count(); i++)
             {
-                //    printf("family %s size %d  ", familyNames[j].latin1(), sizes[i]);
-                // need to divide by 10 on the Z, but not otherwise
-                int size;
-
-                if (i >= (uint)sizes.count())
-                {
-                    // try for expandable fonts
-                    size = sizes[sizes.count()-1] + 2 * (i - sizes.count() + 1);
-                }
-                else
-                {
-                    printf("sizes[%d] = %d\n", i, sizes[i]);
-                    size = sizes[i];
-                }
+                int size = sizes[i];
 
                 f = QFont(familyNames[j], size);
                 f.setFixedPitch(true);
@@ -463,7 +483,6 @@ void Konsole::init(const char* _pgm, QStrList & _args)
                     {
                         cfont = fontIndex;
                     }
-                    printf("FOUND: %s family %s size %d\n", name.latin1(), familyNames[j].latin1(), size);
                     fontIndex++;
                 }
             }
@@ -486,37 +505,14 @@ void Konsole::init(const char* _pgm, QStrList & _args)
     nsessions = 0;
 
     tab = new EKNumTabWidget(this);
-    //  tab->setMargin(tab->margin()-5);
+    tab->setMargin(0);
     connect(tab, SIGNAL(currentChanged(QWidget*)), this, SLOT(switchSession(QWidget*)));
+    tab->getTabBar()->hide();
 
-    // create terminal toolbar ////////////////////////////////////////////////
-    setToolBarsMovable( FALSE );
-    menuToolBar = new QToolBar( this );
-    menuToolBar->setHorizontalStretchable( TRUE );
-
-    QMenuBar *menuBar = new QMenuBar( menuToolBar );
-
-    setFont(cfont);
-
+    // RE: vendor: no menu bar, one menu with everything
     configMenu = new QPopupMenu( this);
     colorMenu = new QPopupMenu( this);
-   scrollMenu = new QPopupMenu( this);
-    editCommandListMenu = new QPopupMenu( this);
-
-    configMenu->insertItem(tr("Command List"), editCommandListMenu);
-
-    bool listHidden;
-    cfg.setGroup("Menubar");
-    if( cfg.readEntry("Hidden","FALSE") == "TRUE")
-    {
-        ec_cmdlist = editCommandListMenu->insertItem( tr( "Show command list" ));
-        listHidden=TRUE;
-    }
-    else
-    {
-        ec_cmdlist = editCommandListMenu->insertItem( tr( "Hide command list" ));
-        listHidden=FALSE;
-    }
+    scrollMenu = new QPopupMenu( this);
 
     cfg.setGroup("Tabs");
 
@@ -525,135 +521,39 @@ void Konsole::init(const char* _pgm, QStrList & _args)
     tm_top = tabMenu->insertItem(tr("Top"));
     tm_hidden = tabMenu->insertItem(tr("Hidden"));
 
-    configMenu->insertItem(tr("Tabs"), tabMenu);
-
-    tmp=cfg.readEntry("Position","Top");
-    if(tmp=="Top")
-    {
-        tab->setTabPosition(QTabWidget::Top);
-        tab->getTabBar()->show();
-        tabPos = tm_top;
-    }
-    else if (tmp=="Bottom")
-    {
-        tab->setTabPosition(QTabWidget::Bottom);
-        tab->getTabBar()->show();
-        tabPos = tm_bottom;
-    }
-    else
-    {
-        tab->getTabBar()->hide();
-        tab->setMargin(tab->margin());
-        tabPos = tm_hidden;
-    }
-
     cm_bw = colorMenu->insertItem(tr( "Black on White"));
     cm_wb = colorMenu->insertItem(tr( "White on Black"));
     cm_gb = colorMenu->insertItem(tr( "Green on Black"));
-    //  cm_bt = colorMenu->insertItem(tr( "Black on Transparent"));
+    cm_bt = colorMenu->insertItem(tr( "Black on Transparent"));
     cm_br = colorMenu->insertItem(tr( "Black on Pink"));
     cm_rb = colorMenu->insertItem(tr( "Pink on Black"));
     cm_gy = colorMenu->insertItem(tr( "Green on Yellow"));
     cm_bm = colorMenu->insertItem(tr( "Blue on Magenta"));
     cm_mb = colorMenu->insertItem(tr( "Magenta on Blue"));
-    cm_cw = colorMenu->insertItem(tr( "Cyan on White"));
-    cm_wc = colorMenu->insertItem(tr( "White on Cyan"));
-    cm_bb = colorMenu->insertItem(tr( "Blue on Black"));
-    cm_ab = colorMenu->insertItem(tr( "Amber on Black"));
-    cm_default = colorMenu->insertItem(tr("default"));
-
-#ifdef QT_QWS_OPIE
-
-    colorMenu->insertItem(tr( "Custom"));
-#endif
-
-    configMenu->insertItem(tr( "Colors") ,colorMenu);
+    cm_default = colorMenu->insertItem(tr( "Default"));
 
     sessionList = new QPopupMenu(this);
-    sessionList-> insertItem ( Resource::loadPixmap ( "konsole/Terminal" ), tr( "new session" ),  this,
+    sessionList-> insertItem ( Resource::loadPixmap ( "np1000/konsole/Terminal" ), tr( "New session" ),  this,
                                SLOT(newSession()) );
 
-    //  connect( fontList, SIGNAL( activated(int) ), this, SLOT( fontChanged(int) ));
     connect( configMenu, SIGNAL( activated(int) ), this, SLOT( configMenuSelected(int) ));
     connect( colorMenu, SIGNAL( activated(int) ), this, SLOT( colorMenuIsSelected(int) ));
     connect( tabMenu, SIGNAL( activated(int) ), this, SLOT( tabMenuSelected(int) ));
     connect( scrollMenu, SIGNAL(activated(int)),this,SLOT(scrollMenuSelected(int)));
-    connect( editCommandListMenu,SIGNAL(activated(int)),this,SLOT(editCommandListMenuSelected(int)));
     connect( sessionList, SIGNAL(activated(int)), this, SLOT( sessionListSelected(int) ) );
 
-    menuBar->insertItem( tr("View"), configMenu );
-    menuBar->insertItem( tr("Fonts"), fontList );
-    menuBar->insertItem( tr("Sessions"), sessionList );
-
-    toolBar = new QToolBar( this );
-
-    QAction *a;
-
-    // Button Commands
-    a = new QAction( tr("New"), Resource::loadPixmap( "konsole/konsole" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( newSession() ) );
-    a->addTo( toolBar );
-
-    a = new QAction( tr("Full Screen"), Resource::loadPixmap( "fullscreen" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( toggleFullScreen() ) );
-    a->addTo( toolBar );
-
-    a = new QAction( tr("Zoom"), Resource::loadPixmap( "zoom" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( cycleZoom() ) );
-    a->addTo( toolBar );
-
-
-    a = new QAction( tr("Enter"), Resource::loadPixmap( "konsole/enter" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitEnter() ) ); a->addTo( toolBar );
-    a = new QAction( tr("Space"), Resource::loadPixmap( "konsole/space" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitSpace() ) ); a->addTo( toolBar );
-    a = new QAction( tr("Tab"), Resource::loadPixmap( "konsole/tab" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitTab() ) ); a->addTo( toolBar );
-    a = new QAction( tr("Up"), Resource::loadPixmap( "konsole/up" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitUp() ) ); a->addTo( toolBar );
-    a = new QAction( tr("Down"), Resource::loadPixmap( "konsole/down" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitDown() ) ); a->addTo( toolBar );
-
-    a = new QAction( tr("Paste"), Resource::loadPixmap( "paste" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), this, SLOT( hitPaste() ) );
-    a->addTo( toolBar );
-
-    secondToolBar = new QToolBar( this );
-    secondToolBar->setHorizontalStretchable( TRUE );
-
-    commonCombo = new QComboBox( secondToolBar );
-    //  commonCombo->setMaximumWidth(236);
-
-    ec_quick = editCommandListMenu->insertItem( tr( "Quick Edit" ) );
-    if( listHidden)
-    {
-        secondToolBar->hide();
-        editCommandListMenu->setItemEnabled(ec_quick ,FALSE);
-    }
-    ec_edit = editCommandListMenu->insertItem(tr(  "Edit..." ) );
-
-    cfg.setGroup("Commands");
-    commonCombo->setInsertionPolicy(QComboBox::AtCurrent);
-
-    initCommandList();
-    //   for (int i = 0; commonCmds[i] != NULL; i++) {
-    //        commonCombo->insertItem( commonCmds[i], i );
-    //        tmp = cfg.readEntry( QString::number(i),"");
-    //        if(tmp != "")
-    //            commonCombo->changeItem( tmp,i );
-    //    }
-
-    connect( commonCombo, SIGNAL( activated(int) ), this, SLOT( enterCommand(int) ));
+    configMenu->insertItem( tr("Sessions"), sessionList );
+    configMenu->insertItem( tr("Fonts"), fontList );
+    configMenu->insertItem( tr("Colors"), colorMenu );
 
     sm_none = scrollMenu->insertItem(tr( "None" ));
     sm_left = scrollMenu->insertItem(tr( "Left" ));
     sm_right = scrollMenu->insertItem(tr( "Right" ));
-    //   scrollMenu->insertSeparator(4);
-    //   scrollMenu->insertItem(tr( "Horizontal" ));
 
     configMenu->insertItem(tr( "ScrollBar" ),scrollMenu);
 
-    configMenu->insertItem(tr( "History..." ), this, SLOT(historyDialog()));
+    cm_command = configMenu->insertItem(tr( "Command ..." ));
+    configMenu->insertItem(tr( "History ..." ), this, SLOT(historyDialog()));
 
     cm_wrap = configMenu->insertItem(tr( "Wrap" ));
     cfg.setGroup("ScrollBar");
@@ -663,37 +563,171 @@ void Konsole::init(const char* _pgm, QStrList & _args)
     cfg.setGroup("Menubar");
     configMenu->setItemChecked(cm_beep, cfg.readBoolEntry("useBeep",0));
 
+    // RE: vendor: one row of buttons instead of the tool bars
+    buttonBox = new QWidget( this );
+    buttonBox->setFixedHeight( 20 );
+    buttonBox->setFocusPolicy( QWidget::NoFocus );
+    buttonLayout = new QHBoxLayout( buttonBox );
+    buttonLayout->setSpacing( 0 );
+    buttonLayout->setMargin( 1 );
+
+    menuButton = new QToolButton( buttonBox, "menu" );
+    menuButton->setMinimumWidth( 18 );
+    menuButton->setTextLabel( tr( "Menu" ) );
+    menuButton->setPixmap( Resource::loadPixmap( "np1000/konsole/menu" ) );
+    menuButton->setAutoRaise( TRUE );
+    menuButton->setFocusPolicy( QWidget::NoFocus );
+    connect( menuButton, SIGNAL( clicked() ), this, SLOT( showMenu() ) );
+
+    newButton = new QToolButton( buttonBox, "new" );
+    newButton->setMinimumWidth( 18 );
+    newButton->setTextLabel( tr( "New" ) );
+    newButton->setPixmap( Resource::loadPixmap( "np1000/konsole/new" ) );
+    newButton->setAutoRaise( TRUE );
+    newButton->setFocusPolicy( QWidget::NoFocus );
+    connect( newButton, SIGNAL( clicked() ), this, SLOT( newSession() ) );
+
+    nextButton = new QToolButton( buttonBox, "nextpage" );
+    nextButton->setMinimumWidth( 18 );
+    nextButton->setTextLabel( tr( "Next Session" ) );
+    nextButton->setPixmap( Resource::loadPixmap( "np1000/konsole/nextpage" ) );
+    nextButton->setAutoRaise( TRUE );
+    nextButton->setFocusPolicy( QWidget::NoFocus );
+    connect( nextButton, SIGNAL( clicked() ), this, SLOT( nextPage() ) );
+
+    zoomButton = new QToolButton( buttonBox, "zoom" );
+    zoomButton->setMinimumWidth( 18 );
+    zoomButton->setTextLabel( tr( "Zoom" ) );
+    zoomButton->setPixmap( Resource::loadPixmap( "np1000/konsole/zoom" ) );
+    zoomButton->setAutoRaise( TRUE );
+    zoomButton->setFocusPolicy( QWidget::NoFocus );
+    connect( zoomButton, SIGNAL( clicked() ), this, SLOT( cycleZoom() ) );
+
+    keyboardButton = new QToolButton( buttonBox, "Keyboard" );
+    keyboardButton->setMinimumWidth( 18 );
+    keyboardButton->setTextLabel( tr( "Keyboard" ) );
+    keyboardButton->setPixmap( Resource::loadPixmap( "np1000/konsole/keyboard" ) );
+    keyboardButton->setAutoRaise( TRUE );
+    keyboardButton->setFocusPolicy( QWidget::NoFocus );
+    connect( keyboardButton, SIGNAL( clicked() ), this, SLOT( showKeyboard() ) );
+
+    stopButton = new QToolButton( buttonBox, "stop" );
+    stopButton->setMinimumWidth( 18 );
+    stopButton->setTextLabel( tr( "Stop" ) );
+    stopButton->setPixmap( Resource::loadPixmap( "np1000/konsole/stop" ) );
+    stopButton->setAutoRaise( TRUE );
+    stopButton->setFocusPolicy( QWidget::NoFocus );
+    connect( stopButton, SIGNAL( clicked() ), this, SLOT( hitStop() ) );
+
+    enterButton = new QToolButton( buttonBox, "enter" );
+    enterButton->setMinimumWidth( 18 );
+    enterButton->setTextLabel( tr( "Enter" ) );
+    enterButton->setPixmap( Resource::loadPixmap( "np1000/konsole/enter" ) );
+    enterButton->setAutoRaise( TRUE );
+    enterButton->setFocusPolicy( QWidget::NoFocus );
+    connect( enterButton, SIGNAL( clicked() ), this, SLOT( hitEnter() ) );
+
+    tabButton = new QToolButton( buttonBox, "tab" );
+    tabButton->setMinimumWidth( 18 );
+    tabButton->setTextLabel( tr( "Tab" ) );
+    tabButton->setPixmap( Resource::loadPixmap( "np1000/konsole/tab" ) );
+    tabButton->setAutoRaise( TRUE );
+    tabButton->setFocusPolicy( QWidget::NoFocus );
+    connect( tabButton, SIGNAL( clicked() ), this, SLOT( hitTab() ) );
+
+    spaceButton = new QToolButton( buttonBox, "space" );
+    spaceButton->setMinimumWidth( 18 );
+    spaceButton->setTextLabel( tr( "Space" ) );
+    spaceButton->setPixmap( Resource::loadPixmap( "np1000/konsole/space" ) );
+    spaceButton->setAutoRaise( TRUE );
+    spaceButton->setFocusPolicy( QWidget::NoFocus );
+    connect( spaceButton, SIGNAL( clicked() ), this, SLOT( hitSpace() ) );
+
+    upButton = new QToolButton( buttonBox, "up" );
+    upButton->setMinimumWidth( 18 );
+    upButton->setTextLabel( tr( "Up" ) );
+    upButton->setPixmap( Resource::loadPixmap( "np1000/konsole/up" ) );
+    upButton->setAutoRaise( TRUE );
+    upButton->setFocusPolicy( QWidget::NoFocus );
+    connect( upButton, SIGNAL( clicked() ), this, SLOT( hitUp() ) );
+
+    downButton = new QToolButton( buttonBox, "down" );
+    downButton->setMinimumWidth( 18 );
+    downButton->setTextLabel( tr( "Down" ) );
+    downButton->setPixmap( Resource::loadPixmap( "np1000/konsole/down" ) );
+    downButton->setAutoRaise( TRUE );
+    downButton->setFocusPolicy( QWidget::NoFocus );
+    connect( downButton, SIGNAL( clicked() ), this, SLOT( hitDown() ) );
+
+    closeButton = new QToolButton( buttonBox, "close" );
+    closeButton->setMinimumWidth( 18 );
+    closeButton->setTextLabel( tr( "Close" ) );
+    closeButton->setPixmap( Resource::loadPixmap( "np1000/konsole/close" ) );
+    closeButton->setAutoRaise( TRUE );
+    closeButton->setFocusPolicy( QWidget::NoFocus );
+    connect( closeButton, SIGNAL( clicked() ), this, SLOT( close() ) );
+
+    commonCombo = new QComboBox( buttonBox );
+    commonCombo->setMaximumWidth(90);
+
+    cfg.setGroup("Commands");
+    commonCombo->setInsertionPolicy(QComboBox::AtCurrent);
+
+    initCommandList();
+
+    connect( commonCombo, SIGNAL( activated(int) ), this, SLOT( enterCommand(int) ));
+
+    buttonLayout->addWidget( menuButton );
+    buttonLayout->addWidget( newButton );
+    buttonLayout->addWidget( nextButton );
+    buttonLayout->addWidget( zoomButton );
+    buttonLayout->addWidget( keyboardButton );
+    buttonLayout->addWidget( stopButton );
+    buttonLayout->addWidget( enterButton );
+    buttonLayout->addWidget( tabButton );
+    buttonLayout->addWidget( spaceButton );
+    buttonLayout->addWidget( upButton );
+    buttonLayout->addWidget( downButton );
+    buttonLayout->addWidget( commonCombo );
+    buttonLayout->addWidget( closeButton );
+
     fullscreen_msg = new QLabel(this);
     fullscreen_msg-> setAlignment ( AlignCenter | SingleLine );
     fullscreen_msg-> hide();
     fullscreen_msg-> setSizePolicy ( QSizePolicy ( QSizePolicy::Expanding, QSizePolicy::Expanding ));
     fullscreen_msg-> setAutoResize(true);
     fullscreen_msg-> setFrameStyle(QFrame::PopupPanel | QFrame::Raised);
-    fullscreen_msg-> setText(tr("To exit fullscreen, tap here."));
+    fullscreen_msg-> setText(tr("To exit fullscreen,Press Menu key."));
 
     fullscreen_timer = new QTimer(this);
     connect(fullscreen_timer, SIGNAL(timeout()),
             this, SLOT(fullscreenTimeout()));
     show_fullscreen_msg = true;
 
-    //scrollMenuSelected(-29);
-    //   cfg.setGroup("ScrollBar");
-    //   if(cfg.readBoolEntry("HorzScroll",0)) {
-    //       if(cfg.readNumEntry("Position",2) == 0)
-    //           te->setScrollbarLocation(1);
-    //       else
-    //           te->setScrollbarLocation(0);
-    //       te->setScrollbarLocation( cfg.readNumEntry("Position",2));
-    //       te->setWrapAt(120);
-    //   }
+    session_msg = new QLabel(this);
+    session_msg-> setAlignment ( AlignCenter | SingleLine );
+    session_msg-> hide();
+    session_msg-> setSizePolicy ( QSizePolicy ( QSizePolicy::Expanding, QSizePolicy::Expanding ));
+    session_msg-> setAutoResize(true);
+    session_msg-> setFrameStyle(QFrame::PopupPanel | QFrame::Raised);
+
+    session_timer = new QTimer(this);
+    connect(session_timer, SIGNAL(timeout()),
+            this, SLOT(sessionTimeout()));
+
+    tab->resize( 320, 198 );
+
     // create applications /////////////////////////////////////////////////////
-    setCentralWidget(tab);
+    mainLayout = new QVBoxLayout( this );
+    mainLayout->addWidget( buttonBox );
+    mainLayout->addWidget( tab );
 
     // load keymaps ////////////////////////////////////////////////////////////
     KeyTrans::loadAll();
     for (int i = 0; i < KeyTrans::count(); i++)
     {
         KeyTrans* s = KeyTrans::find(i);
+#line 588 "konsole.cpp"	// RE: the vendor's line number
         assert( s );
     }
 
@@ -727,18 +761,19 @@ void Konsole::init(const char* _pgm, QStrList & _args)
         cfg.writeEntry("shell_bin",QString(se_pgm));
     }
 
+    setFont(cfont);
+
     parseCommandLine();
 
-    // read and apply default values ///////////////////////////////////////////
-    resize(321, 321); // Dummy.
-    QSize currentSize = size();
-    if (currentSize != size())
-        defaultSize = size();
+    resize( 320, 240 );
 
+    Global::setInputMethods( 5 );
 
-    /* allows us to catch cancel/escape */
-    reparent ( 0, WStyle_Customize | WStyle_NoBorder,
-               QPoint ( 0, 0 ));
+    imeChannel = new QCopChannel( IMECOPCHANNELSTR, this );
+    if ( QCopChannel::isRegistered( IMECOPCHANNELSTR ) )
+        printf( "qcopchannel success\n" );
+    imeShown = 0;
+    docCommand = "";
 }
 
 void Konsole::show()
@@ -747,17 +782,23 @@ void Konsole::show()
     {
         newSession();
     }
-    QMainWindow::show();
+    QWidget::show();
 
 }
 
 void Konsole::initSession(const char*, QStrList &)
 {
-    QMainWindow::show();
+    QWidget::show();
+}
+
+void Konsole::showKeyboard()
+{
+    Global::showInputMethod();
 }
 
 Konsole::~Konsole()
 {
+    QPEApplication::ungrabKeyboard();
     while (nsessions > 0)
     {
         doneSession(getTe(), 0);
@@ -767,7 +808,7 @@ Konsole::~Konsole()
 void
 Konsole::historyDialog()
 {
-    QDialog *d = new QDialog ( this, "histdlg", true );
+    QDialog *d = new NMQDialog ( this, "histdlg", true );
     //    d-> setCaption ( tr( "History" ));
 
     QBoxLayout *lay = new QVBoxLayout ( d, 4, 4  );
@@ -799,6 +840,25 @@ Konsole::historyDialog()
     delete d;
 }
 
+
+void Konsole::nextPage()
+{
+    int n = tab->getTabBar()->count();
+    int cur = tab->currentPageIndex();
+    int next = cur + 1;
+    if (next == n)
+        next = 0;
+    tab->setCurrentPage(next);
+    if (next != cur)
+    {
+        QString text = tr("session %1");
+        session_msg->setText(text.arg(next));
+        session_msg->move(tab->x() + tab->width()/2 - session_msg->width()/2,
+                          qApp->desktop()->height()/2 - session_msg->height()/2 - 11);
+        session_msg->show();
+        session_timer->start(1000, true);
+    }
+}
 
 void Konsole::cycleZoom()
 {
@@ -838,7 +898,6 @@ void Konsole::changeFontSize(int delta)
                         && fonts.at(i+1)->getFamilyNum() == fonts.at(i)->getFamilyNum())
                 {
                     setFont(i+1);
-                    printf("font %d\n", i+1);
                     return;
                 }
             }
@@ -848,13 +907,11 @@ void Konsole::changeFontSize(int delta)
                         && fonts.at(i-1)->getFamilyNum() == fonts.at(i)->getFamilyNum())
                 {
                     setFont(i-1);
-                    printf("font %d\n", i-1);
                     return;
                 }
             }
         }
         int fsize = fonts.at(i)->getSize();
-        printf("%d size=%d fsize=%d closest=%d\n", i, size, fsize, closest);
         if ((delta > 0 && fsize > size && fsize < closest)
                 || (delta < 0 && fsize < size && fsize > closest))
         {
@@ -864,7 +921,6 @@ void Konsole::changeFontSize(int delta)
     }
     if (closest_font >= 0)
     {
-        printf("font closest %d (%d)\n", closest_font, closest);
         setFont(closest_font);
     }
 }
@@ -907,8 +963,6 @@ void Konsole::setFont(int f)
 
         int familyNum = font->getFamilyNum();
         int size = font->getSize();
-        printf("familyNum = %d  size = %d  count=%d\n", familyNum, size,
-               fontList->count());
         for(int i = 0; i < (int)fontList->count(); i++)
         {
             fontList->setItemChecked(i + 1000, i == familyNum);
@@ -1031,6 +1085,19 @@ void Konsole::hitDown()
    This function calculates the size of the external widget
    needed for the internal widget to be
  */
+// RE: vendor: ^C, for the stop button
+void Konsole::hitStop()
+{
+    TEWidget* te = getTe();
+    if (te != 0)
+    {
+        QString text( "" );
+        text += QChar( 3 );
+        QKeyEvent ke( QKeyEvent::KeyPress, Qt::Key_C, 3, Qt::ControlButton, text );
+        QApplication::sendEvent( te, &ke );
+    }
+}
+
 QSize Konsole::calcSize(int columns, int lines)
 {
     TEWidget* te = getTe();
@@ -1053,8 +1120,6 @@ QSize Konsole::calcSize(int columns, int lines)
 
 void Konsole::setColLin(int columns, int lines)
 {
-    odebug << "konsole::setColLin:: Columns " << columns << "" << oendl;
-
     if ((columns==0) || (lines==0))
     {
         if (defaultSize.isEmpty()) // not in config file : set default value
@@ -1153,7 +1218,7 @@ void Konsole::changeTitle(TEWidget* te, const QString& newTitle )
 {
     if (te == getTe())
     {
-        setCaption( newTitle + " - " + tr( "Konsole " ) );
+        setCaption( newTitle + "-" + tr( "Konsole " ) );
     }
 }
 
@@ -1163,6 +1228,7 @@ void Konsole::newSession()
     if(nsessions < 15)
     {    // seems to be something weird about 16 tabs on the Zaurus.... memory?
         TEWidget* te = new TEWidget(tab);
+        te->setMargin(0);
         Config cfg( "Konsole" );
         cfg.setGroup("Menubar");
 
@@ -1173,7 +1239,6 @@ void Konsole::newSession()
 
         cfg.setGroup("Font");
         QString sn = "Session" + QString::number(nsessions+1);
-        printf("read font session %s\n", sn.latin1());
         QString fontName = cfg.readEntry("FontName"+sn,
                                          cfg.readEntry("FontName",
                                                        fonts.at(cfont)->getFamily()));
@@ -1181,7 +1246,6 @@ void Konsole::newSession()
                                         cfg.readNumEntry("FontSize",
                                                          fonts.at(cfont)->getSize()));
         cfont = findFont(fontName, fontSize, false);
-        printf("lookup font %s size %d got %d\n", fontName.latin1(), fontSize, cfont);
         if (cfont < 0)
             cfont = 0;
         te->setVTFont(fonts.at(cfont)->getFont());
@@ -1189,14 +1253,13 @@ void Konsole::newSession()
         tab->addTab(te);
         TESession* se = new TESession(this, te, se_pgm, se_args, "xterm");
         te->currentSession = se;
-        connect( se, SIGNAL(done(TEWidget*,int)), this, SLOT(doneSession(TEWidget*,int)) );
-        connect( se, SIGNAL(changeTitle(TEWidget*,const QString&)), this,
-                 SLOT(changeTitle(TEWidget*,const QString&)) );
+        connect( se, SIGNAL(done(TEWidget*, int)), this, SLOT(doneSession(TEWidget*, int)) );
+        connect( se, SIGNAL(changeTitle(TEWidget*, const QString&)), this,
+                 SLOT(changeTitle(TEWidget*, const QString&)) );
         connect(te, SIGNAL(changeFontSize(int)), this, SLOT(changeFontSize(int)));
         connect(te, SIGNAL(changeSession(int)), this, SLOT(changeSession(int)));
         connect(te, SIGNAL(newSession()), this, SLOT(newSession()));
         connect(te, SIGNAL(toggleFullScreen()), this, SLOT(toggleFullScreen()));
-        connect(te, SIGNAL(setFullScreen(bool)), this, SLOT(setFullScreen(bool)));
         se->run();
         se->setConnect(TRUE);
         se->setHistory(b_scroll);
@@ -1249,7 +1312,6 @@ void Konsole::sessionListSelected(int id)
 
 void Konsole::changeSession(int delta)
 {
-    printf("delta session %d\n", delta);
     QTabBar *tabBar = tab->getTabBar();
     int i = tabBar->tab(tabBar->currentTab())->text().toInt() - 1;
     i += delta;
@@ -1264,8 +1326,6 @@ void Konsole::changeSession(int delta)
     {
         if (tabBar->tab(i))
         {
-            printf("selected = %s  tab %d = %s\n", selected.latin1(),
-                   i, tabBar->tab(i)->text().latin1());
             if (tabBar->tab(i)->text() == selected)
             {
                 tab->setCurrentPage(i);
@@ -1276,39 +1336,6 @@ void Konsole::changeSession(int delta)
     }
 }
 
-void Konsole::switchSession(QWidget* w)
-{
-    TEWidget* te = (TEWidget *) w;
-    QFont teFnt = te->getVTFont();
-    int familyNum = -1;
-
-    for(uint i = 0; i < fonts.count(); i++)
-    {
-        VTFont *fnt = fonts.at(i);
-        bool cf = fnt->getFont() == teFnt;
-        fontList->setItemChecked(i, cf);
-        if (cf)
-        {
-            cfont = i;
-            familyNum = fnt->getFamilyNum();
-        }
-    }
-    for(int i = 0; i < (int)fontList->count(); i++)
-    {
-        fontList->setItemChecked(i + 1000, i == familyNum);
-    }
-    if (! te->currentSession->Title().isEmpty() )
-    {
-        setCaption( te->currentSession->Title() + " - " + tr( "Konsole" ) );
-    }
-    else
-    {
-        setCaption( tr( "Konsole" ) );
-    }
-    //  colorMenuSelected(te->color_menu_item);
-}
-
-
 void Konsole::toggleFullScreen()
 {
     setFullScreen(! fullscreen);
@@ -1316,9 +1343,6 @@ void Konsole::toggleFullScreen()
 
 void Konsole::setFullScreen ( bool b )
 {
-    static QSize normalsize;
-    static bool listHidden;
-
     if (b == fullscreen)
     {
         return;
@@ -1326,64 +1350,106 @@ void Konsole::setFullScreen ( bool b )
 
     fullscreen = b;
 
+    // RE: vendor: the window has the size of the screen already; only the
+    // buttons and the task bar go
     if ( b )
     {
-        if ( !normalsize. isValid ( ))
-        {
-            normalsize = size ( );
-        }
-
-        setFixedSize ( qApp-> desktop ( )-> size ( ));
-        showNormal ( );
-        reparent ( 0, WStyle_Customize | WStyle_NoBorder,
-                   QPoint ( 0, 0 ));
-        showFullScreen ( );
-
-        menuToolBar->hide();
-        toolBar->hide();
-        listHidden = secondToolBar->isHidden();
-        secondToolBar->hide();
-        //    commonCombo->hide();
-        tab->getTabBar()->hide();
-        tab->setMargin(tab->margin());
+        buttonBox->hide();
+        QCopEnvelope( "QPE/TaskBar", "hideTaskBar()" );
 
         if (show_fullscreen_msg)
         {
             fullscreen_msg-> move(tab->x() + tab->width()/2 - fullscreen_msg->width()/2,
-                                  qApp->desktop()->height()/16 - fullscreen_msg->height()/2);
+                                  qApp->desktop()->height()/2 - fullscreen_msg->height()/2 - 11);
             fullscreen_msg->show();
-            fullscreen_timer->start(3000, true);
+            fullscreen_timer->start(2000, true);
             show_fullscreen_msg = false;
         }
     }
     else
     {
-        showNormal ( );
-        reparent ( 0, WStyle_Customize, QPoint ( 0, 0 ));
-        resize ( normalsize );
-        showMaximized ( );
-        normalsize = QSize ( );
-
-        menuToolBar->show();
-        toolBar->show();
-        if(! listHidden)
-        {
-            secondToolBar->show();
-        }
-        //    commonCombo->show();
-        menuToolBar->show();
-        if (tabPos != tm_hidden)
-        {
-            tab->getTabBar()->show();
-        }
+        buttonBox->show();
+        QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
     }
-    tab->setMargin(tab->margin());  // cause setup to run
 }
 
+
+void Konsole::showMenu()
+{
+    configMenu->show();
+}
+
+void Konsole::sessionTimeout()
+{
+    session_msg->hide();
+}
 
 void Konsole::fullscreenTimeout()
 {
     fullscreen_msg->hide();
+}
+
+void Konsole::procBrnGroupClick(int id)
+{
+    switch (id)
+    {
+    case 0: showMenu(); break;
+    case 1: newSession(); break;
+    case 2: nextPage(); break;
+    case 3: cycleZoom(); break;
+    case 4: hitStop(); break;
+    case 5: hitEnter(); break;
+    case 6: hitTab(); break;
+    case 7: hitSpace(); break;
+    case 8: hitUp(); break;
+    case 9: hitDown(); break;
+    case 10: close(); break;
+    }
+}
+
+void Konsole::receive(const QCString &msg, const QByteArray &data)
+{
+    QDataStream stream( data, IO_ReadOnly );
+    if ( strcmp( msg.data(), IMESHOWMSG ) == 0 )
+    {
+        if ( !imeShown )
+        {
+            int h;
+            stream >> h;
+            resize( 320, 240 - h );
+            imeShown = 1;
+        }
+    }
+    else if ( strcmp( msg.data(), IMEHIDEMSG ) == 0 )
+    {
+        resize( 320, 240 );
+        imeShown = 0;
+    }
+}
+
+bool Konsole::event(QEvent *e)
+{
+    if ( !e )
+        return FALSE;
+    if ( e->type() == QEvent::WindowDeactivate )
+    {
+        printf( "^@^Konsole:: event is WindowDeactivate\n" );
+        imeShown = 0;
+        resize( 320, 240 );
+        disconnect( imeChannel, SIGNAL(received(const QCString &, const QByteArray &)),
+                    this, SLOT(receive(const QCString &, const QByteArray &)) );
+    }
+    else if ( e->type() == QEvent::WindowActivate )
+    {
+        printf( "^@^Konsole:: event is WindowActivate\n" );
+        QByteArray data;
+        QDataStream stream( data, IO_WriteOnly );
+        stream << 20 << 20;
+        QCopChannel::send( "QPE/IME", "cursorPosChanged(int,int)", data );
+        connect( imeChannel, SIGNAL(received(const QCString &, const QByteArray &)),
+                 this, SLOT(receive(const QCString &, const QByteArray &)) );
+    }
+    return QWidget::event( e );
 }
 
 void Konsole::colorMenuIsSelected(int iD)
@@ -1427,7 +1493,6 @@ void Konsole::colorMenuSelected(int iD)
 
     if(iD==cm_default)
     { // default default
-        printf("default colors\n");
         for (i = 0; i < TABLE_COLORS; i++)
         {
             m_table[i].color = defaultCt[i].color;
@@ -1515,7 +1580,6 @@ void Konsole::colorMenuSelected(int iD)
     if(iD==-19)
     {
         // Custom
-        odebug << "do custom" << oendl;
         if(fromMenu)
         {
             Opie::OColorPopupMenu* penColorPopupMenu = new Opie::OColorPopupMenu(Qt::black, this, "foreground color");
@@ -1591,7 +1655,6 @@ void Konsole::tabMenuSelected(int id)
     tabMenu->setItemChecked(tabPos, false);
     if (id == tm_bottom)
     {
-        printf("set bottom tab\n");
         tab->getTabBar()->show();
         tab->setTabPosition(QTabWidget::Bottom);
         tab->getTabBar()->show();
@@ -1599,7 +1662,6 @@ void Konsole::tabMenuSelected(int id)
     }
     else if (id == tm_top)
     {
-        printf("set top tab\n");
         tab->getTabBar()->show();
         tab->setTabPosition(QTabWidget::Bottom);
         tab->setTabPosition(QTabWidget::Top);
@@ -1652,6 +1714,12 @@ void Konsole::configMenuSelected(int iD)
         cfg.write();
         configMenu->setItemChecked(cm_beep,b);
         te->useBeep=b;
+    }
+    if(iD == cm_command)
+    {
+        CmdEditDlg *m = new CmdEditDlg(this);
+        connect(m,SIGNAL(commandsEdited()),this,SLOT(initCommandList()));
+        m->showMaximized();
     }
 }
 
@@ -1742,36 +1810,6 @@ void Konsole::editCommandListMenuSelected(int iD)
     TEWidget* te = getTe();
     Config cfg( "Konsole" );
     cfg.setGroup("Menubar");
-    if( iD  == ec_cmdlist)
-    {
-        if(!secondToolBar->isHidden())
-        {
-            secondToolBar->hide();
-            configMenu->changeItem( iD,tr( "Show Command List" ));
-            cfg.writeEntry("Hidden","TRUE");
-            configMenu->setItemEnabled(ec_edit ,FALSE);
-            configMenu->setItemEnabled(ec_quick ,FALSE);
-        }
-        else
-        {
-            secondToolBar->show();
-            configMenu->changeItem( iD,tr( "Hide Command List" ));
-            cfg.writeEntry("Hidden","FALSE");
-            configMenu->setItemEnabled(ec_edit ,TRUE);
-            configMenu->setItemEnabled(ec_quick ,TRUE);
-
-            if(cfg.readEntry("EditEnabled","FALSE")=="TRUE")
-            {
-                configMenu->setItemChecked(ec_edit,TRUE);
-                commonCombo->setEditable( TRUE );
-            }
-            else
-            {
-                configMenu->setItemChecked(ec_edit,FALSE);
-                commonCombo->setEditable( FALSE );
-            }
-        }
-    }
     if( iD  == ec_quick)
     {
         cfg.setGroup("Commands");
@@ -1795,7 +1833,7 @@ void Konsole::editCommandListMenuSelected(int iD)
     if(iD == ec_edit)
     {
         // "edit commands"
-        CommandEditDialog *m = new CommandEditDialog(this);
+        CmdEditDlg *m = new CmdEditDlg(this);
         connect(m,SIGNAL(commandsEdited()),this,SLOT(initCommandList()));
         m->showMaximized();
     }
@@ -1803,36 +1841,13 @@ void Konsole::editCommandListMenuSelected(int iD)
 }
 
 // $QPEDIR/bin/qcop QPE/Application/embeddedkonsole 'setDocument(QString)' 'ssh -V'
-void Konsole::setDocument( const QString &cmd)
+// RE: vendor: kept for later, run by doDocument() a second after showing
+void Konsole::showEvent(QShowEvent *e)
 {
-    newSession();
-    TEWidget* te = getTe();
-    if(cmd.find("-e", 0, TRUE) != -1)
-    {
-        QString cmd2;
-        cmd2=cmd.right(cmd.length()-3)+" &";
-        system(cmd2.latin1());
-        if(startUp <= 1 && nsessions < 2)
-        {
-            doneSession(getTe(), 0);
-            exit(0);
-        }
-        else
-            doneSession(getTe(), 0);
-    }
-    else
-    {
-        if (te != 0)
-        {
-            te->emitText(cmd+"\r");
-        }
-    }
-    startUp++;
+    QWidget::showEvent(e);
+    QTimer::singleShot( 1000, this, SLOT( doDocument() ) );
 }
 
-
-// what is the point of this when you can just
-// run commands by using the shell directly??
 void Konsole::parseCommandLine()
 {
     QString cmd;
@@ -1844,15 +1859,60 @@ void Konsole::parseCommandLine()
             i++;
             for ( int j=i;j< qApp->argc();j++)
             {
-                cmd+=QString(qApp->argv()[j])+" ";
+                cmd+=QTextCodec::codecForName("GBK")->toUnicode(qApp->argv()[j])+" ";
             }
             cmd.stripWhiteSpace();
-            system(cmd.latin1());
+            system(QTextCodec::codecForName("GBK")->fromUnicode(cmd));
             exit(0);//close();
         } // end -e switch
     }
     startUp++;
 }
+
+void Konsole::setDocument( const QString &cmd)
+{
+    docCommand = cmd;
+}
+
+void Konsole::doDocument()
+{
+    if( docCommand != "" )
+    {
+        TEWidget* te = getTe();
+        if (te == 0)
+        {
+            newSession();
+            te = getTe();
+        }
+        if(docCommand.find("-e", 0, TRUE) != -1)
+        {
+            QString cmd2;
+            cmd2=docCommand.right(docCommand.length()-3)+" &";
+            system(QTextCodec::codecForName("GBK")->fromUnicode(cmd2));
+            if(startUp <= 1 && nsessions < 2)
+            {
+                doneSession(getTe(), 0);
+                exit(0);
+            }
+            else
+                doneSession(getTe(), 0);
+        }
+        else
+        {
+            if (te != 0)
+            {
+                for (int i = 0; i < docCommand.length(); i++)
+                    te->emitText(QString(docCommand[i]));
+                te->emitText("\r");
+            }
+        }
+        startUp++;
+    }
+}
+
+
+// what is the point of this when you can just
+// run commands by using the shell directly??
 
 void Konsole::changeForegroundColor(const QColor &color)
 {
@@ -1863,10 +1923,8 @@ void Konsole::changeForegroundColor(const QColor &color)
     foreground.setRgb(r,g,b);
 
     cfg.writeEntry("foreground",color.name());
-    odebug << "foreground "+color.name() << oendl;
     cfg.write();
 
-    odebug << "do other dialog" << oendl;
 #ifdef QT_QWS_OPIE
 
     Opie::OColorPopupMenu* penColorPopupMenu2 = new Opie::OColorPopupMenu(Qt::black, this,"background color");
@@ -1878,15 +1936,12 @@ void Konsole::changeForegroundColor(const QColor &color)
 
 void Konsole::changeBackgroundColor(const QColor &color)
 {
-
-    odebug << "Change background" << oendl;
     Config cfg( "Konsole" );
     cfg.setGroup("Colors");
     int r, g, b;
     color.rgb(&r,&g,&b);
     background.setRgb(r,g,b);
     cfg.writeEntry("background",color.name());
-    odebug << "background "+color.name() << oendl;
     cfg.write();
 }
 

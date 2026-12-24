@@ -36,7 +36,7 @@
 
 struct DECpar
 {
-  BOOL mode[MODE_total];
+  bool mode[MODE_total];	// RE: vendor: bool
 };
 
 struct CharCodes

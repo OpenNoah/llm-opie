@@ -10,8 +10,8 @@
 #include <qlabel.h>
 #include "smallcommandeditdialogbase.h"
 
-CommandEditDialog::CommandEditDialog(QWidget *parent, const char* name, WFlags fl )
-    : CommandEditDialogBase(parent, name, TRUE, fl)
+CmdEditDlg::CmdEditDlg(QWidget *parent, const char* name, WFlags fl )
+    : CmdEditDlgBase(parent, name, TRUE, fl)
 
 {
   m_SuggestedCommandList->addColumn( tr("Command Selection") );
@@ -47,7 +47,6 @@ CommandEditDialog::CommandEditDialog(QWidget *parent, const char* name, WFlags f
   item = new QListViewItem( m_SuggestedCommandList,"mknod ");
   item = new QListViewItem( m_SuggestedCommandList,"netstat ");
   item = new QListViewItem( m_SuggestedCommandList,"route ");
-  item = new QListViewItem( m_SuggestedCommandList,"cardctl eject ");
   m_SuggestedCommandList->setSelected(m_SuggestedCommandList->firstChild(),TRUE);
   m_SuggestedCommandList->sort();
 
@@ -55,31 +54,31 @@ CommandEditDialog::CommandEditDialog(QWidget *parent, const char* name, WFlags f
 
 
 
-  ToolButton1->setTextLabel("new");
+  ToolButton1->setTextLabel(tr("new"));
   ToolButton1->setPixmap(Resource::loadPixmap("new"));
   ToolButton1->setAutoRaise(TRUE);
   ToolButton1->setFocusPolicy(QWidget::NoFocus);
   connect(ToolButton1,SIGNAL(clicked()),this,SLOT(showAddDialog()));
 
-  ToolButton2->setTextLabel("edit");
+  ToolButton2->setTextLabel(tr("edit"));
   ToolButton2->setPixmap(Resource::loadPixmap("edit"));
   ToolButton2->setAutoRaise(TRUE);
   ToolButton2->setFocusPolicy(QWidget::NoFocus);
   connect(ToolButton2,SIGNAL(clicked()),this,SLOT(showEditDialog()));
 
-  ToolButton3->setTextLabel("delete");
+  ToolButton3->setTextLabel(tr("delete"));
   ToolButton3->setPixmap(Resource::loadPixmap("editdelete"));
   ToolButton3->setAutoRaise(TRUE);
   ToolButton3->setFocusPolicy(QWidget::NoFocus);
   connect(ToolButton3,SIGNAL(clicked()),m_PlayListSelection,SLOT(removeSelected()));
 
-  ToolButton4->setTextLabel("up");
+  ToolButton4->setTextLabel(tr("up"));
   ToolButton4->setPixmap(Resource::loadPixmap("up"));
   ToolButton4->setAutoRaise(TRUE);
   ToolButton4->setFocusPolicy(QWidget::NoFocus);
   connect(ToolButton4,SIGNAL(clicked()),m_PlayListSelection,SLOT(moveSelectedUp()));
 
-  ToolButton5->setTextLabel("down");
+  ToolButton5->setTextLabel(tr("down"));
   ToolButton5->setPixmap(Resource::loadPixmap("down"));
   ToolButton5->setAutoRaise(TRUE);
   ToolButton5->setFocusPolicy(QWidget::NoFocus);
@@ -106,7 +105,6 @@ connect(ToolButton5,SIGNAL(clicked()),m_PlayListSelection,SLOT(moveSelectedDown(
   } else {
 
 m_PlayListSelection->addStringToSelection("ls ");
-m_PlayListSelection->addStringToSelection("cardctl eject");
 m_PlayListSelection->addStringToSelection("cat ");
 m_PlayListSelection->addStringToSelection("cd ");
 m_PlayListSelection->addStringToSelection("chmod ");
@@ -137,11 +135,7 @@ m_PlayListSelection->addStringToSelection("traceroute");
 
 }
 }
-CommandEditDialog::~CommandEditDialog()
-{
-}
-
-void CommandEditDialog::accept()
+void CmdEditDlg::accept()
 {
 int i = 0;
   Config *cfg = new Config("Konsole");
@@ -157,7 +151,7 @@ int i = 0;
 
     }
     cfg->writeEntry("Commands Set","TRUE");
-//    odebug << "CommandEditDialog::accept() - written" << oendl; 
+//    odebug << "CmdEditDlg::accept() - written" << oendl; 
     delete cfg;
     emit commandsEdited();
     close();
@@ -168,22 +162,22 @@ int i = 0;
 
 }
 
-void CommandEditDialog::showEditDialog()
+void CmdEditDlg::showEditDialog()
 {
 editCommandBase *d = new editCommandBase(this,"smalleditdialog", TRUE);
-d->setCaption("Edit command");
-d->TextLabel->setText("Edit command:");
+d->setCaption(tr("Edit command"));
+d->TextLabel->setText(tr("Edit command:"));
 d->commandEdit->setText(m_PlayListSelection->currentItem()->text(0));
-int i = d->exec();
+int i = d->exec(false);
 if ((i==1) && (!(d->commandEdit->text()).isEmpty()))
   m_PlayListSelection->currentItem()->setText(0,(d->commandEdit->text()));
 }
 
-void CommandEditDialog::showAddDialog()
+void CmdEditDlg::showAddDialog()
 {
 
 editCommandBase *d = new editCommandBase(this,"smalleditdialog", TRUE);
-int i = d->exec();
+int i = d->exec(false);
 if ((i==1) && (!(d->commandEdit->text()).isEmpty()))
 m_PlayListSelection->addStringToSelection(d->commandEdit->text());
 

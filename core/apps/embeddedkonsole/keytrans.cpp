@@ -150,11 +150,11 @@ public:
   void ReportError(const char* msg);
   void ReportToken(); // diagnostic
 private:
-  int     sym;
-  QString res;
+  int     sym;	// RE: vendor's order
   int     len;
   int     slinno;
   int     scolno;
+  QString res;
 private:
   int     cc;
   int     linno;
@@ -340,8 +340,8 @@ Loop:
 //printf("line %3d: ",startofsym);
     getSymbol(); assertSyntax(sym == SYMName, "Name expected")
     assertSyntax(syms->keysyms[res], "Unknown key name")
-    int key = (int)syms->keysyms[res]-1;
-//printf(" key %s (%04x)",res.latin1(),(int)syms->keysyms[res]-1);
+    int key = (int)(size_t)syms->keysyms[res]-1;
+//printf(" key %s (%04x)",res.latin1(),(int)(size_t)syms->keysyms[res]-1);
     getSymbol(); // + - :
     int mode = 0;
     int mask = 0;
@@ -352,7 +352,7 @@ Loop:
       // mode name
       assertSyntax(sym == SYMName, "Name expected")
       assertSyntax(syms->modsyms[res], "Unknown mode name")
-      int bits = (int)syms->modsyms[res]-1;
+      int bits = (int)(size_t)syms->modsyms[res]-1;
       if (mask & (1 << bits))
       {
         fprintf(stderr,"%s(%d,%d): mode name used multible times.\n",path.ascii(),slinno,scolno);
@@ -362,7 +362,7 @@ Loop:
         mode |= (on << bits);
         mask |= (1 << bits);
       }
-//printf(", mode %s(%d) %s",res.latin1(),(int)syms->modsyms[res]-1,on?"on":"off");
+//printf(", mode %s(%d) %s",res.latin1(),(int)(size_t)syms->modsyms[res]-1,on?"on":"off");
       getSymbol();
     }
     assertSyntax(sym == SYMOpr && !strcmp(res.latin1(),":"), "':' expected")
@@ -373,8 +373,8 @@ Loop:
     if (sym == SYMName)
     {
       assertSyntax(syms->oprsyms[res], "Unknown operator name")
-      cmd = (int)syms->oprsyms[res]-1;
-//printf(": do %s(%d)",res.latin1(),(int)syms->oprsyms[res]-1);
+      cmd = (int)(size_t)syms->oprsyms[res]-1;
+//printf(": do %s(%d)",res.latin1(),(int)(size_t)syms->oprsyms[res]-1);
     }
     if (sym == SYMString)
     {
@@ -431,17 +431,17 @@ KeyTrans* KeyTrans::fromFile(const char* path)
 
 void KeyTransSymbols::defKeySym(const char* key, int val)
 {
-  keysyms.insert(key,(QObject*)(val+1));
+  keysyms.insert(key,(QObject*)(size_t)(val+1));
 }
 
 void KeyTransSymbols::defOprSym(const char* key, int val)
 {
-  oprsyms.insert(key,(QObject*)(val+1));
+  oprsyms.insert(key,(QObject*)(size_t)(val+1));
 }
 
 void KeyTransSymbols::defModSym(const char* key, int val)
 {
-  modsyms.insert(key,(QObject*)(val+1));
+  modsyms.insert(key,(QObject*)(size_t)(val+1));
 }
 
 void KeyTransSymbols::defOprSyms()

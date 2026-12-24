@@ -177,10 +177,7 @@ void TEScreen::setMargins(int top, int bot)
   top = top - 1;              // Adjust to internal lineno
   bot = bot - 1;              // Adjust to internal lineno
   if ( !( 0 <= top && top < bot && bot < lines ) )
-  { fprintf(stderr,"%s(%d) : setRegion(%d,%d) : bad range.\n",
-                   __FILE__,__LINE__,top,bot);
-    return;                   // Default error action: ignore
-  }
+    return;                   // Default error action: ignore (RE: vendor: no message)
   tmargin = top;
   bmargin = bot;
   cuX = 0;
@@ -1170,6 +1167,7 @@ FIXME:
 
 void TEScreen::addHistLine()
 {
+#line 524 "TEScreen.cpp"	// RE: the vendor's line number
   assert(hasScroll() || histCursor == 0);
 
   // add to hist buffer
