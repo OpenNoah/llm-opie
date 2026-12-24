@@ -43,7 +43,8 @@ StoneWidget::StoneWidget( QWidget *parent, int x, int y )
 //    setBackgroundPixmap(QPixmap(locate("wallpaper", "Time-For-Lunch-2.jpg")));
 //    QPixmap stonemap(locate("appdata", "stones.png"));
 
-    QPixmap stonemap = Resource::loadPixmap("zsame/stones" );
+    // np1501: the vendor's own picture
+    QPixmap stonemap = Resource::loadPixmap("np1000/zsame/stones" );
     assert(!stonemap.isNull());
 
     slice=0;
@@ -56,6 +57,17 @@ StoneWidget::StoneWidget( QWidget *parent, int x, int y )
     stone_width=stonemap.width()/(maxslices+1);
     stone_height=stonemap.height()/maxcolors;
 
+    /*
+     * The picture holds one row for each colour and in it the slices of the
+     * animation of a marked stone, one after the other. The division above
+     * is by maxslices+1: the last column of the picture is not used.
+     *
+     * Each slice becomes a pixmap of its own with a mask, so that the
+     * background of the window shows around the stone.
+     *
+     * (np1501: this comment also keeps the line number of the assert() below
+     * as it is in the vendor's program.)
+     */
     map = new StoneSlice*[maxcolors];
     QBitmap mask;
     for (int c = 0; c < maxcolors; c++) {
@@ -74,7 +86,7 @@ StoneWidget::StoneWidget( QWidget *parent, int x, int y )
         }
     }
 
-    field_height=stone_height*sizey;
+    field_height=stone_height*sizey+10;     // np1501: the stones begin 10 pixels below the top
     field_width=stone_width*sizex;
 
     setMouseTracking(true);
@@ -166,7 +178,7 @@ StoneWidget::undo(int count) {
     int y=p.y();
     if (x<0||y<0||x>=field_width||y>=field_height) {
         emit s_score(stonefield.getMarked());
-        return ret_val;
+        // np1501: no "return ret_val;" here
     }
 
     int marked=stonefield.mark(x/stone_width,y/stone_height);
@@ -254,7 +266,7 @@ StoneWidget::paintEvent( QPaintEvent *e ) {
     Stone *stone=stonefield.getField();
 
     for (int y=0;y<sizey;y++) {
-        int cy = y * stone_height;
+        int cy = y * stone_height + 10;     // np1501: + 10
 
         for (int x=0;x<sizex;x++) {
             int cx = stone_width * x;
@@ -294,7 +306,7 @@ StoneWidget::mousePressEvent ( QMouseEvent *e) {
     if (x<0||y<0||x>=field_width||y>=field_height) return;
 
     int sx=x/stone_width;
-    int sy=y/stone_height;
+    int sy=(y-10)/stone_height;     // np1501: - 10
 
     int mar =stonefield.mark(sx, sy);
 

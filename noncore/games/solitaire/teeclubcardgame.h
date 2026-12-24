@@ -33,6 +33,7 @@
 
 
 #include "patiencecardgame.h"
+#include <qtimer.h>
 
 
 class TeeclubFaceDownDeck : public PatienceFaceDownDeck
@@ -124,7 +125,7 @@ public:
 	    setNextY( top.y() );
 	}
 
-	if ((getCardPos(NULL).y() < 230) && (getOffsetDown()<13)) {
+	if ((getCardPos(NULL).y() < 160) && (getOffsetDown()<13)) {
 	    // resize the pile
             beginDealing();
             setOffsetDown(getOffsetDown()+1);
@@ -159,29 +160,7 @@ public:
         return QPoint( getNextX(), getNextY() );
     }
 
-    virtual void cardAddedToTop(Card *c) { 
-	Q_UNUSED(c);
-        setNextX( getCardPos(NULL).x() );
-        setNextY( getCardPos(NULL).y() );
-
-	while (isPileResize() && (getCardPos(NULL).y() > 230) && (getOffsetDown()>1)) {
-	    // resize the pile
-            beginDealing();
-            setOffsetDown(getOffsetDown()-1);
-	    Card *card = cardOnBottom();
-	    int p=0;
-	    while (card != NULL) {
-		card->setPos( 0, 0, p++ );
-		card->move( getCardPos( card ) );
-		card = cardInfront(card);
-	    }
-            endDealing();
-	}
-
-    }
-
-
-
+    // np1501: cardAddedToTop() is the one of PatienceWorkingPile
 
 private:
     QPoint top;

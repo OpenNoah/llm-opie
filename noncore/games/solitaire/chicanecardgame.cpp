@@ -56,6 +56,8 @@ void ChicaneCardGame::deal(void)
     beginDealing();
 
     for (int i = 0; i < 8; i++) {
+	workingPiles[i]->setOffsetDown( 13 );	// np1501
+	workingPiles[i]->beginPileResize();	// np1501
 	for (int k = 0; k < 4; k++, t++) {
 	    Card *card = cards[t];
 	    workingPiles[i]->addCardToTop(card);
@@ -78,6 +80,32 @@ void ChicaneCardGame::deal(void)
 	highestZ++;
     }
 
+    endDealing();
+}
+
+
+// np1501, taken from TeeclubCardGame. Vendor bug: there are 8 piles, the ninth is discardPiles[0]
+#ifdef __mips__
+#define CHICANE_PILES 9
+#else
+#define CHICANE_PILES 8
+#endif
+void ChicaneCardGame::resizePiles()
+{
+    beginDealing();
+    for (int i = 0; i < CHICANE_PILES; i++) {    
+        while ((workingPiles[i]->getCardPos(NULL).y() > 160) && (workingPiles[i]->getOffsetDown()>1)) {
+            // resize the pile
+            workingPiles[i]->setOffsetDown(workingPiles[i]->getOffsetDown()-1);
+            Card *card = workingPiles[i]->cardOnBottom();
+            int p=0;
+            while (card != NULL) {
+                card->setPos( 0, 0, p++ );
+                card->move( workingPiles[i]->getCardPos( card ) );
+                card = workingPiles[i]->cardInfront(card);
+            }
+        }
+    }
     endDealing();
 }
 
@@ -111,6 +139,7 @@ void ChicaneCardGame::readConfig( Config& cfg )
     highestZ++;
 
     endDealing();
+    resizePiles();		// np1501
 }
 
 

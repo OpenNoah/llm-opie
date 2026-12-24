@@ -55,6 +55,8 @@ void FreecellCardGame::deal(void)
     beginDealing();
     
     for (int i = 0; i < 52; i++) {
+	workingPiles[i%8]->setOffsetDown( 13 );	// np1501
+	workingPiles[i%8]->beginPileResize();	// np1501
 	Card *card = cards[i];
 	card->setFace( TRUE );
 	card->setPos( 0, 0, highestZ );

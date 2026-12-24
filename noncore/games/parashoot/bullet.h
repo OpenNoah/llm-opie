@@ -47,5 +47,5 @@ private:
     double dx;
     double dy;
     int damage;
-    Sound bang;
+    // np1501: no Sound bang
 };

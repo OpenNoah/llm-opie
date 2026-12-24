@@ -26,9 +26,10 @@
 const int waitAfterLineTime = 500;
 
 QTetrixBoard::QTetrixBoard( QWidget *p, const char *name )
-    : QFrame( p, name )
+    : QFrame( p, name ), GenericTetrix( 16, 22 )    // np1501: 16 wide, was 10
 {
-    setFrameStyle( QFrame::Panel | QFrame::Sunken );
+    setFixedWidth( 160 );           // np1501
+    setFrameStyle( NoFrame );       // np1501: was Panel | Sunken
     paint = 0;
     timer = new QTimer(this);
     connect( timer, SIGNAL(timeout()), SLOT(timeout()) );
@@ -62,11 +63,12 @@ void QTetrixBoard::startGame(int gameType,int fillRandomLines)
 }
 
 
-void QTetrixBoard::pause()
+// np1501: with an argument, was a switch
+void QTetrixBoard::pause( bool on )
 {
     if ( noGame )			// game not active
         return;
-    isPaused = !isPaused;
+    isPaused = on;
     if ( isPaused ) {
 	timer->stop();
         hideBoard();
@@ -208,13 +210,14 @@ void QTetrixBoard::resizeEvent(QResizeEvent *e)
 {
     QSize sz = e->size();
 
-    blockWidth  = (sz.width() - 2)/10;
-    blockHeight = (sz.height() - 2)/22;
+    // np1501: 16 wide, without the 2 pixels of the frame
+    blockWidth  = sz.width()/16;
+    blockHeight = sz.height()/22;
 /*    blockWidth > blockHeight ? blockWidth = blockHeight
                              : blockHeight = blockWidth;*/
-    xOffset     = 1;
+    xOffset     = 0;
     //yOffset     = 1;
-    yOffset     = (sz.height() - 2) - (blockHeight *22);
+    yOffset     = sz.height() - (blockHeight *22);
 }
 
 void QTetrixBoard::keyPressEvent( QKeyEvent *e )
@@ -250,4 +253,18 @@ void QTetrixBoard::keyPressEvent( QKeyEvent *e )
 void QTetrixBoard::updateTimeoutTime()
 {
     timeoutTime = 1000/(1 + getLevel());
+}
+
+// np1501
+void QTetrixBoard::focusInEvent( QFocusEvent *e )
+{
+    pause( FALSE );
+    QFrame::focusInEvent( e );
+}
+
+// np1501
+void QTetrixBoard::focusOutEvent( QFocusEvent *e )
+{
+    pause( TRUE );
+    QFrame::focusOutEvent( e );
 }

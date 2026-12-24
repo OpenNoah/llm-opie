@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-#define IMG_BACKGROUND "qasteroids/bg.png"
+#define IMG_BACKGROUND "np1000/asteroids/bgimg.png"    // np1501
 
 #define REFRESH_DELAY           33
 #define SHIP_SPEED              0.3
@@ -198,15 +198,15 @@ void KAsteroidsView::newShip()
     shipAngle = 0;
     rotateL = FALSE;
     rotateR = FALSE;
-    thrustShip = FALSE;
+    moveUp = FALSE;
+    moveDown = FALSE;
+    moveShip = FALSE;
     shootShip = FALSE;
-    brakeShip = FALSE;
     teleportShip = FALSE;
     shieldOn = TRUE;
     shootDelay = 0;
     shipPower = MAX_POWER_LEVEL;
     rotateRate = ROTATE_RATE;
-    rotateSlow = 0;
 
     mBrakeCount = 0;
     mTeleportCount = 0;
@@ -224,23 +224,10 @@ void KAsteroidsView::setShield( bool s )
 	shieldTimer->stop();
 	hideShield();
     } else {
+	// np1501: for three seconds
 	shieldOn = s && mShieldCount;
-    }
-}
-
-void KAsteroidsView::brake( bool b )
-{
-    if ( mBrakeCount )
-    {
-	if ( brakeShip && !b )
-	{
-	    rotateL = FALSE;
-	    rotateR = FALSE;
-	    thrustShip = FALSE;
-	    rotateRate = ROTATE_RATE;
-	}
-
-	brakeShip = b;
+	if ( shieldOn )
+	    shieldTimer->start( 3000, TRUE );
     }
 }
 
@@ -423,27 +410,12 @@ void KAsteroidsView::rockHit( QCanvasItem *hit )
     int rnd = static_cast<int>(randDouble()*30.0) % 30;
     switch( rnd )
     {
-      case 4:
-      case 5:
-	nPup = new KPowerup( animation[ID_ENERGY_POWERUP], &field,
-			     ID_ENERGY_POWERUP );
-	break;
+      // np1501: only shields, was energy (4, 5), brake (15), shield (20) and shoot (24, 25)
       case 10:
-//        nPup = new KPowerup( animation[ID_TELEPORT_POWERUP], &field,
-//                             ID_TELEPORT_POWERUP );
-	break;
       case 15:
-	nPup = new KPowerup( animation[ID_BRAKE_POWERUP], &field,
-				  ID_BRAKE_POWERUP );
-	break;
       case 20:
 	nPup = new KPowerup( animation[ID_SHIELD_POWERUP], &field,
 				  ID_SHIELD_POWERUP );
-	break;
-      case 24:
-      case 25:
-	nPup = new KPowerup( animation[ID_SHOOT_POWERUP], &field,
-				  ID_SHOOT_POWERUP );
 	break;
     }
     if ( nPup )
@@ -512,7 +484,7 @@ void KAsteroidsView::reducePower( int val )
     if ( shipPower <= 0 )
     {
 	shipPower = 0;
-	thrustShip = FALSE;
+	moveShip = FALSE;
 	if ( shieldOn )
 	{
 	    shieldOn = FALSE;
@@ -656,98 +628,22 @@ void KAsteroidsView::processShip()
 	}
 
 
-	if ( rotateSlow )
-	    rotateSlow--;
-
+	// np1501
 	if ( rotateL )
-	{
-	    shipAngle -= rotateSlow ? 1 : rotateRate;
-	    if ( shipAngle < 0 )
-		shipAngle += SHIP_STEPS;
-	}
-
+	    shipAngle = 32;
 	if ( rotateR )
-	{
-	    shipAngle += rotateSlow ? 1 : rotateRate;
-	    if ( shipAngle >= SHIP_STEPS )
-		shipAngle -= SHIP_STEPS;
-	}
+	    shipAngle = 0;
+	if ( moveUp )
+	    shipAngle = 48;
+	if ( moveDown )
+	    shipAngle = 16;
 
 	double angle = shipAngle * PI_X_2 / SHIP_STEPS;
 	double cosangle = cos( angle );
 	double sinangle = sin( angle );
 
-	if ( brakeShip )
-	{
-	    thrustShip = FALSE;
-	    rotateL = FALSE;
-	    rotateR = FALSE;
-	    rotateRate = ROTATE_RATE;
-	    if ( fabs(shipDx) < 2.5 && fabs(shipDy) < 2.5 )
-	    {
-		shipDx = 0.0;
-		shipDy = 0.0;
-		ship->setVelocity( shipDx, shipDy );
-		brakeShip = FALSE;
-	    }
-	    else
-	    {
-		double motionAngle = atan2( -shipDy, -shipDx );
-		if ( angle > M_PI )
-		    angle -= PI_X_2;
-		double angleDiff = angle - motionAngle;
-		if ( angleDiff > M_PI )
-		    angleDiff = PI_X_2 - angleDiff;
-		else if ( angleDiff < -M_PI )
-		    angleDiff = PI_X_2 + angleDiff;
-		double fdiff = fabs( angleDiff );
-		if ( fdiff > 0.08 )
-		{
-		    if ( angleDiff > 0 )
-			rotateL = TRUE;
-		    else if ( angleDiff < 0 )
-			rotateR = TRUE;
-		    if ( fdiff > 0.6 )
-			rotateRate = mBrakeCount + 1;
-		    else if ( fdiff > 0.4 )
-			rotateRate = 2;
-		    else
-			rotateRate = 1;
-
-		    if ( rotateRate > 5 )
-			rotateRate = 5;
-		}
-		else if ( fabs(shipDx) > 1 || fabs(shipDy) > 1 )
-		{
-		    thrustShip = TRUE;
-		    // we'll make braking a bit faster
-		    shipDx += cosangle/6 * (mBrakeCount - 1);
-		    shipDy += sinangle/6 * (mBrakeCount - 1);
-		    reducePower( BRAKE_ON_COST );
-		    addExhaust( ship->x() + 10 - cosangle*11,
-				ship->y() + 10 - sinangle*11,
-				shipDx-cosangle, shipDy-sinangle,
-				mBrakeCount+1 );
-		}
-	    }
-	}
-
-	if ( thrustShip )
-	{
-	    // The ship has a terminal velocity, but trying to go faster
-	    // still uses fuel (can go faster diagonally - don't care).
-	    double thrustx = cosangle/8;
-	    double thrusty = sinangle/8;
-	    if ( fabs(shipDx + thrustx) < MAX_SHIP_SPEED )
-		shipDx += thrustx;
-	    if ( fabs(shipDy + thrusty) < MAX_SHIP_SPEED )
-		shipDy += thrusty;
-	    ship->setVelocity( shipDx, shipDy );
-	    reducePower( 1 );
-	    addExhaust( ship->x() + 10 - cosangle*10,
-			ship->y() + 10 - sinangle*10,
-			shipDx-cosangle, shipDy-sinangle, 3 );
-	}
+	if ( moveShip )     // np1501: constant speed
+	    ship->setVelocity( cosangle*2, sinangle*2 );
 
 	ship->setFrame( shipAngle >> 1 );
 
@@ -866,7 +762,11 @@ void KAsteroidsView::processPowerups()
 void KAsteroidsView::hideShield()
 {
     shield->hide();
-    mShieldCount = 0;
+    // np1501: one less, was none left
+    if ( mShieldCount > 0 )
+	mShieldCount--;
+    else
+	mShieldCount = 0;
     shieldOn = FALSE;
 }
 

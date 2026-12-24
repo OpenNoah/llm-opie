@@ -43,6 +43,8 @@ public:
 protected:
     virtual void keyPressEvent(QKeyEvent*); 
     virtual void resizeEvent(QResizeEvent *e);
+    virtual void focusInEvent(QFocusEvent*);     // np1501
+    virtual void focusOutEvent(QFocusEvent*);    // np1501
 
 signals:
     void moveFaster();
@@ -57,6 +59,8 @@ private slots:
  
 private:
     void showScore(int);
+    void PlayMusic(QString);    // np1501
+    void StopMusic();           // np1501
     QCanvasView* cv;
     QLabel* scorelabel;
     QCanvas canvas;
@@ -69,4 +73,6 @@ private:
     int notargets;
     bool waitover;
     bool gamestopped;
+    int soundReady;     // np1501: result of InitMp3()
+    int soundFree;      // np1501: nobody else played when the game began to use the sound
 };

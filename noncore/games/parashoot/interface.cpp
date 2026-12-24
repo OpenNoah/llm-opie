@@ -27,9 +27,29 @@
 #include <qtoolbar.h>
 #include <qtoolbutton.h>
 
+// np1501
+#include <qmessagebox.h>
+#include <qpushbutton.h>
+#include <qtextcodec.h>
+#include <stdlib.h>
+#include <string.h>
+#include "helpwidget.h"
+extern "C" {                        // librecorder
+int InitPlayWAV(void);
+#ifdef __mips__
+int PlayWAVFile(const char *name);  // vendor bug: the second argument, loop, is missing, so it is any value
+#else
+int PlayWAVFile(const char *name, int loop);
+#define PlayWAVFile(name) PlayWAVFile(name, 0)
+#endif
+int StopPlayWAV(void);
+int DestroyPlayWAV(void);
+int IsPlayWAVOnIdle(void);
+}
+
 ParaShoot::ParaShoot(QWidget* parent, const char* name, WFlags f) :
-    QMainWindow(parent,name,f),
-    canvas( 232, 258 ),
+    QMainWindow(parent,name,WStyle_Customize | WStyle_NoBorder),    // np1501: f
+    canvas( 320, 240 ),             // np1501: 232, 258
     cannon(NULL),
     base(NULL),
     gamestopped( true ),
@@ -37,6 +57,7 @@ ParaShoot::ParaShoot(QWidget* parent, const char* name, WFlags f) :
     fanfare("level_up"),
     score(0)
 {
+    setFixedSize(320, 240);         // np1501
     QPEApplication::grabKeyboard();
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff );
 
@@ -46,20 +67,22 @@ ParaShoot::ParaShoot(QWidget* parent, const char* name, WFlags f) :
     pb = new QCanvasView(&canvas, this);
     pb->setFocus();
 
-    setToolBarsMovable( FALSE );
-
-    QToolBar* toolbar = new QToolBar(this);
-    toolbar->setHorizontalStretchable( TRUE );
-
+    // np1501: no tool bar, so no button "New Game"; the score and a button for the help
     setCaption( tr("ParaShoot") );
-    new QToolButton( Resource::loadIconSet("new"), tr("New Game"), 0,
-                           this, SLOT(newGame()), toolbar, "New Game");
 
-    levelscore = new QLabel(toolbar);
-    levelscore->setBackgroundMode( PaletteButton );
-    levelscore->setAlignment( AlignRight | AlignVCenter | ExpandTabs );
-    toolbar->setStretchableWidget( levelscore );
+    levelscore = new QLabel(this);
+    levelscore->resize(300, 26);
+    levelscore->setBackgroundColor(QColor(204, 204, 204));
+    levelscore->setAlignment( AlignHCenter | AlignVCenter | ExpandTabs );
     showScore(0,0);
+
+    helpbutton = new QPushButton(this);
+    helpbutton->resize(20, 26);
+    helpbutton->setGeometry(300, 0, 20, 26);
+    helpbutton->setBackgroundColor(QColor(204, 204, 204));
+    helpbutton->setPixmap(Resource::loadPixmap("np1000/parashoot/help"));
+    helpbutton->setFocusPolicy(NoFocus);
+    connect(helpbutton, SIGNAL(clicked()), this, SLOT(showHelp()));
 
     setCentralWidget(pb);
 
@@ -70,6 +93,31 @@ ParaShoot::ParaShoot(QWidget* parent, const char* name, WFlags f) :
     connect(pauseTimer, SIGNAL(timeout()), this, SLOT(wait()) );
 
     setFocusPolicy(StrongFocus);
+
+    // np1501
+    QCanvasText* title = new QCanvasText(tr("press enter to begin game"), &canvas);
+    title->setColor(red);
+    title->setFont( QFont("noah", 16, QFont::Bold) );
+    title->move((canvas.width() - title->boundingRect().width()) / 2,
+	(canvas.height() - title->boundingRect().height()) / 2);
+    title->setZ(500);
+    title->show();
+
+#ifndef __mips__
+    soundReady = 1;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if (IsPlayWAVOnIdle()) {
+        soundReady = InitPlayWAV();
+        soundFree = 0;
+    }
+    PlayMusic("bgmusic.wav");
+}
+
+// np1501
+ParaShoot::~ParaShoot()
+{
+    DestroyPlayWAV();
 }
 
 
@@ -79,7 +127,7 @@ void ParaShoot::resizeEvent(QResizeEvent *)
     int fw = style().defaultFrameWidth();
     canvas.resize( s.width() - fw - 2, s.height() - fw - 2);
 
-    QImage bgimage = Resource::loadImage("parashoot/sky");
+    QImage bgimage = Resource::loadImage("np1000/parashoot/sky");
     QPixmap bgpixmap;
 
     bgpixmap.convertFromImage(bgimage.smoothScale(canvas.width(),
@@ -169,10 +217,11 @@ void ParaShoot::gameOver()
 		     tr( "       GAME OVER!\n"
 			 "       Your Score:  %1\n"
 			 " Parachuters Killed: %2\n"
-			 "        Accuracy: %3% " ).arg(score).arg(shots).arg(shots * 100 / shotsFired ),
+			 "        Accuracy: %3% \n"
+			 "press [enter key] continue" /* np1501: this line */ ).arg(score).arg(shots).arg(shots * 100 / shotsFired ),
 		                     &canvas);
     gameover->setColor(red);
-    gameover->setFont( QFont("times", 16, QFont::Bold) );
+    gameover->setFont( QFont("noah", 16, QFont::Bold) );
     gameover->move((canvas.width() - gameover->boundingRect().width()) / 2,
 	(canvas.height() - gameover->boundingRect().height()) / 2);
     gameover->setZ(500);
@@ -194,6 +243,7 @@ void ParaShoot::play()
           new Man(&canvas);
      }
      if (Base::baseDestroyed()) {
+          PlayMusic("houseexplode.wav");      // np1501
           gameOver();
           return;
      }
@@ -201,12 +251,14 @@ void ParaShoot::play()
 
 void ParaShoot::increaseScore(int x)
 {
+    PlayMusic("hit.wav");       // np1501
     score += x;
     if ( score / 150 != (score-x) / 150 )
        levelUp();
     showScore(level,score);
 }
 
+// np1501: without fanfare.play()
 void ParaShoot::levelUp()
 {
     level++;
@@ -215,14 +267,12 @@ void ParaShoot::levelUp()
       case 0:
 	nomen++;
 	Bullet::setLimit(nomen);
-	fanfare.play();
 	break;
       case 1:
 	new Helicopter(&canvas);
 	break;
       case 2:
 	moveFaster();
-	fanfare.play();
 	break;
       default: return;
     }
@@ -237,21 +287,16 @@ void ParaShoot::moveFaster()
    canvas.setAdvancePeriod(updatespeed);
 }
 
+// np1501: only Enter and F9 shoot (were Up, F1, F9 and Space); a game begins in event()
 void ParaShoot::keyPressEvent(QKeyEvent* event)
 {
-    if (gamestopped) {
-	if (waitover)
-	    newGame();
-	else
-	    return;
-    } else {
-	switch(event->key()) {
-	  case Key_Up:
-	  case Key_F1:
+    if (gamestopped)
+	return;
+    switch(event->key()) {
+	  case Key_Enter:
 	  case Key_F9:
-	  case Key_Space:
               if ( cannon )
-                  cannon->shoot();
+                  procshoot();
 	    break;
         case Key_Left:{
               if (cannon )
@@ -267,7 +312,6 @@ void ParaShoot::keyPressEvent(QKeyEvent* event)
         }
 	  default:
 	    return;
-	}
     }
 }
 
@@ -275,4 +319,72 @@ void ParaShoot::keyReleaseEvent(QKeyEvent* event)
 {
     if ( cannon && lastcannonkey == event->key() )
 	cannon->pointCannon(Cannon::NoDir);
+}
+
+// np1501: from here to the end
+
+extern int limit, nobullets;        // bullet.cpp
+
+void ParaShoot::procshoot()
+{
+    if (nobullets < limit) {
+        cannon->shoot();
+        PlayMusic("shoot.wav");
+    }
+}
+
+bool ParaShoot::event(QEvent *e)
+{
+    if (e->type() == QEvent::Accel) {
+        int key = ((QKeyEvent *)e)->key();
+        if (key == Key_Escape) {
+            if (QMessageBox::information(this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                         QMessageBox::Yes, QMessageBox::No) == QMessageBox::Yes)
+                close();
+        } else if (key == Key_Enter) {
+            if (gamestopped) {
+                if (IsPlayWAVOnIdle() && soundFree)
+                    ;
+                else
+                    StopMusic();
+                newGame();
+            }
+        }
+    }
+    return QMainWindow::event(e);
+}
+
+void ParaShoot::closeEvent(QCloseEvent *e)
+{
+    QMainWindow::closeEvent(e);
+}
+
+void ParaShoot::showHelp()
+{
+    HelpWidget help(tr("helpinfo"));
+    help.setCaption(tr("help"));
+    help.exec(FALSE);
+}
+
+void ParaShoot::PlayMusic(const QString file)
+{
+    if (soundReady)
+        return;
+    if (!IsPlayWAVOnIdle() || !soundFree)
+        StopMusic();
+    char name[256];
+    memset(name, 0, 256);
+    memset(name, 0, 256);
+    QString path;
+    path = getenv("OPIEDIR");
+    path += "/data/minigame/sanbeng/";
+    QString full = path + file;
+    strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(full));
+    PlayWAVFile(name);
+}
+
+void ParaShoot::StopMusic()
+{
+    if (!IsPlayWAVOnIdle())
+        StopPlayWAV();
 }

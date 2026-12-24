@@ -18,8 +18,20 @@
 
 #include "kbounce.h"
 
-#include <opie2/oapplicationfactory.h>
+// np1501: a program of its own (was OPIE_EXPORT_APP( OApplicationFactory<KJezzball> ))
+#include <qpe/qpeapplication.h>
+#include <qtextcodec.h>
 
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<KJezzball> )
+extern "C" int judgePassword(int, int);     // libpassword: 0 if the user may not play
 
+int main(int argc, char **argv)
+{
+    QPEApplication app(argc, argv);
+    app.setDefaultCodec(QTextCodec::codecForName("gbk"));
+    if (!judgePassword(1, 0))
+        return 0;
+    KJezzball game(0, 0, 0);
+    app.setMainWidget(&game);
+    game.show();
+    return app.exec();
+}

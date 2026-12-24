@@ -30,6 +30,7 @@
 
 class QCanvas;
 class Helicopter;
+class QPushButton;
 
 //enum Direction{
 //      left, right, up, down };
@@ -39,6 +40,7 @@ class ParaShoot : public QMainWindow {
 
 public:
     ParaShoot(QWidget* parent=0, const char* name=0, WFlags f=0);
+    ~ParaShoot();                   // np1501
     static QString appName() {
         return QString::fromLatin1("parashoot");
     }
@@ -54,12 +56,20 @@ protected:
     virtual void resizeEvent(QResizeEvent *e);
     virtual void focusOutEvent(QFocusEvent *);
     virtual void focusInEvent(QFocusEvent *);
+    virtual bool event(QEvent *);               // np1501
+    virtual void closeEvent(QCloseEvent *);     // np1501
+    void procshoot();                           // np1501
+
+public slots:
+    void PlayMusic(const QString);  // np1501
+    void StopMusic();               // np1501
 
 private slots:
     void increaseScore(int);
     void newGame();
     void play();
     void wait();
+    void showHelp();                // np1501
 
 private:
     void showScore( int score, int level );
@@ -68,6 +78,7 @@ private:
     Cannon* cannon;
     Base* base;
     QLabel* levelscore;
+    QPushButton* helpbutton;        // np1501
     int nomen;
     int level;
     int oldscore;
@@ -79,4 +90,6 @@ private:
     Sound fanfare;
     int score;
     int lastcannonkey;
+    int soundReady;                 // np1501: result of InitPlayWAV(), 0 is good
+    int soundFree;                  // np1501: nobody else played when the game took the sound
 };

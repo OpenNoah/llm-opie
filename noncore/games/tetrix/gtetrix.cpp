@@ -22,6 +22,7 @@
 #include "gtetrix.h"
 
 #include <string.h>
+#include <qstring.h>
 
 GenericTetrix::GenericTetrix(int boardWidth,int boardHeight)
 {

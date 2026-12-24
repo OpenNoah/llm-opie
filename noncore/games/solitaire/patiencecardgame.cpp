@@ -90,6 +90,8 @@ void PatienceCardGame::deal(void)
         for (int k = i; k < 7; k++, t++)
         {
             Card *card = cards[t];
+            workingPiles[k]->setOffsetDown( 13 );	// np1501
+            workingPiles[k]->beginPileResize();	// np1501
             workingPiles[k]->addCardToTop(card);
             card->setCardPile( workingPiles[k] );
             QPoint p = workingPiles[k]->getCardPos( card );
@@ -281,12 +283,10 @@ void PatienceCardGame::mousePress(QPoint p)
 
 bool PatienceCardGame::canTurnOverDeck()
 {
-    return (numberOfTimesThroughDeck != deckTurns);
+    return TRUE;        // np1501: any number of times, was (numberOfTimesThroughDeck != deckTurns)
 }
 
 void PatienceCardGame::throughDeck()
 {
-    numberOfTimesThroughDeck++;
-    if (numberOfTimesThroughDeck == deckTurns)
-        circleCross->setCross();
+    numberOfTimesThroughDeck++;     // np1501: and no cross at the end
 }

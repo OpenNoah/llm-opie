@@ -28,7 +28,7 @@
 Target::Target(QCanvas* canvas) 
        : QCanvasSprite(0, canvas)
 {
-   mouse = new QCanvasPixmapArray(Resource::findPixmap("snake/mouse"));
+   mouse = new QCanvasPixmapArray(Resource::findPixmap("np1000/snake/mouse"));
    setSequence(mouse);
    newTarget();
 }

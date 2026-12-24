@@ -20,8 +20,20 @@
 
 #include "toplevel.h"
 
-#include <opie2/oapplicationfactory.h>
+// np1501: a program of its own (was OPIE_EXPORT_APP( OApplicationFactory<KAstTopLevel> ))
+#include <qpe/qpeapplication.h>
+#include <qtextcodec.h>
 
+extern "C" int judgePassword(int, int);     // libpassword: 0 if the user may not play
 
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<KAstTopLevel> )
+int main(int argc, char **argv)
+{
+    QPEApplication app(argc, argv);
+    app.setDefaultCodec(QTextCodec::codecForName("gbk"));
+    if (!judgePassword(1, 0))
+        return 0;
+    KAstTopLevel game;
+    app.setMainWidget(&game);
+    game.show();
+    return app.exec();
+}

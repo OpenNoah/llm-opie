@@ -6,6 +6,7 @@
 
 class Config;
 class QAction;
+class QLabel;
 class ZSameWidget : public QMainWindow {
     Q_OBJECT
 public:
@@ -19,7 +20,10 @@ private:
     QAction *restart;
     QAction *undo;
 
+    QLabel *scoreLabel;     // np1501: from here to soundFree
     int multispin_item;
+    int soundReady;         // result of InitMp3()
+    int soundFree;          // nobody else played when the game began to use the sound
 
 protected:
     void newGame( unsigned int board,int colors);
@@ -28,6 +32,9 @@ protected:
      virtual void readProperties(Config *conf);
 
      bool confirmAbort();
+     bool event(QEvent *);          // np1501
+     void PlayMusic(QString);       // np1501
+     void StopMusic();              // np1501
 
 public slots:
     void sizeChanged();

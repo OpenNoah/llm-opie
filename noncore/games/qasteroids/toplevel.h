@@ -34,6 +34,8 @@
 
 class KALedMeter;
 class QLCDNumber;
+class QPushButton;
+class QTimer;
 
 class KAstTopLevel : public QMainWindow
 {
@@ -48,6 +50,9 @@ private:
     void playSound( const char *snd );
     void readSoundMapping();
     void doStats();
+    void procshoot();               // np1501
+    void PlayMusic( QString );      // np1501
+    void StopMusic();               // np1501
 
 protected:
     virtual void showEvent( QShowEvent * );
@@ -59,12 +64,14 @@ protected:
 
 private slots:
     void slotNewGame();
+    void showHelp();                // np1501
 
     void slotShipKilled();
     void slotRockHit( int size );
     void slotRocksRemoved();
 
     void slotUpdateVitals();
+    void slotReceiveSameKey() { shotWait = FALSE; }     // np1501
 
 private:
     KAsteroidsView *view;
@@ -79,22 +86,30 @@ private:
     QLCDNumber *shootLCD;
     KALedMeter *powerMeter;
 
+    QPushButton *helpButton;        // np1501
+    int    soundReady;              // np1501: result of InitPlayWAV(), 0 is good
+    int    soundFree;               // np1501: nobody else played when the game took the sound
     bool   sound;
     QDict<QString> soundDict;
+
+    QTimer *shotTimer;              // np1501
+    bool shotWait;                  // np1501: no shot until the timer has run
 
     // waiting for user to press Enter to launch a ship
     bool waitShip;
     bool isPaused;
+    bool gameOver;                  // np1501
 
     int shipsRemain;
     int score;
     int level;
     bool showHiscores;
 
-    enum Action { Launch, Thrust, RotateLeft, RotateRight, Shoot, Teleport,
-                    Brake, Shield, Pause, NewGame  };
+    enum Action { Launch, Thrust, RotateLeft, RotateRight, Shoot, Continue, Teleport,
+                    Brake, Shield, Pause, NewGame, Quit  };     // np1501: Continue, Quit
 
     QMap<int,Action> actions;
+    bool hasKey( int k ) { return actions.contains( k ); }      // np1501: never called; with it the map is compiled as in the vendor's program
 };
 
 #endif

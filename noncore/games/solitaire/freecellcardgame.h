@@ -114,11 +114,55 @@ public:
     virtual void cardAddedToTop(Card *card) {
 	Q_UNUSED(card);
 	numberOfFreeCells--;
+
+	// np1501: as the working piles
+	top = getCardPos(NULL);
+	setNextX( top.x() );
+	setNextY( top.y() );
+	while (isPileResize() && (getCardPos(NULL).y() > 160) && (getOffsetDown()>1)) {
+	    // resize the pile
+            beginDealing();
+            setOffsetDown(getOffsetDown()-1);
+	    Card *card = cardOnBottom();
+	    int p=0;
+	    while (card != NULL) {
+		card->setPos( 0, 0, p++ );
+		card->move( getCardPos( card ) );
+		card = cardInfront(card);
+	    }
+            endDealing();
+	}
     }
     virtual void cardRemoved(Card *card) {
 	Q_UNUSED(card);
 	numberOfFreeCells++;
+
+	// np1501: as the working piles
+	Card *newTopCard = cardOnTop();
+
+	if ( !newTopCard ) {
+	    top = QPoint( pileX, pileY );
+	    setNextX( pileX );
+    	    setNextY( pileY );
+            setOffsetDown(13);
+	    return;
+	} else {
+	    top = getCardPos(NULL);
+	    if ( newTopCard->isFacing() == FALSE ) {
+		int offsetDown = newTopCard->getCardPile()->getOffsetDown();
+		// correct the position taking in to account the card is not
+    		// yet flipped, but will become flipped
+    		top = QPoint( top.x(), top.y() - 3 );		// no moving to the side
+		newTopCard->flipTo( top.x(), top.y() );
+		top = QPoint( top.x(), top.y() + offsetDown );
+	    }
+    	    setNextX( top.x() );
+	    setNextY( top.y() );
+	}
     }
+
+private:
+    QPoint top;		// np1501
 };
 
 

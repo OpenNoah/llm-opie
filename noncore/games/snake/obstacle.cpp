@@ -33,7 +33,7 @@ Obstacle::Obstacle(QCanvas* canvas, int y)
 
 void Obstacle::newObstacle(int y)
 {
-   QPixmap obstaclePix( Resource::findPixmap("snake/wall.png") );
+   QPixmap obstaclePix( Resource::findPixmap("np1000/snake/wall.png") );
    
    if ( obstaclePix.width() > canvas()->width()*3/5 ) {
        int w = canvas()->width()*3/5;
@@ -55,7 +55,7 @@ void Obstacle::newObstacle(int y)
    x = x - x % 16;
    y = y - y % 16;
    move(x, y);
-   setZ( -100 );
+   setZ( 50 );    // np1501: was -100
    show();
    canvas()->update();
 }

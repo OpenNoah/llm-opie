@@ -22,6 +22,8 @@
 #include <qwidget.h>
 #include <qcanvas.h>
 
+#include "nmqwidget.h"      // np1501
+
 class QTimer;
 class JezzField;
 
@@ -128,12 +130,12 @@ private:
 };
 
 
-class JezzGame : public QWidget
+class JezzGame : public NMQWidget       // np1501: was QWidget
 {
    Q_OBJECT
 
 public:
-   JezzGame( int ballNum, QWidget *parent=0, const char *name=0 );
+   JezzGame( int ballNum, QWidget *parent=0, const char *name=0, WFlags f=0, bool hasTaskBar=false );
    ~JezzGame();
 
    int percent();

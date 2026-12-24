@@ -24,26 +24,34 @@
 #include "harpcardgame.h"
 #include "teeclubcardgame.h"
 
+// np1501
+#include <qpe/qpeapplication.h>
+#include <qmessagebox.h>
+#include <qtextcodec.h>
+#include <qtimer.h>
+#include <stdlib.h>
+#include <string.h>
+#include "helpwidget.h"
+#include "madplayer.h"
+#include "madplayerinit.h"
+extern "C" int playmp3(const char *);
+
 
 
 
 CanvasCardWindow::CanvasCardWindow(QWidget* parent, const char* name, WFlags f) :
-    QMainWindow(parent, name, f), canvas(230, 260), snapOn(TRUE), cardBack(4), gameType(0),
+    QMainWindow(parent, name, f), canvas(320, 200), snapOn(TRUE), cardBack(4), gameType(0),
     cardGame(NULL)
 {
-    setIcon( Resource::loadPixmap( "cards" ) );
     setCaption(tr("Patience"));
 
     // Create Playing Area for Games
-    if ( QPixmap::defaultDepth() < 12 ) {
-//      canvas.setBackgroundColor(QColor(0x51, 0x74, 0x6B));
-//  canvas.setBackgroundColor(QColor(0x20, 0xb0, 0x50));
-  canvas.setBackgroundColor(QColor(0x08, 0x98, 0x2D));
-    } else {
-        QPixmap bg;
-  bg.convertFromImage( Resource::loadImage( "table_pattern" ), ThresholdDither );
-        canvas.setBackgroundPixmap(bg);
-    }
+    // np1501: fixed size, one picture for all depths
+    setFixedSize( 316, 210 );
+    QImage bgimg = Resource::loadImage( "np1000/cards/bgimg" );
+    QPixmap bg;
+    bg.convertFromImage( bgimg );
+    canvas.setBackgroundPixmap( bg );
 
 #if defined( QT_QWS_CASSIOPEIA )
     canvas.setAdvancePeriod(70);
@@ -79,6 +87,7 @@ CanvasCardWindow::CanvasCardWindow(QWidget* parent, const char* name, WFlags f) 
     menu->insertItem(tr("&Help"),help);
 #else
     QMenuBar* menu = menuBar();
+    menu->setBackgroundColor( lightGray );      // np1501
 
     QPopupMenu* file = new QPopupMenu;
     file->insertItem(tr("Patience"), this, SLOT(initPatience()));
@@ -99,6 +108,17 @@ CanvasCardWindow::CanvasCardWindow(QWidget* parent, const char* name, WFlags f) 
     drawId = settings->insertItem(tr("Turn one card"), this, SLOT(drawnToggle()));
     menu->insertItem(tr("Settings"),settings);
     settings->setCheckable(TRUE);
+
+    // np1501
+    menu->insertSeparator();
+
+    QPopupMenu* help = new QPopupMenu;
+    help->insertItem(tr("patiencehelp"), this, SLOT(dispPatienceHelp()));
+    help->insertItem(tr("freecellhelp"), this, SLOT(dispFreecellHelp()));
+    help->insertItem(tr("chicanehelp"), this, SLOT(dispChicaneHelp()));
+    help->insertItem(tr("harphelp"), this, SLOT(dispHarpHelp()));
+    help->insertItem(tr("teeclubhelp"), this, SLOT(dispTeeclubHelp()));
+    menu->insertItem(tr("Help"), help);
 
 #endif
 
@@ -154,6 +174,18 @@ CanvasCardWindow::CanvasCardWindow(QWidget* parent, const char* name, WFlags f) 
     }
 
     updateDraw();
+
+    // np1501
+#ifndef __mips__
+    soundReady = 0;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if ( IsMp3OnIdle() ) {
+        soundReady = InitMp3();
+        soundFree = 0;
+    }
+    musicTimer = new QTimer( this );
+    connect( musicTimer, SIGNAL(timeout()), this, SLOT(loopMusic()) );
 }
 
 
@@ -308,3 +340,95 @@ void CanvasCardWindow::changeCardBacks()
 }
 
 
+// np1501: from here to the end
+
+void CanvasCardWindow::dispPatienceHelp()
+{
+    HelpWidget help( tr("patiencehelpinfo") );
+    help.setCaption( tr("patiencehelp") );
+    help.exec( FALSE );
+}
+
+void CanvasCardWindow::dispFreecellHelp()
+{
+    HelpWidget help( tr("freecellhelpinfo") );
+    help.setCaption( tr("freecellhelp") );
+    help.exec( FALSE );
+}
+
+void CanvasCardWindow::dispChicaneHelp()
+{
+    HelpWidget help( tr("chicanehelpinfo") );
+    help.setCaption( tr("chicanehelp") );
+    help.exec( FALSE );
+}
+
+void CanvasCardWindow::dispHarpHelp()
+{
+    HelpWidget help( tr("harphelpinfo") );
+    help.setCaption( tr("harphelp") );
+    help.exec( FALSE );
+}
+
+void CanvasCardWindow::dispTeeclubHelp()
+{
+    HelpWidget help( tr("teeclubhelpinfo") );
+    help.setCaption( tr("teeclubhelp") );
+    help.exec( FALSE );
+}
+
+// The music lasts 24 seconds
+void CanvasCardWindow::loopMusic()
+{
+    musicTimer->start( 24000, TRUE );
+    PlayMusic( "bgmusic.mp3" );
+}
+
+void CanvasCardWindow::focusInEvent( QFocusEvent *e )
+{
+    musicTimer->start( 1000, TRUE );
+    QMainWindow::focusInEvent( e );
+}
+
+void CanvasCardWindow::focusOutEvent( QFocusEvent *e )
+{
+    musicTimer->stop();
+    StopMusic();
+    QMainWindow::focusOutEvent( e );
+}
+
+bool CanvasCardWindow::event( QEvent *e )
+{
+    if ( e->type() == QEvent::Accel ) {
+        int key = ((QKeyEvent *)e)->key();
+        if ( key == Key_Escape ) {
+            if ( QMessageBox::information( this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                           QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+                close();
+        }
+    }
+    return QMainWindow::event( e );
+}
+
+void CanvasCardWindow::PlayMusic( QString file )
+{
+    if ( !soundReady )
+        return;
+    if ( !IsMp3OnIdle() || !soundFree )
+        StopMusic();
+    char name[256];
+    memset( name, 0, 256 );
+    memset( name, 0, 256 );
+    QString path;
+    path = getenv( "OPIEDIR" );
+    path += "/data/minigame/solitaire/";
+    QString full = path + file;
+    strcpy( name, QTextCodec::codecForName("gbk")->fromUnicode( full ) );
+    playmp3( name );
+}
+
+void CanvasCardWindow::StopMusic()
+{
+    if ( !IsMp3OnIdle() )
+        StopMp3();
+}

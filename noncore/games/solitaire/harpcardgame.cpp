@@ -58,6 +58,8 @@ void HarpCardGame::deal(void)
     beginDealing();
 
     for (int i = 0; i < 8; i++) {
+	workingPiles[i]->setOffsetDown( 13 );	// np1501
+	workingPiles[i]->beginPileResize();	// np1501
 	for (int k = 0; k < i+1; k++, t++) {
 	    Card *card = cards[t];
 	    workingPiles[i]->addCardToTop(card);

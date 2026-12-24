@@ -27,7 +27,6 @@
 #include <qpainter.h>
 #include <qmainwindow.h>
 
-class QLabel;
 
 class ShowNextPiece : public QFrame
 {
@@ -62,19 +61,30 @@ public slots:
     void quit();
     
     void setNext( int x, int y, QColor *color );
-//    void setScore( int score );
-//    void setLevel( int level );
-//    void setLines( int lines );
+    void setScore( int score );     // np1501: these three are used
+    void setLevel( int level );
+    void setLines( int lines );
     
 private:
     void keyPressEvent( QKeyEvent *e ) { board->keyPressEvent(e); }
     void resizeEvent( QResizeEvent * );
 
+    // np1501
+    void paintEvent( QPaintEvent * );
+    void mouseReleaseEvent( QMouseEvent * );
+    bool event( QEvent * );
+    int validRect( QMouseEvent * );
+    void PlayMusic( QString );
+    void StopMusic();
+
     QTetrixBoard  *board;
     ShowNextPiece *showNext;
-    QLabel        *showScore;
-    QLabel        *showLevel;
-    QLabel        *showLines;
+    // np1501: numbers drawn by paintEvent(), were labels
+    uint           showScore;
+    uint           showLevel;
+    uint           showLines;
+    int            soundReady;      // result of InitMp3()
+    int            soundFree;       // nobody else played when the game took the sound
 };
 
 

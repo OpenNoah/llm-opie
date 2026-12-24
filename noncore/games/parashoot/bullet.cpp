@@ -25,6 +25,7 @@
 
 #include <qpe/resource.h>
 #include <qpe/qmath.h>
+#include <qsound.h>
 
 
 int limit;
@@ -32,10 +33,9 @@ int shotcount;
 int nobullets;
 
 Bullet::Bullet(QCanvas* canvas, double angle, int cannonx, int cannony) :
-        QCanvasSprite(0, canvas),
-	bang("collide01")
+        QCanvasSprite(0, canvas)
 {
-     QCanvasPixmapArray* bulletarray = new QCanvasPixmapArray(Resource::findPixmap("parashoot/bullet"));
+     QCanvasPixmapArray* bulletarray = new QCanvasPixmapArray(Resource::findPixmap("np1000/parashoot/bullet"));
      setSequence(bulletarray);
      if (nobullets < limit) { 
         nobullets++;
@@ -45,7 +45,7 @@ Bullet::Bullet(QCanvas* canvas, double angle, int cannonx, int cannony) :
         show();
         setXY(angle);
         setVelocity(-dx, -dy);
-	bang.play();
+        QSound::play("shoot.wav");      // np1501: was bang.play()
      } else 
         return;
 }

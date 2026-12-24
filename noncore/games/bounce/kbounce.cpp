@@ -20,58 +20,42 @@
 #include <qtimer.h>
 #include <qmessagebox.h>
 
+// np1501
+#include <qpainter.h>
+#include <qimage.h>
+#include <qtextcodec.h>
+#include <qpe/resource.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "helpwidget.h"
+#include "madplayer.h"
+#include "madplayerinit.h"
+extern "C" int playmp3(const char *);
+
 #include "kbounce.h"
 #include "game.h"
 
+// np1501: a full screen with a picture behind it, was a window with menu and labels
 KJezzball::KJezzball(QWidget *p, const char* n, WFlags f) 
-    : QMainWindow(p,n,f), m_gameWidget( 0 )
+    : QMainWindow(p,n,WStyle_Customize | WStyle_NoBorder), m_gameWidget( 0 )
 {
-	setCaption(tr("Bounce"));
+	setFixedSize( 320, 240 );
 	// setup variables
 	m_game.level = 1;
 	m_game.score = 0;
 	m_state = Idle;
 
+	QImage bgimg = Resource::loadImage( "np1000/bounce/bgimg" );
+	QPixmap bg;
+	bg.convertFromImage( bgimg.smoothScale( width(), height() ) );
+	setBackgroundPixmap( bg );
 
-	menu = menuBar();
-	game = new QPopupMenu;
-	game->insertItem(tr("&New game"), this, SLOT(newGame()), Key_N );
-	game->insertItem(tr("&Pause game"), this, SLOT(pauseGame()), Key_P );
-	game->insertSeparator();
-	game->insertItem(tr("&About"), this, SLOT(about()));
-	menu->insertItem( tr("&Game"), game );
-
-	// create widgets
-	m_view = new QWidget( this, "m_view" );
-	setCentralWidget( m_view );
-
-	m_layout = new QGridLayout( m_view );
-	m_layout->setSpacing( 0 );
-	m_layout->setMargin( 0 );
-
-	ScoreLabel = new QLabel( m_view, "ScoreLabel" );
-	ScoreLabel->setText( tr( "Score: 00" ) );
-	ScoreLabel->setAlignment( int( QLabel::AlignCenter ) );
-
-	m_layout->addWidget( ScoreLabel, 1, 0 );
-
-	LivesLabel = new QLabel( m_view, "LivesLabel" );
-	LivesLabel->setText( tr( "Lives: 0%" ) );
-	LivesLabel->setAlignment( int( QLabel::AlignCenter ) );
-
-	m_layout->addWidget( LivesLabel, 1, 2 );
-
-	FilledLabel = new QLabel( m_view, "FilledLabel" );
-	FilledLabel->setText( tr( "Filled: 00%" ) );
-	FilledLabel->setAlignment( int( QLabel::AlignCenter ) );
-
-	m_layout->addWidget( FilledLabel, 1, 1 );
-
-	TimeLabel = new QLabel( m_view, "TimeLabel" );
-	TimeLabel->setText( tr( "Time: 00" ) );
-	TimeLabel->setAlignment( int( QLabel::AlignCenter ) );
-
-	m_layout->addWidget( TimeLabel, 1, 3 );
+	m_startPix = Resource::loadPixmap( "np1000/bounce/start" );
+	m_endPix = Resource::loadPixmap( "np1000/bounce/end" );
+	m_continuePix = Resource::loadPixmap( "np1000/bounce/continue" );
+	m_pausePix = Resource::loadPixmap( "np1000/bounce/pause" );
+	m_helpPix = Resource::loadPixmap( "np1000/bounce/help" );
 
 	// create timers
 	m_nextLevelTimer = new QTimer( this, "m_nextLevelTimer" );
@@ -85,6 +69,23 @@ KJezzball::KJezzball(QWidget *p, const char* n, WFlags f)
 
 	// create demo game
 	createLevel( 1 );
+
+#ifndef __mips__
+	soundReady = 0;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+	soundFree = 1;
+	if ( IsMp3OnIdle() )
+	{
+		soundReady = InitMp3();
+		soundFree = 0;
+	}
+	m_loopTimer = new QTimer( this );
+	connect( m_loopTimer, SIGNAL(timeout()), this, SLOT(loopMusic()) );
+}
+
+KJezzball::~KJezzball()
+{
+	DestroyMp3();
 }
 
 void KJezzball::newGame()
@@ -97,29 +98,12 @@ void KJezzball::newGame()
 		m_game.level = 1;
 		m_game.score = 0;
 
-		setCaption(tr("Bounce Level %1").arg(m_game.level));
-		ScoreLabel->setText( tr( "Score: %1" ).arg(m_game.score) );
-
 		// start new game
 		m_state = Running;
 
 		createLevel( m_game.level );
 		startLevel();
 	}
-}
-
-void KJezzball::about()
-{
-	QMessageBox::information( this, tr("About"),
-                                  tr("Written by: Stefan Schimanski\n"
-                                  "Ported by: Martin Imobersteg\n"
-                                  "\n"
-                                  "Click to form walls.\n"
-                                  "Hit space to switch wall direction.\n"
-                                  "Try to reduce total space by 75%.\n"
-                                  "\n"
-                                  "This program is distributed under\n"
-                                  "the terms of the GPL v2.") );
 }
 
 void KJezzball::closeGame()
@@ -137,7 +121,7 @@ void KJezzball::pauseGame()
 	{
 		case Running:
 			m_state = Paused;
-			m_gameWidget->display( tr("Game paused.\nPress P to continue!") );
+			m_gameWidget->display( tr("Game paused") );
 			stopLevel();
 			break;
 
@@ -166,11 +150,13 @@ void KJezzball::gameOverNow()
 
 	QString score;
 	score.setNum( m_game.score );
-	QMessageBox::information( this, "Game Over", tr("Game Over!\nScore: %1").arg(score) );
+	QMessageBox::about( this, tr("Game Over"), tr("Game Over!\nScore: %1").arg(score) );
 }
 
 void KJezzball::focusOutEvent( QFocusEvent *ev )
 {
+	m_loopTimer->stop();		// np1501
+	StopMusic();			// np1501
 	if ( m_state==Running )
 	{
 		stopLevel();
@@ -182,6 +168,7 @@ void KJezzball::focusOutEvent( QFocusEvent *ev )
 
 void KJezzball::focusInEvent ( QFocusEvent *ev )
 {
+	m_loopTimer->start( 1000, TRUE );	// np1501
 	if ( m_state==Suspend )
 	{
 		startLevel();
@@ -194,7 +181,8 @@ void KJezzball::focusInEvent ( QFocusEvent *ev )
 void KJezzball::second()
 {
 	m_level.time--;
-	TimeLabel->setText( tr( "Time: %1" ).arg(m_level.time) );
+	// np1501: instead of a label
+	repaint( 295, 50, 25, 30, FALSE );
 	if ( m_level.time<=0 )
 	{
 		gameOver();
@@ -204,13 +192,14 @@ void KJezzball::second()
 void KJezzball::died()
 {
 	m_level.lifes--;
-	LivesLabel->setText( tr( "Lives: %1" ).arg(m_level.lifes) );
+	// np1501: instead of a label
+	repaint( 295, 30, 25, 30, FALSE );
 	if ( m_level.lifes==0 ) gameOver();
 }
 
 void KJezzball::newPercent( int percent )
 {
-	FilledLabel->setText( tr( "Filled: %1%" ).arg(percent) );
+	m_level.percent = percent;	// np1501: was a label
 	if ( percent>=75 )
 	{
 		m_level.score = m_level.lifes*15 + (percent-75)*2*(m_game.level+5);
@@ -220,25 +209,23 @@ void KJezzball::newPercent( int percent )
 
 void KJezzball::createLevel( int level )
 {
+	printf( "level======%d\n", level );	// np1501
 	// destroy old game
 	if ( m_gameWidget ) delete m_gameWidget;
 
-	m_gameWidget = new JezzGame( level+1, m_view, "m_gameWidget" );
+	m_gameWidget = new JezzGame( level, this, "m_gameWidget", WStyle_Customize | WStyle_NoBorder );	// np1501: level+1, m_view
 
 	m_gameWidget->show();
-	m_layout->addMultiCellWidget( m_gameWidget, 0, 0, 0, 3 );
+	m_gameWidget->setGeometry( 0, 0, 240, 240 );
 	connect( m_gameWidget, SIGNAL(died()), this, SLOT(died()) );
 	connect( m_gameWidget, SIGNAL(newPercent(int)), this, SLOT(newPercent(int)) );
 
 	// update displays
 	m_level.lifes = level+1;
-	LivesLabel->setText( tr( "Lives: %1" ).arg(m_level.lifes) );
-	FilledLabel->setText( tr( "Filled: 0%" ) );
-
 	m_level.time = (level+2)*30;
-	TimeLabel->setText( tr( "Time: %1" ).arg(m_level.time) );
-
+	m_level.percent = 0;
 	m_level.score = 0;
+	repaint( 295, 0, 25, 240, FALSE );	// np1501: instead of the labels
 }
 
 void KJezzball::startLevel()
@@ -268,7 +255,6 @@ void KJezzball::nextLevel()
 void KJezzball::switchLevel()
 {
 	m_game.score += m_level.score;
-	ScoreLabel->setText( tr( "Score: %1" ).arg(m_game.score) );
 
 	QString score;
 	score.setNum( m_level.score );
@@ -278,12 +264,10 @@ void KJezzball::switchLevel()
 
 	QString foo = QString(
 			tr("Successfully cleared more than 75%.\n") +
-			tr("%1 points: 15 points per life\n").arg(m_level.lifes*15) +
-			tr("%1 points: Bonus\n").arg((m_gameWidget->percent()-75)*2*(m_game.level+5)) +
-			tr("%1 points: Total score\n").arg(score) +
+			tr("Total score: %1 points\n").arg(score) +
 			tr("On to level %1.\nYou get %2 lives this time!")).arg(m_game.level+1).arg(m_game.level+2);
 
-	QMessageBox::information( this, "Success", foo );
+	QMessageBox::information( this, tr("Success"), foo );
 
 	m_game.level++;
 
@@ -305,4 +289,126 @@ void KJezzball::keyPressEvent( QKeyEvent *ev )
 	{
 		ev->ignore();
 	}
+}
+
+// np1501: from here to the end
+
+void KJezzball::loopMusic()
+{
+	m_loopTimer->start( 180000, TRUE );
+	PlayMusic( "bgmusic.mp3" );
+}
+
+void KJezzball::showHelp()
+{
+	HelpWidget help( tr("helpinfo") );
+	help.setCaption( tr("help") );
+	help.exec( FALSE );
+}
+
+bool KJezzball::event( QEvent *e )
+{
+	if ( e->type() == QEvent::Accel )
+	{
+		int key = ((QKeyEvent *)e)->key();
+		if ( key == Key_Escape )
+		{
+			pauseGame();
+			if ( QMessageBox::information( this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+			                               QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+			{
+				closeGame();
+				close();
+			}
+			else
+				pauseGame();
+		}
+		else if ( key == Key_Enter )
+			newGame();
+	}
+	return QMainWindow::event( e );
+}
+
+void KJezzball::PlayMusic( QString file )
+{
+	if ( !soundReady )
+		return;
+	if ( !IsMp3OnIdle() || !soundFree )
+		StopMusic();
+	char name[256];
+	memset( name, 0, 256 );
+	memset( name, 0, 256 );
+	QString path;
+	path = getenv( "OPIEDIR" );
+	path += "/data/minigame/bounce/";
+	QString full = path + file;
+	strcpy( name, QTextCodec::codecForName("gbk")->fromUnicode( full ) );
+	playmp3( name );
+}
+
+void KJezzball::StopMusic()
+{
+	if ( !IsMp3OnIdle() )
+		StopMp3();
+}
+
+// The five numbers and four buttons at the right of the field
+void KJezzball::paintEvent( QPaintEvent *ev )
+{
+	QRect r = ev->rect();
+	QPixmap pix( r.size() );
+	pix.fill( this, r.topLeft() );
+	QPainter p( &pix, this );
+	p.translate( -r.x(), -r.y() );
+	p.drawText( 250, 25, tr("Level") );
+	p.drawText( 295, 25, tr("%1").arg(m_game.level) );
+	p.drawText( 250, 45, tr("Life") );
+	p.drawText( 295, 45, tr("%1").arg(m_level.lifes) );
+	p.drawText( 250, 65, tr("Time") );
+	p.drawText( 295, 65, tr("%1").arg(m_level.time) );
+	p.drawPixmap( 245, 90, QPixmap(m_startPix) );
+	if ( m_state==Paused )
+		p.drawPixmap( 245, 125, QPixmap(m_continuePix) );
+	else
+		p.drawPixmap( 245, 125, QPixmap(m_pausePix) );
+	p.drawPixmap( 245, 160, QPixmap(m_endPix) );
+	p.drawPixmap( 245, 195, QPixmap(m_helpPix) );
+	p.end();
+	bitBlt( this, r.topLeft(), &pix );
+}
+
+// 1: start, 2: pause, 3: end, 4: help, 0: none
+unsigned short KJezzball::validRect( QMouseEvent *ev )
+{
+	if ( ev->x()>=240 && ev->x()<=310 )
+	{
+		if ( ev->y()>=90 && ev->y()<=120 ) return 1;
+		if ( ev->y()>=125 && ev->y()<=150 ) return 2;
+		if ( ev->y()>=160 && ev->y()<=190 ) return 3;
+		if ( ev->y()>=195 && ev->y()<=225 ) return 4;
+	}
+	return 0;
+}
+
+void KJezzball::mouseReleaseEvent( QMouseEvent *ev )
+{
+	m_button = validRect( ev );
+	switch ( m_button )
+	{
+		case 1:
+			newGame();
+			break;
+		case 2:
+			pauseGame();
+			repaint( 245, 125, 70, 30, FALSE );
+			break;
+		case 3:
+			closeGame();
+			close();
+			break;
+		case 4:
+			showHelp();
+			break;
+	}
+	QMainWindow::mouseReleaseEvent( ev );
 }

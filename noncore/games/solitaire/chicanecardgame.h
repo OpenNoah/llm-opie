@@ -31,6 +31,7 @@
 
 
 #include "patiencecardgame.h"
+#include <qmessagebox.h>
 
 
 class ChicaneFaceDownDeck : public PatienceFaceDownDeck
@@ -94,11 +95,12 @@ public:
 	    top = QPoint( pileX, pileY );
 	    setNextX( pileX );
     	    setNextY( pileY );
+	    setOffsetDown( 13 );	// np1501
 	    return;
 	} else {
 	    top = getCardPos(NULL);
 	    if ( newTopCard->isFacing() == FALSE ) {
-		int offsetDown = ( qt_screen->deviceWidth() < 200 ) ? 9 : 13;
+		int offsetDown = newTopCard->getCardPile()->getOffsetDown();	// np1501
 		// correct the position taking in to account the card is not
     		// yet flipped, but will become flipped
     		top = QPoint( top.x(), top.y() - 3 );		// no moving to the side
@@ -114,7 +116,7 @@ public:
 	Card *card = cardOnBottom();
 	while ((card != c) && (card != NULL)) {
 	    if (card->isFacing()) {
-		int offsetDown = ( qt_screen->deviceWidth() < 200 ) ? 9 : 13;
+		int offsetDown = card->getCardPile()->getOffsetDown();	// np1501
 		y += offsetDown; 
 	    } else {
 		x += 0;   					// no moving to the side
@@ -163,6 +165,7 @@ public:
     bool snapOn;
     void writeConfig( Config& cfg );
     void readConfig( Config& cfg );
+    void resizePiles();		// np1501
 private:
     ChicaneWorkingPile *workingPiles[8];
     ChicaneDiscardPile *discardPiles[8];

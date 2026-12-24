@@ -97,7 +97,7 @@ class PatienceWorkingPile : public CardPile, public CanvasRoundRect
 {
 public:
     PatienceWorkingPile(int x, int y, QCanvas *canvas)
-        : CardPile(x, y), CanvasRoundRect(x, y, canvas), top(x, y) { }
+        : CardPile(x, y), CanvasRoundRect(x, y, canvas), top(x, y), cardOffset(13) { }
     virtual bool isAllowedOnTop(Card *card) {
 	if ( card->isFacing() &&
 	     ( ( ( cardOnTop() == NULL ) && (card->getValue() == king) ) ||
@@ -117,6 +117,22 @@ public:
 	top = getCardPos(NULL);
 	setNextX( top.x() );
 	setNextY( top.y() );
+
+	// np1501: from TeeclubWorkingPile
+	while (isPileResize() && (getCardPos(NULL).y() > 160) && (cardOffset>1)) {
+	    // resize the pile
+            beginDealing();
+            cardOffset--;
+            setOffsetDown(cardOffset);
+	    Card *card = cardOnBottom();
+	    int p=0;
+	    while (card != NULL) {
+		card->setPos( 0, 0, p++ );
+		card->move( getCardPos( card ) );
+		card = cardInfront(card);
+	    }
+            endDealing();
+	}
     }
     virtual void cardRemoved(Card *card) {
 	Q_UNUSED(card);
@@ -127,11 +143,12 @@ public:
 	    top = QPoint( pileX, pileY );
 	    setNextX( pileX );
     	    setNextY( pileY );
+	    setOffsetDown( cardOffset );	// np1501
 	    return;
 	} else {
 	    top = getCardPos(NULL);
 	    if ( newTopCard->isFacing() == FALSE ) {
-		int offsetDown = ( qt_screen->deviceWidth() < 200 ) ? 9 : 13;
+		int offsetDown = cardOffset;	// np1501: 13, was 9 on narrow screens
 		// correct the position taking in to account the card is not
     		// yet flipped, but will become flipped
     		top = QPoint( top.x() - 1, top.y() - 3 );
@@ -147,7 +164,7 @@ public:
 	Card *card = cardOnBottom();
 	while ((card != c) && (card != NULL)) {
 	    if (card->isFacing()) {
-		int offsetDown = ( qt_screen->deviceWidth() < 200 ) ? 9 : 13;
+		int offsetDown = cardOffset;	// np1501: 13, was 9 on narrow screens
 		y += offsetDown;
 	    } else {
 		x += 1;
@@ -163,6 +180,7 @@ public:
     }
 private:
     QPoint top;
+    int cardOffset;		// np1501
 
 };
 

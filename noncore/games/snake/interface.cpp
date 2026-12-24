@@ -25,13 +25,25 @@
 #include <qtoolbar.h>
 #include <qtoolbutton.h>
 
+// np1501: sound
+#include <qmessagebox.h>
+#include <qtextcodec.h>
+#include <stdlib.h>
+#include <string.h>
+#include "madplayer.h"
+extern "C" int playmp3(const char *);
+#include "madplayerinit.h"
+
 SnakeGame::SnakeGame(QWidget* parent, const char* name, WFlags f) :
-    QMainWindow(parent,name,f),
-    canvas(232, 258)
+    QMainWindow(parent,name,WStyle_Customize | WStyle_NoBorder),    // np1501: f
+    canvas(320, 240)                               // np1501: 232, 258
 {
-    setCaption( tr("Snake") );
+    // np1501: a full screen without title bar, was setCaption( tr("Snake") );
+    setFixedSize(320, 240);
+    QPixmap bgimg = Resource::loadPixmap("np1000/snake/bgimg");
+    setBackgroundPixmap(bgimg);
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff );
-    QPixmap bg = Resource::loadPixmap("snake/grass");
+    QPixmap bg = Resource::loadPixmap("np1000/snake/grass");
     canvas.setBackgroundPixmap(bg);
     canvas.setUpdatePeriod(100);
     snake = 0;
@@ -46,14 +58,10 @@ SnakeGame::SnakeGame(QWidget* parent, const char* name, WFlags f) :
     QToolBar* toolbar = new QToolBar( this);
     toolbar->setHorizontalStretchable( TRUE );
 
-    QPixmap newicon = Resource::loadPixmap("ksnake");
-    setIcon(newicon);
-    (void)new QToolButton(newicon, tr("New Game"), 0,
-                            this, SLOT(newGame()), toolbar, "New Game");
-
+    // np1501: no icon and no button "New Game" here
     scorelabel = new QLabel(toolbar);
     showScore(0);
-    scorelabel->setBackgroundMode( PaletteButton );
+    // np1501: no setBackgroundMode( PaletteButton )
     scorelabel->setAlignment( AlignRight | AlignVCenter | ExpandTabs );
     toolbar->setStretchableWidget( scorelabel );
 
@@ -64,10 +72,21 @@ SnakeGame::SnakeGame(QWidget* parent, const char* name, WFlags f) :
     QTimer::singleShot( 16, this, SLOT(welcomescreen()) );
     gamestopped = true;
     waitover = true;
+
+    // np1501
+#ifndef __mips__
+    soundReady = 0;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if (IsMp3OnIdle()) {
+        soundReady = InitMp3();
+        soundFree = 0;
+    }
 }
 
 SnakeGame::~SnakeGame()
 {
+   DestroyMp3();    // np1501
    delete snake;
 }
 
@@ -82,11 +101,11 @@ void SnakeGame::welcomescreen()
 {
    QCanvasText* title = new QCanvasText(tr("SNAKE!"), &canvas);
    title->setColor(yellow);
-   title->setFont( QFont("times", 18, QFont::Bold) );
+   title->setFont( QFont("noah", 16, QFont::Bold) );
    int w = title->boundingRect().width();
-   title->move(canvas.width()/2 -w/2, canvas.height()/2-110);
+   title->move(canvas.width()/2 -w/2, canvas.height()/2-100);
    title->show();
-   QCanvasPixmapArray* titlearray = new QCanvasPixmapArray(Resource::findPixmap("snake/title"));
+   QCanvasPixmapArray* titlearray = new QCanvasPixmapArray(Resource::findPixmap("np1000/snake/title"));
    QCanvasSprite* titlepic = new QCanvasSprite(titlearray, &canvas);
    titlepic->move(canvas.width()/2 - 33, canvas.height()/2-85);
    titlepic->show();
@@ -98,7 +117,7 @@ void SnakeGame::welcomescreen()
    instr->move(canvas.width()/2-w/2, canvas.height()/2-20);
    instr->setColor(white);
    instr->show();
-   QCanvasText* cont = new QCanvasText(tr("Press any key to start"), &canvas);
+   QCanvasText* cont = new QCanvasText(tr("Press Enter to start"), &canvas);
    w = cont->boundingRect().width();
    cont->move(canvas.width()/2-w/2, canvas.height()-20);
    cont->setColor(yellow);
@@ -122,8 +141,8 @@ void SnakeGame::newGame()
     showScore(0);
     gamestopped = false;
     waitover = true;
-    int y = canvas.height()-50;
-    (void)new Obstacle(&canvas, 32);
+    int y = canvas.height()-60;    // np1501: was 50
+    (void)new Obstacle(&canvas, 52);
     (void)new Obstacle(&canvas, y);
     createTargets();
 }
@@ -131,7 +150,9 @@ void SnakeGame::newGame()
 
 void SnakeGame::showScore(int score)
 {
-    scorelabel->setText(tr("     Score :    %1   ").arg(score) );
+    if (score)      // np1501
+        PlayMusic("eat.mp3");
+    scorelabel->setText(tr("Score :    %1").arg(score) );
 }
 
 
@@ -174,6 +195,7 @@ void SnakeGame::clear()
 
 void SnakeGame::gameOver()
 {
+   PlayMusic("die.mp3");    // np1501
    int score = snake->getScore();
    QString scoreoutput="";
    scoreoutput.setNum(score);
@@ -181,7 +203,7 @@ void SnakeGame::gameOver()
 
    gameover->setZ(100);
    gameover->setColor(yellow);
-   gameover->setFont( QFont("times", 18, QFont::Bold) );
+   gameover->setFont( QFont("noah", 16, QFont::Bold) );
    int w = gameover->boundingRect().width();
    gameover->move(canvas.width()/2 -w/2, canvas.height()/2 -50);
    gameover->show();
@@ -194,7 +216,7 @@ void SnakeGame::wait()
 {
    waitover = true;
    pauseTimer->stop();
-   QCanvasText* cont = new QCanvasText(tr("Press any key to begin a new game."),
+   QCanvasText* cont = new QCanvasText(tr("Press Enter to begin a new game."),
                                        &canvas);
    cont->setZ(100);
    cont->setColor(white);
@@ -205,9 +227,22 @@ void SnakeGame::wait()
 
 void SnakeGame::keyPressEvent(QKeyEvent* event)
 {
+   // np1501: Escape asks whether to leave; a game begins with Enter only (was any key)
+   if (event->key() == Key_Escape) {
+       if (!gamestopped)
+           snake->pause();
+       int answer = QMessageBox::information(this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                             QMessageBox::Yes, QMessageBox::No);
+       if (answer == QMessageBox::Yes)
+           close();
+       else if (!gamestopped)
+           snake->restart();
+   }
    if (gamestopped) {
-        if (waitover)
-           newGame();
+        if (waitover) {
+           if (event->key() == Key_Enter)
+               newGame();
+        }
         else
            return;
    }
@@ -217,3 +252,41 @@ void SnakeGame::keyPressEvent(QKeyEvent* event)
    }
 }
 
+// np1501: from here to the end
+
+void SnakeGame::PlayMusic(QString file)
+{
+   if (!soundReady)
+       return;
+   if (!IsMp3OnIdle() || !soundFree)
+       StopMusic();
+   char name[256];
+   memset(name, 0, 256);
+   memset(name, 0, 256);
+   QString path;
+   path = getenv("OPIEDIR");
+   path += "/data/minigame/snake/";
+   QString full = path + file;
+   strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(full));
+   playmp3(name);
+}
+
+void SnakeGame::StopMusic()
+{
+   if (!IsMp3OnIdle())
+       StopMp3();
+}
+
+void SnakeGame::focusInEvent(QFocusEvent* event)
+{
+   if (!gamestopped)
+       snake->restart();
+   QMainWindow::focusInEvent(event);
+}
+
+void SnakeGame::focusOutEvent(QFocusEvent* event)
+{
+   if (!gamestopped)
+       snake->pause();
+   QMainWindow::focusOutEvent(event);
+}

@@ -171,7 +171,8 @@ bool Wall::isFree( int x, int y )
         // check whether there is a ball at the moment
         QCanvasItemList cols = m_field->collisions( QRect(x*TILE_SIZE, y*TILE_SIZE,
                                                           TILE_SIZE, TILE_SIZE) );
-        if ( cols.count()==0 )
+        // np1501: the arrow in the corner does not count
+        if ( cols.count()==0 || ( cols.count()==1 && x<4 && y<4 ) )
             return true;
     }
 
@@ -265,7 +266,7 @@ void JezzField::setPixmaps( QPixmap tiles )
 JezzView::JezzView(QCanvas* viewing, QWidget* parent, const char* name, WFlags f)
    : QCanvasView( viewing, parent, name, f ), m_vertical( false )
 {
-   setResizePolicy( AutoOne );
+   // np1501: no setResizePolicy( AutoOne )
    setHScrollBarMode( AlwaysOff );
    setVScrollBarMode( AlwaysOff );
 
@@ -295,11 +296,11 @@ void JezzView::changeCursor()
 
 /*************************************************************************/
 
-JezzGame::JezzGame( int ballNum, QWidget *parent, const char *name )
-    : QWidget( parent, name ), m_wall1( 0 ), m_wall2( 0 ),
+JezzGame::JezzGame( int ballNum, QWidget *parent, const char *name, WFlags f, bool hasTaskBar )
+    : NMQWidget( parent, name, f, hasTaskBar ), m_wall1( 0 ), m_wall2( 0 ),
       m_text( 0 ), m_running( false ), m_percent( 0 ), m_pictured( false )
 {
-   QString path = QPEApplication::qpeDir()+"pics/bounce/";
+   QString path = QPEApplication::qpeDir()+"pics/np1000/bounce/";
 
    // load gfx
    m_ballPixmaps = new QCanvasPixmapArray( path + "ball%1.png", 25 );
@@ -519,7 +520,7 @@ void JezzGame::buildWall( int x, int y, bool vertical )
    {
       // check whether there is a ball at the moment
       QCanvasItemList cols = m_field->collisions( QRect(x*TILE_SIZE, y*TILE_SIZE, TILE_SIZE, TILE_SIZE) );
-      if ( cols.count()>0 )
+      if ( cols.count()>0 && x>=4 && y>=4 )     // np1501: not in the corner with the arrow
       {
          //kdDebug() << "Direct collision" << endl;
          emit ballCollision( (Ball*)cols.first(), x, y, TILE_WALLUP );

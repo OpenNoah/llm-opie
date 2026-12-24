@@ -39,7 +39,7 @@ Snake::Snake(QCanvas* c)
 void Snake::createSnake()
 {
    snakeparts = new QCanvasPixmapArray();
-   QString s0 = Resource::findPixmap("snake/s0001");
+   QString s0 = Resource::findPixmap("np1000/snake/s0001");
    s0.replace(QRegExp("0001"),"%1");
    snakeparts->readPixmaps(s0, 15);
  
@@ -65,15 +65,16 @@ void Snake::createSnake()
    end->move(2, 16);
  
    currentdir = right; 
-   speed = 250;
+   speed = 400;    // np1501: was 250
    autoMoveTimer->start(speed);
    moveSnake();
 }
 
 void Snake::increaseSpeed()
 {
-   if (speed > 150) 
-       speed = speed - 5;
+   // np1501: from 400 to 200 in steps of 10 (was 250 to 150 in steps of 5)
+   if (speed > 200) 
+       speed = speed - 10;
    autoMoveTimer->start(speed);
 }
 
@@ -174,6 +175,17 @@ void Snake::extendSnake()
 {
    grow++;
 }         
+
+// np1501: the game rests while another window has the focus
+void Snake::pause()
+{
+   autoMoveTimer->stop();
+}
+
+void Snake::restart()
+{
+   move(currentdir);
+}
 
 void Snake::moveSnake()
 {

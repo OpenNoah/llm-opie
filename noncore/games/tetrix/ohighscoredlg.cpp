@@ -28,6 +28,12 @@
 
 #include "ohighscoredlg.h"
 
+// np1501
+#include <qpe/resource.h>
+#include <qpushbutton.h>
+#include <qpainter.h>
+#include <qimage.h>
+
 OHighscore::OHighscore( int score , int playerLevel ) : playerData()
 {
 	pLevel = playerLevel;
@@ -49,7 +55,7 @@ void OHighscore::getList()
 
 	int rest = 1;	//for the filling up later
 
-	for ( int i = 1 ; i < 11 ; i++ )
+	for ( int i = 1 ; i < 7 ;	/* np1501: six, was 11 */ i++ )
 	{
 		if ( cfg.hasGroup( QString::number( i ) ) )
 		{
@@ -57,7 +63,7 @@ void OHighscore::getList()
 			int temp = cfg.readNumEntry( "Points" );
 
 			t_playerData *pPlayerData = new t_playerData;
-			pPlayerData->sName = cfg.readEntry( "Name" );
+			pPlayerData->sName = "" != cfg.readEntry( "Name" ) ? cfg.readEntry( "Name" ) : tr( "empty" );	// np1501: tr()
 			pPlayerData->points = temp;
 			pPlayerData->level = cfg.readNumEntry( "Level" );
 
@@ -69,11 +75,11 @@ void OHighscore::getList()
 	}
 
 	//now I fill up the rest of the list
-	if ( rest < 11 ) //only go in this loop if there are less than
+	if ( rest < 7 ) //only go in this loop if there are less than
 					 //10 highscoreentries
 	{
 		lowest = 0;
-		for ( ; rest < 11 ; rest++ )
+		for ( ; rest < 7 ; rest++ )
 		{
 			t_playerData *pPlayerData = new t_playerData;
 			pPlayerData->sName = tr( "empty");
@@ -108,7 +114,7 @@ void OHighscore::insertData( QString name , int punkte , int playerLevel )
 		if ( punkte > Run->points )
 		{
 			t_playerData* temp = new t_playerData;
-			temp->sName = name;
+			temp->sName = "" != name ? name : tr( "empty" );	// np1501: tr()
 			temp->points = punkte;
 			temp->level = playerLevel;
 
@@ -135,72 +141,115 @@ void OHighscore::insertData( QString name , int punkte , int playerLevel )
 	} 
 }
 
+// np1501: from here to the end; was an own dialog and a list view
+
 QString OHighscore::getName()
 {
 	QString name;
-	QDialog *d = new QDialog ( this, 0, true );
-	d->setCaption( tr( "Enter your name!" ));
-	QLineEdit *ed = new QLineEdit ( d );
-	( new QVBoxLayout ( d, 3, 3 ))->addWidget ( ed );
-	ed->setFocus ( );
-
-    if ( d->exec() == QDialog::Accepted ) {
-        name = ed->text();
-    }
-    //delete d;
+	nameDialog = new GetNameDialog( 0, 0, true );
+	if ( nameDialog->exec( FALSE ) == QDialog::Accepted )
+		name = nameDialog->getname();
 	return name;
 }
 
-OHighscoreDialog::OHighscoreDialog(OHighscore *highscore, QWidget *parent, const char *name, bool modal) : QDialog(parent, name, modal)
+GetNameDialog::GetNameDialog( QWidget *parent, const char *name, bool modal ) : NMQDialog( parent, name, modal )
+{
+	setCaption( tr( "Enter your name" ) );
+	setFixedSize( 150, 80 );
+	clearWFlags( WStyle_ContextHelp );
+	edit = new QLineEdit( this );
+	edit->resize( 130, 20 );
+	edit->setGeometry( 10, 5, 130, 20 );
+	edit->setMaxLength( 4 );
+	edit->setDefInputMethods( 14360, 8 );
+	ok = new QPushButton( tr( "OK" ), this );
+	ok->resize( 60, 25 );
+	ok->setGeometry( 45, 40, 60, 25 );
+	connect( ok, SIGNAL(clicked()), this, SLOT(accept()) );
+}
+
+GetNameDialog::~GetNameDialog()
+{
+}
+
+QString GetNameDialog::getname()
+{
+	QString name;
+	name = edit->text();
+	if ( !name.isEmpty() )
+		return name;
+	return QString::null;
+}
+
+OHighscoreDialog::OHighscoreDialog(OHighscore *highscore, QWidget *parent, const char *name, bool modal)
+	: QDialog(parent, name, modal, WStyle_Customize | WStyle_NoBorder)
 {
 	hs_ = highscore;
-	setCaption( tr( "Highscores" ) );
-	vbox_layout = new QVBoxLayout( this, 4 , 4 );
-	list = new QListView( this );
-	list->setSorting( -1 );
-	list->addColumn( tr( "#" ));
-	list->addColumn( tr( "Name" ));
-	list->addColumn( tr( "Points" ));
-	list->addColumn( tr( "Level" ));
-
-	createHighscoreListView();
-	
-	vbox_layout->addWidget( list );
+	setFixedSize( 320, 240 );
+	QImage bgimg = Resource::loadImage( "np1000/tetrix/bgimg" );
+	QPixmap bg;
+	bg.convertFromImage( bgimg.smoothScale( width(), height() ) );
+	setBackgroundPixmap( bg );
 	QPEApplication::showDialog( this );
 }
 
-void OHighscoreDialog::createHighscoreListView()
+// The first six
+void OHighscoreDialog::paintEvent( QPaintEvent *e )
 {
-	int pos = 10;
+	QImage backImage = Resource::loadImage( "np1000/tetrix/goback" );
+	QPixmap back;
+	back.convertFromImage( backImage );
+
+	QRect r = e->rect();
+	QPixmap pix( r.size() );
+	pix.fill( this, r.topLeft() );
+	QPainter p( &pix, this );
+	p.translate( -r.x(), -r.y() );
+	p.drawPixmap( 120, 200, QPixmap( back ) );
+	p.setPen( white );
+	p.drawText( 125, 25, tr( "Hight Score" ) );
+	p.drawText( 20, 45, tr( "NO." ) );
+	p.drawText( 80, 45, tr( "Name" ) );
+	p.drawText( 160, 45, tr( "Points" ) );
+	p.drawText( 240, 45, tr( "Level" ) );
+
+	int pos = 1;
 	int points_ = 0;
 	int level_ = 0;
-	QListViewItem * Prev = 0;
-
-        for ( t_playerData * Run = hs_->playerData.first(); 
-              Run != 0; 
-              Run=hs_->playerData.next() )
-        {
-                QListViewItem *item;
-
-		if( Prev ) {
-                  // after previous
-                  item = new QListViewItem( list, Prev );
-                  Prev = item;
-                } else {
-                  item = new QListViewItem( list );
-
-                }
-		item->setText(  0 , QString::number( pos ) );                   //number
-		item->setText(  1 , Run->sName );                       //name
+	int y = 70;
+	for ( t_playerData * Run = hs_->playerData.first();
+	      Run != 0 && pos < 7;
+	      Run = hs_->playerData.next() )
+	{
+		p.drawText( 20, y, tr( "%1" ).arg( QString::number( pos ) ) );
+		p.drawText( 80, y, tr( "%1" ).arg( Run->sName ) );
 		if ( Run->points  == -1 )
 			points_ = 0;
 		else points_ =  Run->points;
 		if ( Run->level  == -1 )
-                    level_ = 0;
+			level_ = 0;
 		else level_ =  Run->level;
-		item->setText(  2 , QString::number( points_ ) );   //points
-		item->setText(  3 , QString::number( level_ ) );    //level
-		pos--;
+		p.drawText( 160, y, tr( "%1" ).arg( QString::number( points_ ) ) );
+		p.drawText( 240, y, tr( "%1" ).arg( QString::number( level_ ) ) );
+		pos++;
+		y += 25;
 	}
+	p.end();
+	bitBlt( this, r.topLeft(), &pix );
 }
 
+// The button "back"
+int OHighscoreDialog::validRect( QMouseEvent *e )
+{
+	if ( e->x() >= 120 && e->x() <= 200 && e->y() >= 200 && e->y() <= 235 )
+		return 1;
+	return 0;
+}
+
+void OHighscoreDialog::mouseReleaseEvent( QMouseEvent *e )
+{
+	unsigned char button = validRect( e );
+	if ( button == 1 )
+		close();
+	QDialog::mouseReleaseEvent( e );
+}

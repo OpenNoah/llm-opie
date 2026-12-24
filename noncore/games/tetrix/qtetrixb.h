@@ -41,7 +41,7 @@ public slots:
     void      updateNext()	{ GenericTetrix::updateNext(); }
     void      key(QKeyEvent *e) { keyPressEvent(e); }
     void      start()		{ startGame(); }
-    void      pause();
+    void      pause(bool);          // np1501: was without argument
 
 signals:
     void      gameOverSignal();
@@ -56,6 +56,8 @@ public:       // until we have keyboard focus, should be protected
 private:
     void      drawContents( QPainter * );
     void      resizeEvent( QResizeEvent * );
+    void      focusInEvent( QFocusEvent * );    // np1501
+    void      focusOutEvent( QFocusEvent * );   // np1501
     void      drawSquare(int x,int y,int value);
     void      drawNextSquare(int x,int y,int value);
     void      updateRemoved(int noOfLines);

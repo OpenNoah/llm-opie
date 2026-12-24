@@ -36,5 +36,5 @@ public:
 
 private:
     QCanvasPixmapArray* basearray;
-    Sound kaboom, ohdear;
+    QString sound1, sound2, sound3;     // np1501: never used (were Sound kaboom, ohdear)
 };

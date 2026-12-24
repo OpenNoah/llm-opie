@@ -30,6 +30,17 @@
 
 #include "ohighscoredlg.h"
 
+// np1501
+#include <qpe/qpeapplication.h>
+#include <qimage.h>
+#include <qmessagebox.h>
+#include <qtextcodec.h>
+#include <stdlib.h>
+#include <string.h>
+#include "madplayer.h"
+#include "madplayerinit.h"
+extern "C" int playmp3(const char *);
+
 
 void drawTetrixButton( QPainter *p, int x, int y, int w, int h,
 		       const QColor *color )
@@ -48,25 +59,27 @@ void drawTetrixButton( QPainter *p, int x, int y, int w, int h,
 	w -= 2;
 	h -= 2;
 	fc = *color;
+	p->fillRect( x, y, w, h, fc );
     }
-    else
+    else {
 	fc = p->backgroundColor();
-    p->fillRect( x, y, w, h, fc );
+	p->fillRect( x, y, w, h, fc );
+    }
 }
 
 
 ShowNextPiece::ShowNextPiece( QWidget *parent, const char *name )
     : QFrame( parent, name )
 {
-    setFrameStyle( QFrame::Panel | QFrame::Sunken );
+    setFrameStyle( NoFrame );       // np1501: was Panel | Sunken
     xOffset = -1;     // -1 until first resizeEvent.
 }
 
 void ShowNextPiece::resizeEvent( QResizeEvent *e )
 {
     QSize sz = e->size();
-    blockWidth  = (sz.width()  - 3)/5;
-    blockHeight = (sz.height() - 3)/6;
+    blockWidth  = (sz.width()  - 3)/5 + 2;      // np1501: + 2
+    blockHeight = (sz.height() - 3)/6 + 2;      // np1501: + 2
     xOffset     = (sz.width()  - 3)/5;
     yOffset     = (sz.height() - 3)/6;
 }
@@ -95,66 +108,50 @@ void ShowNextPiece::drawNextSquare(int x, int y,QColor *color)
 
 
 QTetrix::QTetrix( QWidget *parent, const char *name, WFlags f )
-    : QMainWindow( parent, name, f )
+    : QMainWindow( parent, name, WStyle_Customize | WStyle_NoBorder ),      // np1501: f
+      showScore( 0 ), showLevel( 0 ), showLines( 0 )
 {
-    setIcon( Resource::loadPixmap( "tetrix_icon" ) );
-    setCaption( tr("Tetrix" ) );
+    // np1501: the whole screen with a picture behind everything; fixed places, no labels, no button
+    setFixedSize( 320, 240 );
+    QImage bgimg = Resource::loadImage( "np1000/tetrix/bgimg" );
+    QPixmap bg;
+    bg.convertFromImage( bgimg.smoothScale( width(), height() ) );
+    setBackgroundPixmap( bg );
 
     QTime t = QTime::currentTime();
     TetrixPiece::setRandomSeed( (((double)t.hour())+t.minute()+t.second())/
                                  (24+60+60) );
 
-    QWidget *gameArea = new QWidget( this );
-    setCentralWidget( gameArea );
-
-    QGridLayout *gl = new QGridLayout( gameArea, 5, 3, 8 );
-    gl->setColStretch( 1, 5 );
-    gl->setColStretch( 2, 10 );
-
-    QLabel *l;
-    l = new QLabel( tr("Next"), gameArea );
-    gl->addWidget( l, 0, 0 );
-    showNext    = new ShowNextPiece(gameArea);
+    showNext    = new ShowNextPiece( this );
     showNext->setBackgroundColor(QColor(0,0,0));
-    gl->addWidget( showNext, 0, 1 );
+    showNext->setGeometry( 215, 35, 50, 50 );
 
-    l = new QLabel( tr("Score"), gameArea );
-    gl->addWidget( l, 1, 0 );
-    showScore   = new QLabel(gameArea);
-    gl->addWidget( showScore, 1, 1 );
-    l = new QLabel( tr("Level"), gameArea );
-    gl->addWidget( l, 2, 0 );
-    showLevel   = new QLabel(gameArea);
-    gl->addWidget( showLevel, 2, 1 );
-    l = new QLabel( tr("Removed"), gameArea );
-    gl->addWidget( l, 3, 0 );
-    showLines   = new QLabel(gameArea);
-    gl->addWidget( showLines, 3, 1 );
-
-    board = new QTetrixBoard(gameArea);
+    board = new QTetrixBoard( this );
     board->setBackgroundColor(QColor(0,0,0));
-    gl->addMultiCellWidget( board, 0, 4, 2, 2 );
-
-    QPushButton *pb = new QPushButton( tr("Start"), gameArea );
-    pb->setFocusPolicy( NoFocus );
-    connect( pb, SIGNAL( clicked() ), board, SLOT( start() ) );
-    gl->addMultiCellWidget( pb, 4, 4, 0, 1 );
+    board->setGeometry( 10, 10, 160, 220 );
 
     connect( board, SIGNAL(gameOverSignal()), SLOT(gameOver()) );
     connect( board, SIGNAL(drawNextSquareSignal(int,int,QColor*)), this,
 	     SLOT(setNext(int,int,QColor*)) );
     connect( showNext, SIGNAL(update()), board, SLOT(updateNext()) );
-    connect( board, SIGNAL(updateScoreSignal(int)), showScore, SLOT(setNum(int)) );
-    connect( board, SIGNAL(updateLevelSignal(int)), showLevel, SLOT(setNum(int)) );
-    connect( board, SIGNAL(updateRemovedSignal(int)), showLines, SLOT(setNum(int)) );
+    connect( board, SIGNAL(updateScoreSignal(int)), SLOT(setScore(int)) );
+    connect( board, SIGNAL(updateLevelSignal(int)), SLOT(setLevel(int)) );
+    connect( board, SIGNAL(updateRemovedSignal(int)), SLOT(setLines(int)) );
 
-    showScore->setNum( 0 );
-    showLevel->setNum( 0 );
-    showLines->setNum( 0 );
     board->revealNextPiece(TRUE);
     board->setFocusPolicy( StrongFocus );
     
     QTimer::singleShot( -1, this, SLOT(setup()) );
+
+    // np1501
+#ifndef __mips__
+    soundReady = 0;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if ( IsMp3OnIdle() ) {
+        soundReady = InitMp3();
+        soundFree = 0;
+    }
 }
 
 void QTetrix::setup()
@@ -164,9 +161,15 @@ void QTetrix::setup()
 
 void QTetrix::gameOver()
 {
-	OHighscore *hs = new OHighscore( showScore->text().toInt() , showLevel->text().toInt() );
-	if ( hs->isNewhighscore )
-		hs->insertData( hs->getName(), showScore->text().toInt() , showLevel->text().toInt() );
+	OHighscore *hs = new OHighscore( showScore, showLevel );
+	if ( hs->isNewhighscore ) {
+		// np1501: a dialog of its own
+		QString name = QString::null;
+		GetNameDialog *dlg = new GetNameDialog( this, 0, true );
+		if ( dlg->exec( FALSE ) == QDialog::Accepted )
+			name = dlg->getname();
+		hs->insertData( name, showScore, showLevel );
+	}
 	OHighscoreDialog hscdlg( hs, this, "OHighscoreDialog", true );
 	hscdlg.exec();
 }
@@ -205,4 +208,107 @@ void QTetrix::resizeEvent( QResizeEvent * )
         heightFactor = 1;
     widthFactor > heightFactor ? showNext->resize( heightFactor * 5 + 2, heightFactor * 6 + 2 )
                                : showNext->resize( widthFactor * 5 + 2, widthFactor * 6 + 2 );
+}
+
+// np1501: from here to the end
+
+void QTetrix::setScore( int score )
+{
+    showScore = score;
+    repaint( 200, 120, 120, 80, FALSE );
+}
+
+void QTetrix::setLevel( int level )
+{
+    showLevel = level;
+    repaint( 200, 120, 120, 80, FALSE );
+}
+
+void QTetrix::setLines( int lines )
+{
+    if ( lines != 0 )
+        PlayMusic( "remove.mp3" );
+    showLines = lines;
+    repaint( 200, 120, 120, 80, FALSE );
+}
+
+void QTetrix::paintEvent( QPaintEvent *e )
+{
+    QImage frameImage = Resource::loadImage( "np1000/tetrix/frame" );
+    QPixmap frame;
+    frame.convertFromImage( frameImage.smoothScale( width(), height() ) );
+    QImage startImage = Resource::loadImage( "np1000/tetrix/start" );
+    QPixmap start;
+    start.convertFromImage( startImage );
+
+    QRect r = e->rect();
+    QPixmap pix( r.size() );
+    pix.fill( this, r.topLeft() );
+    QPainter p( &pix, this );
+    p.translate( -r.x(), -r.y() );
+    p.drawPixmap( 0, 0, QPixmap( frame ) );
+    p.drawPixmap( 205, 200, QPixmap( start ) );
+    p.setPen( white );
+    p.drawText( 200, 30, tr("Next Piece") );
+    p.drawText( 200, 160, tr("Level") );
+    p.drawText( 280, 160, tr("%1").arg( showLevel ) );
+    p.drawText( 200, 180, tr("Removed") );
+    p.drawText( 280, 180, tr("%1").arg( showLines ) );
+    p.drawText( 220, 125, tr("Score") );
+    p.setPen( yellow );
+    p.drawText( 235, 140, tr("%1").arg( showScore ) );
+    p.end();
+    bitBlt( this, r.topLeft(), &pix );
+}
+
+// The button "start"
+int QTetrix::validRect( QMouseEvent *e )
+{
+    if ( e->x() >= 205 && e->x() <= 285 && e->y() >= 200 && e->y() <= 235 )
+        return 1;
+    return 0;
+}
+
+void QTetrix::mouseReleaseEvent( QMouseEvent *e )
+{
+    unsigned char button = validRect( e );
+    if ( button == 1 )
+        board->startGame();
+    QMainWindow::mouseReleaseEvent( e );
+}
+
+bool QTetrix::event( QEvent *e )
+{
+    if ( e->type() == QEvent::Accel ) {
+        int key = ((QKeyEvent *)e)->key();
+        if ( key == Key_Escape ) {
+            if ( QMessageBox::information( this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                           QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+                quit();
+        }
+    }
+    return QMainWindow::event( e );
+}
+
+void QTetrix::PlayMusic( QString file )
+{
+    if ( !soundReady )
+        return;
+    if ( !IsMp3OnIdle() || !soundFree )
+        StopMusic();
+    char name[256];
+    memset( name, 0, 256 );
+    memset( name, 0, 256 );
+    QString path;
+    path = getenv( "OPIEDIR" );
+    path += "/data/minigame/tetrix/";
+    QString full = path + file;
+    strcpy( name, QTextCodec::codecForName("gbk")->fromUnicode( full ) );
+    playmp3( name );
+}
+
+void QTetrix::StopMusic()
+{
+    if ( !IsMp3OnIdle() )
+        StopMp3();
 }

@@ -27,6 +27,7 @@
 
 class CanvasCardGame;
 class QPopupMenu;
+class QTimer;
 
 
 class CanvasCardWindow : public QMainWindow {
@@ -42,6 +43,7 @@ public slots:
     void changeCardBacks();
     void snapToggle();
     void drawnToggle();
+    void loopMusic();           // np1501
 
 private slots:
     void initFreecell();
@@ -49,9 +51,22 @@ private slots:
     void initChicane();
     void initHarp();
     void initTeeclub();
+    // np1501
+    void dispPatienceHelp();
+    void dispFreecellHelp();
+    void dispChicaneHelp();
+    void dispHarpHelp();
+    void dispTeeclubHelp();
 
 protected:
     virtual void resizeEvent(QResizeEvent *e);
+
+    // np1501
+    virtual void focusInEvent(QFocusEvent *e);
+    virtual void focusOutEvent(QFocusEvent *e);
+    virtual bool event(QEvent *e);
+    void PlayMusic(QString file);
+    void StopMusic();
 
     void updateDraw();
 private:
@@ -66,7 +81,12 @@ private:
     QPopupMenu* options;
     QPopupMenu* settings;
     int dbf_id;
+    int help_id;                // np1501: not used
     int snap_id;
+    // np1501
+    QTimer *musicTimer;
+    int soundReady;             // result of InitMp3()
+    int soundFree;              // nobody else played when the game took the sound
 };
 
 

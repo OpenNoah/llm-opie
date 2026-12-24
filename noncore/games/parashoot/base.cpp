@@ -26,12 +26,10 @@
 int damage;
 
 Base::Base(QCanvas* canvas) :
-    QCanvasSprite(0, canvas),
-    kaboom("landmine"),
-    ohdear("crmble01")
+    QCanvasSprite(0, canvas) // np1501: the sounds have no names here
 {
    basearray = new QCanvasPixmapArray();
-   QString b0 = Resource::findPixmap("parashoot/b0001");
+   QString b0 = Resource::findPixmap("np1000/parashoot/b0001");
    b0.replace(QRegExp("0001"),"%1");
    basearray->readPixmaps(b0, 4);
    setSequence(basearray);
@@ -42,14 +40,15 @@ Base::Base(QCanvas* canvas) :
    damage = 0;
 }
 
+// np1501: without the sounds
 void Base::damageBase()
 {
    damage++;
 
    switch(damage) {
-      case 1: setFrame(1); ohdear.play(); break;
-      case 2: setFrame(2); ohdear.play(); break;
-      case 3: setFrame(3); kaboom.play(); break;
+      case 1: setFrame(1); break;
+      case 2: setFrame(2); break;
+      case 3: setFrame(3); break;
    }
    show(); 
 }

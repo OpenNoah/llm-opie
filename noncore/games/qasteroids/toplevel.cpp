@@ -33,7 +33,26 @@
 #include <qlayout.h>
 #include <qlcdnumber.h>
 
-#include <sys/utsname.h>
+// np1501
+#include <qpushbutton.h>
+#include <qmessagebox.h>
+#include <qtextcodec.h>
+#include <stdlib.h>
+#include <string.h>
+#include "helpwidget.h"
+
+extern "C" {                        // librecorder
+int InitPlayWAV(void);
+#ifdef __mips__
+int PlayWAVFile(const char *name);  // vendor bug: the second argument, loop, is missing, so it is any value
+#else
+int PlayWAVFile(const char *name, int loop);
+#define PlayWAVFile(name) PlayWAVFile(name, 0)
+#endif
+int StopPlayWAV(void);
+int DestroyPlayWAV(void);
+int IsPlayWAVOnIdle(void);
+}
 
 
 #define SB_SCORE	1
@@ -74,18 +93,12 @@ const char *soundEvents[] =
     0
 };
 
-const char *soundDefaults[] =
-{
-    "Explosion.wav",
-    "ploop.wav",
-    0
-};
-
-
 KAstTopLevel::KAstTopLevel( QWidget *parent, const char *_name, WFlags fl )
-    : QMainWindow( parent, _name, fl )
+    : QMainWindow( parent, _name, WStyle_Customize )      // np1501: was fl
 {
     setCaption( tr("Asteroids") );
+
+    setFixedSize( 320, 240 );       // np1501
 
     QPEApplication::grabKeyboard();
 
@@ -96,7 +109,7 @@ KAstTopLevel::KAstTopLevel( QWidget *parent, const char *_name, WFlags fl )
     QVBoxLayout *borderLayout = new QVBoxLayout( border );
 
     QWidget *mainWin = new QWidget( border );
-    borderLayout->addWidget( mainWin, 2, AlignHCenter );
+    borderLayout->addWidget( mainWin );     // np1501: was 2, AlignHCenter
 
     view = new KAsteroidsView( mainWin );
     connect( view, SIGNAL( shipKilled() ), SLOT( slotShipKilled() ) );
@@ -106,7 +119,6 @@ KAstTopLevel::KAstTopLevel( QWidget *parent, const char *_name, WFlags fl )
 
     QVBoxLayout *vb = new QVBoxLayout( mainWin );
     QHBoxLayout *hb = new QHBoxLayout;
-    QHBoxLayout *hbd = new QHBoxLayout;
     vb->addLayout( hb );
 
     QFont labelFont( "helvetica", 12 );
@@ -158,93 +170,16 @@ KAstTopLevel::KAstTopLevel( QWidget *parent, const char *_name, WFlags fl )
     shipsLCD->setPalette( pal );
     hb->addWidget( shipsLCD );
 
-//    hb->addStrut( 14 );
+    // np1501
+    helpButton = new QPushButton( this );
+    helpButton->resize( 16, 16 );
+    helpButton->setBackgroundColor( black );
+    helpButton->setPixmap( Resource::loadPixmap( "np1000/asteroids/help" ) );
+    helpButton->setFocusPolicy( NoFocus );
+    hb->addWidget( helpButton );
+    connect( helpButton, SIGNAL( clicked() ), SLOT( showHelp() ) );
 
     vb->addWidget( view, 10 );
-
-// -- bottom layout:
-    vb->addLayout( hbd );
-
-    QFont smallFont( "helvetica", 12 );
-    hbd->addSpacing( 5 );
-
-/*
-    label = new QLabel( tr( "T" ), mainWin );
-    label->setFont( smallFont );
-    label->setFixedWidth( label->sizeHint().width() );
-    label->setPalette( pal );
-    hbd->addWidget( label );
-
-    teleportsLCD = new QLCDNumber( 1, mainWin );
-    teleportsLCD->setFrameStyle( QFrame::NoFrame );
-    teleportsLCD->setSegmentStyle( QLCDNumber::Flat );
-    teleportsLCD->setPalette( pal );
-    teleportsLCD->setFixedHeight( 18 );
-    hbd->addWidget( teleportsLCD );
-
-    hbd->addSpacing( 10 );
-*/
-    label = new QLabel( mainWin );
-    label->setPixmap( Resource::loadPixmap("qasteroids/powerups/brake.png") );
-    label->setFixedWidth( 16 );
-    label->setPalette( pal );
-    hbd->addWidget( label );
-
-    brakesLCD = new QLCDNumber( 1, mainWin );
-    brakesLCD->setFrameStyle( QFrame::NoFrame );
-    brakesLCD->setSegmentStyle( QLCDNumber::Flat );
-    brakesLCD->setPalette( pal );
-    brakesLCD->setFixedHeight( 16 );
-    hbd->addWidget( brakesLCD );
-
-    hbd->addSpacing( 5 );
-
-    label = new QLabel( mainWin );
-    label->setPixmap( Resource::loadPixmap("qasteroids/powerups/shield.png") );
-    label->setFixedWidth( 16 );
-    label->setPalette( pal );
-    hbd->addWidget( label );
-
-    shieldLCD = new QLCDNumber( 1, mainWin );
-    shieldLCD->setFrameStyle( QFrame::NoFrame );
-    shieldLCD->setSegmentStyle( QLCDNumber::Flat );
-    shieldLCD->setPalette( pal );
-    shieldLCD->setFixedHeight( 16 );
-    hbd->addWidget( shieldLCD );
-
-    hbd->addSpacing( 5 );
-
-    label = new QLabel( mainWin );
-    label->setPixmap( Resource::loadPixmap("qasteroids/powerups/shoot.png") );
-    label->setFixedWidth( 16 );
-    label->setPalette( pal );
-    hbd->addWidget( label );
-
-    shootLCD = new QLCDNumber( 1, mainWin );
-    shootLCD->setFrameStyle( QFrame::NoFrame );
-    shootLCD->setSegmentStyle( QLCDNumber::Flat );
-    shootLCD->setPalette( pal );
-    shootLCD->setFixedHeight( 16 );
-    hbd->addWidget( shootLCD );
-
-    hbd->addStretch( 1 );
-
-    label = new QLabel( tr( "Fuel" ), mainWin );
-    label->setFont( smallFont );
-    label->setFixedWidth( label->sizeHint().width() + 5 );
-    label->setPalette( pal );
-    hbd->addWidget( label );
-
-    powerMeter = new KALedMeter( mainWin );
-    powerMeter->setFrameStyle( QFrame::Box | QFrame::Plain );
-    powerMeter->setRange( MAX_POWER_LEVEL );
-    powerMeter->addColorRange( 10, darkRed );
-    powerMeter->addColorRange( 20, QColor(160, 96, 0) );
-    powerMeter->addColorRange( 70, darkGreen );
-    powerMeter->setCount( 15 );
-    powerMeter->setPalette( pal );
-    powerMeter->setFixedSize( 60, 12 );
-    hbd->addWidget( powerMeter );
 
     shipsRemain = 3;
     showHiscores = FALSE;
@@ -253,43 +188,37 @@ KAstTopLevel::KAstTopLevel( QWidget *parent, const char *_name, WFlags fl )
     actions.insert( Qt::Key_Left, RotateLeft );
     actions.insert( Qt::Key_Right, RotateRight );
     actions.insert( Qt::Key_Enter, Shoot );
-    actions.insert( Qt::Key_Z, Teleport );
+    // np1501: other keys
+    actions.insert( Qt::Key_F9, Continue );
     actions.insert( Qt::Key_Down, Brake );
     actions.insert( Qt::Key_P, Pause );
-
-
-    struct utsname name; /* check for embedix kernel running on the zaurus, if
-			    lineo change string, this break
-			 */
-    if (uname(&name) != -1) {
-	QString release=name.release;
-	if(release.find("embedix",0,TRUE) !=-1) {
-	  actions.insert( Key_F12, Launch );
-	  actions.insert( Key_F11, Shield );
-	  actions.insert( Key_F9, NewGame );
-	} else {
-	  // ipaq
-	  actions.insert( Key_F12, Shoot );
-	  actions.insert( Key_F11, Shield );
-	  actions.insert( Key_F10, Launch );
-	  actions.insert( Key_F9, NewGame );
-	}
-      }
-
+    actions.insert( Qt::Key_Escape, Quit );
+    actions.insert( Qt::Key_F10, Shield );
 //    actions.insert( Qt::Key_S, Shield );
 //    actions.insert( Qt::Key_X, Brake );
 //    actions.insert( Qt::Key_L, Launch );
-    actions.insert( Qt::Key_Space, Shoot );
-
-    view->showText( tr( "Press Calendar to start playing" ), yellow );
-
     setFocusPolicy( StrongFocus );
 
     slotNewGame();
+
+    // np1501
+#ifndef __mips__
+    soundReady = 1;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if ( IsPlayWAVOnIdle() ) {
+        soundReady = InitPlayWAV();
+        soundFree = 0;
+    }
+    PlayMusic( "bgmusic.wav" );
+
+    shotTimer = new QTimer( this );
+    connect( shotTimer, SIGNAL( timeout() ), SLOT( slotReceiveSameKey() ) );
 }
 
 KAstTopLevel::~KAstTopLevel()
 {
+    DestroyPlayWAV();       // np1501
 }
 
 void KAstTopLevel::playSound( const char * )
@@ -321,15 +250,13 @@ void KAstTopLevel::keyPressEvent( QKeyEvent *event )
             break;
 
         case Shoot:
-            view->shoot( TRUE );
+        case Continue:              // np1501
+            if ( !gameOver && !waitShip )
+                procshoot();
             break;
 
         case Shield:
             view->setShield( TRUE );
-            break;
-
-        case Teleport:
-            view->teleport( TRUE );
             break;
 
         case Brake:
@@ -368,22 +295,17 @@ void KAstTopLevel::keyReleaseEvent( QKeyEvent *event )
             break;
 
         case Shoot:
-            view->shoot( FALSE );
+            if ( gameOver )         // np1501
+                slotNewGame();
+            else
+                view->shoot( FALSE );
             break;
 
         case Brake:
             view->brake( FALSE );
             break;
 
-        case Shield:
-            view->setShield( FALSE );
-            break;
-
-        case Teleport:
-            view->teleport( FALSE );
-            break;
-
-        case Launch:
+        case Continue:              // np1501: was Launch
             if ( waitShip )
             {
                 view->newShip();
@@ -391,15 +313,17 @@ void KAstTopLevel::keyReleaseEvent( QKeyEvent *event )
                 view->hideText();
             }
             else
-            {
-                event->ignore();
-                return;
-            }
+                view->shoot( FALSE );
             break;
 
-	case NewGame:
-	    slotNewGame();
-	    break;
+        case Quit:                  // np1501
+            view->pause( TRUE );
+            if ( QMessageBox::information( this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                           QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+                close();
+            else
+                view->pause( FALSE );
+            break;
 /*
         case Pause:
             {
@@ -458,6 +382,8 @@ void KAstTopLevel::slotNewGame()
     waitShip = FALSE;
     view->hideText();
     isPaused = FALSE;
+    shotWait = FALSE;               // np1501
+    gameOver = FALSE;               // np1501
 }
 
 void KAstTopLevel::slotShipKilled()
@@ -465,12 +391,12 @@ void KAstTopLevel::slotShipKilled()
     shipsRemain--;
     shipsLCD->display( shipsRemain-1 );
 
-    playSound( "ShipDestroyed" );
+    PlayMusic( "explode.wav" );     // np1501
 
     if ( shipsRemain > 0 )
     {
         waitShip = TRUE;
-        view->showText( tr( "Ship Destroyed.\nPress Contacts/Home key."), yellow );
+        view->showText( tr( "Ship Destroyed.\nPress F9 key to continue."), yellow );
     }
     else
     {
@@ -495,8 +421,6 @@ void KAstTopLevel::slotRockHit( int size )
 	    score += 40;
       }
 
-    playSound( "RockDestroyed" );
-
     scoreLCD->display( score );
 }
 
@@ -520,14 +444,56 @@ void KAstTopLevel::doStats()
 	 r = QString::number( (double)view->hits() / view->shots() * 100.0,
 			     'g', 2 );
 
-    view->showText( tr( "Game Over.\nPress Calendar for a new game." ), yellow, FALSE );
+    gameOver = TRUE;                // np1501
+    view->showText( tr( "Game Over.\nPress Enter for a new game." ), yellow, FALSE );
 }
 
 void KAstTopLevel::slotUpdateVitals()
 {
-    brakesLCD->display( view->brakeCount() );
-    shieldLCD->display( view->shieldCount() );
-    shootLCD->display( view->shootCount() );
-//    teleportsLCD->display( view->teleportCount() );
-    powerMeter->setValue( view->power() );
+    // np1501: nothing, was the numbers in the bottom line
+}
+
+// np1501: from here to the end
+
+void KAstTopLevel::showHelp()
+{
+    HelpWidget help( tr("helpinfo") );
+    help.setCaption( tr("help") );
+    help.exec( FALSE );
+}
+
+// One shot every 0.6 seconds
+void KAstTopLevel::procshoot()
+{
+    if ( shotWait )
+        return;
+    shotTimer->stop();
+    shotTimer->start( 600, FALSE );
+    view->shoot( TRUE );
+    if ( !waitShip && !gameOver )
+        PlayMusic( "shoot.wav" );
+    shotWait = TRUE;
+}
+
+void KAstTopLevel::PlayMusic(QString file)
+{
+    if (soundReady)
+        return;
+    if (!IsPlayWAVOnIdle() || !soundFree)
+        StopMusic();
+    char name[256];
+    memset(name, 0, 256);
+    memset(name, 0, 256);
+    QString path;
+    path = getenv("OPIEDIR");
+    path += "/data/minigame/asteroids/";
+    QString full = path + file;
+    strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(full));
+    PlayWAVFile(name);
+}
+
+void KAstTopLevel::StopMusic()
+{
+    if (!IsPlayWAVOnIdle())
+        StopPlayWAV();
 }

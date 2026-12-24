@@ -39,6 +39,8 @@ public:
    int lookUpPiece(Direction currentdir, Direction newdir);
    void setScore(int amount);
    int getScore();
+   void pause();      // np1501
+   void restart();    // np1501
 
 signals:
    void dead();

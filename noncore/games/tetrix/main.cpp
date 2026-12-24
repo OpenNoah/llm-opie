@@ -21,8 +21,21 @@
 #include "qtetrix.h"
 
 
-#include <opie2/oapplicationfactory.h>
+// np1501: a program of its own (was OPIE_EXPORT_APP( OApplicationFactory<QTetrix> ))
+#include <qpe/qpeapplication.h>
+#include <qtextcodec.h>
 
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<QTetrix> )
+extern "C" int judgePassword(int, int);     // libpassword: 0 if the user may not play
+
+int main(int argc, char **argv)
+{
+    QPEApplication app(argc, argv);
+    app.setDefaultCodec(QTextCodec::codecForName("gbk"));
+    if (!judgePassword(1, 0))
+        return 0;
+    QTetrix game;
+    app.setMainWidget(&game);
+    game.show();
+    return app.exec();
+}
 

@@ -11,6 +11,11 @@ class QWidget;
 class QVBoxLayout;
 class QListView;
 
+#include "nmqdialog.h"		// np1501
+
+class QLineEdit;
+class QPushButton;
+
 #include <qdialog.h>
 #include <qlist.h>
 
@@ -22,6 +27,21 @@ public :
 	QString sName;
 	int points;
 	int level;
+};
+
+// np1501: asks for the name of the player
+class GetNameDialog : public NMQDialog
+{
+	Q_OBJECT
+
+	public:
+		GetNameDialog( QWidget *parent, const char *name = 0, bool modal = false );
+		~GetNameDialog();
+		QString getname();
+
+	private:
+		QLineEdit *edit;
+		QPushButton *ok;
 };
 
 class OHighscore : public QWidget
@@ -49,10 +69,11 @@ class OHighscore : public QWidget
 		QList<t_playerData> playerData;
 		
 		/*
-		 * As Qt/e does not support QInputDialog I did that code myself
+		 * asks for the name of the player (np1501: with GetNameDialog; not called, QTetrix::gameOver() does it itself)
 		 */
 		QString getName();
 	private:
+		GetNameDialog *nameDialog;	// np1501
 
 		/*
 		 * the lowest score in the highscorelist
@@ -85,12 +106,9 @@ class OHighscoreDialog : public QDialog
 	private:
 		OHighscore *hs_;
 	
-		QVBoxLayout *vbox_layout;
-		
-		/*
-		 * this method creates the QListView with all data
-		 */
-		void createHighscoreListView();
-
-		QListView *list;
+		// np1501: drawn by hand, was a list view
+		void paintEvent( QPaintEvent * );
+		void mouseReleaseEvent( QMouseEvent * );
+		int validRect( QMouseEvent * );
 };
+

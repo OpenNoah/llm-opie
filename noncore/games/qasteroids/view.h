@@ -53,13 +53,14 @@ public:
     void endGame();
     void newShip();
 
-    void rotateLeft( bool r ) { rotateL = r; rotateSlow = 5; }
-    void rotateRight( bool r ) { rotateR = r; rotateSlow = 5; }
-    void thrust( bool t ) { thrustShip = t && shipPower > 0; }
+    // np1501: the ship looks and moves to one of four sides, was turning, thrust and brake
+    void rotateLeft( bool r ) { rotateL = r; moveShip = r; }
+    void rotateRight( bool r ) { rotateR = r; moveShip = r; }
+    void thrust( bool t ) { moveUp = t; moveShip = t; }
     void shoot( bool s ) { shootShip = s; shootDelay = 0; }
     void setShield( bool s );
     void teleport( bool te) { teleportShip = te && mTeleportCount; }
-    void brake( bool b );
+    void brake( bool b ) { moveDown = b; moveShip = b; }
     void pause( bool p);
 
     void showText( const QString &text, const QColor &color, bool scroll=TRUE );
@@ -114,10 +115,11 @@ private:
 
     bool rotateL;
     bool rotateR;
-    bool thrustShip;
+    bool moveUp;            // np1501
+    bool moveDown;          // np1501
+    bool moveShip;          // np1501: was thrustShip
     bool shootShip;
     bool teleportShip;
-    bool brakeShip;
     bool pauseShip;
     bool shieldOn;
 

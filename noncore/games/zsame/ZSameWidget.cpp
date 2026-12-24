@@ -21,8 +21,6 @@
 
 #include <stdio.h>
 
-#include <opie2/oapplicationfactory.h>
-
 #include <qpe/resource.h>
 
 #include <qtoolbar.h>
@@ -33,6 +31,17 @@
 
 #include <kapplication.h>
 
+// np1501
+#include <qlabel.h>
+#include <qimage.h>
+#include <qtextcodec.h>
+#include <qpe/qcopenvelope_qws.h>
+#include <stdlib.h>
+#include <string.h>
+#include "madplayer.h"
+#include "madplayerinit.h"
+extern "C" int playmp3(const char *);
+
 #include "ZSameWidget.h"
 
 static int default_colors=3;
@@ -40,53 +49,65 @@ static int default_colors=3;
 #define i18n tr
 
 
-using namespace Opie::Core;
-OPIE_EXPORT_APP( OApplicationFactory<ZSameWidget> )
+// np1501: the program starts in main.cpp (was OPIE_EXPORT_APP( OApplicationFactory<ZSameWidget> ))
 
 
 
 ZSameWidget::ZSameWidget( QWidget* parent, const char* name,  WFlags fl )
-    : QMainWindow( parent, name, fl )
+    : QMainWindow( parent, name, WStyle_Customize | WStyle_NoBorder )      // np1501: fl
 {
     setCaption(tr("ZSame"));
+
+    // np1501: the whole screen, with a picture behind everything
+    setFixedSize(320, 240);
+    QCopEnvelope("QPE/TaskBar", "hideTaskBar()");
+    QImage bgimg = Resource::loadImage("np1000/zsame/bgimg");
+    QPixmap bg;
+    bg.convertFromImage(bgimg.smoothScale(width(), height()));
+    setBackgroundPixmap(bg);
 
     setToolBarsMovable( false );
     QToolBar* con = new QToolBar( this );
     con->setHorizontalStretchable( true );
-    QMenuBar* mb = new QMenuBar( con );
+    con->setBackgroundPixmap(*con->parentWidget()->backgroundPixmap());
+    con->setBackgroundOrigin(ParentOrigin);
     QToolBar* tb = new QToolBar( this );
-
-    QPopupMenu* fileMenu = new QPopupMenu( this );
+    tb->setBackgroundPixmap(*tb->parentWidget()->backgroundPixmap());
+    tb->setBackgroundOrigin(ParentOrigin);
+    // np1501: no menu, only the buttons
 
     QAction* a = new QAction(tr("New Game"), Resource::loadIconSet("new") ,
                              QString::null, 0, this, "new_icon");
-    a->addTo( fileMenu );
     a->addTo( tb );
     connect(a, SIGNAL(activated()), this, SLOT(m_new()));
 
     a = new QAction(tr("Restart This Board"), Resource::loadIconSet("redo"),
                               QString::null, 0, this, "restart_board" );
-    a->addTo( fileMenu );
     connect( a, SIGNAL(activated()), this, SLOT(m_restart()));
     restart = a;
 
     a = new QAction( tr("Undo"), Resource::loadIconSet("undo"),
                      QString::null, 0, this, "undo_action" );
-    a->addTo( fileMenu );
     a->addTo( tb );
     connect( a, SIGNAL(activated()), this, SLOT(m_undo()));
 
     a = new QAction(tr("Quit"), Resource::loadIconSet("quit_icon"),
                               QString::null, 0, this, "quit_action");
-    a->addTo( fileMenu );
     a->addTo( tb );
     connect(a, SIGNAL(activated()), this, SLOT(m_quit()));
 
-    mb->insertItem(tr("Game" ), fileMenu );
+    // np1501: the score
+    scoreLabel = new QLabel(this);
+    scoreLabel->setGeometry(30, 0, 80, 25);
+    scoreLabel->setText(tr("Score: 0"));
+    scoreLabel->setBackgroundPixmap(*scoreLabel->parentWidget()->backgroundPixmap());
+    scoreLabel->setBackgroundOrigin(ParentOrigin);
 
     int foo[2];
     desktop_widget(foo);
     stone = new StoneWidget(this,foo[0],foo[1]);
+    stone->setBackgroundPixmap(*stone->parentWidget()->backgroundPixmap());     // np1501
+    stone->setBackgroundOrigin(ParentOrigin);
 
     connect( stone, SIGNAL(s_gameover()), this, SLOT(gameover()));
 
@@ -103,9 +124,20 @@ ZSameWidget::ZSameWidget( QWidget* parent, const char* name,  WFlags fl )
 
 
     setScore(0);
+
+    // np1501
+#ifndef __mips__
+    soundReady = 0;      // vendor bug: not set if another program is playing; here the game is silent then
+#endif
+    soundFree = 1;
+    if (IsMp3OnIdle()) {
+        soundReady = InitMp3();
+        soundFree = 0;
+    }
 }
 
 ZSameWidget::~ZSameWidget() {
+    DestroyMp3();       // np1501
 
 }
 
@@ -202,11 +234,13 @@ void ZSameWidget::setMarked(int ) {
 }
 
 void ZSameWidget::stonesRemoved(int,int) {
+    PlayMusic("click.mp3");     // np1501
 //	KNotifyClient::event("stones removed",
 //	   i18n("%1 stones removed.").arg(stone->marked()));
 }
 
-void ZSameWidget::setScore(int ) {
+void ZSameWidget::setScore(int score) {
+    scoreLabel->setText(tr("Score: %1").arg(score));    // np1501
 //  status->changeItem(i18n("Score: %1").arg(score, 6),4);
 //  undo->setEnabled(stone->undoPossible());
 //  restart->setEnabled(!stone->isOriginalBoard());
@@ -217,12 +251,12 @@ void ZSameWidget::gameover() {
   if (stone->hasBonus()) {
 	  QMessageBox::information(this,i18n("Game won"),
 		  i18n("<qt>You even removed the last stone, great job! "
-			   "This gave you a score of %1 in total.</qt>").arg(stone->score()));
+			   "This gave you a score of %1 in total.\nPress Enter to begin a new game.</qt>").arg(stone->score()));
           stone->clearBonus();
   } else {
 	  QMessageBox::information(this,i18n("Game over"),
 		  i18n("<qt>There are no more removeable stones. "
-			   "You got a score of %1 in total.</qt>").arg(stone->score()));
+			   "You got a score of %1 in total.\nPress Enter to begin a new game.</qt>").arg(stone->score()));
   }
   stone->unmark();
 }
@@ -232,8 +266,8 @@ void ZSameWidget::desktop_widget(int *f)const{
     QWidget* wid = QApplication::desktop();
     /*  width > height landscape mode */
     if ( wid->width() > wid->height() ) {
-        f[0]=15;
-        f[1]=9;
+        f[0]=16;       // np1501: was 15
+        f[1]=10;       // np1501: was 9
     }
     /* normal */
     else{
@@ -242,4 +276,41 @@ void ZSameWidget::desktop_widget(int *f)const{
     }
 }
 
+// np1501: from here to the end
 
+bool ZSameWidget::event(QEvent *e)
+{
+    if (e->type() == QEvent::Accel) {
+        int key = ((QKeyEvent *)e)->key();
+        if (key == Key_Escape) {
+            if (QMessageBox::information(this, tr("Tips"), tr("<qt>Do you want to leave game?</qt>"),
+                                         QMessageBox::Yes, QMessageBox::No) == QMessageBox::Yes)
+                m_quit();
+        } else if (key == Key_Enter)
+            m_restart();
+    }
+    return QMainWindow::event(e);
+}
+
+void ZSameWidget::PlayMusic(QString file)
+{
+    if (!soundReady)
+        return;
+    if (!IsMp3OnIdle() || !soundFree)
+        StopMusic();
+    char name[256];
+    memset(name, 0, 256);
+    memset(name, 0, 256);
+    QString path;
+    path = getenv("OPIEDIR");
+    path += "/data/minigame/zsame/";
+    QString full = path + file;
+    strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(full));
+    playmp3(name);
+}
+
+void ZSameWidget::StopMusic()
+{
+    if (!IsMp3OnIdle())
+        StopMp3();
+}
