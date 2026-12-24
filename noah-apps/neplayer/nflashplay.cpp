@@ -203,7 +203,7 @@ void NFlashPlay::keyPressEvent(QKeyEvent *e)
             m_keyboard->raise();
         } else {
             if (!Is3GPOnIdle()) {
-                NM_RECT r = { 0, 0, NM_SCREEN_W - 1, NM_SCREEN_H - 1 };
+                NM_RECT r = { 0, 0, 0, 0 };     /* no limit */
                 Change3GPValidRect(&r);
             }
             if (NM_GetEngineStatus() == NM_ENGINE_PLAYING)
