@@ -193,6 +193,7 @@
 
 #include "dmshostinit.h"
 #include <qtextstream.h>  // not needed; with it the compiler makes the same code as the vendor's
+#include <qtoolbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 // colours of the regions, one after the other
 static QColor s_regionColors[10] = {
@@ -5103,7 +5104,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                     return;
                 if (ItemToBase(m_472, 0)->dms80() == 0)
                     return;
-                DMSTranslate::TranslateItem(ItemToBase(m_472, 0), 0, ItemToBase(m_472, 0), GetMyIndex(m_472) * 1010 + 3, pt.x() - m_64 - m_472->x(), pt.y() - m_68 - m_472->y());
+                int index = GetMyIndex(m_472);
+                DMSTranslate::TranslateItem(ItemToBase(m_472, 0), 0, ItemToBase(m_472, 0), index * 1010 + 3, pt.x() - m_64 - m_472->x(), pt.y() - m_68 - m_472->y());
                 if ((m_472->rtti() & 0xff00) != 0x400) {
                     m_64 = pt.x() - dmsInt(m_472->x());
                     m_68 = pt.y() - dmsInt(m_472->y());
@@ -5135,7 +5137,9 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
             m_456->Peel();
             if (!CheckItemMoveable(m_456))
                 return;
-            DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, pt.x() - m_64 - m_456->x(), pt.y() - m_68 - m_456->y());
+            double dx = pt.x() - m_64 - m_456->x();
+            double dy = pt.y() - m_68 - m_456->y();
+            DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, dx, dy);
             m_64 = pt.x() - dmsInt(m_456->x());
             m_68 = pt.y() - dmsInt(m_456->y());
         } else {
@@ -5207,7 +5211,9 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                 if (m_pDMSObjectList)
                     m_pDMSObjectList->addToList(m_456);
             }
-            DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, pt.x() - m_64 - m_456->x(), pt.y() - m_68 - m_456->y());
+            double dx = pt.x() - m_64 - m_456->x();
+            double dy = pt.y() - m_68 - m_456->y();
+            DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, dx, dy);
             m_64 = pt.x() - dmsInt(m_456->x());
             m_68 = pt.y() - dmsInt(m_456->y());
         }
@@ -5593,7 +5599,8 @@ void DMSHandle::MakeTangram()
     tangram->m_56.append(dialog);
     dialog->m_168 = tangram;
     for (int i = 0; i < 9; i++) {
-        QPushButton *button = new QPushButton(i < 3 ? (QWidget *)m_pDMathView : (QWidget *)dialog);
+        QWidget *parent = i < 3 ? (QWidget *)m_pDMathView : (QWidget *)dialog;
+        QPushButton *button = new QPushButton(parent);
         button->move(i * 40, 0);
         button->setFixedSize(40, 30);
         button->show();
@@ -6236,7 +6243,7 @@ void DMSHandle::setDMSshape(int shape)
     } else if (shape == 2581) {
         DMSSimulateDlg *dialog = new DMSSimulateDlg(0, 0, true);
         dialog->FillData(m_52);
-        if (dialog->exec(0) == 1 && dialog->m_276.count() >= 2) {
+        if (dialog->exec(0) == 1 && ((QCollection &)dialog->m_276).count() >= 2) {
             DMSFunctionReal *function = new DMSFunctionReal(m_52);
             function->AddPoints(dialog->m_276);
             function->m_564 = dialog->m_240->currentItem();
@@ -6377,15 +6384,18 @@ void DMSHandle::setDMSshape(int shape)
                 m_pDMathView->initialize();
         }
         DMSLinearDialog *dialog = new DMSLinearDialog(0, 0);
-        if (dialog->exec(1) == 1 && dialog->coffs().count() != 0) {
-            DMSLinearPlanning *planning = new DMSLinearPlanning(m_52);
-            if (m_pDMSObjectList)
-                m_pDMSObjectList->addToList(planning);
-            planning->m_476 = dialog->m_280;
-            planning->m_388 = dialog->coffs();
-            planning->drawregion();
-            if (m_52)
-                m_52->update();
+        if (dialog->exec(1) == 1) {
+            int count = dialog->coffs().count();
+            if (count) {
+                DMSLinearPlanning *planning = new DMSLinearPlanning(m_52);
+                if (m_pDMSObjectList)
+                    m_pDMSObjectList->addToList(planning);
+                planning->m_476 = dialog->m_280;
+                planning->m_388 = dialog->coffs();
+                planning->drawregion();
+                if (m_52)
+                    m_52->update();
+            }
         }
         if (dialog)
             delete dialog;
@@ -6396,7 +6406,7 @@ void DMSHandle::setDMSshape(int shape)
     } else if (shape == 2587) {
         ShowRegionHandle(true);
     } else if (shape == 2597) {
-        if (m_pDMSObjectList && m_pDMSObjectList->m_68) {
+        if (HOST_NOT_ZERO(m_pDMSObjectList) && m_pDMSObjectList->m_68) {
             if (QMessageBox::warning(0, QObject::tr("信息"), QObject::tr("请先保存更改。") + "\n" + QObject::tr("是否忽略更改而继续?"), QObject::tr("确定"), QObject::tr("返回"), 0, 0, 1) != 0)
                 return;
             if (m_pDMathView)

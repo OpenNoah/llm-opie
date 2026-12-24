@@ -103,7 +103,7 @@ double DMSGraphic::getUnit(double max, double min, int n, int &times)
             for (int i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
                 qDebug("v=%f,u=%d,times=%d", value, parts[i], times);
                 if (value < parts[i] * pow(10.0, times)
-                    && value >= pow(10.0, i == 2 ? times - 1 : times) * (i < 2 ? parts[i + 1] : parts[0])) {
+                    && value >= (i < 2 ? parts[i + 1] : parts[0]) * pow(10.0, i == 2 ? times - 1 : times)) {
                     qDebug("u=%d,times=%d", parts[i], times);
                     return parts[i];
                 }

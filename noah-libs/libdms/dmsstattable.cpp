@@ -1556,12 +1556,9 @@ void DMSStatTable::ShowDataMap()
                 autoTeam = true;
             DrawImage(drawType, dataType, start, step, autoTeam, teamNum != 0, axes, selected.topRow, selected.bottomRow, selected.leftCol, selected.rightCol);
         }
-        disconnect(this, 0, wizard, 0);
-    } else {
-        disconnect(this, 0, wizard, 0);
     }
-    if (wizard)
-        delete wizard;
+    disconnect(this, 0, wizard, 0);
+    delete wizard;
 }
 
 void DMSStatTable::saveDataToFile(const QString &name, QList<tag_tableList> list)
