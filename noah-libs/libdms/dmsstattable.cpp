@@ -2252,7 +2252,7 @@ QImage DMSStatTable::GetButtonImage(WindowDecorationInterface::Button button, in
 {
     int clicked = 0;
     if (state & QWSButton::MouseOver)
-        clicked = (state >> 1) & 1;
+        clicked = (state & QWSButton::Clicked) != 0;
     bool first = m_216->currentPageIndex() == 0;
     if (m_320) {
         QString names[9] = { "help", "statset", "statfunction", "statsearch", "showmap", "putout", "putin", "statop", "problem" };

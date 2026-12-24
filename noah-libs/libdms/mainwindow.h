@@ -352,7 +352,7 @@ public:
     QPushButton *           m_480;
     QLabel *                m_484;
     DMSTechKnowledge *      m_488;
-    int                     m_492;
+    QWidget *               m_492;    // never set
     QString                 m_496;
     QString                 m_500;
     int                     m_504;

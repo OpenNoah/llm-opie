@@ -4,16 +4,14 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmsline.h"
+#include "dmspoint.h"
 #include "dmstypes.h"
 #include <qcanvas.h>
 #include <qlist.h>
 #include <qstring.h>
 
-class DMSConstrainPoint;
-class DMSLine;
-class DMSPoint;
 class DMSRay;
-class DMSUnMovePoint;
 class QCanvasEllipse;
 class QCanvasItem;
 class QDataStream;
@@ -68,6 +66,10 @@ public:
     virtual void saveBaseAttr(QDataStream &);
     virtual void save(QDataStream &);
     void setBisectorNumber(int);
+    // inline in the vendor's header, names ours
+    void setPoint1(DMSPoint *point) { m_400 = point; point->AddToList(this); }
+    void setPoint2(DMSPoint *point) { m_404 = point; point->AddToList(this); }
+    void setPoint3(DMSPoint *point) { m_408 = point; point->AddToList(this); }
 
 public:
     DMSPoint *              m_400;
@@ -93,7 +95,10 @@ public:
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
     void setConstAngle(QString);
+    QString angleText() { return m_416; }
     void setAngleText(QString text) { m_416 = text; }      // inline in the vendor's header, name ours
+    void setLine(DMSLine *line) { m_400 = line; line->AddToRel(this); }
+    void setPoint(DMSPoint *point) { m_404 = point; point->AddToList(this); }
 
 public:
     DMSLine *               m_400;
@@ -118,11 +123,15 @@ public:
     virtual void loadBaseAttr(QDataStream &);
     virtual void save(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
+    // inline in the vendor's header, names ours
+    void setPoint1(DMSPoint *point) { m_400 = point; point->AddToList(this); }
+    void setPoint2(DMSPoint *point) { m_404 = point; point->AddToList(this); }
+    void setPoint3(DMSPoint *point) { m_408 = point; point->AddToList(this); }
 
 public:
-    DMSUnMovePoint *        m_400;
+    DMSPoint *              m_400;
     DMSPoint *              m_404;
-    DMSConstrainPoint *     m_408;
+    DMSPoint *              m_408;
     DMSLine *               m_412;
     DMSLine *               m_416;
     bool                    m_420;
@@ -142,6 +151,8 @@ public:
     virtual void saveBaseAttr(QDataStream &);
     void setConstAngle(QString);
     void setAngleText(QString text) { m_420 = text; }      // inline in the vendor's header, name ours
+    void setPoint1(DMSPoint *point) { m_400 = point; point->AddToList(this); }
+    void setPoint2(DMSPoint *point) { m_404 = point; point->AddToList(this); }
 
 public:
     DMSPoint *              m_400;

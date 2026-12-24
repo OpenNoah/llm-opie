@@ -35,12 +35,15 @@ static QString s_numbers[81] = {
     "6.4", "6.5", "6.6", "6.7", "6.8", "6.9", "7.0", "7.1", "7.2", "7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9",
     "8.0"
 };
-static QString s_degrees[110] = {
+static QString s_smallDegrees[10] = {
     QTextCodec::codecForName("GBK")->toUnicode("0°"), QTextCodec::codecForName("GBK")->toUnicode("1°"),
     QTextCodec::codecForName("GBK")->toUnicode("2°"), QTextCodec::codecForName("GBK")->toUnicode("3°"),
     QTextCodec::codecForName("GBK")->toUnicode("4°"), QTextCodec::codecForName("GBK")->toUnicode("5°"),
     QTextCodec::codecForName("GBK")->toUnicode("6°"), QTextCodec::codecForName("GBK")->toUnicode("7°"),
-    QTextCodec::codecForName("GBK")->toUnicode("8°"), QTextCodec::codecForName("GBK")->toUnicode("9°"),
+    QTextCodec::codecForName("GBK")->toUnicode("8°"), QTextCodec::codecForName("GBK")->toUnicode("9°")
+};
+
+static QString s_degrees[100] = {
     QTextCodec::codecForName("GBK")->toUnicode("00°"), QTextCodec::codecForName("GBK")->toUnicode("01°"),
     QTextCodec::codecForName("GBK")->toUnicode("02°"), QTextCodec::codecForName("GBK")->toUnicode("03°"),
     QTextCodec::codecForName("GBK")->toUnicode("04°"), QTextCodec::codecForName("GBK")->toUnicode("05°"),
@@ -95,7 +98,9 @@ static QString s_degrees[110] = {
 static const double s_steps[20] = {
     0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 16.0, 18.0, 20.0
 };
-static const double s_units[2] = { 1.0, 2.0 };
+// vendor: two entries; SetRoom also reads the third (range above 2 * m_256), which there are the
+// characters "----load" of the string behind the table
+static const double s_units[3] = { 1.0, 2.0, 3.4498127961934045e+175 };
 
 void DMSSetRootNDlg::enterFuhaodelClicked()
 {
@@ -672,13 +677,11 @@ double DMSCircleGuganFrm::getCurValue()
     return m_220->currentText().toDouble();
 }
 
-void DMSGuganSetDlg::getCurValue()
+double DMSGuganSetDlg::getCurValue()
 {
-    if (m_236 == 0) {
-        m_216->getCurValue();
-        return;
-    }
-    m_220->getCurValue();
+    if (m_236 == 0)
+        return m_216->getCurValue();
+    return m_220->getCurValue();
 }
 
 double DMSCircleGuganFrm::getStep()
@@ -686,13 +689,11 @@ double DMSCircleGuganFrm::getStep()
     return m_212->currentText().toDouble();
 }
 
-void DMSGuganSetDlg::getStep()
+double DMSGuganSetDlg::getStep()
 {
-    if (m_236 == 0) {
-        m_216->getStep();
-        return;
-    }
-    m_220->getStep();
+    if (m_236 == 0)
+        return m_216->getStep();
+    return m_220->getStep();
 }
 
 double DMSCircleGuganFrm::getMax()
@@ -700,13 +701,11 @@ double DMSCircleGuganFrm::getMax()
     return m_204->currentText().toDouble();
 }
 
-void DMSGuganSetDlg::getIntervalMaxX()
+double DMSGuganSetDlg::getIntervalMaxX()
 {
-    if (m_236 == 0) {
-        m_216->getMax();
-        return;
-    }
-    m_220->getMax();
+    if (m_236 == 0)
+        return m_216->getMax();
+    return m_220->getMax();
 }
 
 double DMSCircleGuganFrm::getMin()
@@ -714,13 +713,11 @@ double DMSCircleGuganFrm::getMin()
     return m_196->currentText().toDouble();
 }
 
-void DMSGuganSetDlg::getIntervalMinX()
+double DMSGuganSetDlg::getIntervalMinX()
 {
-    if (m_236 == 0) {
-        m_216->getMin();
-        return;
-    }
-    m_220->getMin();
+    if (m_236 == 0)
+        return m_216->getMin();
+    return m_220->getMin();
 }
 
 void DMSCircleGuganFrm::InitRoom(bool ok)
@@ -732,45 +729,45 @@ void DMSCircleGuganFrm::InitRoom(bool ok)
         m_204->clear();
         m_212->clear();
         m_220->clear();
-        str = s_degrees[0];
+        str = s_smallDegrees[0];
         m_196->insertItem(str);
         m_204->insertItem(str);
         m_220->insertItem(str);
         for (i = 1; i < 10; i++) {
-            str = s_degrees[i];
+            str = s_smallDegrees[i];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);
             m_212->insertItem(str);
         }
         for (i = 10; i < 100; i++) {
-            str = s_degrees[i + 10];
+            str = s_degrees[i];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);
             m_212->insertItem(str);
         }
         for (i = 100; i < 181; i++) {
-            str = "1" + s_degrees[i - 100 + 10];
+            str = "1" + s_degrees[i - 100];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);
             m_212->insertItem(str);
         }
         for (i = 181; i < 200; i++) {
-            str = "1" + s_degrees[i - 100 + 10];
+            str = "1" + s_degrees[i - 100];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);
         }
         for (i = 200; i < 300; i++) {
-            str = "2" + s_degrees[i - 200 + 10];
+            str = "2" + s_degrees[i - 200];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);
         }
         for (i = 300; i < 361; i++) {
-            str = "3" + s_degrees[i - 300 + 10];
+            str = "3" + s_degrees[i - 300];
             m_196->insertItem(str, i);
             m_204->insertItem(str, i);
             m_220->insertItem(str, i);

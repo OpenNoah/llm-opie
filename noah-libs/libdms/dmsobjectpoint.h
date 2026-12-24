@@ -34,6 +34,8 @@ public:
     void drawMoveing(QPoint &);
     double calDistancePtoL(double &, tag_CDMSPOINT &, QPoint &, DMSPoint *, DMSPoint *);
     void calLineXY(double &, double &, DMSPoint *, DMSPoint *);
+    // inline in the vendor's header, names ours
+    void addPoint(DMSBaseAttribute *object) { m_540.append(object); object->AddToRel(this); }
 
 public:
     QList<DMSBaseAttribute> m_540;

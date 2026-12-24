@@ -54,7 +54,7 @@ public:
     void RectifyXY();
     void RemovefromList(DMSBaseAttribute *);
     void ModifyItems();
-    void FreePointVector();
+    static void FreePointVector();
     void updateItem();
     // inline in the vendor's header, name ours: a point computed from others
     QList<DMSBaseAttribute> *dependents() { return &m_452; }

@@ -20,6 +20,7 @@ public:
     virtual ~DMSNamePosDlg();
     void displayDLG();
     void initUI();
+    void setItems(QList<QCanvasItem> items) { m_216 = items; }     // inline in the vendor's header, name ours
 
 private slots:
     void clickedOKBt();

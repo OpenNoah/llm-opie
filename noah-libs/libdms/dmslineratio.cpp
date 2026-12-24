@@ -171,3 +171,16 @@ bool PointIsOnLine(DMSLine *line, DMSPoint *point)
     }
     return false;
 }
+
+// Whether the objects 0 to 3 of a list (a line and three points) fit for a ratio: all points on the line.
+int testRatioLine(QList<DMSBaseAttribute> &list)
+{
+    DMSLine *line = (DMSLine *)list.at(0);
+    DMSPoint *point1 = (DMSPoint *)list.at(1);
+    DMSPoint *point2 = (DMSPoint *)list.at(2);
+    DMSPoint *point3 = (DMSPoint *)list.at(3);
+    // vendor: the first point is tested twice
+    if (PointIsOnLine(line, point1) && PointIsOnLine(line, point1) && PointIsOnLine(line, point2))
+        return PointIsOnLine(line, point3);
+    return 0;
+}

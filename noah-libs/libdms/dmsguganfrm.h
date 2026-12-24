@@ -154,10 +154,10 @@ public:
     double getStepIndex();
     double getCurValIndex();
     void SetRoom(double, double, double);
-    void getIntervalMinX();
-    void getIntervalMaxX();
-    void getStep();
-    void getCurValue();
+    double getIntervalMinX();
+    double getIntervalMaxX();
+    double getStep();
+    double getCurValue();
     void SetStep(double);
     int getSizeIndex();
     int getMoveIndex();

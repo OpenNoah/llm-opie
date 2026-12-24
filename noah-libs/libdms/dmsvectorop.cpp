@@ -70,6 +70,12 @@ DMSVectorOP::~DMSVectorOP()
 void DMSVectorOP::ComputePoint()
 {
     tag_CDMSPOINT origin, p1, p2;
+#ifndef __mips__
+    if (!m_504 || !m_508) {     // the vendor's program crashes while the points of 528 and 530 are being chosen
+        setExist(false);
+        return;
+    }
+#endif
     p1.x = ScreenXtoX(m_504->m_368);
     p1.y = ScreenYtoY(m_504->m_376);
     p2.x = ScreenXtoX(m_508->m_368);

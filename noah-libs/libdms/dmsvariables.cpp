@@ -15,6 +15,8 @@
 #include "dmsvariables.h"
 #include "mainwindow.h"
 
+bool needShow;      // set by the settings of the statistics: execStat() shows its window
+
 DMSVariables::DMSVariables(QCanvas *canvas)
     : QCanvasText(canvas), DMSBaseAttribute(canvas)
 {

@@ -475,10 +475,10 @@ void DMSIntersectPoint::MakePointByLineFunction(DMSLine *line, DMSFunction *func
             if (!(derived == "") && !(text == "")) {
                 if (m_364.at(0)->m_368 > 0 && m_364.at(0)->m_368 < gScreenWidth)
                     found = NewtonRaphsonMethodSolveFounction((char *)text.latin1(), (char *)derived.latin1(),
-                                                              ScreenXtoX(m_364.at(0)->m_368), 1e-100, 100, &p);
+                                                              ScreenXtoX(m_364.at(0)->m_368), 1e-5, 100, &p);
                 else
                     found = NewtonRaphsonMethodSolveFounction((char *)text.latin1(), (char *)derived.latin1(),
-                                                              ScreenXtoX(rand() % gScreenWidth), 1e-100, 100, &p);
+                                                              ScreenXtoX(rand() % gScreenWidth), 1e-5, 100, &p);
             }
             if (found == 1) {
                 HideThePoint(m_364.at(0), false);

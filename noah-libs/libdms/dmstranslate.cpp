@@ -35,7 +35,7 @@ void DMSTranslate::TranslateItem(DMSBaseAttribute *from, DMSBaseAttribute *cente
 {
     DMSTranslate translate;
 
-    qDebug("mode=%d", kind);
+    qDebug("model=%d", kind);
     if (a > 999999 || a < -999999)
         return;
     int mode = kind % 10;
@@ -1409,6 +1409,7 @@ void DMSTranslate::FillStruct(DMSPoint *item, tag_CDMSPOINT *point)
 }
 
 // The angle of the direction (x, y) in degrees, 0 to 360.
+// vendor: 0/0 for the point (0, 0)
 double DMSTranslate::GetAngleByPos(double x, double y)
 {
     double angle = asin(y / sqrt(x * x + y * y)) * 180 / M_PI;

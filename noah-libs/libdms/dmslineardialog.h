@@ -25,6 +25,9 @@ public:
     void displayMessageBox();
     void postKeyEvent(int, int, const QString &);
 
+    // inline in the vendor's header, name ours
+    QList<DMSCoffList> coffs() { return m_248; }
+
 private slots:
     void clickedAddBt();
     void clickedDelBt();

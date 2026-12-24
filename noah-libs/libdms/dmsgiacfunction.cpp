@@ -129,7 +129,8 @@ QString DMSGiacFunction::Simplif(const char *text)
         if (function)
             return function(text);
     }
-    return "0";
+    static char zero[] = "0";
+    return zero;
 }
 
 QString DMSGiacFunction::Derivative(char *text)
@@ -140,7 +141,8 @@ QString DMSGiacFunction::Derivative(char *text)
         if (function)
             return function(text);
     }
-    return "0";
+    static char zero[] = "0";
+    return zero;
 }
 
 QString DMSGiacFunction::DecimalFraction(double x)

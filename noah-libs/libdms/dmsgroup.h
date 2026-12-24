@@ -68,6 +68,9 @@ public:
     QList<int>              m_556;
     QList<QString>          m_588;
     QString                 m_620;
+    int depth() { return m_624; }   // inline in the vendor's header, name ours
+    QList<DMSPoint> &points() { return m_460; }
+
     int                     m_624;
     int                     m_628;    // not seen in use
 };

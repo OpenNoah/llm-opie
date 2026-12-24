@@ -35,7 +35,13 @@
 
 bool bCartoonUpdate;
 
-static int s_interval;
+// the intervals of the timer. vendor quirk: no value for the entry 延迟T, setTimeClicked takes the number behind the table (part of a colour)
+#ifdef __mips__
+static const int s_intervals[3] = { 50, 200, 300 };
+#else
+static const int s_intervals[4] = { 50, 200, 300, 255 };
+#endif
+static int s_interval = s_intervals[0];
 static uint s_ticks;
 static int s_colorIndex;
 
@@ -89,13 +95,7 @@ void DMSCartoonDlg::SpaceActivated(int n)
 
 void DMSCartoonDlg::setTimeClicked()
 {
-    // vendor quirk: no value for the entry 延迟T, it takes the number behind the table (part of a colour)
-#ifdef __mips__
-    static const int intervals[3] = { 50, 200, 300 };
-#else
-    static const int intervals[4] = { 50, 200, 300, 255 };
-#endif
-    int n = intervals[m_168->currentItem()];
+    int n = s_intervals[m_168->currentItem()];
     if (!m_204 || n < 50 || 2000 < n)
         return;
     m_204->setDmsInterval(n);

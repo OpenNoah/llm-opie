@@ -17,6 +17,7 @@
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
 
+QColor DISSELECTEDCOLOR(Qt::black);
 std::vector<PointeAttribute *> *DMSPoint::m_pPointList;
 
 DMSPoint::DMSPoint(QCanvas *canvas)

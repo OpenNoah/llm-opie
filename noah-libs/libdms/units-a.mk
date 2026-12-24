@@ -8,4 +8,4 @@ UNITS_A = \
           dmscanvas dmstrianglewithcenter dmsconstrainpoint dmsunmovepoint dmspersegment dmsparallelsegment dmsanglemark dmstext dmsimage dmslinelabelbase dmslinelabel dmslinelabel1l dmsrelatepoint dmsimagedata dmstrace dmsvariables dmscalculate dmslink dmsvectoraddminus dmscirclegugan dmsmeasureitem dmsmeasuretwoitem dmsmeasurementacuteangle dmspopupmenu dmsvectorop dmsgroup dmstangram dmspntiterate dmsctrlbutton dmspointlink dmsobjectpoint dmsintersectpoint dmsfan \
           dmsregion dmsformulaimage dmsparameterpoint dmspluralnroot dmsconicbase dmstangentlinebase dmstangent1cline dmstangent2cline dmsfunctionreal \
           dmsgiacfunction dmsfunctionconic dmssolvefunctionroot dmsfunctionintegral dmsthreepointsbow dmslineratio solvefunction lexer mathparser \
-          strmap symtable geoconic dmsptreedemo dmsempty ptree geoline dmsname geovector dmstranslate buffonthrowingpin statistic myqtable myqheader
+          strmap symtable geoconic dmsptreedemo dmsempty ptree geoline dmsname geovector dmstranslate dmshandle buffonthrowingpin statistic myqtable myqheader

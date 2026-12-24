@@ -25,6 +25,7 @@ public:
     void displayMessageBox();
     void postKeyEvent(int, int, const QString &);
     void EnterBtnClicked();
+    QList<DMSCoffList> inequalities() { return m_232; }
 
 private slots:
     void clickedAddBt();

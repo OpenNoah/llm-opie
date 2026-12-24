@@ -56,6 +56,7 @@ public:
     void setLabelName(QString);
     void setLabelText(QString);
     // inline in the vendor's header, name ours
+    QString valueText() { return m_388; }
     void setValueText(QString text) { m_216->setText(text); }
     void setNameText(QString text) { m_220->setText(text); }
     void setValue(const QString &text) { setValueText(text); }

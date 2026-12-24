@@ -42,11 +42,9 @@ int SPINWIDTH = 35;
 int COMBOWIDTH = 72;
 int SIGNCOMBOWIDTH = 38;
 
-// not used in the vendor's source either
-static QString s_oneDimensions[11] = {
-    "求和", "最大值", "最小值", "平均数", "中位数", "众数", "方差", "标准差", "极差", "平方和", "样本数"
+static QString s_oneDimensions[12] = {
+    "一维统计", "求和", "最大值", "最小值", "平均数", "中位数", "众数", "方差", "标准差", "极差", "平方和", "样本数"
 };
-static QString s_oneDimension("一维统计");
 static QString s_twoDimensions[11] = {
     "二维统计", "线性回归", "对数回归", "指数回归", "多项式回归", "协方差", "数学期望", "总体标准差", "相关系数", "加权平均数", "混合运算"
 };
@@ -1380,7 +1378,6 @@ DMSStatWeightedAverageDlg::DMSStatWeightedAverageDlg(QWidget *parent, const char
 
 void DMSStatParametersetdlg::initUI()
 {
-    const char *p;
     SetCustomButtons(1);
     setFont(QFont("times", 12, 50));
     clearWFlags(WStyle_ContextHelp);
@@ -1395,22 +1392,11 @@ void DMSStatParametersetdlg::initUI()
     QComboBox *combo = new QComboBox(false, m_24516, "OneDimensionBox");
     m_24536 = combo;
     m_24508->addWidget(combo, 0, 0);
-    QString *str = (QString *)&s_oneDimension;
-    do {
-        while (true) {
-            combo = m_24536;
-            p = str->latin1();
-            combo->insertItem(tr(p), n);
-            ++str;
-            ++n;
-            if (gScreenFlag == 1)
-                break;
-            if (n == 12)
-                goto LAB_00387884;
-        }
-        m_24536->setFixedWidth(120);
-    } while (n != 12);
-LAB_00387884:
+    for (n = 0; n != 12; ++n) {
+        m_24536->insertItem(tr(s_oneDimensions[n].latin1()), n);
+        if (gScreenFlag == 1)
+            m_24536->setFixedWidth(120);
+    }
     m_24540 = new QComboBox(false, m_24516, "TwoDimensionBox");
     m_24508->addWidget(m_24540, 1, 0);
     for (n = 0; n != 11; ++n)
@@ -3117,7 +3103,7 @@ void DMSStatParametersetdlg::ComputeBinomial()
         }
     }
     QString xs(DMSGiacFunction::vectorTransform(x, count));
-    tag_StatResult result = DMSGiacFunction::ComputeStatDistributing(2, x, m_212.m_16, m_212.m_20, count);
+    tag_StatResult result = DMSGiacFunction::ComputeStatDistributing(2, x, m_212.m_20, m_212.m_16, count);
     // vendor quirk: no return on the device, x is freed twice after this message
     if (result.m_0 == "") {
         clewOneInformation(tr("警告"), tr("二项分布计算出错，\n请重新选择!"), x);

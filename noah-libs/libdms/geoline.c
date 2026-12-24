@@ -1081,7 +1081,8 @@ void intersectingLines(double *mu, Tag_CDMSLine *lines)
     temp2 = eigenvec[0].y * mu[0];
     nx = eigenvec[1].x - temp1;
     ny = eigenvec[1].y - temp2;
-    // take line with smallest change of direction
+    // take line with smallest change of direction. The callers have not set the lines the first time:
+    // the vendor's order of the points depends on the stack, on a host the old directions are 0
     if (fabs(nx * lines[0].a + ny * lines[0].b) < fabs(nx * lines[1].a + ny * lines[1].b))
         i = 1;
     else
@@ -1134,9 +1135,9 @@ int ccccheckDefined(double *a)
     double max = 0, k;
     int i, zero = 1;
     for (i = 0; i < 6; i++) {
-        zero = zero > 0 && fabs(a[i]) < 1e-5;
-        if (fabs(a[i]) >= max)
-            max = fabs(a[i]);
+        k = fabs(a[i]);
+        zero = zero > 0 && k < 1e-5;
+        max = max > k ? max : k;        // a NaN becomes the maximum
     }
     if (zero)
         return 0;

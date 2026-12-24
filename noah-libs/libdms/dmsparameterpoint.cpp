@@ -15,6 +15,11 @@
 
 #include "dmshostinit.h"
 
+int DMSParameterPoint::rtti() const
+{
+    return 0x303;
+}
+
 DMSParameterPoint::DMSParameterPoint(QCanvas *canvas)
     : DMSPoint(canvas)
 {

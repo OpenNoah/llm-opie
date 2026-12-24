@@ -69,6 +69,10 @@ void DMSLine::draw(QPainter &p)
 void DMSLine::compute()
 {
     ComputePoint();
+#ifndef __mips__
+    if (!m_368 || !m_372)       // DMSVectorOP of the kinds 528 and 530: the vendor's program crashes here
+        return;
+#endif
     if (m_368->m_368 == m_372->m_368 && m_368->m_376 == m_372->m_376)
         setExist(false);
     if (m_477) {
@@ -464,6 +468,13 @@ static inline void screenColor(int x, int y, int *r, int *g, int *b)
     int width = gScreenWidth;
     QPoint p = m_pDMathView->viewport()->mapToGlobal(QPoint(x, y));
     int pos = width * p.y() + p.x();
+#ifndef __mips__
+    // the vendor reads behind the screen when a part of the window is outside
+    if (p.x() < 0 || p.x() >= qt_screen->width() || p.y() < 0 || p.y() >= qt_screen->height()) {
+        *r = *g = *b = 255;
+        return;
+    }
+#endif
     QColor color;
     int bytes = qt_screen->depth() / 8;
     if (bytes == 2) {

@@ -94,6 +94,7 @@ public:
     double dmsNameY() { return m_64; }
     unsigned char dmsHideExp() { return m_212; }
     bool dmsShown() { return m_117; }
+    QList<DMSBaseAttribute> &dmsRelations() { return m_180; }
     bool dmsTrace() { return m_132; }
     bool dmsExist() { return m_165; }
     int dmsFillMode() { return m_228; }     // 2: filled, painted with XorROP into the trace
@@ -117,7 +118,7 @@ public:
             m_128->setVisible(on);
     }
     void forceSetDmsID(int);
-    void initObjectID();
+    static void initObjectID();
     void resetID();
     void startPublicTimer();
 

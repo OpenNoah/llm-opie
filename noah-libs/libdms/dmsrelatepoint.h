@@ -26,6 +26,11 @@ public:
     virtual void loadBaseAttr(QDataStream &);
     void setDMSPoint(DMSPoint *);
     void showRelPoint();
+    // inline in the vendor's header, names ours
+    bool isText() { return m_308 == 1; }
+    bool isImage() { return m_308 == 2; }
+    void setText(DMSText *text) { m_296 = text; m_308 = 1; }
+    void setImage(DMSImage *image) { m_300 = image; m_308 = 2; }
 
 public:
     DMSText *               m_296;

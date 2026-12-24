@@ -15,6 +15,8 @@
 #include "dmsvariables.h"
 #include "mainwindow.h"
 
+sem_t eventSem;
+
 DMSCanvas::DMSCanvas(QPixmap pixmap, int h, int v, int tilewidth, int tileheight)
     : QCanvas(pixmap, h, v, tilewidth, tileheight)
 {

@@ -8,10 +8,11 @@
 #include <qpixmap.h>
 #include <qtimer.h>
 
+#include "dmsglobals.h"
 #include "dmswaitingdlg.h"
 #include "qpeapplication.h"
 
-static QRect s_rect(64, 79, 192, 56);
+static QRect s_rect((gScreenWidth - 192) / 2, (gScreenHeight - 82) / 2, 192, 56);
 
 void DMSWaitingDlg::paintEvent(QPaintEvent *e)
 {

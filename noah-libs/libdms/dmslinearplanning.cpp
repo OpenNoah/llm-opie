@@ -497,7 +497,7 @@ void DMSLinearPlanning::drawregion()
     QString maxStr = str + "1";
     QString minStr = str + "0";
     double maxValue, minValue;
-    std::string maxText, minText;
+    std::string minText, maxText;
     m_536 = DMSGiacFunction::LinearPlanningCAS(maxPoint, minPoint, &maxValue, &minValue, maxStr.latin1(), minStr.latin1(),
         &maxText, &minText);
     switch (m_536) {

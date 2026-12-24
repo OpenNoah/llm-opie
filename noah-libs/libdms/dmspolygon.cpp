@@ -264,6 +264,12 @@ void DMSPolygon::restore()
 void DMSPolygon::save(QDataStream &s)
 {
     s << 1;             // version
+#ifndef __mips__
+    // a polygon that is not finished has no closing line yet: the vendor's program crashes when it is saved
+    if (!m_436)
+        m_440 = false;
+    else
+#endif
     m_440 = m_436->visible();
     s << m_440;
     s << m_424;

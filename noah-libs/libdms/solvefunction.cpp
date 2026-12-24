@@ -31,20 +31,17 @@ int sgnskipPointIndex;
 int roundskipPointIndex;
 
 // The parser knows floor() as myfloor(). The result is allocated.
-static inline char *replaceFloor(const char *func)
-{
-    char *buf = (char *)malloc(strlen(func) + 40);
-    char *d = buf;
-    const char *q;
-    int pos = 0;
-    while ((q = strstr(func + pos, "floor(")) != NULL) {
-        memcpy(d + pos, func + pos, q - func - pos);
-        memcpy(d + (q - func), "myfloor(", 8);
-        d += 2;
-        pos = q - func + 6;
-    }
-    memcpy(d + pos, func + pos, strlen(func + pos) + 1);
-    return buf;
+#define REPLACE_FLOOR(buf, func) { \
+    const char *q; \
+    int pos = 0; \
+    int shift = 0; \
+    while ((q = strstr(func + pos, "floor(")) != NULL) { \
+        memcpy(buf + shift + pos, func + pos, q - func - pos); \
+        memcpy(buf + shift + (q - func), "myfloor(", 8); \
+        shift += 2; \
+        pos = q - func + 6; \
+    } \
+    memcpy(buf + shift + pos, func + pos, strlen(func + pos) + 1); \
 }
 
 // n values between a and b; 0 if one of them is not in +-10000
@@ -163,8 +160,9 @@ int DichotomySolveFounctionProcess(const char *func, double a, double b, double 
 {
     double m, y1;
     int n = 0;
+    char *buf = (char *)malloc(strlen(func) + 40);
     *count = 0;
-    char *buf = replaceFloor(func);
+    REPLACE_FLOOR(buf, func)
     double x, y;
     CStrMap map;
     x = a;
@@ -246,7 +244,8 @@ int DichotomySolveFounctionProcess(const char *func, double a, double b, double 
 int DichotomySolveFounction(const char *func, double a, double b, double eps, tag_CDMSPOINT *root)
 {
     double m, y1;
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     double x, y;
     CStrMap map;
     x = a;
@@ -313,7 +312,8 @@ int DichotomySolveFounction(const char *func, double a, double b, double eps, ta
 // Value of a formula without variables (x is 1). *state: 0 good, 1 infinite, set to +-1e100
 double FunctionValue(const char *func, int *state)
 {
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     CStrMap map;
     double x = 1;
     double y HOST_ZERO;     // a formula with an error: the vendor returns what is on the stack, the host version 0
@@ -342,7 +342,8 @@ double FunctionValue(const char *func, int *state)
 // The curve r(x), x = 0..2 pi, in screen coordinates; the points are allocated with new
 tag_CDMSPOLYGON PolarFunctionCompute(char *func)
 {
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     double x, r, a;
     CStrMap map;
     x = 1;
@@ -424,7 +425,8 @@ tag_CDMSPOLYGON PolarFunctionCompute(char *func)
 // The graph over the width of the screen, or only between a and b, in screen coordinates
 tag_CDMSPOLYGON FunctionCompute(char *func, int range, double a, double b)
 {
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     double y;
     CStrMap map;
     double var[3] = { 1, 0, 1 };
@@ -575,7 +577,8 @@ double VariableFunctionValue(char *func, double x0, int *ok)
         return EXP_LIMIT;
     }
 #endif
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     double x, y;
     CStrMap map;
     x = x0;
@@ -605,7 +608,8 @@ int TestFunction(const char *func)
         type = 2;
     else
         type = 1;
-    char *buf = replaceFloor(func);
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
     CStrMap map;
     double x = 1, y HOST_ZERO;
     CMathParser parser;

@@ -101,6 +101,38 @@ static NMFileBrowser *s_fileBrowser;
 static bool s_openShown;
 static int s_buttonCount;
 
+MainWindow::MainWindow(int kind, QWidget *parent, const char *name, WFlags f)
+    : NMQMainWindow(parent, name, f)
+{
+    m_236 = "";
+    initUI();
+    m_216 = kind;
+    if (kind == 1)
+        SetCustomButtons(8);
+    else if (kind == 2)
+        SetCustomButtons(9);
+}
+
+MainWindow::MainWindow(QString xml, QString file, QWidget *parent, const char *name, WFlags f)
+    : NMQMainWindow(parent, name, f)
+{
+    m_420 = xml;
+    m_236 = QTextCodec::codecForName("GBK")->toUnicode(file.latin1());
+    initUI();
+    m_444 = true;
+}
+
+MainWindow::MainWindow(int index, QString text, QWidget *parent, const char *name, WFlags f)
+    : NMQMainWindow(parent, name, f)
+{
+    m_236 = "";
+    m_496 = text;
+    m_512 = index;
+    initUI();
+    initTechUI();
+    m_520 = false;
+}
+
 MainWindow::MainWindow(bool readOnly, QString file, QWidget *parent, const char *name, WFlags f)
     : NMQMainWindow(parent, name, f)
 {
@@ -1729,7 +1761,7 @@ QImage MainWindow::GetButtonImage(WindowDecorationInterface::Button button, int 
 {
     int clicked = 0;
     if (state & QWSButton::MouseOver)
-        clicked = (state >> 1) & 1;
+        clicked = (state & QWSButton::Clicked) != 0;
     if (button == 5) {
         if (m_pDMSObjectList->m_4.count() == 0) {
             initNameIndex();
@@ -2999,8 +3031,8 @@ void MainWindow::ButtonClicked(WindowDecorationInterface::Button button)
                 if (m_pRecordObj->m_53) {
                     m_224->initialize();
                     m_224->loadAllObject(m_236);
+                    iRecordFlag = 3;
                 }
-                iRecordFlag = 3;
                 m_pRecordObj->playRecord();
             } else {
                 m_pRecordObj->playRecordContinue();

@@ -4,12 +4,12 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsconicbase.h"
+#include "dmspoint.h"
 #include "dmstypes.h"
 #include <qpointarray.h>
 #include <qpoint.h>
 #include <qstring.h>
 
-class DMSPoint;
 class QCanvas;
 class QDataStream;
 class QPainter;
@@ -69,7 +69,8 @@ public:
     // inline in the vendor's header, names ours
     void setLenghtText(QString text) { m_1904 = text; }
     void setLenghtExpression(QString exp) { m_1900 = exp; }
-
+    void setPoint1(DMSPoint *point) { m_1880 = point; point->AddToList(this); }
+    void setPoint2(DMSPoint *point) { m_1884 = point; point->AddToList(this); }
 public:
     DMSPoint *              m_1880;
     DMSPoint *              m_1884;
@@ -95,6 +96,10 @@ public:
     virtual double getHyperbolaAngle();
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
+    // inline in the vendor's header, names ours
+    void setPoint1(DMSPoint *point) { m_1880 = point; point->AddToList(this); }
+    void setPoint2(DMSPoint *point) { m_1884 = point; point->AddToList(this); }
+    void setPoint3(DMSPoint *point) { m_1888 = point; point->AddToList(this); }
 
 public:
     DMSPoint *              m_1880;

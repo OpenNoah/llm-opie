@@ -18,6 +18,9 @@
 #include "dmsglobals.h"
 #include "dmshostinit.h"
 
+const char *XUNIT[2] = { "1", "π" };
+sem_t AxesPaintSem;
+
 // The vendor's buffers for the numbers at the axes are just large enough for the usual
 // scales; "%.2f" of a large number runs over them.
 #ifdef __mips__
