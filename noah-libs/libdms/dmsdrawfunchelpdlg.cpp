@@ -21,8 +21,7 @@ int DMSDrawFuncHelpDlg::FindFunction(char *name)
 
 static QImage qembed_findImage_utility(const QString &name)
 {
-    QFile file(QPEApplication::qpeDir().append("pics/np1000/dms/") + name + ".png");
-    if (!file.exists())
+    if (!QFile::exists(QPEApplication::qpeDir().append("pics/np1000/dms/") + name + ".png"))
         printf("no file'image name =%s\n", name.latin1());
     return QImage(QPEApplication::qpeDir().append("pics/np1000/dms/") + name + ".png");
 }

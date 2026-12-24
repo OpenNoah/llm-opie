@@ -1325,57 +1325,67 @@ int rooty(tag_CDMSCONIC conic, double x, double *y)
 
 int _PointOnConic(tag_CDMSPOINT p, tag_CDMSCONIC conic)
 {
+    // a conic that is a line: its end points stay unset, _PointOnLine() reads them. The vendor's
+    // answer depends on the stack there, on a host they are 0
     Tag_CDMSLine line HOST_ZERO;
-    tag_CDMSCONIC k HOST_ZERO;
-    tag_CDMSPOINT q HOST_ZERO;
     double *r = (double *)malloc(2 * sizeof(double));
-    int i, n, on = 0;
+    double temp;
+    int i, n, on;
     if (conic.a[0] == 0 && conic.a[1] == 0 && conic.a[3] == 0) {
+        line.type = 0;
         line.a = conic.a[4];
         line.b = conic.a[5];
         line.c = conic.a[2];
-        line.type = 0;
         on = _PointOnLine(p, line);
-        if (on == 1) {
-            free(r);
-            return 1;
-        }
     } else {
         n = rooty(conic, p.x, r);
         if (n != 0) {
             for (i = 0; i < n; i++) {
                 if (fabs(p.y - r[i]) < 0.2) {
-                    free(r);
-                    return 1;
-                }
-            }
-        }
-        on = 0;
-    }
-    if (conic.a[1] == 0 && conic.a[0] == 0 && conic.a[3] == 0) {
-        line.a = conic.a[5];
-        line.b = conic.a[4];
-        line.c = conic.a[2];
-        line.type = 0;
-        q.x = p.y;
-        q.y = p.x;
-        on = _PointOnLine(q, line);
-    } else {
-        k = conic;
-        k.a[0] = conic.a[1];
-        k.a[1] = conic.a[0];
-        k.a[4] = conic.a[5];
-        k.a[5] = conic.a[4];
-        on = 0;
-        n = rooty(k, p.y, r);
-        if (n != 0) {
-            for (i = 0; i < n; i++) {
-                if (fabs(p.x - r[i]) < 0.2) {
                     on = 1;
                     break;
+                } else {
+                    on = 0;
                 }
             }
+        } else {
+            on = 0;
         }
+    }
+    if (on == 1) {
+        free(r);
+        return 1;
+    }
+    // the same with x and y exchanged
+    temp = conic.a[0];
+    conic.a[0] = conic.a[1];
+    conic.a[1] = temp;
+    temp = conic.a[4];
+    conic.a[4] = conic.a[5];
+    conic.a[5] = temp;
+    temp = p.x;
+    p.x = p.y;
+    p.y = temp;
+    if (conic.a[0] != 0 || conic.a[1] != 0 || conic.a[3] != 0) {
+        n = rooty(conic, p.x, r);
+        if (n != 0) {
+            for (i = 0; i < n; i++) {
+                if (fabs(p.y - r[i]) < 0.2) {
+                    on = 1;
+                    break;
+                } else {
+                    on = 0;
+                }
+            }
+        } else {
+            on = 0;
+        }
+    } else {
+        line.type = 0;
+        line.a = conic.a[4];
+        line.b = conic.a[5];
+        line.c = conic.a[2];
+        on = _PointOnLine(p, line);
     }
     free(r);
     return on;
