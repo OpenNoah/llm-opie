@@ -15,7 +15,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+/* RE: the program has its own declaration of NM_Play(): it takes the result for an unsigned char */
+#define NM_Play NM_Play_as_in_the_library
 #include "neplayerengine.h"
+#undef NM_Play
+extern "C" unsigned char NM_Play(const unsigned char *file, NM_DWORD offset, NM_DWORD length, NM_DWORD type);
 #include "imhwframe.h"
 #include "fillblank.h"
 #include "nflashplay.h"
@@ -510,22 +514,19 @@ int NFlashPlay::DestructNeplayer()
     return NM_AL_Adapter_Terminate();
 }
 
-/* vendor: the program takes the result of NM_Play() for an unsigned char */
-typedef unsigned char (*NFP_PLAY)(const unsigned char *, NM_DWORD, NM_DWORD, NM_DWORD);
-
 int NFlashPlay::playLesson(QString &file)
 {
     int r = 1;
 
     if (!file.isNull())
-        r = ((NFP_PLAY)NM_Play)((const unsigned char *)file.ascii(), 0, 0, 2);
+        r = NM_Play((const unsigned char *)file.ascii(), 0, 0, 2);
     return r;
 }
 
 int NFlashPlay::playLesson(unsigned char *file, unsigned long offset, unsigned long length, unsigned long type)
 {
     printf("====aucFileName is:%s=\n", file);
-    return ((NFP_PLAY)NM_Play)(file, offset, length, type);
+    return NM_Play(file, offset, length, type);
 }
 
 void NFlashPlay::QuitNeplayer()

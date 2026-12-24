@@ -32,6 +32,6 @@ static const unsigned char aucKeyTable[256] = {
     0x02, 0xa8, 0x20, 0x3b, 0x39, 0xa1, 0xd0, 0x7e, 0x11, 0xb4, 0x70, 0x37,
     0xbd, 0x64, 0xb3, 0xdf
 };
-static const char aucAlphabet[] = "abcdefghijklmnopqrstuvwxyz1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ!@";
+static const char aucAlphabet[64] = "abcdefghijklmnopqrstuvwxyz1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ!@";
 
 #endif

@@ -1,0 +1,9 @@
+*.o
+*.d
+moc_*.cpp
+NEStudy
+needed.*
+imports.*
+exports.*
+rpath.*
+.paths-*

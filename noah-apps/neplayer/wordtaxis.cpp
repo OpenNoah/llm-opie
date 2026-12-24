@@ -5,7 +5,9 @@
 #include <qpe/qpeapplication.h>
 #include <qfontmetrics.h>
 #include <qlabel.h>
-#include <qlineedit.h>          /* not used; with it the constructor is compiled as the vendor's */
+#ifdef NESTUDY
+#include <qlineedit.h>          /* not used; only with it the constructor is compiled as in the vendor's NEStudy, without it as in neplayer */
+#endif
 #include <qpainter.h>
 #include <qtextcodec.h>
 #include <qwindowsystem_qws.h>
