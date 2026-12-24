@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+volumesets
+needed.*
+imports.*
+exports.*
+.paths-*
