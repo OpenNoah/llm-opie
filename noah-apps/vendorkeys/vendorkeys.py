@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""vendorkeys.py FIRMWARE HEADER: writes HEADER with the fixed keys and passwords of the vendor's programs.
+"""vendorkeys.py FIRMWARE HEADER: writes HEADER with texts of the vendor's programs that name a person.
 
-The values are not in this repository. They are read from the firmware of the user's own device
+The texts are not in this repository. They are read from the firmware of the user's own device
 (FIRMWARE: the root of the unpacked file system, as in app.mk), found by their neighbours in .rodata and
 never printed. HEADER is generated; do not commit it.
+Today that is only the About box of cnchess (it has an address).
 
 For each value NAME the header has NAME and NAME_FOUND (1: from the firmware, 0: placeholder). A value that is
 not found gets its placeholder, and one line says so. HEADER is only written if it changes.
@@ -14,7 +15,6 @@ import struct
 import sys
 
 BIN = 'mnt/ProgFS/QtPalmtop/bin/'
-LIB = 'mnt/ProgFS/QtPalmtop/lib/'
 
 
 def rodata(firmware, name):
@@ -41,27 +41,6 @@ def only(pattern, data, what):
     return found[0]
 
 
-def master_password(firmware):
-    """bin/password: the text between the file name and the message of savePassword(); libpassword.so has it too."""
-    value = only(rb'\0password\.ini\0+([^\0]+)\0+open writefile fail\0', rodata(firmware, BIN + 'password'), 'password')
-    if b'\0' + value + b'\0' not in rodata(firmware, LIB + 'libpassword.so'):
-        raise ValueError('libpassword.so: has another value than password')
-    # Three octal digits each: no character can end the literal or join the next one
-    return '"' + ''.join('\\%03o' % c for c in value) + '"'
-
-
-def serial_key(firmware):
-    """bin/serialno: the four words before the CRC-32 table."""
-    table = []
-    for n in range(256):
-        for _ in range(8):
-            n = n >> 1 ^ (0xedb88320 if n & 1 else 0)
-        table.append(n)
-    data = rodata(firmware, BIN + 'serialno')
-    key = only(rb'\0\0(.{16})' + re.escape(struct.pack('<256I', *table)), data, 'serialno')
-    return '{ ' + ', '.join('%d' % w for w in struct.unpack('<4i', key)) + ' }'
-
-
 def cnchess_about(firmware):
     """bin/cnchess: the text of the About box, after its caption; it names its author."""
     value = only(rb'\0\xb9\xd8\xd3\xda\0+([^\0]+)\0', rodata(firmware, BIN + 'cnchess'), 'cnchess')
@@ -69,11 +48,6 @@ def cnchess_about(firmware):
 
 
 VALUES = [
-    # The line edits turn line feeds into spaces and take 6 characters: this never matches
-    ('VENDOR_MASTER_PASSWORD', 'accepted besides the passwords of the user (libpassword, password)',
-     master_password, '"\\n(no master password)\\n"'),
-    # serialno takes no key file at all if VENDOR_SERIAL_KEY_FOUND is 0
-    ('VENDOR_SERIAL_KEY', 'XXTEA key of the key file (serialno)', serial_key, '{ 0, 0, 0, 0 }'),
     ('CNCHESS_ABOUT', 'text of the About box, in GBK (cnchess)', cnchess_about, '"cnchess"'),
 ]
 

@@ -21,7 +21,6 @@
 #include <qtimer.h>
 #include <qmessagebox.h>
 #include <qpe/qpeapplication.h>
-#include "vendorkeys.h"
 
 char *FILENAME = "changesn.sn";
 // RE: three more in .data that nothing uses; the names are ours
@@ -192,13 +191,8 @@ int modifySN( char *file )
         fclose( fp );
         return 1;
     }
-#if !VENDOR_SERIAL_KEY_FOUND
-    // Built without the vendor's key: no key file is valid
-    fclose( fp );
-    return 1;
-#endif
     char *p = buf;
-    WORD32 key[4] = VENDOR_SERIAL_KEY;
+    WORD32 key[4] = { 12, 26, 78, 32 };
     for ( int i = 0; i < 26.0; i++ ) {
         decrypt( (WORD32 *)p, -10, key );
         p += 40;

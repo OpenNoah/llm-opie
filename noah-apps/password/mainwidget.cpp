@@ -9,7 +9,6 @@
 #include <qtimer.h>
 #include "itemwidget.h"
 #include "mainwidget.h"
-#include "vendorkeys.h"
 
 extern QString g_pPath;
 
@@ -18,7 +17,7 @@ QString picPath = g_pPath + "/pics/np1000/password/";
 static const QString configPath = "/Settings/password/";
 static const QString configFile = "password.ini";
 // RE: vendor backdoor: always accepted besides the old password
-static const QString superPassword = VENDOR_MASTER_PASSWORD;
+static const QString superPassword = "noahpw";
 
 MainWidget::MainWidget( QWidget *parent, const char *name, WFlags f, bool bar )
     : NMQWidget( parent, name, f, bar )

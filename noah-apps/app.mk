@@ -11,7 +11,7 @@
 #   SONAME    set for a shared library: APP is its file name (OPT then needs -fPIC)
 #   SHARED    the same for a library without a SONAME
 #   LINK      $(TC)gcc for a C program
-#   VENDORKEYS 1: the sources include vendorkeys.h, made from the firmware (vendorkeys/)
+#   VENDORKEYS 1: the sources include vendorkeys.h, texts read from the firmware (vendorkeys/)
 #   VENDORQT  the vendor's Qt tree (__FILE__ in the asserts of the Qt headers)
 # and includes this file. Targets:
 #   make            build (needs the MIPS toolchain on PATH, or TC=<prefix>)

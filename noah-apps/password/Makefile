@@ -5,5 +5,4 @@ MOCGROUPS = mainwidget mylineedit itemwidget settingwidget
 RPATH     = /home/log/gui/np1500/source/qt-2.3.10/lib
 APPINC    = -I../../noah-libs/libnm
 LIBS      = -lqpe -lnm -lfreetype -lqte -lstdc++ -lm -lgcc_s -lc
-VENDORKEYS = 1
 include ../app.mk

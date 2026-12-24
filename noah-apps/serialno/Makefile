@@ -2,5 +2,4 @@
 APP    = serialno
 GROUPS = main
 LIBS   = -lqpe -lfreetype -lqte -lstdc++ -lm -lgcc_s -lc -ldl
-VENDORKEYS = 1
 include ../app.mk
