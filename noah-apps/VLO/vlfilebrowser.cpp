@@ -537,7 +537,7 @@ void VLFileBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
     typedef void (VLFileBrowser::*Fn)();
-    static Fn fn[] = { &VLFileBrowser::procUp };
+    static Fn fn[] = { &VLFileBrowser::procUp, &VLFileBrowser::procEnter };     /* only the first is used */
     for (int i = 0; i < 1; i++) {
         if (sender() == m_upButton) {
             (this->*fn[i])();
