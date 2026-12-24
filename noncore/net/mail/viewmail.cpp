@@ -1,5 +1,6 @@
 #include "composemail.h"
 #include "viewmail.h"
+#include "nmdiskbrowser.h"
 
 #include <libmailwrapper/settings.h>
 #include <libmailwrapper/abstractmail.h>
@@ -21,6 +22,11 @@
 #include <qfile.h>
 #include <qlayout.h>
 #include <qstylesheet.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/vfs.h>
 
 using namespace Opie::Ui;
 using namespace Opie::Core;
@@ -99,7 +105,7 @@ void ViewMail::setBody(const RecBodyP&body )
     AttachItem * parentItem = 0;
     QString type=body->Description()->Type()+"/"+body->Description()->Subtype();
     QString desc,fsize;
-    double s = body->Description()->Size();
+    double s = body->Description()->Size()/1.36; // np1501
     int w;
     w=0;
 
@@ -137,6 +143,7 @@ void ViewMail::setBody(const RecBodyP&body )
 
     curItem=new AttachItem(attachments,curItem,type,"Mailbody","",fsize,-1,body->Description()->Positionlist());
     QString filename = "";
+    m_fileName = "";
 
     for (unsigned int i = 0; i < body->Parts().count();++i)
     {
@@ -148,10 +155,11 @@ void ViewMail::setBody(const RecBodyP&body )
             odebug << it.key() << oendl;
             if (it.key().lower()=="name")
             {
-                filename=it.data();
+                filename=AbstractMail::convert_String(it.data().latin1()); // np1501
             }
         }
-        s = body->Parts()[i]->Size();
+        m_fileName = filename; // np1501
+        s = body->Parts()[i]->Size()/1.36;
         w = 0;
         while (s>1024)
         {
@@ -231,19 +239,59 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
         {
             MimeTypes types;
             types.insert( "all", "*" );
-            QString str = OFileDialog::getSaveFileName( 1,
-                          "/", item->text( 2 )  , types, 0 );
+            // np1501: the vendor's file browser instead of OFileDialog
+            m_savePath = "";
+            m_diskBrowser->exec( false );
 
-            if( !str.isEmpty() )
+            if( m_savePath.isEmpty() )
+                break;
+
             {
                 encodedString*content = m_recMail->Wrapper()->fetchDecodedPart( m_recMail, m_body->Parts()[ ( ( AttachItem* )item )->Partnumber() ] );
                 if (content)
                 {
-                    QFile output(str);
-                    output.open(IO_WriteOnly);
-                    output.writeBlock(content->Content(),content->Length());
+                    if ( m_savePath.compare( "/mnt" ) == 0 || m_savePath.compare( "/" ) == 0 )
+                        m_savePath = "/mnt/UsrDisk";
+                    struct statfs fs;
+                    if ( statfs( "/mnt/UsrDisk", &fs ) == -1 ) {
+                        perror( "statfs error!" );
+                        delete content;
+                        return;
+                    }
+                    double space = (double)fs.f_bavail / 1024 * ( (double)fs.f_bsize / 1024 );
+                    if ( (double)content->Length() / 1024 / 1024 >= space ) {
+                        QString str = QString::fromLocal8Bit( "磁盘空间不足" );
+                        QMessageBox::warning( 0, tr( "warning" ), str, tr( "Yes" ), QString::null, 0, 1 );
+                        delete content;
+                        return;
+                    }
+                    // Vendor bug: m_fileName is the name of the last attachment, whichever is saved
+                    QFile output( m_savePath + "/" + m_fileName );
+                    if ( !output.open( IO_WriteOnly ) ) {
+                        delete content;
+                        return;
+                    }
+                    int len = output.writeBlock( content->Content(), content->Length() );
+                    output.flush();
                     output.close();
+                    if ( len != content->Length() ) {
+                        QString str = m_savePath + "/" + m_fileName;
+#ifdef __mips__
+                        // Vendor bug: the name comes from the mail, and the shell reads it
+                        char cmd[512];
+                        memset( cmd, 0, sizeof( cmd ) );
+                        sprintf( cmd, "rm -rf %s", (const char*)str.local8Bit() );
+                        if ( system( cmd ) == -1 ) {
+                            delete content;
+                            return;
+                        }
+#else
+                        QFile::remove( str );
+#endif
+                    }
                     delete content;
+                    QString str = QString::fromLocal8Bit( "附件保存成功" );
+                    QMessageBox::warning( 0, tr( "" ), str, tr( "Ok" ) );
                 }
             }
         }
@@ -331,7 +379,7 @@ void ViewMail::setMail(const RecMailP&mail )
     m_mail2[1] = mail->CC();
     m_mail2[2] = mail->Bcc();
 
-    setCaption(tr("E-Mail by %1").arg( m_mail[0] ) );
+    setCaption( tr("E-Mail by %1") ); // np1501: vendor bug, the sender is not filled in
     m_lasttextpart=-2;
     setMainText();
 }
@@ -339,7 +387,7 @@ void ViewMail::setMail(const RecMailP&mail )
 
 
 ViewMail::ViewMail( QWidget *parent, const char *name, WFlags fl)
-        : ViewMailBase(parent, name, fl), _inLoop(false)
+        : ViewMailBase(parent, name, fl), _inLoop(false), m_diskBrowser(0)
 {
     m_gotBody = false;
     deleted = false;
@@ -359,6 +407,17 @@ ViewMail::ViewMail( QWidget *parent, const char *name, WFlags fl)
 
     readConfig();
     attachments->setSorting(-1);
+    // np1501
+    if (!m_diskBrowser)
+        m_diskBrowser = new NMDiskBrowser(parent, "email_addattachment", false, fl, true);
+    connect( m_diskBrowser, SIGNAL( sigSaveAttachment() ), SLOT( slotSave() ) );
+}
+
+// np1501
+void ViewMail::slotSave()
+{
+    m_savePath = m_diskBrowser->cd();
+    m_diskBrowser->close();
 }
 
 void ViewMail::slotImageInline(bool how)
@@ -380,7 +439,7 @@ void ViewMail::readConfig()
 {
     Config cfg( "mail" );
     cfg.setGroup( "Settings" );
-    m_showHtml =  cfg.readBoolEntry( "showHtml", false );
+    m_showHtml =  cfg.readBoolEntry( "showHtml", true );
     m_PicsInline = cfg.readBoolEntry( "showPicsInline", true );
     showPicsInline->setOn(m_PicsInline);
     showHtml->setOn( m_showHtml );
@@ -424,7 +483,7 @@ void ViewMail::setMainText()
     if ( !m_showHtml ) {
         browser->setText( mailHtml+"<font face=fixed>" + QStyleSheet::convertFromPlainText(m_mail[2]) + "</font></body></html>" );
     } else {
-        browser->setText(mailHtml+m_mail[2].simplifyWhiteSpace()+"</html>");
+        browser->setText(mailHtml+m_mail[2].simplifyWhiteSpace()+"</body></html>");
     }
     // remove later in favor of a real handling
     m_gotBody = true;
@@ -435,6 +494,11 @@ ViewMail::~ViewMail()
 {
     m_recMail->Wrapper()->cleanMimeCache();
     hide();
+    // np1501
+    if (m_diskBrowser) {
+        delete m_diskBrowser;
+        m_diskBrowser = 0;
+    }
 }
 
 void ViewMail::hide()
@@ -499,7 +563,7 @@ void ViewMail::slotReply()
     else prefix = "Re: ";                // no i18n on purpose
 
     Settings *settings = new Settings();
-    ComposeMail composer( settings ,this, 0, true);
+    ComposeMail composer( settings ,this, "email_reply", true, WStyle_ContextHelp);
     if (m_recMail->Replyto().isEmpty()) {
         composer.setTo( m_recMail->getFrom());
     } else {
@@ -508,6 +572,7 @@ void ViewMail::slotReply()
     composer.setSubject( prefix + m_mail[1] );
     composer.setMessage( rtext );
     composer.setInReplyTo(m_recMail->Msgid());
+    composer.clearEditedFlag(); // np1501
 
     if ( QDialog::Accepted == QPEApplication::execDialog( &composer ) )
     {
@@ -542,9 +607,10 @@ void ViewMail::slotForward()
     ftext += QString("----- End forwarded message -----\n");
 
     Settings *settings = new Settings();
-    ComposeMail composer( settings ,this, 0, true);
+    ComposeMail composer( settings ,this, "email_forward", true, WStyle_ContextHelp);
     composer.setSubject( "Fwd: " + m_mail[1] );
     composer.setMessage( ftext );
+    composer.clearEditedFlag(); // np1501
     if ( QDialog::Accepted == QPEApplication::execDialog( &composer ))
     {
     }
@@ -552,7 +618,8 @@ void ViewMail::slotForward()
 
 void ViewMail::slotDeleteMail( )
 {
-    if ( QMessageBox::warning(this, tr("Delete Mail"), QString( tr("<p>Do you really want to delete this mail? <br><br>" ) + m_mail[0] + " - " + m_mail[1] ) , QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+    // np1501
+    if ( QMessageBox::warning(this, tr("Delete Mail"), tr("<p>Do you really want to delete this mail? "), tr("Yes"), tr("No"), QString::null, 0, 1) == 0 )
     {
         m_recMail->Wrapper()->deleteMail( m_recMail );
         hide();

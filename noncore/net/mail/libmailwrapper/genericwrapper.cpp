@@ -5,6 +5,7 @@
 
 #include <opie2/odebug.h>
 #include <qdatetime.h>
+#include <qtextcodec.h>
 
 using namespace Opie::Core;
 Genericwrapper::Genericwrapper()
@@ -166,19 +167,32 @@ void Genericwrapper::traverseBody(RecBodyP&target,mailmessage*message,mailmime*m
         if (part->Type()=="text" && target->Bodytext().isNull()) {
             encodedString*rs = new encodedString();
             rs->setContent(data,len);
-            encodedString*res = decode_String(rs,part->Encoding());
+            // np1501: the character set
+            QString charset = part->searchParamter("charset");
+            encodedString*res;
+            if (!charset.isNull()) {
+                res = decode_String(rs,part->Encoding(),charset.latin1());
+            } else {
+                res = decode_String(rs,part->Encoding());
+            }
             if (countlist.count()>2) {
                 bodyCache[part->Identifier()]=rs;
                 target->addPart(part);
             } else {
                 delete rs;
             }
-            QString b;
-            b = QString(res->Content());
+            QString b = QString::fromUtf8(res->Content()); // np1501
             delete res;
             target->setBodytext(b);
             target->setDescription(part);
         } else {
+            // np1501: a text without a character set gets that of the first one
+            if ("text"==part->Type() && part->searchParamter("charset").isEmpty() && target->Description()) {
+                QString charset = target->Description()->searchParamter("charset");
+                if (charset.length()>0) {
+                    part->addParameter("charset",charset);
+                }
+            }
             bodyCache[part->Identifier()]=new encodedString(data,len);
             target->addPart(part);
         }
@@ -346,7 +360,19 @@ encodedString* Genericwrapper::fetchRawPart(const RecMailP&,const RecPartP&part)
 QString Genericwrapper::fetchTextPart(const RecMailP&mail,const RecPartP&part)
 {
     encodedString*t = fetchDecodedPart(mail,part);
-    QString text=t->Content();
+    // np1501
+    QString charset = part->searchParamter("charset");
+    QString text = "";
+    if (charset.length() > 0) {
+#ifdef __mips__
+        text = QTextCodec::codecForName(charset.latin1())->toUnicode(t->Content());
+#else   // vendor bug: no codec for the name in the mail = null pointer
+        QTextCodec *codec = QTextCodec::codecForName(charset.latin1());
+        text = codec ? codec->toUnicode(t->Content()) : QString(t->Content());
+#endif
+    } else {
+        text = t->Content();
+    }
     delete t;
     return text;
 }
@@ -427,7 +453,7 @@ void Genericwrapper::parseList(QValueList<Opie::Core::OSmartPointer<RecMail> > &
         if (single_fields.fld_subject)
             mail->setSubject( convert_String(single_fields.fld_subject->sbj_value));
         if (single_fields.fld_from)
-            mail->setFrom(parseMailboxList(single_fields.fld_from->frm_mb_list));
+            mail->setFrom(convert_String(parseMailboxList(single_fields.fld_from->frm_mb_list).latin1())); // np1501
         if (!mbox_as_to) {
             if (single_fields.fld_to)
                 mail->setTo( parseAddressList( single_fields.fld_to->to_addr_list ) );

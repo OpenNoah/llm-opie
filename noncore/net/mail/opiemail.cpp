@@ -106,6 +106,8 @@ void ValueExplode::splitit()
 OpieMail::OpieMail( QWidget *parent, const char *name, WFlags  )
         : MainWindow( parent, name, WStyle_ContextHelp )
 {
+    setFixedSize(320, 220); // np1501
+    m_canClick = true;
     setup_signalblocking();
     Config cfg("mail");
     cfg.setGroup( "Settings" );
@@ -162,7 +164,7 @@ void OpieMail::setDocument(const QString& mail)
 
 void OpieMail::slotwriteMail(const QString&name,const QString&email)
 {
-    ComposeMail compose( settings, this, 0, true , WStyle_ContextHelp );
+    ComposeMail compose( settings, this, "email_newmail", true , WStyle_ContextHelp );
     if (!email.isEmpty())
     {
         if (!name.isEmpty())
@@ -181,7 +183,36 @@ void OpieMail::slotwriteMail(const QString&name,const QString&email)
 void OpieMail::slotComposeMail()
 {
     odebug << "Compose Mail" << oendl;
-    slotwriteMail(0l,0l);
+    // np1501: asks for an account first
+    QList<Account> list = settings->getAccounts();
+    int count = 0;
+    Account *it;
+    for ( it = list.first(); it; it = list.next() )
+    {
+        if ( it->getType() == MAILLIB::A_SMTP )
+            count++;
+    }
+    if ( count > 0 )
+    {
+        slotwriteMail(0l,0l);
+    }
+    else
+    {
+        QMessageBox::information( 0, tr( "Problem" ),
+                                  tr( "<p>Please create an SMTP account first.</p>" ),
+                                  tr( "Ok" ) );
+        SMTPaccount *account = new SMTPaccount();
+        SMTPconfig smtp( account, this, "email_smtp", true, WStyle_ContextHelp );
+        if ( QDialog::Accepted == QPEApplication::execDialog( &smtp ) )
+        {
+            settings->addAccount( account );
+            account->save();
+        }
+        else
+        {
+            account->remove();
+        }
+    }
 }
 
 void OpieMail::slotSendQueued()
@@ -223,10 +254,7 @@ void OpieMail::slotSendQueued()
     if (smtp)
     {
         SMTPwrapper * wrap = new SMTPwrapper(smtp);
-        if ( wrap->flushOutbox() )
-        {
-            QMessageBox::information(0,tr("Info"),tr("Mail queue flushed"));
-        }
+        wrap->flushOutbox(); // np1501: no message
         delete wrap;
     }
 }
@@ -238,7 +266,7 @@ void OpieMail::slotSearchMails()
 
 void OpieMail::slotEditSettings()
 {
-    SettingsDialog settingsDialog( this,  0, true,  WStyle_ContextHelp );
+    SettingsDialog settingsDialog( this, "email_editsetting", true,  WStyle_ContextHelp );
     if (QPEApplication::execDialog( &settingsDialog )) {
         Config cfg("mail");
         cfg.setGroup( "Settings" );
@@ -250,7 +278,7 @@ void OpieMail::slotEditSettings()
 void OpieMail::slotEditAccounts()
 {
     odebug << "Edit Accounts" << oendl;
-    EditAccounts eaDialog( settings, this, 0, true,  WStyle_ContextHelp );
+    EditAccounts eaDialog( settings, this, "email_countlist", true,  WStyle_ContextHelp );
     eaDialog.slotAdjustColumns();
     if (QPEApplication::execDialog( &eaDialog )==QDialog::Rejected);// return;
 
@@ -266,7 +294,7 @@ void OpieMail::displayMail()
     if (!item) return;
     RecMailP mail = ((MailListViewItem*)item)->data();
     RecBodyP body = folderView->fetchBody(mail);
-    ViewMail readMail( this,"", Qt::WType_Modal | WStyle_ContextHelp  );
+    ViewMail readMail( this,"email_readmail", Qt::WType_Modal | WStyle_ContextHelp  );
     readMail.setBody( body );
     readMail.setMail( mail );
     readMail.showMaximized();
@@ -286,7 +314,8 @@ void OpieMail::slotDeleteMail()
 {
     if (!mailView->currentItem()) return;
     RecMailP mail = ((MailListViewItem*)mailView->currentItem() )->data();
-    if ( QMessageBox::warning(this, tr("Delete Mail"), QString( tr("<p>Do you really want to delete this mail? <br><br>" ) + mail->getFrom() + " - " + mail->getSubject() ) , QMessageBox::Yes, QMessageBox::No ) == QMessageBox::Yes )
+    // np1501
+    if ( QMessageBox::warning(this, tr("Delete Mail"), tr("<p>Do you really want to delete this mail? "), tr("Yes"), tr("No"), QString::null, 0, 1) == 0 )
     {
         mail->Wrapper()->deleteMail( mail );
         folderView->refreshCurrent();
@@ -352,6 +381,9 @@ void OpieMail::refreshMailView(const QValueList<RecMailP>&list)
 
 void OpieMail::mailLeftClicked(int button, QListViewItem *item,const QPoint&,int )
 {
+    // np1501: no second click while a mail opens. Vendor bug: after a click beside the mails none opens any more.
+    if (!m_canClick) return;
+    m_canClick = false;
     if (!m_clickopens) return;
     /* just LEFT button - or tap with stylus on pda */
     if (button!=1) return;
@@ -361,6 +393,7 @@ void OpieMail::mailLeftClicked(int button, QListViewItem *item,const QPoint&,int
     } else {
         displayMail();
     }
+    m_canClick = true;
 }
 
 void OpieMail::slotMoveCopyMail()
@@ -393,9 +426,10 @@ void OpieMail::reEditMail()
 {
     if (!mailView->currentItem()) return;
 
-    ComposeMail compose( settings, this, 0, true , WStyle_ContextHelp );
+    ComposeMail compose( settings, this, "email_newmail", true , WStyle_ContextHelp );
     compose.reEditMail(((MailListViewItem*)mailView->currentItem() )->data());
     compose.slotAdjustColumns();
+    compose.clearEditedFlag(); // np1501
     QPEApplication::execDialog( &compose );
 }
 
@@ -437,4 +471,12 @@ void OpieMail::serverSelected(int m_isFolder)
 {
     mailView->clear();
     refreshMenu(m_isFolder);
+}
+
+// np1501: Esc closes the program
+bool OpieMail::event( QEvent *e )
+{
+    if ( e->type() == QEvent::Accel && ( (QKeyEvent*)e )->key() == Key_Escape )
+        close();
+    return MainWindow::event( e );
 }

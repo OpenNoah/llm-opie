@@ -10,6 +10,7 @@
 #include <opie2/odebug.h>
 
 using namespace Opie::Core;
+// np1501: the folder names are in the local character set everywhere here, was latin1()
 MHwrapper::MHwrapper(const QString & mbox_dir,const QString&mbox_name)
     : Genericwrapper(),MHPath(mbox_dir),MHName(mbox_name)
 {
@@ -32,7 +33,7 @@ void MHwrapper::init_storage()
     QString pre = MHPath;
     if (!m_storage) {
         m_storage = mailstorage_new(NULL);
-        r = mh_mailstorage_init(m_storage,(char*)pre.latin1(),0,0,0);
+        r = mh_mailstorage_init(m_storage,(char*)pre.local8Bit().data(),0,0,0);
         if (r != MAIL_NO_ERROR) {
             odebug << "error initializing storage" << oendl;
             mailstorage_free(m_storage);
@@ -69,7 +70,7 @@ void MHwrapper::listMessages(const QString & mailbox, QValueList<Opie::Core::OSm
         return;
     }
     QString f = buildPath(mailbox);
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "listMessages: error selecting folder!" << oendl;
         return;
@@ -95,7 +96,7 @@ QValueList<Opie::Core::OSmartPointer<Folder> >* MHwrapper::listFolders()
         return folders;
     }
     for (current=clist_begin(flist->mb_list);current!=0;current=clist_next(current)) {
-        QString t = (char*)current->data;
+        QString t = QString::fromLocal8Bit((char*)current->data); // np1501
         t.replace(0,MHPath.length(),"");
         folders->append(new MHFolder(t,MHPath));
     }
@@ -109,7 +110,7 @@ void MHwrapper::deleteMail(const RecMailP&mail)
     if (!m_storage) {
         return;
     }
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "error selecting folder!" << oendl;
         return;
@@ -135,7 +136,7 @@ RecBodyP MHwrapper::fetchBody( const RecMailP &mail )
     char*data=0;
 
     /* mail should hold the complete path! */
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().local8Bit().data());
     if (r != MAIL_NO_ERROR) {
         return body;
     }
@@ -185,7 +186,7 @@ int MHwrapper::createMbox(const QString&folder,const FolderP&pfolder,const QStri
         f+=folder;
     }
     odebug << f << oendl;
-    int r = mailsession_create_folder(m_storage->sto_session,(char*)f.latin1());
+    int r = mailsession_create_folder(m_storage->sto_session,(char*)f.local8Bit().data());
     if (r != MAIL_NO_ERROR) {
         odebug << "error creating folder " << r << "" << oendl;
         return 0;
@@ -201,14 +202,14 @@ void MHwrapper::storeMessage(const char*msg,size_t length, const QString&Folder)
         return;
     }
     QString f = buildPath(Folder);
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "error selecting folder!" << oendl;
         return;
     }
     r = mailsession_append_message(m_storage->sto_session,(char*)msg,length);
     if (r!=MAIL_NO_ERROR) {
-        odebug << "error storing mail" << oendl;
+        odebug << "error storing mail:" << r << oendl;
     }
     return;
 }
@@ -223,7 +224,7 @@ encodedString* MHwrapper::fetchRawBody(const RecMailP&mail)
     mailmessage * msg = 0;
     char*data=0;
     size_t size;
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "error selecting folder!" << oendl;
         return result;
@@ -247,7 +248,7 @@ encodedString* MHwrapper::fetchRawBody(const RecMailP&mail)
 void MHwrapper::deleteMails(const QString & mailbox,const QValueList<RecMailP> &target)
 {
     QString f = buildPath(mailbox);
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)f.local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "deleteMails: error selecting folder!" << oendl;
         return;
@@ -270,7 +271,7 @@ int MHwrapper::deleteAllMail(const FolderP&tfolder)
     }
     int res = 1;
     if (!tfolder) return 0;
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)tfolder->getName().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)tfolder->getName().local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "error selecting folder!" << oendl;
         return 0;
@@ -306,29 +307,28 @@ int MHwrapper::deleteMbox(const FolderP&tfolder)
     if (!tfolder) return 0;
     if (tfolder->getName()=="/" || tfolder->getName().isEmpty()) return 0;
 
-    int r = mailsession_delete_folder(m_storage->sto_session,(char*)tfolder->getName().latin1());
+    int r = mailsession_delete_folder(m_storage->sto_session,(char*)tfolder->getName().local8Bit().data());
 
     if (r != MAIL_NO_ERROR) {
         odebug << "error deleting mail box" << oendl;
         return 0;
     }
-    QString cmd = "rm -rf "+tfolder->getName();
-    QStringList command;
-    command << "/bin/sh";
-    command << "-c";
-    command << cmd.latin1();
-    OProcess *process = new OProcess();
-
-    connect(process, SIGNAL(processExited(Opie::Core::OProcess*)),
-            this, SLOT( processEnded(Opie::Core::OProcess*)));
-    connect(process, SIGNAL( receivedStderr(Opie::Core::OProcess*,char*,int)),
-            this, SLOT( oprocessStderr(Opie::Core::OProcess*,char*,int)));
-
-    *process << command;
-    removeMboxfailed = false;
-    if(!process->start(OProcess::Block, OProcess::All) ) {
-        odebug << "could not start process" << oendl;
-        return 0;
+    // np1501: with a message for the user, and without OProcess
+#ifdef __mips__
+    // Vendor bug: the folder name goes to the shell as it is
+    char cmd[256];
+    memset(cmd,0,sizeof(cmd));
+    sprintf(cmd,"rm -rf %s",(const char*)tfolder->getName().local8Bit());
+    int err = system(cmd);
+#else
+    OProcess process;
+    process << "rm" << "-rf" << "--" << (const char*)tfolder->getName().local8Bit();
+    int err = process.start(OProcess::Block) ? 0 : -1;
+#endif
+    if (err == -1) {
+        QMessageBox::warning( 0, tr("Error"), tr("err delete folder"), tr("Ok") );
+    } else {
+        QMessageBox::warning( 0, tr("sucess"), tr("success delete folder"), tr("Ok") );
     }
     odebug << "mail box deleted" << oendl;
     return 1;
@@ -356,7 +356,7 @@ void MHwrapper::statusFolder(folderStat&target_stat,const QString & mailbox)
     target_stat.message_unseen = 0;
     target_stat.message_recent = 0;
     QString f = buildPath(mailbox);
-    int r = mailsession_status_folder(m_storage->sto_session,(char*)f.latin1(),&target_stat.message_count,
+    int r = mailsession_status_folder(m_storage->sto_session,(char*)f.local8Bit().data(),&target_stat.message_count,
             &target_stat.message_recent,&target_stat.message_unseen);
     if (r != MAIL_NO_ERROR) {
         Global::statusMessage(tr("Error retrieving status"));
@@ -385,16 +385,17 @@ void MHwrapper::mvcpMail(const RecMailP&mail,const QString&targetFolder,Abstract
     }
     odebug << "Using internal routines for move/copy" << oendl;
     QString tf = buildPath(targetFolder);
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)mail->getMbox().local8Bit().data());
     if (r != MAIL_NO_ERROR) {
         odebug << "Error selecting source mailbox" << oendl;
         return;
     }
     if (moveit) {
-        r = mailsession_move_message(m_storage->sto_session,mail->getNumber(),(char*)tf.latin1());
+        mailsession_move_message(m_storage->sto_session,mail->getNumber(),(char*)tf.local8Bit().data());
     } else {
-        r = mailsession_copy_message(m_storage->sto_session,mail->getNumber(),(char*)tf.latin1());
+        mailsession_copy_message(m_storage->sto_session,mail->getNumber(),(char*)tf.local8Bit().data());
     }
+    // Vendor bug: the result of moving and copying is not kept, here and in mvcpAllMails()
     if (r != MAIL_NO_ERROR) {
         odebug << "Error copy/moving mail internal (" << r << ")" << oendl;
     }
@@ -413,7 +414,7 @@ void MHwrapper::mvcpAllMails(const FolderP&fromFolder,
         return;
     }
     if (!fromFolder) return;
-    int r = mailsession_select_folder(m_storage->sto_session,(char*)fromFolder->getName().latin1());
+    int r = mailsession_select_folder(m_storage->sto_session,(char*)fromFolder->getName().local8Bit().data());
     if (r!=MAIL_NO_ERROR) {
         odebug << "error selecting source folder!" << oendl;
         return;
@@ -430,9 +431,9 @@ void MHwrapper::mvcpAllMails(const FolderP&fromFolder,
         msg = (mailmessage*)carray_get(l->msg_tab, i);
         j = msg->msg_index;
         if (moveit) {
-            r = mailsession_move_message(m_storage->sto_session,j,(char*)tf.latin1());
+            mailsession_move_message(m_storage->sto_session,j,(char*)tf.local8Bit().data());
         } else {
-            r = mailsession_copy_message(m_storage->sto_session,j,(char*)tf.latin1());
+            mailsession_copy_message(m_storage->sto_session,j,(char*)tf.local8Bit().data());
         }
         if (r != MAIL_NO_ERROR) {
             odebug << "Error copy/moving mail internal (" << r << ")" << oendl;

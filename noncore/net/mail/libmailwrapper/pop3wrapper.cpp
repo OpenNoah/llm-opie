@@ -8,6 +8,7 @@
 #include <qpe/global.h>
 #include <qfile.h>
 #include <qmessagebox.h>
+#include <qtimer.h>
 
 /* we don't fetch messages larger than 5 MB */
 #define HARD_MSG_SIZE_LIMIT 5242880
@@ -21,6 +22,16 @@ POP3wrapper::POP3wrapper( POP3account *a )
     last_msg_id = 0;
     m_maxsize = account->getMaxSize();
     m_checksize = account->getCheckMaxSize();
+    // np1501
+    m_showWait = true;
+    m_timer = new QTimer( this );
+    connect( m_timer, SIGNAL( timeout() ), this, SLOT( timerDone() ) );
+}
+
+// np1501
+void POP3wrapper::timerDone()
+{
+    m_showWait = true;
 }
 
 POP3wrapper::~POP3wrapper() {
@@ -48,17 +59,27 @@ RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {
     }
 
     mailmessage * mailmsg;
-    if (mail->Msgsize()/1024>m_maxsize && m_checksize && mail->getNumber()!=last_msg_id) {
-        QString quest = QString(tr("Download mail?\nIt is %1 kByte but your limit is %2 kByte")).arg(mail->Msgsize()/1024).arg(m_maxsize);
+    // np1501
+    odebug << "mail->Msgsize()" << mail->Msgsize() << oendl;
+    if ( mail->Msgsize() > 7200000 ) {
+        QMessageBox::warning( 0, tr("warnning info"),
+            tr("This mail is larger than the\n system limit(5M),wo can't get\n the attachment"),
+            tr("I know."), QString::null, QString::null, 0, 1 );
+        return body;
+    }
+    // np1501: the size is that of the coded mail, hence 1.39
+    if (mail->Msgsize()/1024/1.39>m_maxsize && m_checksize && mail->getNumber()!=last_msg_id) {
+        QString quest = QString(tr("Download mail?\nIt is %1 kByte but your limit is %2 kByte")).arg(mail->Msgsize()/1024/1.39).arg(m_maxsize);
         int yesno = QMessageBox::warning(0,tr("Download message"),
             quest,tr("Yes"),tr("No"),QString::null,0,1);
-        odebug << "Message to large: " << mail->Msgsize() << "" << oendl;
-        if (yesno==1)
+        odebug << "Message to large: " << mail->Msgsize() << "" << "  yesno:" << yesno << "" << oendl;
+        if (yesno==1 || yesno==-1)
             return body;
     }
 
     QFile msg_cache(msgTempName);
 
+    odebug << "liuhuang-----POP3wrapper::fetchBody:" << msgTempName << oendl;
     cleanMimeCache();
 
     if (mail->getNumber()!=last_msg_id) {
@@ -68,8 +89,15 @@ RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {
         msg_cache.open(IO_ReadWrite|IO_Truncate);
         last_msg_id = mail->getNumber();
         err = mailsession_get_message(m_pop3->sto_session, mail->getNumber(), &mailmsg);
+        odebug << "liuhuang-----POP3wrapper::fetchBody:" << err << oendl;
         err = mailmessage_fetch(mailmsg,&message,&length);
+        odebug << "liuhuang-----POP3wrapper::fetchBody:" << err << oendl;
         msg_cache.writeBlock(message,length);
+        // np1501
+        msg_cache.flush();
+        msg_cache.close();
+        mailmessage_fetch_result_free(mailmsg,message);
+        message = 0;
     } else {
         QString msg="";
         msg_cache.open(IO_ReadOnly);
@@ -79,6 +107,7 @@ RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {
             msg+=message;
             memset(message,0,4096);
         }
+        msg_cache.close(); // np1501
         delete message;
         message = (char*)malloc(msg.length()+1*sizeof(char));
         memset(message,0,msg.length()+1);
@@ -105,17 +134,27 @@ RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {
 
 void POP3wrapper::listMessages(const QString &, QValueList<Opie::Core::OSmartPointer<RecMail> > &target )
 {
+    // np1501
+    odebug << "-----liuhuang POP3wrapper::listMessages" << oendl;
+    if ( m_showWait ) {
+        QMessageBox::warning( 0, tr("waiting info"),
+            tr("login the account and searching mails,\nthis maybe need sometime.\n Plesa wait,and don't do anything"),
+            tr("I know."), QString::null, QString::null, 0, 1 );
+        m_showWait = false;
+        m_timer->start( 5000, true );
+    }
     login();
     if (!m_pop3)
         return;
     uint32_t res_messages,res_recent,res_unseen;
-    mailsession_status_folder(m_pop3->sto_session,"INBOX",&res_messages,&res_recent,&res_unseen);
-    parseList(target,m_pop3->sto_session,"INBOX");
+    mailsession_status_folder(m_pop3->sto_session,tr("INBOX").latin1(),&res_messages,&res_recent,&res_unseen);
+    parseList(target,m_pop3->sto_session,tr("INBOX"));
     Global::statusMessage( tr("Mailbox contains %1 mail(s)").arg(res_messages));
 }
 
 void POP3wrapper::login()
 {
+    odebug << "-----liuhuang POP3wrapper::login()" << oendl;
     if (account->getOffline())
         return;
     /* we'll hold the line */
@@ -159,7 +198,7 @@ void POP3wrapper::login()
     } else if ( conntypeset == 1 ) {
         conntype = CONNECTION_TYPE_STARTTLS;
     } else if ( conntypeset == 0 ) {
-        conntype = CONNECTION_TYPE_TRY_STARTTLS;
+        conntype = CONNECTION_TYPE_PLAIN; // np1501: was TRY_STARTTLS
     }
 
     //(ssl?CONNECTION_TYPE_TLS:CONNECTION_TYPE_PLAIN);
@@ -171,6 +210,10 @@ void POP3wrapper::login()
     err = mailstorage_connect(m_pop3);
     if (err != MAIL_NO_ERROR) {
         odebug << QString( "FEHLERNUMMER %1" ).arg(  err ) << oendl;
+        // np1501
+        QMessageBox::warning( 0, tr("Login failed"),
+            tr("login failed,please check \nthe net and the account set,\nand make sure that your account\n support the pop3 service"),
+            tr("OK"), QString::null, QString::null, 0, 1 );
         Global::statusMessage(tr("Error initializing folder"));
         mailstorage_free(m_pop3);
         m_pop3 = 0;
@@ -185,6 +228,7 @@ void POP3wrapper::login()
 
 void POP3wrapper::logout()
 {
+    odebug << "-----liuhuang POP3wrapper::logout()" << oendl;
     if ( m_pop3 == NULL )
         return;
     mailstorage_free(m_pop3);
@@ -194,7 +238,7 @@ void POP3wrapper::logout()
 
 QValueList<Opie::Core::OSmartPointer<Folder> >* POP3wrapper::listFolders() {
     QValueList<Opie::Core::OSmartPointer<Folder> >* folders = new QValueList<FolderP>();
-    FolderP inb=new Folder("INBOX","/");
+    FolderP inb=new Folder(tr("INBOX"),"/");
     folders->append(inb);
     return folders;
 }
@@ -229,7 +273,7 @@ int POP3wrapper::deleteAllMail(const FolderP&) {
             Global::statusMessage(tr("Error deleting mail %1").arg(i+1));
             res=0;
         }
-        break;
+        // np1501: no break here, all mails are deleted
     }
     return res;
 }

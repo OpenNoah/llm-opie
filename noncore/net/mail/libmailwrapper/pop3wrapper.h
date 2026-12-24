@@ -6,6 +6,7 @@
 #include <qstring.h>
 
 class encodedString;
+class QTimer;
 struct mailstorage;
 struct mailfolder;
 
@@ -33,12 +34,18 @@ public:
     virtual const QString&getName()const;
     static void pop3_progress( size_t current, size_t maximum );
 
+protected slots:
+    void timerDone(); // np1501
+
 protected:
     void login();
     POP3account *account;
     mailstorage*m_pop3;
     int m_maxsize;
     bool m_checksize;
+    // np1501: see IMAPwrapper
+    bool m_showWait;
+    QTimer *m_timer;
 };
 
 #endif

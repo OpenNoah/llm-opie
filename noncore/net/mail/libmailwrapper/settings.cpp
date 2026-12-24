@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <qdir.h>
+#include <qapplication.h>
 
 #include <opie2/odebug.h>
 #include <qpe/config.h>
@@ -24,9 +25,10 @@ Settings::Settings()
 
 void Settings::checkDirectory()
 {
-    if ( !QDir( (QString) getenv( "HOME" ) + "/Applications/opiemail/" ).exists() ) {
-        system( "mkdir -p $HOME/Applications/opiemail" );
-        odebug << "$HOME/Applications/opiemail created" << oendl;
+    // np1501: the accounts are on the user disk, was $HOME/Applications/opiemail
+    if ( !QDir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + tr( "E-mail" ) ).exists() ) {
+        system( ( "mkdir -p " + (QString) getenv( "HOME" ) + (QString) "/mnt/UsrDisk/" + tr( "E-mail" ) ).local8Bit() );
+        odebug << "/mnt/UsrDisk/E-mail created" << oendl;
     }
 }
 
@@ -49,26 +51,27 @@ void Settings::delAccount( Account *account )
 void Settings::updateAccounts()
 {
     accounts.clear();
-    QDir dir( (QString) getenv( "HOME" ) + "/Applications/opiemail" );
+    QDir dir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + tr( "E-mail" ) );
     QStringList::Iterator it;
 
-    QStringList imap = dir.entryList( "imap-*" );
+    QStringList imap = dir.entryList( "imap-?;imap-??" );
     for ( it = imap.begin(); it != imap.end(); it++ ) {
         odebug << "Added IMAP account" << oendl;
         IMAPaccount *account = new IMAPaccount( (*it).replace(0, 5, "") );
         accounts.append( account );
     }
 
-    QStringList pop3 = dir.entryList( "pop3-*" );
+    QStringList pop3 = dir.entryList( "pop3-?;pop3-??" );
     for ( it = pop3.begin(); it != pop3.end(); it++ ) {
         odebug << "Added POP account" << oendl;
         POP3account *account = new POP3account( (*it).replace(0, 5, "") );
         accounts.append( account );
     }
 
-    QStringList smtp = dir.entryList( "smtp-*" );
+    QStringList smtp = dir.entryList( "smtp-?;smtp-??" );
     for ( it = smtp.begin(); it != smtp.end(); it++ ) {
         odebug << "Added SMTP account" << oendl;
+        odebug << "SMTP account:" << dir.absFilePath( *it ) << oendl;
         SMTPaccount *account = new SMTPaccount( (*it).replace(0, 5, "") );
         accounts.append( account );
     }
@@ -108,7 +111,7 @@ Account::Account()
     accountName = "changeMe";
     type = MAILLIB::A_UNDEFINED;
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     offline = false;
 }
 
@@ -122,9 +125,9 @@ IMAPaccount::IMAPaccount()
     : Account()
 {
     file = IMAPaccount::getUniqueFileName();
-    accountName = "New IMAP Account";
+    accountName = qApp->translate( "Settings", "New IMAP Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     type = MAILLIB::A_IMAP;
     port = IMAP_PORT;
 }
@@ -133,9 +136,9 @@ IMAPaccount::IMAPaccount( QString filename )
     : Account()
 {
     file = filename;
-    accountName = "New IMAP Account";
+    accountName = qApp->translate( "Settings", "New IMAP Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     type = MAILLIB::A_IMAP;
     port = IMAP_PORT;
 }
@@ -145,7 +148,7 @@ QString IMAPaccount::getUniqueFileName()
     int num = 0;
     QString unique;
 
-    QDir dir( (QString) getenv( "HOME" ) + "/Applications/opiemail" );
+    QDir dir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) );
 
     QStringList imap = dir.entryList( "imap-*" );
     do {
@@ -200,16 +203,16 @@ void IMAPaccount::save()
 
 QString IMAPaccount::getFileName()
 {
-    return (QString) getenv( "HOME" ) + "/Applications/opiemail/imap-" + file;
+    return (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) + "/imap-" + file;
 }
 
 POP3account::POP3account()
     : Account()
 {
     file = POP3account::getUniqueFileName();
-    accountName = "New POP3 Account";
+    accountName = qApp->translate( "Settings", "New POP3 Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     type = MAILLIB::A_POP3;
     port = POP3_PORT;
     m_CheckSize = true;
@@ -220,9 +223,9 @@ POP3account::POP3account( QString filename )
     : Account()
 {
     file = filename;
-    accountName = "New POP3 Account";
+    accountName = qApp->translate( "Settings", "New POP3 Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     type = MAILLIB::A_POP3;
     port = POP3_PORT;
     m_CheckSize = true;
@@ -234,7 +237,7 @@ QString POP3account::getUniqueFileName()
     int num = 0;
     QString unique;
 
-    QDir dir( (QString) getenv( "HOME" ) + "/Applications/opiemail" );
+    QDir dir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) );
 
     QStringList imap = dir.entryList( "pop3-*" );
     do {
@@ -285,7 +288,7 @@ void POP3account::save()
 
 QString POP3account::getFileName()
 {
-    return (QString) getenv( "HOME" ) + "/Applications/opiemail/pop3-" + file;
+    return (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) + "/pop3-" + file;
 }
 
 bool POP3account::getCheckMaxSize()const
@@ -312,9 +315,9 @@ SMTPaccount::SMTPaccount()
     : Account()
 {
     file = SMTPaccount::getUniqueFileName();
-    accountName = "New SMTP Account";
+    accountName = qApp->translate( "Settings", "New SMTP Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     login = false;
     useCC = false;
     useBCC = false;
@@ -327,9 +330,9 @@ SMTPaccount::SMTPaccount( QString filename )
     : Account()
 {
     file = filename;
-    accountName = "New SMTP Account";
+    accountName = qApp->translate( "Settings", "New SMTP Account" );
     ssl = false;
-    connectionType = 1;
+    connectionType = 0;
     login = false;
     type = MAILLIB::A_SMTP;
     port = SMTP_PORT;
@@ -340,7 +343,7 @@ QString SMTPaccount::getUniqueFileName()
     int num = 0;
     QString unique;
 
-    QDir dir( (QString) getenv( "HOME" ) + "/Applications/opiemail" );
+    QDir dir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) );
 
     QStringList imap = dir.entryList( "smtp-*" );
     do {
@@ -387,14 +390,15 @@ void SMTPaccount::save()
 
 QString SMTPaccount::getFileName()
 {
-    return (QString) getenv( "HOME" ) + "/Applications/opiemail/smtp-" + file;
+    // Vendor bug: no "/" after HOME
+    return (QString) getenv( "HOME" ) + "mnt/UsrDisk/" + QObject::tr( "E-mail" ) + "/smtp-" + file;
 }
 
 NNTPaccount::NNTPaccount()
     : Account()
 {
     file = NNTPaccount::getUniqueFileName();
-    accountName = "New NNTP Account";
+    accountName = qApp->translate( "Settings", "New NNTP Account" );
     ssl = false;
     login = false;
     type = MAILLIB::A_NNTP;
@@ -405,7 +409,7 @@ NNTPaccount::NNTPaccount( QString filename )
     : Account()
 {
     file = filename;
-    accountName = "New NNTP Account";
+    accountName = qApp->translate( "Settings", "New NNTP Account" );
     ssl = false;
     login = false;
     type = MAILLIB::A_NNTP;
@@ -417,7 +421,7 @@ QString NNTPaccount::getUniqueFileName()
     int num = 0;
     QString unique;
 
-    QDir dir( (QString) getenv( "HOME" ) + "/Applications/opiemail" );
+    QDir dir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) );
 
     QStringList imap = dir.entryList( "nntp-*" );
     do {
@@ -464,5 +468,5 @@ void NNTPaccount::save()
 
 QString NNTPaccount::getFileName()
 {
-    return (QString) getenv( "HOME" ) + "/Applications/opiemail/nntp-" + file;
+    return (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + QObject::tr( "E-mail" ) + "/nntp-" + file;
 }

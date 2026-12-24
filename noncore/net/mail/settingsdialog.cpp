@@ -10,6 +10,12 @@ SettingsDialog::SettingsDialog( QWidget* parent, const char* name, bool modal, W
     : SettingsDialogUI( parent, name, modal, fl ) {
 
         readConfig();
+        // np1501
+        cbEnableTaskbarApplet->hide();
+        cbBlinkLed->hide();
+        cbPlaySound->hide();
+        clickOpenFolderButton->hide();
+        clickOpenMailButton->hide();
 }
 
 SettingsDialog::~SettingsDialog() {
@@ -19,7 +25,7 @@ SettingsDialog::~SettingsDialog() {
 void SettingsDialog::readConfig() {
     Config cfg("mail");
     cfg.setGroup( "Settings" );
-    showHtmlButton->setChecked( cfg.readBoolEntry( "showHtml", false ) );
+    showHtmlButton->setChecked( cfg.readBoolEntry( "showHtml", true ) );
     clickOpenMailButton->setChecked(cfg.readBoolEntry("clickOpensMail",true));
     clickOpenFolderButton->setChecked(cfg.readBoolEntry("clickOpensFolder",true));
     cfg.setGroup( "Compose" );

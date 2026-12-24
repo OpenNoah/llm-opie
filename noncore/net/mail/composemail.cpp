@@ -1,5 +1,6 @@
 
 #include "composemail.h"
+#include "nmdiskbrowser.h"
 
 #include <libmailwrapper/smtpwrapper.h>
 #include <libmailwrapper/storemail.h>
@@ -17,11 +18,14 @@
 /* QT */
 #include <qt.h>
 
+#include <stdio.h>
+#include <stdlib.h>
+
 
 using namespace Opie::Core;
 using namespace Opie::Ui;
 ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool modal, WFlags flags )
-    : ComposeMailUI( parent, name, modal, flags )
+    : ComposeMailUI( parent, name, modal, flags ), m_diskBrowser( 0 )
 {
     settings = s;
     m_replyid = "";
@@ -60,6 +64,7 @@ ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool m
         if ( it->getType()==MAILLIB::A_SMTP ) {
            SMTPaccount *smtp = static_cast<SMTPaccount *>(it);
            smtpAccountBox->insertItem( smtp->getAccountName() );
+           fromBox->insertItem( smtp->getAccountName() ); // np1501
            smtpAccounts.append( smtp );
         }
     }
@@ -67,10 +72,16 @@ ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool m
     if ( smtpAccounts.count() > 0 ) {
         fillValues( smtpAccountBox->currentItem() );
     } else {
-        QMessageBox::information( this, tr( "Problem" ),
+        QMessageBox::information( 0, tr( "Problem" ),
                                   tr( "<p>Please create an SMTP account first.</p>" ),
                                   tr( "Ok" ) );
         return;
+    }
+
+    // np1501
+    if ( !m_diskBrowser ) {
+        m_diskBrowser = new NMDiskBrowser( parent, "email_addattachment", true, flags, false );
+        connect( m_diskBrowser, SIGNAL( sigAddAttachment() ), SLOT( slotAddAttachment() ) );
     }
 
     connect( smtpAccountBox, SIGNAL( activated(int) ), SLOT( fillValues(int) ) );
@@ -85,11 +96,16 @@ ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool m
 void ComposeMail::pickAddress( QLineEdit *line )
 {
     QString names = AddressPicker::getNames();
-    if ( line->text().isEmpty() ) {
+    // np1501: only one address in the fields "To" and "Reply"
+    if ( line == toLine || line == replyLine ) {
+        line->setText( names );
+    } else if ( line->text().isEmpty() ) {
         line->setText( names );
     } else if ( !names.isEmpty() ) {
         line->setText( line->text() + ", " + names );
     }
+    if ( (const char*)0 != names )
+        line->setEdited( true );
 }
 
 
@@ -159,7 +175,7 @@ void ComposeMail::slotAdjustColumns()
     int currPage = tabWidget->currentPageIndex();
 
     tabWidget->showPage( attachTab );
-    attList->setColumnWidth( 0, attList->visibleWidth() - 80 );
+    attList->setColumnWidth( 0, 80 );
     attList->setColumnWidth( 1, 80 );
 
     tabWidget->setCurrentPage( currPage );
@@ -167,17 +183,49 @@ void ComposeMail::slotAdjustColumns()
 
 void ComposeMail::addAttachment()
 {
-    DocLnk lnk = OFileDialog::getOpenFileName( 1, "/" );
+    // np1501: the vendor's file browser instead of OFileDialog; no file twice, not more than 5 MB
+    m_attachPath = "";
+    m_diskBrowser->exec( false );
+    DocLnk lnk( m_attachPath );
     if ( !lnk.name().isEmpty() ) {
-        Attachment *att = new Attachment( lnk );
-        (void) new AttachViewItem( attList, att );
+        QFileInfo info( m_attachPath );
+        uint size = info.size();
+        AttachViewItem *it = (AttachViewItem *) attList->firstChild();
+        if ( it == NULL ) {
+                if ( size > 5 * 1024 * 1024 ) {
+                QMessageBox::warning( 0, tr( "warning" ), tr( "Do not add more than 5M documents" ),
+                                  tr( "Yes" ), QString::null, 0, 1 );
+                return;
+            }
+        }
+        while ( it != NULL ) {
+            if ( lnk.file().compare( it->getAttachment()->getDocLnk().file() ) == 0 )
+                return;
+            QFileInfo fileInfo( it->getAttachment()->getDocLnk().file() );
+            size += fileInfo.size();
+            if ( size > 5 * 1024 * 1024 ) {
+                QMessageBox::warning( 0, tr( "warning" ), tr( "Do not add more than 5M documents" ),
+                                  tr( "Yes" ), QString::null, 0, 1 );
+                return;
+            }
+            it = (AttachViewItem *) it->nextSibling();
+        }
+            Attachment *att = new Attachment( lnk );
+            (void) new AttachViewItem( attList, att );
     }
+}
+
+// np1501
+void ComposeMail::slotAddAttachment()
+{
+    m_attachPath = m_diskBrowser->getAddAttachmentPath();
+    m_diskBrowser->close();
 }
 
 void ComposeMail::removeAttachment()
 {
     if ( !attList->currentItem() ) {
-        QMessageBox::information( this, tr( "Error" ),
+        QMessageBox::information( 0, tr( "Error" ),
                                   tr( "<p>Please select a File.</p>" ),
                                   tr( "Ok" ) );
     } else {
@@ -187,6 +235,7 @@ void ComposeMail::removeAttachment()
 
 void ComposeMail::accept()
 {
+    saveAdress(); // np1501
     if ( checkBoxLater->isChecked() ) {
         odebug << "Send later" << oendl;
     }
@@ -197,7 +246,7 @@ void ComposeMail::accept()
 #endif
     Opie::Core::OSmartPointer<Mail> mail=new Mail;
 
-    SMTPaccount *smtp = smtpAccounts.at( smtpAccountBox->currentItem() );
+    SMTPaccount *smtp = smtpAccounts.at( fromBox->currentItem() ); // np1501: was smtpAccountBox
     mail->setMail(fromBox->currentText());
 
     if ( !toLine->text().isEmpty() ) {
@@ -237,12 +286,19 @@ void ComposeMail::accept()
 
 void ComposeMail::reject()
 {
+    // np1501: asks only if something was written
+    if ( !( toLine->edited() || ccLine->edited() || bccLine->edited() || replyLine->edited()
+            || subjectLine->edited() || message->edited() ) ) {
+        QDialog::reject();
+        return;
+    }
     int yesno = QMessageBox::warning(0,tr("Store message"),
                                      tr("Store message into drafts?"),
                                      tr("Yes"),
                                      tr("No"),QString::null,0,1);
 
     if (yesno == 0) {
+        saveAdress(); // np1501
         Opie::Core::OSmartPointer<Mail> mail=new Mail();
         mail->setMail(fromBox->currentText());
         mail->setTo( toLine->text() );
@@ -280,6 +336,49 @@ void ComposeMail::reject()
 
 ComposeMail::~ComposeMail()
 {
+    // np1501
+    if ( m_diskBrowser ) {
+        delete m_diskBrowser;
+        m_diskBrowser = 0;
+    }
+}
+
+// np1501: keeps the receiver in the file the address picker reads (50 places, used in turn)
+void ComposeMail::saveAdress()
+{
+    QString address = toLine->text();
+    if ( address.isEmpty() )
+        return;
+    odebug << "----liuhuang ComposeMail::saveAdress()" << oendl;
+    QString file = QString( getenv( "HOME" ) ) + "/mnt/UsrDisk/" + tr( "E-mail" ) + "/address";
+    Config *cfg = new Config( file, Config::File );
+    cfg->setGroup( "address" );
+    char key[100];
+    for ( int i = 1; i < 51; i++ ) {
+        sprintf( key, "%d%c", i, 0 );
+        QString value = cfg->readEntry( key, "" );
+        if ( address == value )
+            return; // Vendor bug: cfg is not freed
+    }
+    int where = cfg->readNumEntry( "Where", 1 );
+    sprintf( key, "%d%c", where, 0 );
+    cfg->writeEntry( key, address );
+    if ( where == 50 )
+        where = 0;
+    cfg->writeEntry( "Where", where + 1 );
+    if ( cfg )
+        delete cfg;
+}
+
+// np1501
+void ComposeMail::clearEditedFlag()
+{
+    toLine->setEdited( false );
+    ccLine->setEdited( false );
+    bccLine->setEdited( false );
+    replyLine->setEdited( false );
+    subjectLine->setEdited( false );
+    message->setEdited( false );
 }
 
 void ComposeMail::reEditMail(const RecMailP&current)
@@ -301,7 +400,13 @@ AttachViewItem::AttachViewItem( QListView *parent, Attachment *att )
     setPixmap( 0, attachment->getDocLnk().pixmap().isNull() ?
                   Resource::loadPixmap( "UnknownDocument-14" ) :
                   attachment->getDocLnk().pixmap() );
-    setText( 0, att->getName().isEmpty() ? att->getFileName() : att->getName() );
+    // np1501: the name of the file with its suffix
+    QString name = "";
+    for ( uint i = 0; i < att->getFileName().length(); i++ ) {
+        if ( QString( att->getFileName()[i] ).compare( "/" ) == 0 )
+            name = att->getFileName().mid( i + 1 );
+    }
+    setText( 0, att->getName().isEmpty() ? att->getFileName() : name );
     setText( 1, QString::number( att->getSize() ) );
 }
 

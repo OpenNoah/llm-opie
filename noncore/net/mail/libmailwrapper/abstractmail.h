@@ -23,7 +23,7 @@ public:
     virtual ~AbstractMail(){}
     virtual QValueList<Opie::Core::OSmartPointer<Folder> >* listFolders()=0;
     virtual void listMessages(const QString & mailbox,QValueList<RecMailP>&target )=0;
-    virtual void statusFolder(folderStat&target_stat,const QString & mailbox="INBOX")=0;
+    virtual void statusFolder(folderStat&target_stat,const QString & mailbox=tr("INBOX"))=0;
     virtual RecBodyP fetchBody(const RecMailP&mail)=0;
     virtual QString fetchTextPart(const RecMailP&mail,const RecPartP&part)=0;
     virtual encodedString* fetchDecodedPart(const RecMailP&mail,const RecPartP&part)=0;
@@ -55,18 +55,18 @@ public:
     static AbstractMail* getWrapper(POP3account *a);
     static AbstractMail* getWrapper(NNTPaccount *a);
     /* mbox only! */
-    static AbstractMail* getWrapper(const QString&a,const QString&name="Local Folders");
+    static AbstractMail* getWrapper(const QString&a,const QString&name=tr("Local Folders"));
     static AbstractMail* getWrapper(Account*a);
 
     static QString defaultLocalfolder();
     static QString draftFolder();
+    static QString convert_String(const char*text); // np1501: was protected
 
     virtual MAILLIB::ATYPE getType()const=0;
     virtual const QString&getName()const=0;
 
 protected:
-    static encodedString*decode_String(const encodedString*text,const QString&enc);
-    static QString convert_String(const char*text);
+    static encodedString*decode_String(const encodedString*text,const QString&enc,const char*charset=0); // np1501: charset
     static QString gen_attachment_id();
 };
 #endif

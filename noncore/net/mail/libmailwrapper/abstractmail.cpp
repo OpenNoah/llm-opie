@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <libetpan/mailmime_content.h>
 #include <libetpan/mailmime.h>
+#include <libetpan/charconv.h>
 
 using namespace Opie::Core;
 AbstractMail* AbstractMail::getWrapper(IMAPaccount *a)
@@ -52,7 +53,7 @@ AbstractMail* AbstractMail::getWrapper(Account*a)
     }
 }
 
-encodedString* AbstractMail::decode_String(const encodedString*text,const QString&enc)
+encodedString* AbstractMail::decode_String(const encodedString*text,const QString&enc,const char*charset)
 {
     odebug << "Decode string start" << oendl;
     char*result_text;
@@ -76,7 +77,15 @@ encodedString* AbstractMail::decode_String(const encodedString*text,const QStrin
 
     encodedString* result = new encodedString();
     if (err == MAILIMF_NO_ERROR) {
-        result->setContent(result_text,target_length);
+        // np1501: converts the text to UTF-8
+        char*utf8;
+        if (charset && strcmp("UTF-8", charset)
+            && charconv("UTF-8", charset, result_text, target_length, &utf8) == MAIL_CHARCONV_NO_ERROR) {
+            result->setContent(utf8, strlen(utf8));
+            free(result_text);
+        } else {
+            result->setContent(result_text,target_length);
+        }
     }
     odebug << "Decode string finished" << oendl;
     return result;
@@ -91,16 +100,19 @@ QString AbstractMail::convert_String(const char*text)
     if (!text) {
         return QString("");
     }
-    QString result(text);
+    QString result("");
 
-    err = mailmime_encoded_phrase_parse("iso-8859-1",
-        text, strlen(text),&index, "iso-8859-1",&res);
+    // np1501: was iso-8859-1 for both
+    err = mailmime_encoded_phrase_parse("gb2312",
+        text, strlen(text),&index, "UTF-8",&res);
     //odebug << "Input: " << text << "" << oendl;
     if (err == MAILIMF_NO_ERROR && res && strlen(res)) {
-        result = QString(res);
+        result = QString::fromUtf8(res);
 //        odebug << "Res: " << res << ", length: " << strlen(res) << "" << oendl;
+        if (res) free(res);
+    } else {
+        result = text;
     }
-    if (res) free(res);
     return result;
 }
 
@@ -123,14 +135,13 @@ int AbstractMail::createMbox(const QString&,const FolderP&,const QString& ,bool)
 
 QString AbstractMail::defaultLocalfolder()
 {
-    QString f = getenv( "HOME" );
-    f += "/Applications/opiemail/localmail";
-    return f;
+    // np1501: was $HOME/Applications/opiemail/localmail
+    return QString( getenv( "HOME" ) ) + "/mnt/UsrDisk/" + tr( "E-mail" ) + "/localmail";
 }
 
 QString AbstractMail::draftFolder()
 {
-    return QString("Drafts");
+    return tr("Drafts"); // np1501
 }
 
 /* temporary - will be removed when implemented in all classes */

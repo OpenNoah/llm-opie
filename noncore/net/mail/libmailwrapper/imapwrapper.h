@@ -17,6 +17,7 @@ struct mailimap_body_type_mpart;
 struct mailimap_body_fields;
 struct mailimap_msg_att;
 class encodedString;
+class QTimer;
 
 class IMAPwrapper : public AbstractMail,public MailStatics
 {
@@ -48,6 +49,11 @@ public:
 
     static void imap_progress( size_t current, size_t maximum );
 
+protected slots:
+    void timerDone(); // np1501
+
+public:
+
     virtual void logout();
     virtual MAILLIB::ATYPE getType()const;
     virtual const QString&getName()const;
@@ -57,7 +63,7 @@ protected:
     void login();
     bool start_tls(bool force=true);
 
-    virtual QString fetchTextPart(const RecMailP&mail,const QValueList<int>&path,bool internal_call=false,const QString&enc="");
+    virtual QString fetchTextPart(const RecMailP&mail,const QValueList<int>&path,bool internal_call=false,const QString&enc="",const QString&charset=""); // np1501: charset
     virtual encodedString*fetchRawPart(const RecMailP&mail,const QValueList<int>&path,bool internal_call);
     int selectMbox(const QString&mbox);
 
@@ -76,6 +82,9 @@ protected:
     IMAPaccount *account;
     mailimap *m_imap;
     QString m_Lastmbox;
+    // np1501: the message "waiting info" comes again after 5 seconds at the earliest
+    bool m_showWait;
+    QTimer *m_timer;
 };
 
 #endif

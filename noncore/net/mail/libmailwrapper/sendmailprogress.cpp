@@ -27,6 +27,9 @@ void progressMailSend::setCurrentMails(unsigned int aCurrent)
     
 void progressMailSend::setSingleMail(unsigned int aCurrent,unsigned int aMax)
 {
+    // np1501: only in steps of a hundredth
+    if (aCurrent-m_current_single < aMax/100)
+        return;
     m_current_single = aCurrent;
     m_max_single = aMax;
     setSingle();
@@ -34,8 +37,7 @@ void progressMailSend::setSingleMail(unsigned int aCurrent,unsigned int aMax)
 
 void progressMailSend::setSingle()
 {
-    QString text = QString(tr("%1 of %2 bytes send")).arg(m_current_single).arg(m_max_single);
-    singleMailLabel->setText(text);
+    // np1501: no text
     singleMailProgressBar->setTotalSteps(m_max_single);
     singleMailProgressBar->setProgress(m_current_single);
 }

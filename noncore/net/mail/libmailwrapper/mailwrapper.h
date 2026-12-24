@@ -37,7 +37,7 @@ public:
      * in this case this object will not get a virtual table -> memory and
      * speed will be a little bit better?
      */
-    virtual ~Mail(){}
+    virtual ~Mail(); // np1501
     void addAttachment( Attachment *att ) { attList.append( att ); }
     const QList<Attachment>& getAttachments()const { return attList; }
     void removeAttachment( Attachment *att ) { attList.remove( att ); }
@@ -52,7 +52,8 @@ public:
     const QString&getBCC()const { return bcc; }
     void setBCC( const QString&s ) { bcc = s; }
     const QString&getMessage()const { return message; }
-    void setMessage( const QString&s ) { message = s; }
+    void setMessage( const QString&s ); // np1501: keeps the text in GB2312 too
+    const char* getGB2312Message()const;
     const QString&getSubject()const { return subject; }
     void setSubject( const QString&s ) { subject = s; }
     const QString&getReply()const{ return reply; }
@@ -64,6 +65,7 @@ private:
     QList<Attachment> attList;
     QString name, mail, to, cc, bcc, reply, subject, message;
     QStringList m_in_reply_to;
+    char* m_gb2312Message; // np1501
 };
 
 class Folder:public Opie::Core::ORefCount

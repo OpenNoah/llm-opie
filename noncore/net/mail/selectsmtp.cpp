@@ -10,7 +10,7 @@ selectsmtp::selectsmtp(QWidget* parent, const char* name, bool modal, WFlags fl)
     headlabel->hide();
     folderSelection->hide();
     folderLabel->hide();
-    accountlabel->setText("<center>SMTP Accounts</center>");
+    accountlabel->setText(tr("<center>SMTP Accounts</center>"));
     Line1->hide();
     newFoldersel->hide();
     newFolderedit->hide();

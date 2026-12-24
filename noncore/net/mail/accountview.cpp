@@ -27,8 +27,6 @@ AccountView::AccountView( QWidget *parent, const char *name, WFlags flags )
 
     connect( this, SIGNAL( selectionChanged(QListViewItem*) ),
              SLOT( slotSelectionChanged(QListViewItem*) ) );
-    connect( this, SIGNAL( mouseButtonPressed(int,QListViewItem*,const QPoint&,int) ),this,
-             SLOT( slotMouseButton(int,QListViewItem*,const QPoint&,int) ) );
     connect( this, SIGNAL(clicked(QListViewItem*) ),this,
              SLOT( slotMouseClicked(QListViewItem*) ) );
     m_currentItem = 0;
@@ -198,13 +196,7 @@ void AccountView::setupFolderselect(Selectstore*sels)
         sFolders = mhAccounts[i]->subFolders();
         sels->addAccounts(mhAccounts[i]->getWrapper(),sFolders);
     }
-    for (i=0; i < imapAccounts.count();++i)
-    {
-        if (imapAccounts[i]->offline())
-            continue;
-        imapAccounts[i]->refreshFolders(false);
-        sels->addAccounts(imapAccounts[i]->getWrapper(),imapAccounts[i]->subFolders());
-    }
+    // np1501: the IMAP accounts are not offered
 }
 
 void AccountView::downloadMails(const FolderP&fromFolder,AbstractMail*fromWrapper)
@@ -214,6 +206,13 @@ void AccountView::downloadMails(const FolderP&fromFolder,AbstractMail*fromWrappe
     Selectstore sels;
     setupFolderselect(&sels);
     if (!sels.exec()) return;
+    // np1501
+    if ( QMessageBox::warning(0,tr("warnning info"),
+                              tr("This action may take sometime,\nplease wait and don't do anything,\nwe suppose you don't do this action \nif the mails are big"),
+                              tr("continue"),tr("cancel"),QString::null,0,1)==1)
+    {
+        return;
+    }
     targetMail = sels.currentMail();
     targetFolder = sels.currentFolder();
     if ( (fromWrapper==targetMail && fromFolder->getName()==targetFolder) ||

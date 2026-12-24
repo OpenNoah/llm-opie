@@ -1,0 +1,60 @@
+/* NMShiftLabel -- see nmshiftlabel.h (the class of rmanager). */
+#include "nmshiftlabel.h"
+
+#include <qpainter.h>
+#include <qfont.h>
+#include <qfontmetrics.h>
+#include <qwhatsthis.h>
+#include <qevent.h>
+#include <qcursor.h>
+
+NMShiftLabel::NMShiftLabel( QWidget * parent, const char * name, WFlags f )
+    : QWidget( parent, name, f ), m_text( "" )
+{
+    m_offset = 0;
+    m_textWidth = 0;
+}
+
+NMShiftLabel::~NMShiftLabel()
+{
+}
+
+void NMShiftLabel::setText( const QString & text )
+{
+    m_text = text;
+    m_offset = 0;
+    QFontMetrics fm( font() );
+    m_textWidth = fm.width( m_text, -1 );
+    m_textHeight = fm.height();
+    update();
+}
+
+QString NMShiftLabel::text() const
+{
+    return m_text;
+}
+
+void NMShiftLabel::moveText( int dx )
+{
+    m_offset += dx;
+    if ( dx > 0 && m_offset - width() > 0 )
+        m_offset = -m_textWidth;
+    else if ( dx < 0 && m_offset + m_textWidth < 0 )
+        m_offset = width();
+    update();
+}
+
+void NMShiftLabel::paintEvent( QPaintEvent * e )
+{
+    QWidget::paintEvent( e );
+    QPainter p( this );
+    p.drawText( m_offset, m_textHeight, m_text, -1 );
+}
+
+void NMShiftLabel::mousePressEvent( QMouseEvent * )
+{
+    // RE: the vendor takes the cursor position (QCursor::pos), not the event position.
+    QWhatsThis::enterWhatsThisMode( TRUE, 0 );
+    QPoint p = QCursor::pos();
+    QWhatsThis::leaveWhatsThisMode( m_text, p );
+}

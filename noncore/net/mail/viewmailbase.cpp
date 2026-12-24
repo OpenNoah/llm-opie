@@ -1,4 +1,5 @@
 #include <qtextbrowser.h>
+#include <qscrollbar.h>
 #include <qlistview.h>
 #include <qaction.h>
 #include <qlabel.h>
@@ -28,21 +29,21 @@ ViewMailBase::ViewMailBase(QWidget *parent, const char *name, WFlags fl)
     spacer->setBackgroundMode(QWidget::PaletteButton);
     toolbar->setStretchableWidget(spacer);
 
-    reply = new QAction(tr("Reply"), QIconSet(Resource::loadPixmap("mail/reply")), 0, 0, this);
+    reply = new QAction(tr("Reply"), QIconSet(Resource::loadPixmap("np1000/email/reply")), 0, 0, this);
     reply->addTo(toolbar);
     reply->addTo(mailmenu);
 
-    forward = new QAction(tr("Forward"), QIconSet(Resource::loadPixmap("mail/forward")), 0, 0, this);
+    forward = new QAction(tr("Forward"), QIconSet(Resource::loadPixmap("np1000/email/forward")), 0, 0, this);
     forward->addTo(toolbar);
     forward->addTo(mailmenu);
 
-    attachbutton = new QAction(tr("Attachments"), QIconSet(Resource::loadPixmap("mail/attach")), 0, 0, this, 0, true);
+    attachbutton = new QAction(tr("Attachments"), QIconSet(Resource::loadPixmap("np1000/email/attach")), 0, 0, this, 0, true);
     attachbutton->addTo(toolbar);
     attachbutton->addTo(mailmenu);
     connect(attachbutton, SIGNAL(toggled(bool)), SLOT(slotChangeAttachview(bool)));
 
 
-    showHtml = new QAction( tr( "Show Html" ), QIconSet( Resource::loadPixmap( "mail/html" ) ), 0, 0, this, 0, true );
+    showHtml = new QAction( tr( "Show Html" ), QIconSet( Resource::loadPixmap("np1000/email/html" ) ), 0, 0, this, 0, true );
     showHtml->addTo( toolbar );
     showHtml->addTo( mailmenu );
 
@@ -61,17 +62,17 @@ ViewMailBase::ViewMailBase(QWidget *parent, const char *name, WFlags fl)
     setCentralWidget(view);
 
     attachments = new QListView(view);
-    attachments->setMinimumHeight(90);
+    attachments->setMinimumHeight(80);
     attachments->setMaximumHeight(90);
     attachments->setAllColumnsShowFocus(true);
-    attachments->addColumn("Mime Type", 60);
-    attachments->addColumn(tr("Description"), 100);
+    attachments->addColumn(tr("Mime Type"), 80);
+    attachments->addColumn(tr("Description"), 80);
     attachments->addColumn(tr("Filename"), 80);
     attachments->addColumn(tr("Size"), 80);
     attachments->setSorting(-1);
 
     browser = new QTextBrowser(view);
-    adjustSize();
+    setFixedSize(320, 233 - browser->horizontalScrollBar()->height() / 2); // np1501
     attachments->hide();
 }
 

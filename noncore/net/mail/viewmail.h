@@ -12,6 +12,7 @@
 #include <qvaluelist.h>
 
 class MailImageDlg;
+class NMDiskBrowser;
 
 namespace Opie { namespace MM { class OImageScrollView; } }
 
@@ -60,6 +61,7 @@ protected slots:
     void slotDeleteMail( );
     void slotShowHtml( bool );
     void slotImageInline(bool);
+    void slotSave(); // np1501
 
 private:
     void readConfig();
@@ -79,6 +81,11 @@ private:
     QMap <int,QString>  m_mail;
     // 0 to 1 cc 2 bcc
     QMap <int,QStringList> m_mail2;
+
+    // np1501
+    NMDiskBrowser *m_diskBrowser;
+    QString m_savePath;
+    QString m_fileName;
 };
 
 class MailImageDlg:public Opie::Ui::ODialog

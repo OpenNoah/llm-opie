@@ -5,6 +5,9 @@
 #include <fcntl.h>
 #include <string.h>
 #include <qdir.h>
+#include <qtextcodec.h>
+#include <qapplication.h>
+#include <opie2/odebug.h>
 
 #include "mailwrapper.h"
 //#include "logindialog.h"
@@ -60,6 +63,11 @@ IMAPFolder::IMAPFolder(const QString&name,const QString&sep, bool select,bool no
             nameDisplay=nameDisplay.right(nameDisplay.length()-prefix.length());
         }
     }
+    // np1501
+    if (nameDisplay.lower()=="inbox") {
+        nameDisplay = qApp->translate("IMAPWrapper","inbox");
+    }
+    odebug << "liuh-translate:" << nameDisplay << oendl;
 }
 
 IMAPFolder::~IMAPFolder()
@@ -156,8 +164,31 @@ QString IMAPFolder::decodeFolderName( const QString &name )
 }
 
 Mail::Mail()
-    :Opie::Core::ORefCount(),name(""), mail(""), to(""), cc(""), bcc(""), reply(""), subject(""), message("")
+    :Opie::Core::ORefCount(),name(""), mail(""), to(""), cc(""), bcc(""), reply(""), subject(""), message(""),m_gb2312Message(0)
 {
+}
+
+// np1501
+Mail::~Mail()
+{
+    if (m_gb2312Message) free(m_gb2312Message);
+}
+
+// np1501: the text is kept in GB2312 too, for sending
+void Mail::setMessage(const QString&s)
+{
+    QCString str;
+    message = s;
+    str = QTextCodec::codecForName("GB2312")->fromUnicode(message);
+    if (m_gb2312Message) free(m_gb2312Message);
+    m_gb2312Message = (char*)malloc(str.length()+1);
+    memcpy(m_gb2312Message, str.data(), str.length());
+    m_gb2312Message[str.length()] = 0;
+}
+
+const char* Mail::getGB2312Message()const
+{
+    return m_gb2312Message;
 }
 
 MHFolder::MHFolder(const QString&disp_name,const QString&mbox)

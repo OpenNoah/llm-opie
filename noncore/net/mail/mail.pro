@@ -15,7 +15,15 @@ HEADERS         = defines.h \
                selectstore.h \
                selectsmtp.h \
                nntpgroups.h \
-               nntpgroupsdlg.h
+               nntpgroupsdlg.h \
+               smtpconfigui.h \
+               imapconfigui.h \
+               pop3configui.h \
+               composemailui.h \
+               nmdiskbrowser.h \
+               nmfiletypeiconset.h \
+               nmshiftlabel.h \
+               vicon2button.h
 
 SOURCES         = main.cpp \
                opiemail.cpp \
@@ -33,16 +41,20 @@ SOURCES         = main.cpp \
                selectstore.cpp \
                selectsmtp.cpp \
                nntpgroups.cpp \
-               nntpgroupsdlg.cpp
+               nntpgroupsdlg.cpp \
+               smtpconfigui.cpp \
+               imapconfigui.cpp \
+               pop3configui.cpp \
+               composemailui.cpp \
+               nmdiskbrowser.cpp \
+               nmfiletypeiconset.cpp \
+               nmshiftlabel.cpp \
+               vicon2button.cpp
 
 INTERFACES     = editaccountsui.ui \
                selectmailtypeui.ui \
-               imapconfigui.ui \
-               pop3configui.ui \
                nntpconfigui.ui \
-               smtpconfigui.ui \
                addresspickerui.ui \
-               composemailui.ui \
                settingsdialogui.ui \
                newmaildirui.ui \
                selectstoreui.ui \

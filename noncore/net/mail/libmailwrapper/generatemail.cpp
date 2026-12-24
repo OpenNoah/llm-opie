@@ -6,6 +6,7 @@
 #include <opie2/odebug.h>
 
 #include <qt.h>
+#include <qtextcodec.h>
 
 using namespace Opie::Core;
 const char* Generatemail::USER_AGENT="OpieMail v0.6";
@@ -140,8 +141,8 @@ mailmime *Generatemail::buildFilePart(const QString&filename,const QString&mimet
 
     if (filename.length()>0) {
         QString tmp = filename.right( filename.length() - ( pos + 1 ) );
-        name = strdup( tmp.latin1() );        // just filename
-        file = strdup( filename.latin1() );   // full name with path
+        name = strdup( tmp.local8Bit() );     // just filename
+        file = strdup( filename.local8Bit() );// full name with path
     }
 
     int disptype = MAILMIME_DISPOSITION_TYPE_ATTACHMENT;
@@ -229,15 +230,19 @@ void Generatemail::addFileParts( mailmime *message,const QList<Attachment>&files
     }
 }
 
-mailmime *Generatemail::buildTxtPart(const QString&str ) {
+mailmime *Generatemail::buildTxtPart(const char*str ) {
     mailmime *txtPart;
     mailmime_fields *fields;
     mailmime_content *content;
     mailmime_parameter *param;
     int err;
 
+    // np1501: the text comes in GB2312
+    if ( str == NULL )
+        return NULL;
+
     param = mailmime_parameter_new( strdup( "charset" ),
-                                    strdup( "iso-8859-1" ) );
+                                    strdup( "GB2312" ) );
     if ( param == NULL )
         goto err_free;
 
@@ -257,7 +262,7 @@ mailmime *Generatemail::buildTxtPart(const QString&str ) {
     if ( txtPart == NULL )
         goto err_free_fields;
 
-    err = mailmime_set_body_text( txtPart, (char*)str.data(), str.length() );
+    err = mailmime_set_body_text( txtPart, (char*)str, strlen( str ) );
     if ( err != MAILIMF_NO_ERROR )
         goto err_free_txtPart;
 
@@ -290,7 +295,8 @@ mailimf_fields *Generatemail::createImfFields(const Opie::Core::OSmartPointer<Ma
     mailimf_mailbox_list *from=0;
     mailimf_address_list *to=0, *cc=0, *bcc=0, *reply=0;
     clist*in_reply_to = 0;
-    char *subject = strdup( mail->getSubject().latin1() );
+    // np1501: GB2312, was latin1()
+    char *subject = strdup( QTextCodec::codecForName( "GB2312" )->fromUnicode( mail->getSubject() ) );
     int err;
     int res = 1;
 
@@ -417,7 +423,7 @@ mailmime *Generatemail::createMimeMail(const Opie::Core::OSmartPointer<Mail> &ma
 
     mailmime_set_imf_fields( message, fields );
 
-    txtPart = buildTxtPart( mail->getMessage() );
+    txtPart = buildTxtPart( mail->getGB2312Message() ) /* np1501 */;
 
     if ( txtPart == NULL )
         goto err_free_message;

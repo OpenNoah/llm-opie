@@ -115,15 +115,15 @@ void SMTPwrapper::smtpSend( mailmime *mail,bool later) {
     mailmessage_free(msg);
     if (r != MAIL_NO_ERROR || !data) {
         if (data)
-            free(data);
+            mmap_string_unref(data);
         odebug << "Error fetching mime..." << oendl; 
         return;
     }
     msg = 0;
     if (later) {
-        storeMail(data,size,"Outgoing");
+        storeMail(data,size,tr("Outgoing"));
         if (data)
-            free( data );
+            mmap_string_unref( data ); // np1501: was free()
         Config cfg( "mail" );
         cfg.setGroup( "Status" );
         cfg.writeEntry( "outgoing", ++m_queuedMail );
@@ -134,7 +134,7 @@ void SMTPwrapper::smtpSend( mailmime *mail,bool later) {
     rcpts = createRcptList( mail->mm_data.mm_message.mm_fields );
     smtpSend(from,rcpts,data,size);
     if (data) {
-        free(data);
+        mmap_string_unref(data);
     }
     if (from) {
         free(from);
@@ -146,11 +146,15 @@ void SMTPwrapper::smtpSend( mailmime *mail,bool later) {
 void SMTPwrapper::storeFailedMail(const char*data,unsigned int size, const char*failuremessage)
 {
     if (data) {
-        storeMail(data,size,"Sendfailed");
+        storeMail(data,size,tr("Sendfailed"));
     }
     if (failuremessage) {
+        // np1501: the progress window away, and a message of its own
+        if (sendProgress)
+            sendProgress->hide();
         QMessageBox::critical(0,tr("Error sending mail"),
-            tr("<center>%1</center>").arg(failuremessage));
+            tr("<center>Sendfailed\nPlease check your From&To adress\n and the account set </center>"));
+        odebug << "------------liuhuang" << failuremessage << oendl;
     }
 }
 
@@ -281,7 +285,8 @@ void SMTPwrapper::connect_server()
 void SMTPwrapper::disc_server()
 {
     if (m_smtp) {
-        mailsmtp_quit( m_smtp );
+        if (m_smtp->stream) // np1501
+            mailsmtp_quit( m_smtp );
         mailsmtp_free( m_smtp );
         m_smtp = 0;
     }
@@ -309,7 +314,7 @@ int SMTPwrapper::smtpSend(char*from,clist*rcpts,const char*data,size_t size )
         storeFailedMail(data,size,failuretext);
     } else {
         odebug << "Mail sent." << oendl; 
-        storeMail(data,size,"Sent");
+        storeMail(data,size,tr("Sent"));
     }
     return result;
 }
@@ -395,7 +400,7 @@ bool SMTPwrapper::flushOutbox() {
     QString oldPw, oldUser;
     QValueList<RecMailP> mailsToSend;
     QValueList<RecMailP> mailsToRemove;
-    QString mbox("Outgoing");
+    QString mbox(tr("Outgoing"));
     wrap->listMessages(mbox,mailsToSend);
     if (mailsToSend.count()==0) {
         delete wrap;
@@ -429,8 +434,9 @@ bool SMTPwrapper::flushOutbox() {
 
     while (mailsToSend.count()>0) {
         if (sendQueuedMail(wrap, (*mailsToSend.begin()))==0) {
-            QMessageBox::critical(0,tr("Error sending mail"),
-                                  tr("Error sending queued mail - breaking"));
+            // np1501: storeFailedMail() has shown a message already
+            if (sendProgress)
+                sendProgress->hide();
             returnValue = false;
             break;
         }

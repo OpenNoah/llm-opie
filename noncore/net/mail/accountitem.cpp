@@ -17,6 +17,8 @@
 #include <qmessagebox.h>
 
 using namespace Opie::Core;
+// np1501: the texts of the menus are looked up with those of the POP3 settings (was QObject::tr(x,contextName))
+#define EMAIL_TR(x) qApp->translate("POP3configUI",x)
 #define SETPIX(x) if (!account->getOffline()) {setPixmap( 0,x);} else {setPixmap( 0, PIXMAP_OFFLINE );}
 /**
  * POP3 Account stuff
@@ -87,10 +89,10 @@ QMap<int,QString> POP3viewItem::serverMenu()
 {
     QMap<int,QString> _entries;
     if (!account->getOffline()) {
-        _entries[SERVER_MENU_DISCONNECT]=QObject::tr("Disconnect",contextName);
-        _entries[SERVER_MENU_OFFLINE]=QObject::tr("Set offline",contextName);
+        _entries[SERVER_MENU_DISCONNECT]=EMAIL_TR("Disconnect");
+        _entries[SERVER_MENU_OFFLINE]=EMAIL_TR("Set offline");
     } else {
-        _entries[SERVER_MENU_OFFLINE]=QObject::tr("Set online",contextName);
+        _entries[SERVER_MENU_OFFLINE]=EMAIL_TR("Set online");
     }
     return _entries;
 }
@@ -154,7 +156,10 @@ POP3folderItem::POP3folderItem( const FolderP&folderInit, POP3viewItem *parent ,
 void POP3folderItem::refresh(QValueList<RecMailP>&target)
 {
     if (folder->may_select())
+    {
+        pop3->getWrapper()->logout();   // np1501: a new session for every refresh
         pop3->getWrapper()->listMessages( folder->getName(),target );
+    }
 }
 
 RECBODYP POP3folderItem::fetchBody(const RecMailP&aMail)
@@ -165,9 +170,9 @@ RECBODYP POP3folderItem::fetchBody(const RecMailP&aMail)
 QMap<int,QString> POP3folderItem::folderMenu()
 {
     QMap<int,QString> _entries;
-    _entries[FOLDER_MENU_REFRESH_HEADER]=QObject::tr("Refresh header list",contextName);
-    _entries[FOLDER_MENU_DELETE_ALL_MAILS]=QObject::tr("Delete all mails",contextName);
-    _entries[FOLDER_MENU_MOVE_MAILS]=QObject::tr("Move/Copie all mails",contextName);
+    _entries[FOLDER_MENU_REFRESH_HEADER]=EMAIL_TR("Refresh header list");
+    _entries[FOLDER_MENU_DELETE_ALL_MAILS]=EMAIL_TR("Delete all mails");
+    _entries[FOLDER_MENU_MOVE_MAILS]=EMAIL_TR("Move/Copie all mails");
     return _entries;
 }
 
@@ -272,11 +277,11 @@ QMap<int,QString> NNTPviewItem::serverMenu()
     QMap<int,QString> _entries;
     if (!account->getOffline())
     {
-        _entries[SERVER_MENU_DISCONNECT]=QObject::tr("Disconnect",contextName);
-        _entries[SERVER_MENU_OFFLINE]=QObject::tr("Set offline",contextName);
-        _entries[SERVER_MENU_SUBSCRIBE]=QObject::tr("(Un-)Subscribe groups",contextName);
+        _entries[SERVER_MENU_DISCONNECT]=EMAIL_TR("Disconnect");
+        _entries[SERVER_MENU_OFFLINE]=EMAIL_TR("Set offline");
+        _entries[SERVER_MENU_SUBSCRIBE]=EMAIL_TR("(Un-)Subscribe groups");
     } else {
-        _entries[SERVER_MENU_OFFLINE]=QObject::tr("Set online",contextName);
+        _entries[SERVER_MENU_OFFLINE]=EMAIL_TR("Set online");
     }
     return _entries;
 }
@@ -363,8 +368,8 @@ RECBODYP NNTPfolderItem::fetchBody(const RecMailP&aMail)
 QMap<int,QString> NNTPfolderItem::folderMenu()
 {
     QMap<int,QString> _entries;
-    _entries[FOLDER_MENU_REFRESH_HEADER]=QObject::tr("Refresh header list",contextName);
-    _entries[FOLDER_MENU_MOVE_MAILS]=QObject::tr("Copy all postings",contextName);
+    _entries[FOLDER_MENU_REFRESH_HEADER]=EMAIL_TR("Refresh header list");
+    _entries[FOLDER_MENU_MOVE_MAILS]=EMAIL_TR("Copy all postings");
     return _entries;
 }
 
@@ -429,22 +434,27 @@ const QStringList&IMAPviewItem::subFolders()
 
 void IMAPviewItem::refreshFolders(bool force)
 {
+    odebug << "liuh-IMAPviewItem::refreshFolders" << oendl;
     if (childCount()>0 && force==false) return;
     if (account->getOffline()) return;
 
+    odebug << "liuh-IMAPviewItem::refreshFolders-11" << oendl;
     removeChilds();
     currentFolders.clear();
     QValueList<FolderP> * folders = wrapper->listFolders();
+    odebug << "liuh-IMAPviewItem::refreshFolders-21" << oendl;
 
     QValueList<FolderP>::Iterator it;
     QListViewItem*item = 0;
     QListViewItem*titem = 0;
     QString fname,del,search;
     int pos;
+    odebug << "liuh-IMAPviewItem::refreshFolders-22" << oendl;
 
     for ( it = folders->begin(); it!=folders->end(); ++it)
     {
-        if ((*it)->getDisplayName().lower()=="inbox")
+        odebug << "liuh-IMAPviewItem::refreshFolders-getDisplayName:" << (*it)->getDisplayName() << oendl;
+        if ((*it)->getDisplayName().lower()==EMAIL_TR("inbox"))
         {
             item = new IMAPfolderItem( (*it), this , item );
             folders->remove(it);
@@ -452,6 +462,7 @@ void IMAPviewItem::refreshFolders(bool force)
             break;
         }
     }
+    odebug << "liuh-IMAPviewItem::refreshFolders-23" << oendl;
     for ( it = folders->begin(); it!=folders->end(); ++it)
     {
         fname = (*it)->getDisplayName();
@@ -482,12 +493,12 @@ QMap<int,QString> IMAPviewItem::serverMenu()
 {
     QMap<int,QString> e;
     if (!account->getOffline()) {
-        e[SERVER_MENU_DISCONNECT]=QObject::tr("Disconnect",contextName);
-        e[SERVER_MENU_OFFLINE]=QObject::tr("Set offline",contextName);
-        e[SERVER_MENU_REFRESH_FOLDER]=QObject::tr("Refresh folder list",contextName);
-        e[SERVER_MENU_CREATE_FOLDER]=QObject::tr("Create new folder",contextName);
+        e[SERVER_MENU_DISCONNECT]=EMAIL_TR("Disconnect");
+        e[SERVER_MENU_OFFLINE]=EMAIL_TR("Set offline");
+        e[SERVER_MENU_REFRESH_FOLDER]=EMAIL_TR("Refresh folder list");
+        e[SERVER_MENU_CREATE_FOLDER]=EMAIL_TR("Create new folder");
     } else {
-        e[SERVER_MENU_OFFLINE]=QObject::tr("Set online",contextName);
+        e[SERVER_MENU_OFFLINE]=EMAIL_TR("Set online");
     }
     return e;
 }
@@ -613,15 +624,15 @@ QMap<int,QString> IMAPfolderItem::folderMenu()
 {
     QMap<int,QString> e;
     if (folder->may_select()) {
-        e[FOLDER_MENU_REFRESH_HEADER]=QObject::tr("Refresh header list",contextName);
-        e[FOLDER_MENU_MOVE_MAILS]=QObject::tr("Move/Copy all mails",contextName);
-        e[FOLDER_MENU_DELETE_ALL_MAILS]=QObject::tr("Delete all mails",contextName);
+        e[FOLDER_MENU_REFRESH_HEADER]=EMAIL_TR("Refresh header list");
+        e[FOLDER_MENU_MOVE_MAILS]=EMAIL_TR("Move/Copy all mails");
+        e[FOLDER_MENU_DELETE_ALL_MAILS]=EMAIL_TR("Delete all mails");
     }
     if (folder->no_inferior()==false) {
-        e[FOLDER_MENU_NEW_SUBFOLDER]=QObject::tr("Create new subfolder",contextName);
+        e[FOLDER_MENU_NEW_SUBFOLDER]=EMAIL_TR("Create new subfolder");
     }
     if (folder->getDisplayName().lower()!="inbox") {
-        e[FOLDER_MENU_DELETE_FOLDER]=QObject::tr("Delete folder",contextName);
+        e[FOLDER_MENU_DELETE_FOLDER]=EMAIL_TR("Delete folder");
     }
     return e;
 }
@@ -643,10 +654,10 @@ void IMAPfolderItem::createNewFolder()
 
 bool IMAPfolderItem::deleteFolder()
 {
-    int yesno = QMessageBox::warning(0,QObject::tr("Delete folder",contextName),
-                                     QObject::tr("<center>Realy delete folder <br><b>%1</b><br>and all if it content?</center>",contextName).arg(folder->getDisplayName()),
-                                     QObject::tr("Yes",contextName),
-                                     QObject::tr("No",contextName),QString::null,1,1);
+    int yesno = QMessageBox::warning(0,EMAIL_TR("Delete folder"),
+                                     EMAIL_TR("<center>Realy delete folder <br><b>%1</b><br>and all of it content?</center>").arg(folder->getDisplayName()),
+                                     EMAIL_TR("Yes"),
+                                     EMAIL_TR("No"),QString::null,1,1);
     odebug << "Auswahl: " << yesno << "" << oendl;
     if (yesno == 0)
     {
@@ -715,9 +726,9 @@ MHviewItem::MHviewItem( const QString&aPath, AccountView *parent )
 {
     m_Path = aPath;
     /* be carefull - the space within settext is wanted - thats why the string twice */
-    wrapper = AbstractMail::getWrapper( m_Path,"Local Folders");
+    wrapper = AbstractMail::getWrapper( m_Path,EMAIL_TR("Local Folders"));
     setPixmap( 0, PIXMAP_LOCALFOLDER );
-    setText( 0, " Local Folders" );
+    setText( 0, EMAIL_TR(" Local Folders") );
     setOpen( true );
     folder = 0;
 }
@@ -793,23 +804,23 @@ RECBODYP MHviewItem::fetchBody( const RecMailP &mail )
 QMap<int,QString> MHviewItem::serverMenu()
 {
     QMap<int,QString> e;
-    e[SERVER_MENU_REFRESH_FOLDER]=QObject::tr("Refresh folder list",contextName);
+    e[SERVER_MENU_REFRESH_FOLDER]=EMAIL_TR("Refresh folder list");
     return e;
 }
 
 QMap<int,QString> MHviewItem::folderMenu()
 {
     QMap<int,QString> e;
-    e[FOLDER_MENU_REFRESH_HEADER]=QObject::tr("Refresh header list",contextName);
-    e[FOLDER_MENU_NEW_SUBFOLDER]=QObject::tr("Create new folder",contextName);
-    e[FOLDER_MENU_DELETE_ALL_MAILS]=QObject::tr("Delete all mails",contextName);
-    e[FOLDER_MENU_MOVE_MAILS]=QObject::tr("Move/Copie all mails",contextName);
+    e[FOLDER_MENU_REFRESH_HEADER]=EMAIL_TR("Refresh header list");
+    e[FOLDER_MENU_NEW_SUBFOLDER]=EMAIL_TR("Create new folder");
+    e[FOLDER_MENU_DELETE_ALL_MAILS]=EMAIL_TR("Delete all mails");
+    e[FOLDER_MENU_MOVE_MAILS]=EMAIL_TR("Move/Copie all mails");
     return e;
 }
 
 void MHviewItem::createFolder()
 {
-    Newmdirdlg ndirdlg(0,0,true);
+    Newmdirdlg ndirdlg(0,"email_createfolder",true);
     if ( QPEApplication::execDialog( &ndirdlg ) )
     {
         QString ndir = ndirdlg.Newdir();
@@ -923,10 +934,10 @@ RECBODYP MHfolderItem::fetchBody(const RecMailP&aMail)
 
 bool MHfolderItem::deleteFolder()
 {
-    int yesno = QMessageBox::warning(0,QObject::tr("Delete folder",contextName),
-                                     QObject::tr("<center>Realy delete folder <br><b>%1</b><br>and all if it content?</center>",contextName).arg(folder->getDisplayName()),
-                                     QObject::tr("Yes",contextName),
-                                     QObject::tr("No",contextName),QString::null,1,1);
+    int yesno = QMessageBox::warning(0,EMAIL_TR("Delete folder"),
+                                     EMAIL_TR("<center>Realy delete folder <br><b>%1</b><br>and all of it content?</center>").arg(folder->getDisplayName()),
+                                     EMAIL_TR("Yes"),
+                                     EMAIL_TR("No"),QString::null,1,1);
     odebug << "Auswahl: " << yesno << "" << oendl;
     if (yesno == 0)
     {
@@ -950,11 +961,11 @@ bool MHfolderItem::deleteFolder()
 QMap<int,QString> MHfolderItem::folderMenu()
 {
     QMap<int,QString> e;
-    e[FOLDER_MENU_NEW_SUBFOLDER]=QObject::tr("Create new subfolder",contextName);
-    e[FOLDER_MENU_REFRESH_HEADER]=QObject::tr("Refresh header list",contextName);
-    e[FOLDER_MENU_MOVE_MAILS]=QObject::tr("Move/Copie all mails",contextName);
-    e[FOLDER_MENU_DELETE_ALL_MAILS]=QObject::tr("Delete all mails",contextName);
-    e[FOLDER_MENU_DELETE_FOLDER]=QObject::tr("Delete folder",contextName);
+    e[FOLDER_MENU_NEW_SUBFOLDER]=EMAIL_TR("Create new subfolder");
+    e[FOLDER_MENU_REFRESH_HEADER]=EMAIL_TR("Refresh header list");
+    e[FOLDER_MENU_MOVE_MAILS]=EMAIL_TR("Move/Copie all mails");
+    e[FOLDER_MENU_DELETE_ALL_MAILS]=EMAIL_TR("Delete all mails");
+    e[FOLDER_MENU_DELETE_FOLDER]=EMAIL_TR("Delete folder");
     return e;
 }
 
@@ -1070,11 +1081,10 @@ void AccountViewItem::deleteAllMail(AbstractMail*wrapper,const FolderP&folder)
     if (!wrapper) return;
     QString fname="";
     if (folder) fname = folder->getDisplayName();
-    int yesno = QMessageBox::warning(0,QObject::tr("Delete all mails",contextName),
-                                     QObject::tr("<center>Realy delete all mails in box <br>%1</center>",contextName).
-                                     arg(fname),
-                                     QObject::tr("Yes",contextName),
-                                     QObject::tr("No",contextName),QString::null,1,1);
+    int yesno = QMessageBox::warning(0,EMAIL_TR("Delete all mails"),
+                                     EMAIL_TR("Realy delete all mails in box "),
+                                     EMAIL_TR("Yes"),
+                                     EMAIL_TR("No"),QString::null,1,1);
     odebug << "Auswahl: " << yesno << "" << oendl;
     if (yesno == 0)
     {

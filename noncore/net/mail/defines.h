@@ -5,18 +5,19 @@
 
 #define USER_AGENT          "OpieMail v0.3"
 
-#define PIC_COMPOSEMAIL     "mail/composemail"
-#define PIC_SENDQUEUED      "mail/sendqueued"
-#define PIC_SHOWFOLDERS     "mail/showfolders"
-#define PIC_SYNC            "mail/sync"
-#define PIC_IMAPFOLDER      "mail/imapfolder"
-#define PIC_MBOXFOLDER      "mail/mboxfolder"
-#define PIC_POP3FOLDER      "mail/pop3folder"
-#define PIC_INBOXFOLDER     "mail/inbox"
-#define PIC_OUTBOXFOLDER    "mail/outbox"
-#define PIC_LOCALFOLDER     "mail/localfolder"
+// np1501: icons of the vendor (was mail/)
+#define PIC_COMPOSEMAIL     "np1000/email/composemail"
+#define PIC_SENDQUEUED      "np1000/email/sendqueued"
+#define PIC_SHOWFOLDERS     "np1000/email/showfolders"
+#define PIC_SYNC            "np1000/email/sync"
+#define PIC_IMAPFOLDER      "np1000/email/imapfolder"
+#define PIC_MBOXFOLDER      "np1000/email/mboxfolder"
+#define PIC_POP3FOLDER      "np1000/email/pop3folder"
+#define PIC_INBOXFOLDER     "np1000/email/inbox"
+#define PIC_OUTBOXFOLDER    "np1000/email/outbox"
+#define PIC_LOCALFOLDER     "np1000/email/localfolder"
 
-#define PIC_OFFLINE         "mail/notconnected"
+#define PIC_OFFLINE         "np1000/email/notconnected"
 #define PIC_DOCUMENT        "DocsIcon"
 
 #define ICON_COMPOSEMAIL    QIconSet( Resource::loadPixmap( PIC_COMPOSEMAIL ) )

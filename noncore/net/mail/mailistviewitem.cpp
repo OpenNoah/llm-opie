@@ -12,15 +12,15 @@ MailListViewItem::MailListViewItem(QListView * parent, MailListViewItem * item )
 void MailListViewItem::showEntry()
 {
     if ( mail_data->getFlags().testBit( FLAG_ANSWERED ) == true) {
-        setPixmap( 0, Resource::loadPixmap( "mail/kmmsgreplied") );
+        setPixmap( 0, Resource::loadPixmap( "np1000/email/kmmsgreplied") );
     } else if ( mail_data->getFlags().testBit( FLAG_SEEN ) == true )  {
         /* I think it looks nicer if there are not such a lot of icons but only on mails
            replied or new - Alwin*/
-        //setPixmap( 0, Resource::loadPixmap( "mail/kmmsgunseen") );
+        //setPixmap( 0, Resource::loadPixmap( "np1000/email/kmmsgunseen") );
     } else  {
-        setPixmap( 0, Resource::loadPixmap( "mail/kmmsgnew") );
+        setPixmap( 0, Resource::loadPixmap( "np1000/email/kmmsgnew") );
     }
-    double s = mail_data->Msgsize();
+    double s = mail_data->Msgsize()/1.36; // np1501: size without the base64 coding
     int w;
     w=0;
 

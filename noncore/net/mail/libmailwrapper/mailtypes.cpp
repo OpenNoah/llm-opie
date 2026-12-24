@@ -4,6 +4,7 @@
 #include <qpe/timestring.h>
 
 #include <stdlib.h>
+#include <libetpan/libetpan.h>
 
 using namespace Opie::Core;
 RecMail::RecMail()
@@ -361,7 +362,7 @@ void encodedString::init()
 void encodedString::clean()
 {
     if (content) {
-        free(content);
+        mmap_string_unref(content); // np1501: was free(), leaks what comes from malloc()
     }
     content = 0;
     size = 0;

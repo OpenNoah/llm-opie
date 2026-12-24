@@ -49,6 +49,7 @@ protected slots:
     void slotEditNews();
     void slotDeleteNews();
     void accept();
+    void reject(); // np1501
 
 private:
     Settings *settings;

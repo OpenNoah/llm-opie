@@ -59,6 +59,7 @@ EditAccounts::EditAccounts( Settings *s, QWidget *parent, const char *name, bool
     connect( deleteNews, SIGNAL( clicked() ), SLOT( slotDeleteNews() ) );
 
     slotFillLists();
+    configTab->setTabEnabled( newsTab, false ); // np1501: no news
 }
 
 void EditAccounts::slotFillLists()
@@ -99,7 +100,7 @@ void EditAccounts::slotNewAccount( const QString &type )
     {
         odebug << "-> config IMAP" << oendl;
         IMAPaccount *account = new IMAPaccount();
-        IMAPconfig imap( account, this, 0, true );
+        IMAPconfig imap( account, this, "email_editimap", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &imap ) )
         {
             settings->addAccount( account );
@@ -115,7 +116,7 @@ void EditAccounts::slotNewAccount( const QString &type )
     {
         odebug << "-> config POP3" << oendl;
         POP3account *account = new POP3account();
-        POP3config pop3( account, this, 0, true, WStyle_ContextHelp );
+        POP3config pop3( account, this, "email_editpop3", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &pop3 ) )
         {
             settings->addAccount( account );
@@ -131,7 +132,7 @@ void EditAccounts::slotNewAccount( const QString &type )
     {
         odebug << "-> config SMTP" << oendl;
         SMTPaccount *account = new SMTPaccount();
-        SMTPconfig smtp( account, this, 0, true, WStyle_ContextHelp );
+        SMTPconfig smtp( account, this, "email_smtp", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &smtp ) )
         {
             settings->addAccount( account );
@@ -167,7 +168,7 @@ void EditAccounts::slotEditAccount( Account *account )
     if ( account->getType() == MAILLIB::A_IMAP )
     {
         IMAPaccount *imapAcc = static_cast<IMAPaccount *>(account);
-        IMAPconfig imap( imapAcc, this, 0, true, WStyle_ContextHelp );
+        IMAPconfig imap( imapAcc, this, "email_editimap", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &imap ) )
         {
             slotFillLists();
@@ -176,7 +177,7 @@ void EditAccounts::slotEditAccount( Account *account )
     else if ( account->getType()==MAILLIB::A_POP3 )
     {
         POP3account *pop3Acc = static_cast<POP3account *>(account);
-        POP3config pop3( pop3Acc, this, 0, true, WStyle_ContextHelp );
+        POP3config pop3( pop3Acc, this, "email_editpop3", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &pop3 ) )
         {
             slotFillLists();
@@ -185,7 +186,7 @@ void EditAccounts::slotEditAccount( Account *account )
     else if ( account->getType()==MAILLIB::A_SMTP )
     {
         SMTPaccount *smtpAcc = static_cast<SMTPaccount *>(account);
-        SMTPconfig smtp( smtpAcc, this, 0, true, WStyle_ContextHelp );
+        SMTPconfig smtp( smtpAcc, this, "email_smtp", true, WStyle_ContextHelp );
         if ( QDialog::Accepted == QPEApplication::execDialog( &smtp ) )
         {
             slotFillLists();
@@ -299,6 +300,13 @@ void EditAccounts::accept()
     QDialog::accept();
 }
 
+// np1501
+void EditAccounts::reject()
+{
+    settings->saveAccounts();
+    QDialog::reject();
+}
+
 /**
  * SelectMailType
  */
@@ -328,10 +336,10 @@ IMAPconfig::IMAPconfig( IMAPaccount *account, QWidget *parent, const char *name,
     fillValues();
 
     connect( ComboBox1, SIGNAL( activated(int) ), SLOT( slotConnectionToggle(int) ) );
-    ComboBox1->insertItem( "Only if available", 0 );
-    ComboBox1->insertItem( "Always, Negotiated", 1 );
-    ComboBox1->insertItem( "Connect on secure port", 2 );
-    ComboBox1->insertItem( "Run command instead", 3 );
+    ComboBox1->insertItem( tr( "Only if available" ), 0 );
+    ComboBox1->insertItem( tr( "Always, Negotiated" ), 1 );
+    ComboBox1->insertItem( tr( "Connect on secure port" ), 2 );
+    ComboBox1->insertItem( tr( "Run command instead" ), 3 );
     CommandEdit->hide();
     ComboBox1->setCurrentItem( data->ConnectionType() );
 }
@@ -388,10 +396,10 @@ POP3config::POP3config( POP3account *account, QWidget *parent, const char *name,
     fillValues();
 
     connect( ComboBox1, SIGNAL( activated(int) ), SLOT( slotConnectionToggle(int) ) );
-    ComboBox1->insertItem( "Only if available", 0 );
-    ComboBox1->insertItem( "Always, Negotiated", 1 );
-    ComboBox1->insertItem( "Connect on secure port", 2 );
-    ComboBox1->insertItem( "Run command instead", 3 );
+    ComboBox1->insertItem( tr( "Only if available" ), 0 );
+    ComboBox1->insertItem( tr( "Always, Negotiated" ), 1 );
+    ComboBox1->insertItem( tr( "Connect on secure port" ), 2 );
+    ComboBox1->insertItem( tr( "Run command instead" ), 3 );
     CommandEdit->hide();
     ComboBox1->setCurrentItem( data->ConnectionType() );
 }
@@ -455,10 +463,10 @@ SMTPconfig::SMTPconfig( SMTPaccount *account, QWidget *parent, const char *name,
     fillValues();
 
     connect( ComboBox1, SIGNAL( activated(int) ), SLOT( slotConnectionToggle(int) ) );
-    ComboBox1->insertItem( "Only if available", 0 );
-    ComboBox1->insertItem( "Always, Negotiated", 1 );
-    ComboBox1->insertItem( "Connect on secure port", 2 );
-    ComboBox1->insertItem( "Run command instead", 3 );
+    ComboBox1->insertItem( tr( "Only if available" ), 0 );
+    ComboBox1->insertItem( tr( "Always, Negotiated" ), 1 );
+    ComboBox1->insertItem( tr( "Connect on secure port" ), 2 );
+    ComboBox1->insertItem( tr( "Run command instead" ), 3 );
     CommandEdit->hide();
     ComboBox1->setCurrentItem( data->ConnectionType() );
 }

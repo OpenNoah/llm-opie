@@ -3,6 +3,8 @@
 #include <qpe/global.h>
 #include <opie2/oapplication.h>
 #include <opie2/odebug.h>
+#include <qmessagebox.h>
+#include <qtimer.h>
 
 #include "imapwrapper.h"
 #include "mailtypes.h"
@@ -15,6 +17,16 @@ IMAPwrapper::IMAPwrapper( IMAPaccount *a )
     account = a;
     m_imap = 0;
     m_Lastmbox = "";
+    // np1501
+    m_showWait = true;
+    m_timer = new QTimer( this );
+    connect( m_timer, SIGNAL( timeout() ), this, SLOT( timerDone() ) );
+}
+
+// np1501
+void IMAPwrapper::timerDone()
+{
+    m_showWait = true;
 }
 
 IMAPwrapper::~IMAPwrapper()
@@ -150,11 +162,18 @@ void IMAPwrapper::login()
         force_tls = true;
     }
 
+    // np1501
+    QMessageBox::warning( 0, tr("waiting message"),
+        tr("if the set of the account is wrong or \nthe net is busy,this may take 1 min."),
+        tr("I know"), QString::null, QString::null, 0, 1 );
+
     if ( ssl ) {
         odebug << "using ssl" << oendl;
         err = mailimap_ssl_connect( m_imap, (char*)server, port );
     } else {
+        odebug << "liuh-mailimap_socket_connect()-begin" << oendl; // np1501
         err = mailimap_socket_connect( m_imap, (char*)server, port );
+        odebug << "liuh-mailimap_socket_connect()-end" << oendl; // np1501
     }
 
     if ( err != MAILIMAP_NO_ERROR &&
@@ -169,6 +188,9 @@ void IMAPwrapper::login()
          Global::statusMessage(tr("error connecting imap server: %1").arg(failure));
          mailimap_free( m_imap );
          m_imap = 0;
+         QMessageBox::warning( 0, tr("Login failed"),
+             tr("login failed,please check \nthe net and the account set,\nand make sure that your account\n support the pop3 service"),
+             tr("OK"), QString::null, QString::null, 0, 1 ); // np1501
          return;
     }
 
@@ -213,6 +235,14 @@ void IMAPwrapper::logout()
 
 void IMAPwrapper::listMessages(const QString&mailbox,QValueList<Opie::Core::OSmartPointer<RecMail> > &target )
 {
+    // np1501
+    if ( m_showWait ) {
+        QMessageBox::warning( 0, tr("waiting info"),
+            tr("login the account and searching mails,\nthis maybe need sometime.\n Plesa wait,and don't do anything"),
+            tr("I know."), QString::null, QString::null, 0, 1 );
+        m_showWait = false;
+        m_timer->start( 5000, true );
+    }
     int err = MAILIMAP_NO_ERROR;
     clist *result = 0;
     clistcell *current;
@@ -510,6 +540,19 @@ RecBodyP IMAPwrapper::fetchBody(const RecMailP&mail)
         return body;
     }
 
+    // np1501
+    odebug << "mail->Msgsize()" << mail->Msgsize() << oendl;
+    if ( mail->Msgsize() > 72000000 ) { // Vendor bug: the text says 10M
+        QMessageBox::warning( 0, tr("warnning info"),
+            tr("This mail is larger than the\n system limit(10M),wo can't get\n the attachment"),
+            tr("I know."), QString::null, QString::null, 0, 1 );
+        return body;
+    } else if ( mail->Msgsize() > 2000000 ) {
+        QMessageBox::warning( 0, tr("wait info"),
+            tr("Downloading the mail ,\nthis may take sometime ,\nplease wait and don't do anything"),
+            tr("I know."), QString::null, QString::null, 0, 1 );
+    }
+
     /* the range has to start at 1!!! not with 0!!!! */
     set = mailimap_set_new_interval( mail->getNumber(),mail->getNumber() );
     fetchAtt = mailimap_fetch_att_new_bodystructure();
@@ -671,7 +714,7 @@ void IMAPwrapper::traverseBody(const RecMailP&mail,mailimap_body*body,RecBodyP&t
         /* important: Check for is NULL 'cause a body can be empty!
            And we put it only into the mail if it is the FIRST part */
         if (part1->bd_type==MAILIMAP_BODY_TYPE_1PART_TEXT && target_body->Bodytext().isNull() && countlist[0]==1) {
-            QString body_text = fetchTextPart(mail,countlist,true,currentPart->Encoding());
+            QString body_text = fetchTextPart(mail,countlist,true,currentPart->Encoding(),currentPart->searchParamter("charset"));
             target_body->setDescription(currentPart);
             target_body->setBodytext(body_text);
             if (countlist.count()>1) {
@@ -937,15 +980,15 @@ void IMAPwrapper::answeredMail(const RecMailP&mail)
     }
 }
 
-QString IMAPwrapper::fetchTextPart(const RecMailP&mail,const QValueList<int>&path,bool internal_call,const QString&enc)
+QString IMAPwrapper::fetchTextPart(const RecMailP&mail,const QValueList<int>&path,bool internal_call,const QString&enc,const QString&charset)
 {
     QString body("");
     encodedString*res = fetchRawPart(mail,path,internal_call);
-    encodedString*r = decode_String(res,enc);
+    encodedString*r = decode_String(res,enc,charset.latin1());
     delete res;
     if (r) {
         if (r->Length()>0) {
-            body = r->Content();
+            body = QString::fromUtf8(r->Content()); // np1501
         }
         delete r;
     }
@@ -954,7 +997,7 @@ QString IMAPwrapper::fetchTextPart(const RecMailP&mail,const QValueList<int>&pat
 
 QString IMAPwrapper::fetchTextPart(const RecMailP&mail,const RecPartP&part)
 {
-    return fetchTextPart(mail,part->Positionlist(),false,part->Encoding());
+    return fetchTextPart(mail,part->Positionlist(),false,part->Encoding(),part->searchParamter("charset"));
 }
 
 encodedString* IMAPwrapper::fetchDecodedPart(const RecMailP&mail,const RecPartP&part)
