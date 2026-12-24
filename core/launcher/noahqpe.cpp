@@ -14,6 +14,7 @@
 #include "batterymeter.h"
 
 #include <opie2/oglobal.h>
+#include <qpe/alarmserver.h>
 #include <qtopia/mimetype.h>
 #include <qtopia/noahfileops.h>
 #include <qtopia/noahstage.h>
@@ -157,6 +158,7 @@ int main( int argc, char **argv )
     /* the desktop and the launch animation in one host window */
     NOAH_STAGE( 320, 240 )
     NoahQpe *q = new NoahQpe;
+    AlarmServer::initialize();      // the reminders of 日程
     a.setMainWidget( q->gui() );
     const int rv = a.exec();
     delete q;

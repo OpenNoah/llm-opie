@@ -106,6 +106,10 @@ static QString settingsFileName( const QString& appname, const QString& filename
 {
 	QDir d;
 	QString r = getenv("HOME");
+#ifdef NOAH_HOST_PORT	// the device path, not //Settings/ for a HOME of /
+	if ( r == "/" )
+		r = "";
+#endif
 	r += "/Settings/";
 	if ( !QFile::exists( r ) )
 	if ( d.mkdir(r) == false )
@@ -156,8 +160,20 @@ static void saveState()
 /*!
   Sets up the alarm server. Restoring to previous state (session management).
  */
+#ifdef NOAH_HOST_PORT
+/* The host's qpe is not the window server, but it keeps the alarms: the
+ * program that called initialize(). */
+bool noah_alarm_server = FALSE;
+#define NOAH_IS_ALARM_SERVER ( noah_alarm_server || qApp->type() == QApplication::GuiServer )
+#else
+#define NOAH_IS_ALARM_SERVER ( qApp->type() == QApplication::GuiServer )
+#endif
+
 void AlarmServer::initialize()
 {
+#ifdef NOAH_HOST_PORT
+	noah_alarm_server = TRUE;
+#endif
 	//read autosave file and put events in timerEventList
 
 	/* np1501 vendor: the file-local settingsFileName() helper ($HOME/Settings/
@@ -439,7 +455,7 @@ void TimerReceiverObject::timerEvent( QTimerEvent * )
 void AlarmServer::addAlarm ( QDateTime when, const QCString& channel,
                              const QCString& message, int data)
 {
-	if ( qApp->type() == QApplication::GuiServer ) {
+	if ( NOAH_IS_ALARM_SERVER ) {
 		bool needSave = FALSE;
 		// Here we are the server so either it has been directly called from
 		// within the server or it has been sent to us from a client via QCop
@@ -498,7 +514,7 @@ void AlarmServer::addAlarm ( QDateTime when, const QCString& channel,
 */
 void AlarmServer::deleteAlarm (QDateTime when, const QCString& channel, const QCString& message, int data)
 {
-	if ( qApp->type() == QApplication::GuiServer) {
+	if ( NOAH_IS_ALARM_SERVER ) {
 		bool needSave = FALSE;
 		if ( timerEventReceiver != NULL ) {
 			timerEventReceiver->killTimers();

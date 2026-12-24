@@ -85,6 +85,9 @@
 #endif
 
 #include "alarmserver.h"
+#ifdef NOAH_HOST_PORT
+extern bool noah_alarm_server;  // alarmserver.cpp
+#endif
 #include "applnk.h"
 #include "qpemenubar.h"
 #include "textcodecinterface.h"
@@ -1852,7 +1855,11 @@ void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data 
         emit timeChanged();
     }
     else if ( msg == "addAlarm(QDateTime,QCString,QCString,int)" ) {
+#ifdef NOAH_HOST_PORT
+        if ( noah_alarm_server ) {
+#else
         if ( type() == GuiServer ) {
+#endif
             QDateTime when;
             QCString channel, message;
             int data;
@@ -1861,7 +1868,11 @@ void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data 
         }
     }
     else if ( msg == "deleteAlarm(QDateTime,QCString,QCString,int)" ) {
+#ifdef NOAH_HOST_PORT
+        if ( noah_alarm_server ) {
+#else
         if ( type() == GuiServer ) {
+#endif
             QDateTime when;
             QCString channel, message;
             int data;

@@ -31,6 +31,9 @@ public:
 
 private:
     friend int initApplication(int, char **);
+#ifdef NOAH_HOST_PORT       // the host's qpe has a main() of its own
+public:
+#endif
     static void initialize();
 };
 
