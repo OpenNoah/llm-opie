@@ -6,6 +6,9 @@
  * Verification: checked against the disassembly only. */
 
 #include "vlpcanvasview.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include "vlptools.h"
 #include "vlpruler.h"
 #include "vlpbalance.h"
@@ -175,6 +178,24 @@ void VLPCanvasView::initUI()
     QTimer::singleShot(50, this, SLOT(newProject()));
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the off-screen image and the grid follow the widget (the
+ * pieces keep their coordinates; more or less of the bench shows). */
+void VLPCanvasView::resizeEvent(QResizeEvent*)
+{
+    if (m_buffer.isNull())
+        return;
+    vlpSceneWidth = width();
+    const QSize s(QMAX(320, width()), QMAX(240, height()));
+    if (m_buffer.size() == s)
+        return;
+    m_buffer.resize(s);
+    m_backup = QPixmap();       /* a drag's */
+    drawGrid();
+    redraw();
+}
+#endif
+
 void VLPCanvasView::newProject()
 {
     initGlobalVar();
@@ -290,7 +311,11 @@ void VLPCanvasView::procTiming()
     gettimeofday(&s_tv, 0);
     int n = g_utensilList.count();
     int now = s_tv.tv_sec * TIME_UNIT + s_tv.tv_usec;
+#ifdef NOAH_HOST_PORT           /* no jump after a sleep */
+    int elapsed = (int)QMIN((unsigned)now - (unsigned)m_iLastTime, 1000000u);
+#else
     int elapsed = now - m_iLastTime;
+#endif
     m_iLastTime = now;
     for (int i = 0; i < n; i++)
         g_utensilList.at(i)->timeChanged(elapsed);
@@ -355,6 +380,10 @@ void VLPCanvasView::drawMovingObject()
     }
 }
 
+/* NOAH_RIGHT_CLICK (builds with a mouse, e.g. host-native ones): a right
+ * click opens the long-press menu at once (procLongPress) instead of
+ * starting its 300 ms timer; the press logic before it (the object under
+ * the pointer) is the same for every button. */
 void VLPCanvasView::mousePressEvent(QMouseEvent* e)
 {
     QWidget::mousePressEvent(e);
@@ -369,6 +398,10 @@ void VLPCanvasView::mousePressEvent(QMouseEvent* e)
     stop();
     if (g_tCreateType == UT_NULL)
         toAdjustObject();
+#ifdef NOAH_RIGHT_CLICK
+    if (e->button() == RightButton && m_longPressTimer->isActive())
+        procLongPress();                /* the long press at once */
+#endif
 }
 
 /* A drag starts once the pen moves more than 2 pixels from where it went
@@ -1174,7 +1207,12 @@ void VLPCanvasView::procLongPress()
     m_bPressed = 0;
     m_longPressTimer->stop();
     initPopupMenu();
+#ifdef NOAH_HOST_RESIZE
+    /* the vendor's place is for the window's on the device */
+    switch (m_popup->exec(QPoint(m_iCurX + 10, m_iCurY + 20) + noahWindowShift(this), 0)) {
+#else
     switch (m_popup->exec(QPoint(m_iCurX + 10, m_iCurY + 20), 0)) {
+#endif
     case MENU_SHOW_GRID:   setShowGrid(!m_bShowGrid); break;
     case MENU_EXP_SETUP:   procExperimentSetup(); break;
     case MENU_UPRIGHT:

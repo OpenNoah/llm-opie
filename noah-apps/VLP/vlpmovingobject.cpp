@@ -6,7 +6,12 @@
 
 
 /* The bench, in pixels: this much of a wide picture stays on it. */
+#ifdef NOAH_HOST_RESIZE
+int vlpSceneWidth = 320;         /* VLPCanvasView::resizeEvent */
+#define SCENE_WIDTH vlpSceneWidth
+#else
 #define SCENE_WIDTH 320
+#endif
 #define KEEP_VISIBLE 8
 
 int VLPMovingObject::s_iNum = 0;

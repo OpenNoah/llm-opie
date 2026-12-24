@@ -12,6 +12,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_NO_LOOP_MOUNT
+#include <qpe/noahfileops.h>
+#endif
 
 /* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xb3\xf5\xd6\xd0\xce\xef\xc0\xed\xca\xb5\xd1\xe9\xca\xd2"
@@ -29,7 +33,11 @@ QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
 QString gs_PackageFlag = "czwl";
 QString gs_ModuleFlag = "wl";
 QString gs_PackageExt = ".wtb";
+#ifdef NOAH_NO_LOOP_MOUNT
+QString gs_isonode = noahUnpackBase("/mnt/vlpiso/");
+#else
 QString gs_isonode = "/mnt/vlpiso/";
+#endif
 QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);
     /* 初中物理帮助.nwf */
 
@@ -49,22 +57,28 @@ QStringList* getRecentList()
     return &s_recentList;
 }
 
+/* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
+ * mounted (mount, umount, losetup need root; host-native builds) */
 void losetuploop()
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     char buf[500];
     for (int i = 0; i < 8; i++) {
         sprintf(buf, "losetup -d /dev/loop%d", i);
         system(buf);
     }
+#endif
 }
 
 void cleanMountNode()
 {
     char buf[500];
+#ifndef NOAH_NO_LOOP_MOUNT
     sprintf(buf, "umount %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
+#endif
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     losetuploop();
 }
 
@@ -72,7 +86,7 @@ void createMountRoot()
 {
     char buf[500];      /* as in cleanMountNode */
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 void readRecentFromFile()
@@ -100,7 +114,7 @@ public:
         saveRecentToFile();
         char buf[500];
         sprintf(buf, "rm -rf %s*", VLP_TEMP_DIR.latin1());
-        system(buf);
+        system(NOAH_SHELL_C( buf ));
     }
 };
 

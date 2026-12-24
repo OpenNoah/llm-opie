@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 
 #define GBK_DEFAULTDIR  "/mnt/UsrDisk/\xd1\xa7\xcf\xb0/\xc0\xed\xbb\xaf\xca\xb5\xd1\xe9\xca\xd2/" \
                         "\xb3\xf5\xd6\xd0\xce\xef\xc0\xed\xca\xb5\xd1\xe9\xca\xd2/"
@@ -131,11 +132,11 @@ void createDefautDir()
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLP_DEFAULT_DIR);
     char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLP_TEMP_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }

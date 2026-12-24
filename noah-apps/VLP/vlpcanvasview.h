@@ -71,6 +71,9 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent* e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent*);
+#endif
     void mousePressEvent(QMouseEvent* e);
     void mouseMoveEvent(QMouseEvent* e);
     void mouseReleaseEvent(QMouseEvent* e);

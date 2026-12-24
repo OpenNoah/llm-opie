@@ -42,4 +42,8 @@ protected:
     QColor m_colorBg;       /* +76 */
 };
 
+#ifdef NOAH_HOST_RESIZE
+extern int vlpSceneWidth;
+#endif
+
 #endif /* VLPMOVINGOBJECT_H */

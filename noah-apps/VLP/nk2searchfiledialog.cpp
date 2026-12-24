@@ -19,6 +19,8 @@
 #include <qpe/qpeapplication.h> /* QPEApplication::setInputMethodHint (8at) */
 #include <qobjectlist.h>
 #include <qmessagebox.h>
+#include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 static QRect   s_nk2Rect( 57, 67, 205, 79 );
 
@@ -77,10 +79,19 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
 
     QDir d(dir, QString::null, 16, 7);
     m_info180 = getShortPathInfo(d.absPath());
+#ifdef NOAH_HOST_ROOTFS
+    /* find(1) would give the host's paths */
+    const QStringList found = noahFind(dir, "*" + m_ext192);
+    for (uint i = 0; i < found.count() && m_state204 != 3; i++) {
+        m_info180 = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+        qApp->processEvents();
+    }
+#else
     QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
                       .arg(dir, 0).arg(m_ext192, 0);
     printf("cmd: %s\n", QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
-    system(QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
+    system(NOAH_SHELL_C( QTextCodec::codecForName("GBK")->fromUnicode(cmd).data() ));
     QFile f(QString("/tmp/sslfile.lst"));
     QString line;
     if (f.exists()) {
@@ -95,6 +106,7 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
         }
         f.close();
     }
+#endif
 }
 
 #define GBK_LOCAL_DISK "\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:"

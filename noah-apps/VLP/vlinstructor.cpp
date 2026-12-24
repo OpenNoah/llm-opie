@@ -31,6 +31,7 @@ void showMainWindow(const char* path);
 #include <qfileinfo.h>
 #include <qdatetime.h>
 #include <stdlib.h>
+#include <qpe/noahrootfs.h>
 #include <stdio.h>
 
 extern QString VLP_TEMP_DIR;   /* vlfile.cpp, "/tmp/vlp/" */
@@ -39,7 +40,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
 {
     QDomDocument doc("rubric");
     QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
-    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    FILE* f = fopen(NOAH_PATH_C( codec->fromUnicode(xmlPath).data() ), "rb");
     if (!f)
         return 0;
     fseek(f, 0, SEEK_END);

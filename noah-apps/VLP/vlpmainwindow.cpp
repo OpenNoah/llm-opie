@@ -2,6 +2,11 @@
  * the vendor's, from its debug lines). The functions are in the vendor's address order; GCC emits
  * hasInstructor and what follows after the static initialiser. */
 #include "vlpmainwindow.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
+#include <qpe/noahrootfs.h>
 #include "vlpcanvasview.h"
 #include "vlptoolbox.h"
 #include "vlpdefs.h"
@@ -95,6 +100,36 @@ void VLPMainWindow::procCopied()
     m_btn[8]->setEnabled(true);
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the canvas fills the window, except at the vendor's size,
+ * where the device shows its top 214 rows (the frame overhangs the
+ * screen) and the canvas is that; the tool box stays inside. */
+/* The title's menus and buttons (all but the spacer) fit. */
+QSize VLPMainWindow::minimumSizeHint() const
+{
+    return QSize(320 - s_titleSpace + 16, 120);    /* + a normal decoration's borders */
+}
+
+void VLPMainWindow::resizeEvent(QResizeEvent* e)
+{
+    NK2Dialog::resizeEvent(e);
+    if (!m_canvas)
+        return;
+    m_canvas->setMinimumSize(0, 0);        /* the vendor's setFixedSize */
+    m_canvas->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    if (size() == QSize(320, 240))
+        m_canvas->resize(320, 214);
+    else
+        m_canvas->resize(size());
+    if (m_toolBox) {
+        int x = QMAX(0, QMIN(m_toolBox->x(), width() - m_toolBox->width()));
+        int y = QMAX(0, QMIN(m_toolBox->y(), height() - m_toolBox->height()));
+        if (x != m_toolBox->x() || y != m_toolBox->y())
+            m_toolBox->move(x, y);
+    }
+}
+#endif
+
 void VLPMainWindow::procPartsBox()
 {
     if (m_toolBox->isHidden())
@@ -110,6 +145,11 @@ int VLPMainWindow::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 
 int VLPMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
 {
+#ifdef NOAH_HOST_RESIZE
+    /* the spacer keeps the menus at the left at any width */
+    if (b == (WindowDecorationInterface::Button)11)
+        return QMAX(0, s_titleSpace + width() - 320);
+#endif
     if (b == (WindowDecorationInterface::Button)11)
         return s_titleSpace;
     return NK2Dialog::GetButtonWidth(b);
@@ -193,6 +233,10 @@ void VLPMainWindow::initUI()
     connect(m_canvas, SIGNAL(stopped()), this, SLOT(procStopped()));
     connect(m_canvas, SIGNAL(mousePressed()), this, SLOT(procMousePressed()));
     connect(m_canvas, SIGNAL(copied()), this, SLOT(procCopied()));
+#ifdef NOAH_HOST_RESIZE
+    /* opens at the start window's size; the layout: resizeEvent */
+    new NoahPage(this, minimumSizeHint());
+#endif
 }
 
 /* Both ctors pass the literal name "VLPMainWindow", not their name
@@ -324,8 +368,8 @@ void VLPMainWindow::openFromFile()
         m_canvas->openFromFile(QString(tmp), 0);
     else
         m_canvas->openFromFile(QString(tmp), res);
-    remove(tmp);
-    remove(res);
+    remove(NOAH_PATH_C( tmp ));
+    remove(NOAH_PATH_C( res ));
     wait->stop();
     delete wait;
     m_btn[4]->setEnabled(hasInstructor());
@@ -406,8 +450,8 @@ bool VLPMainWindow::procSave()
             NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
         else
             addRecentItemToList(QString(name), QString(""), QString(""));
-        remove(tmp);
-        remove(res);
+        remove(NOAH_PATH_C( tmp ));
+        remove(NOAH_PATH_C( res ));
         wait->stop();
         delete wait;
         return r == 0;
@@ -499,7 +543,12 @@ void VLPMainWindow::procTitleButtonClicked()
             m_menu[1]->setItemChecked(2, !m_toolBox->isHidden());
             m_menu[1]->setItemChecked(3, m_canvas->isGridShown() != 0);
         }
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        switch (m_menu[i]->exec(s_menuPos[i] + noahWindowShift(this)) + i * 100) {
+#else
         switch (m_menu[i]->exec(s_menuPos[i], 0) + i * 100) {
+#endif
         case 0:
             procNew();
             break;
