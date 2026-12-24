@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+mathstat
+needed.*
+imports.*
+exports.*

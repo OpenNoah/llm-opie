@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+qcop
+needed.*
+imports.*
+exports.*
