@@ -64,6 +64,11 @@ public slots:
     bool saveEditFile();
     void dealSpecial();
 
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent* e);
+#endif
+
 private slots:
     void changeToolTo();
     void finishStartup();

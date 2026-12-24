@@ -33,6 +33,9 @@ public:
     void load(QIODevice* ioDevice);
     void load(const QString& fileName); // np1501: a page is a picture file
     void initialPage();
+#ifdef NOAH_HOST_RESIZE
+    void fitEmptyPage();
+#endif
     void save(QIODevice* ioDevice);
 
     void importPage(const QString& fileName);

@@ -18,7 +18,12 @@
 #include "page.h"
 
 
+#ifdef NOAH_HOST_PORT       // 256 * 256 takes red for black, and yellow for red
+#include <qarray.h>
+const int FILL_THRESHOLD = 64 * 64;
+#else
 const int FILL_THRESHOLD = 65536;
+#endif
 
 FillTool::FillTool(DrawPad* drawPad, DrawPadCanvas* drawPadCanvas)
     : Tool(drawPad, drawPadCanvas)
@@ -39,6 +44,11 @@ void FillTool::mousePressEvent(QMouseEvent* e)
     if (m_image.depth() <= 8) {
         m_image = m_image.convertDepth(32);
     }
+
+#ifdef NOAH_HOST_PORT       // beside the picture
+    if (!m_image.valid(x, y))
+        return;
+#endif
 
     m_fillRgb = m_pDrawPad->brush().color().rgb();
     m_oldRgb = m_image.pixel(x, y);
@@ -111,6 +121,43 @@ void FillTool::fillLine(int x, int y)
     }
 }
 
+#ifdef NOAH_HOST_PORT       // a large picture is too much for the recursion
+void FillTool::fillMaskLine(int x, int y)
+{
+    const int w = m_image.width(), h = m_image.height();
+    QArray<int> todo(1024);
+    int n = 0;
+    todo[n++] = y * w + x;
+    while (n) {
+        const int p = todo[--n];
+        y = p / w;
+        int x1 = p % w, x2 = x1;
+        if (m_mask.pixelIndex(x1, y))
+            continue;
+        while (x1 > 0 && rgbDistance(m_image.pixel(x1 - 1, y), m_oldRgb) < FILL_THRESHOLD)
+            x1--;
+        while (x2 < w - 1 && rgbDistance(m_image.pixel(x2 + 1, y), m_oldRgb) < FILL_THRESHOLD)
+            x2++;
+        for (int i = x1; i <= x2; i++)
+            m_mask.setPixel(i, y, 1);
+        for (int ny = y - 1; ny <= y + 1; ny += 2) {
+            if (ny < 0 || ny >= h)
+                continue;
+            bool in = false;        // the first point of each run
+            for (int i = x1; i <= x2; i++) {
+                const bool f = !m_mask.pixelIndex(i, ny)
+                               && rgbDistance(m_image.pixel(i, ny), m_oldRgb) < FILL_THRESHOLD;
+                if (f && !in) {
+                    if (n == (int)todo.size())
+                        todo.resize(2 * n);
+                    todo[n++] = ny * w + i;
+                }
+                in = f;
+            }
+        }
+    }
+}
+#else
 void FillTool::fillMaskLine(int x, int y)
 {
     if ((x >= 0) && (x < m_image.width()) && (y >= 0) && (y < m_image.height())) {
@@ -144,6 +191,8 @@ void FillTool::fillMaskLine(int x, int y)
         }
     }
 }
+
+#endif
 
 void FillTool::setInterpolatedPixel(int x, int y)
 {

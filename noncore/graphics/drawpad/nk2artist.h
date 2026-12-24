@@ -51,6 +51,9 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent* e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent* e);
+#endif
 
 private:
     void initUI();

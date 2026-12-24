@@ -6,6 +6,10 @@
 #include "nk2savefiledlg.h"
 #include "stampselectdialog.h"
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
 #include <iostream>
 #include <stdlib.h>
 
@@ -78,7 +82,23 @@ void NK2Artist::initUI()
     m_color = m_pDrawPad->pen().color();
     m_pTool->dispCurrColor(m_color, -1);
     m_pFileBrowser = 0;
+#ifdef NOAH_HOST_RESIZE
+    new NoahPageSize(this, QSize(320, 214));
+    setBackgroundColor(QColor(219, 219, 219));    // below the tools
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the picture gets the room, the tools stay. */
+void NK2Artist::resizeEvent(QResizeEvent* e)
+{
+    NMQWidget::resizeEvent(e);
+    if (size() == QSize(320, 240))      // the device shows the top 214 rows
+        m_pDrawPad->setGeometry(54, 0, 266, 214);
+    else
+        m_pDrawPad->setGeometry(54, 0, width() - 54, height());
+}
+#endif
 
 void NK2Artist::closeEvent(QCloseEvent* e)
 {
@@ -247,7 +267,11 @@ void NK2Artist::dispStampSelectDlg()
 void NK2Artist::dispColorSelectDlg()
 {
     NK2ColorDialog* dialog = new NK2ColorDialog(Qt::black, this);
+#ifdef NOAH_HOST_RESIZE
+    dialog->setGeometry(QRect(QPoint(64, 54) + noahWindowShift(this), dialog->size()));
+#else
     dialog->setGeometry(64, 54, dialog->width(), dialog->height());
+#endif
     connect(dialog, SIGNAL(colorSelected(const QColor&, int)), m_pDrawPad, SLOT(setPainterColor(const QColor &)));
     connect(dialog, SIGNAL(colorSelected(const QColor&, int)), m_pTool, SLOT(dispCurrColor(const QColor &, int)));
     dialog->show();

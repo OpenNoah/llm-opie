@@ -243,6 +243,16 @@ void DrawPadCanvas::initialPage()
     emit pagesChanged();
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* A new page without a file or a step to undo gets the window's size. */
+void DrawPadCanvas::fitEmptyPage()
+{
+    Page* page = m_pages.current();
+    if (page && page->title().isEmpty() && !page->undoEnabled())
+        initialPage();
+}
+#endif
+
 void DrawPadCanvas::save(QIODevice* ioDevice)
 {
     QTextStream textStream(ioDevice);
@@ -560,6 +570,9 @@ void DrawPadCanvas::goLastPage()
 
 void DrawPadCanvas::contentsMousePressEvent(QMouseEvent* e)
 {
+#ifdef NOAH_HOST_PORT       // filling and stamps need no move, and could not be saved
+    emit pagesChanging();
+#endif
     m_pDrawPad->tool()->mousePressEvent(e);
 }
 

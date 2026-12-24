@@ -42,6 +42,7 @@
 #include <qpe/qpeapplication.h>
 
 #include <qclipboard.h>
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <qdatastream.h>
 #include <qdir.h>
 #include <qfile.h>
@@ -56,10 +57,15 @@ unsigned int GetDiskFreeSize(const char* path)
     struct statfs fs;
     unsigned int size = 0;
 
+#ifdef NOAH_HOST_PORT       // the product does not fit into 32 bits
+    if (statfs(NOAH_PATH_C(path), &fs) == 0)
+        size = (unsigned int)QMIN((unsigned long long)fs.f_bsize * fs.f_bavail, 0x7fffffffULL);
+#else
     sync();
     system("cat /proc/jz/ssfdc");
     if (statfs(path, &fs) == 0)
         size = fs.f_bsize * fs.f_bfree;
+#endif
     return size;
 }
 
@@ -557,7 +563,11 @@ void DrawPad::loadPixmap(const QString& fileName)
             bool fits = false;
             {
                 QImage image(fileName);
+#ifdef NOAH_HOST_PORT       // the drawing scrolls; the limit is for the undo steps
+                if (image.width() <= 4096 && image.height() <= 4096)
+#else
                 if (image.width() <= 320 && image.height() <= 240)
+#endif
                     fits = true;
             }
             if (fits) {
@@ -566,7 +576,12 @@ void DrawPad::loadPixmap(const QString& fileName)
                 m_fileName = fileName.mid(fileName.findRev("/") + 1);
             } else {
                 file.close();
-                QMessageBox::information(this, tr("警告"), tr("<qt>图片太大，请使用320X240以内的图片.</qt>"));
+                QMessageBox::information(this, tr("警告"), 
+#ifdef NOAH_HOST_PORT
+                                         tr("<qt>图片太大，请使用4096X4096以内的图片.</qt>"));
+#else
+                                         tr("<qt>图片太大，请使用320X240以内的图片.</qt>"));
+#endif
             }
             return;
         }
@@ -623,9 +638,22 @@ void DrawPad::savePixmap(const QString& fileName)
         m_edited = true;
     }
 
+#ifndef NOAH_HOST_PORT
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The canvas fills the window; a page nothing was drawn on follows it. */
+void DrawPad::resizeEvent(QResizeEvent* e)
+{
+    QWidget::resizeEvent(e);
+    m_pDrawPadCanvas->resize(size());
+    if (!m_edited && m_pTool->getNameString() != "SelectedRectangleTool")
+        m_pDrawPadCanvas->fitEmptyPage();
+}
+#endif
 
 bool DrawPad::saveEditFile()
 {
@@ -633,6 +661,9 @@ bool DrawPad::saveEditFile()
     switch (result) {
     case 0:
         emit sendSaveFileSignal();
+#ifdef NOAH_HOST_PORT       // not saved (cancelled, disk full): keep the drawing
+        return !m_edited;
+#endif
         break;
     case 1:
         m_edited = false;
