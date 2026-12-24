@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+turnonsetting
+needed.*
+imports.*
+exports.*
+.paths-*

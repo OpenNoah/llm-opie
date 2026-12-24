@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+productinfo
+needed.*
+imports.*
+exports.*
+.paths-*
