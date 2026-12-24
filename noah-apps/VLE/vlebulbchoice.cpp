@@ -4,6 +4,7 @@
 
 #include "vlebulbchoice.h"
 #include "vldeps.h"        /* vleLoadPixmap */
+#include <qdir.h>
 #include <qpainter.h>
 #include <qtimer.h>
 #include <stdlib.h>        /* getenv */
@@ -15,7 +16,6 @@ extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* The TU's static initialisers: the nk2public picture directory
  * (unused here) and the six picture names. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QString s_bulbName[6] = { "01", "02", "03", "04", "05", "06" };
 
 /* The bulbs (vendor .rodata 0x5CE5C8): rated voltage, rated power, then
@@ -42,6 +42,12 @@ void vleBulbChoice::choiceBulb(int n)
     fact_two_obj[just_obj_no].d232 = r;
     fact_two_obj[just_obj_no].d272 = r;
     accept();
+}
+
+/* Nobody calls it; the name is that of VLP's vlpChoiceHuaLun. */
+int vleBulbChoice::getChoice()
+{
+    return m_sel;
 }
 
 int vleBulbChoice::getPressNo(const QPoint& p)

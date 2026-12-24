@@ -23,6 +23,7 @@ public:
     vleBulbChoice(QWidget* parent = 0, const char* name = 0);
     ~vleBulbChoice();
 
+    int  getChoice();
     int  getPressNo(const QPoint& p);     /* item under p, or -1 */
     void drawPic();                       /* rebuild the background */
 

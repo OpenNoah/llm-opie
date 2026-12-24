@@ -15,6 +15,7 @@
  *   +188 recording (set by 记录, cleared by 停止; never read)
  * The slots are public (moc access 2). Notes 16 §56. */
 
+#include "nk2pub.h"
 #include <qwidget.h>
 
 class NK2SkinButton;

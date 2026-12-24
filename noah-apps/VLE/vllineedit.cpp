@@ -14,7 +14,6 @@ bool VLLineEdit::s_bTaskTarVisible = false;      /* 0x647E08 */
 
 /* The TU's static initialiser 0x4C1ACC: the nk2public picture
  * directory at 0x647E0C, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLLineEdit::showKbPanel()
 {

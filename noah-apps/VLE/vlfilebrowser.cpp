@@ -122,37 +122,11 @@ void VLFileBrowser::initTitleWidgets()
     }
 }
 
-/* procTitleButtonClicked @0x4d9930 (172 B) — INSTRUCTION-LEVEL (round
- * 6d):
- *   qDebug("%s", "procTitleButtonClicked")   (@0x5cfd90 + "%s"
- *                                             @0x5cff5c)
- *   if ([box+32] == m_upButton)              (@0x4d996c-0x4d997c —
- *                                             the NK2Dialog clicked-
- *                                             title-widget field, our
- *                                             m_titleClicked)
- *       tail procUp(box)                     (via the {func,X} pair
- *                                             @0x63CB58 = {procUp, 0}:
- *                                             X = 0 → the vendor's
- *                                             generic dispatcher
- *                                             tail-calls procUp(box);
- *                                             the X&1 indirection
- *                                             ([[box+X>>1]+func][0])
- *                                             is vestigial — it would
- *                                             fault with the shipped
- *                                             data)
- *   else: plain return. */
 void VLFileBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
-    /* vendor [this+32] = QObject::sigSender: the inline sender()
-     * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
-    /* The vendor calls through a pointer-to-member-function held in
-     * .data.rel.ro (8 B, no symbol: {&VLFileBrowser::procUp, 0}) and tests its
-     * virtual bit at run time; a function-local static const PMF gives
-     * that (2026-12-18). The vendor branches to a shared epilogue where
-     * ours duplicates it (block layout only). */
     typedef void (VLFileBrowser::*Fn)();
-    static Fn fn[] = { &VLFileBrowser::procUp };
+    static Fn fn[] = { &VLFileBrowser::procUp, &VLFileBrowser::procEnter };     /* only the first is used */
     for (int i = 0; i < 1; i++) {
         if (sender() == m_upButton) {
             (this->*fn[i])();

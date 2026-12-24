@@ -14,7 +14,6 @@
 /* The TU's static initialiser 0x4B3308 builds these four (.bss
  * 0x647C70..0x647C84). The picture directory and the colour are
  * unused. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QString s_curve("\xc7\xfa\xcf\xdf");              /* 曲线 */
 static QString s_noVar("\xce\xde\xb1\xe4\xc1\xbf");      /* 无变量 */
 static QColor  s_defColor(Qt::blue);

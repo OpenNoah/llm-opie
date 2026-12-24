@@ -13,12 +13,11 @@
 #include <stdlib.h>          /* getenv */
 
 /* The TU's static initialiser (0x55BF4C, in the gap after the ctor)
- * builds these. s_nk2PicDir is the copy every NK2 TU gets and is
+ * builds these. s_nk2pubPath is the copy every NK2 TU gets and is
  * unused here. Rects as stored (x1, y1)-(x2, y2):
  *   s_titleRect  (0,0)-(11,15)    the drag strip
  *   s_btnRect[0] (10,1)-(27,15)   hide
  *   s_btnRect[k] (0,19+24(k-1))-(27,41+24(k-1))  the eight menus */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6483e0 */
 static QRect s_titleRect(0, 0, 12, 16);                                            /* 0x6483e4 */
 static QRect s_btnRect[9] = {                                                      /* 0x6483f4 */
     QRect(10, 1, 18, 15),

@@ -161,11 +161,15 @@ PicObj pic[200];
 /* The VLEDraw TU's file statics, built by the vendor's static initializer
  * (0x56FF44): the nk2public picture directory (every NK2 TU has its own
  * copy; unused here) and the motors' brush-lead colours. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6495B4 */
 static QColor s_lightRed(250, 100, 100);    /* 0x6495B8 */
 static QColor s_lightBlue(120, 120, 250);   /* 0x6495C0 */
 static clock_t s_qiegeTime[200];         /* 0x6495C8 — Draw_qiege_and_jinshugan's
                                           * last rod step per object (clock()) */
+
+/* Empty, nobody calls it; name ours. */
+void VLEDraw::emptyHook()
+{
+}
 
 void VLEDraw::Draw_yinchuxian(int i)
 {

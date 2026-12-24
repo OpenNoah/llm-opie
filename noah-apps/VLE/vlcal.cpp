@@ -1,6 +1,8 @@
 /* vlcal.cpp: the expression evaluator and the interpreter for the user's
  * program. */
+#include "nk2pub.h"
 #include <qobject.h>
+#include <qpopupmenu.h>
 #include <qstring.h>
 #include <qcstring.h>
 #include <qtextcodec.h>
@@ -9,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "nk2skinbutton.h"
 #include "vlallbl.h"
 #include "vlmath.h"
 #include "vlcanvasdata.h"
@@ -16,7 +19,6 @@
 
 /* The TU's own copy of the shared file-scope picture directory
  * (unused here). Its init runs first in the TU's static init. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* One parsed sub-expression — 520 B. */
 struct caltreenode {

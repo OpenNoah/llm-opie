@@ -2,24 +2,28 @@
  * data (0x58BE80..0x5A8DC0): the meters' terminals, the circuit solver,
  * the record compaction, the component pictures, new_all_data, and the
  * program variables (str_bl_to_str, dingyibl). */
-#include <qobject.h>
-#include <qstring.h>
 #include <qstringlist.h>
-#include <qregexp.h>
-#include <qimage.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
 #include "vlallbl.h"
-#include "vlmath.h"
-#include "vlpainter.h"
+#include <math.h>
+#include <qiconview.h>
+#include <qimage.h>
 #include <qpen.h>
+#include <stdlib.h>
 #include "vlcanvasdata.h"
 #include "vlfact.h"
+#include <stdio.h>
+#include <qobject.h>
+#include <qstring.h>
+#include <qregexp.h>
+#include "vlmath.h"
+#include <sys/time.h>
+#include <string.h>
+#include "vlpainter.h"
+#include "nk2pub.h"
 
 void write_hls();
+void auto_make_dotxy();
 int random(int);                /* vlmath.cpp */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void initPuTongFuTeBiaoJieXianZhu(int i)
 {
@@ -144,6 +148,296 @@ void NK2_HLS_fun()
     }
 }
 
+/* Nobody calls these four; the names are ours. The first two write the solver's state to a file, the third prints a time. */
+void write_hls_answer(const char* path)
+{
+    FILE* fp = fopen(path, "wb");
+    if (fp) {
+        fprintf(fp, "    %s\t%s\t%s\n", "b[]", "over[]", "answer[]");
+        for (int i = 0; i < 501; i++)
+            fprintf(fp, "%03d: %f\t%d\t%f\n", i, b[i], over[i], answer[i]);
+        fclose(fp);
+    }
+}
+
+void write_hls_a(const char* path)
+{
+    FILE* fp = fopen(path, "wb");
+    if (fp) {
+        for (int i = 0; i < 501; i++)
+            for (int j = 0; j < 501; j++)
+                if (a[i][j] != 0)
+                    fprintf(fp, "(%d,%d):%f\n", i, j, a[i][j]);
+        fclose(fp);
+    }
+}
+
+void print_time(const char* name, timeval t1, timeval t2)
+{
+    float ms = ((float)(t2.tv_sec * 1000000 + t2.tv_usec) - (float)(t1.tv_sec * 1000000 + t1.tv_usec)) / 1000.0f;
+    printf("........%s: %f ms\n", name, ms);
+}
+
+/* Gives all parts the terminals and the size of their type again (loadFactImage and create* set the same). */
+#define SETPT(p, a, b)  fact_two_obj[i].p[0] = a, fact_two_obj[i].p[1] = b
+void reset_dotxy()
+{
+    int i;
+    for (i = 0; i < 200; i++) {
+        if (fact_two_obj[i].flag == 0)
+            break;
+        switch (fact_two_obj[i].type) {
+            case 1:
+                SETPT(pt3[0], 29, 10); SETPT(pt3[1], 29, 10);
+                SETPT(pt3[2], 10, 29); SETPT(pt3[3], 10, 29);
+                SETPT(pt3[4], 29, 10); SETPT(pt3[5], 29, 10);
+                SETPT(pt3[6], 10, 29); SETPT(pt3[7], 10, 29);
+                SETPT(pt1[0], -30, 0); SETPT(pt2[0], 29, 0);
+                SETPT(pt1[1], -30, 0); SETPT(pt2[1], 29, 0);
+                break;
+            case 2:
+                SETPT(pt3[0], 41, 36); SETPT(pt3[1], 41, 36);
+                SETPT(pt3[2], 36, 41); SETPT(pt3[3], 36, 41);
+                SETPT(pt3[4], 41, 36); SETPT(pt3[5], 41, 36);
+                SETPT(pt3[6], 36, 41); SETPT(pt3[7], 36, 41);
+                SETPT(pt1[0], -31, -34); SETPT(pt2[0], 27, -34);
+                SETPT(pt1[1], -25, 0); SETPT(pt2[1], 23, 0);
+                break;
+            case 4:
+                SETPT(pt3[0], 36, 35);
+                if (fact_two_obj[i].flag == 1) {
+                    SETPT(pt1[0], -16, 30); SETPT(pt2[0], 18, 30);
+                    SETPT(pt1[1], -16, 30); SETPT(pt2[1], 18, 30);
+                } else if (fact_two_obj[i].flag == 2) {
+                    SETPT(pt1[0], 18, 30); SETPT(pt2[0], -16, 30);
+                    SETPT(pt1[1], 18, 30); SETPT(pt2[1], -16, 30);
+                    SETPT(pt1[2], 18, 30); SETPT(pt2[2], -16, 30);
+                }
+                break;
+            case 5:
+                SETPT(pt3[0], 36, 35); SETPT(pt3[1], 36, 35);
+                if (fact_two_obj[i].flag == 1) {
+                    SETPT(pt1[0], -16, 30); SETPT(pt2[0], 18, 30);
+                    SETPT(pt1[1], -16, 30); SETPT(pt2[1], 18, 30);
+                } else if (fact_two_obj[i].flag == 2) {
+                    SETPT(pt1[0], 18, 30); SETPT(pt2[0], -16, 30);
+                    SETPT(pt1[1], 18, 30); SETPT(pt2[1], -16, 30);
+                    SETPT(pt1[2], 18, 30); SETPT(pt2[2], -16, 30);
+                }
+                break;
+            case 6:
+                SETPT(pt3[0], 34, 30); SETPT(pt3[1], 34, 30);
+                SETPT(pt3[2], 30, 34); SETPT(pt3[3], 30, 34);
+                SETPT(pt3[4], 34, 30); SETPT(pt3[5], 34, 30);
+                SETPT(pt3[6], 30, 34); SETPT(pt3[7], 30, 34);
+                SETPT(pt1[0], -15, 9); SETPT(pt2[0], 19, 9);
+                SETPT(pt1[1], -25, 0); SETPT(pt2[1], 25, 0);
+                break;
+            case 7:
+                SETPT(pt3[0], 47, 28); SETPT(pt3[1], 47, 28);
+                SETPT(pt3[2], 28, 47); SETPT(pt3[3], 28, 47);
+                SETPT(pt3[4], 47, 28); SETPT(pt3[5], 47, 28);
+                SETPT(pt3[6], 28, 47); SETPT(pt3[7], 28, 47);
+                SETPT(pt1[0], -36, 16); SETPT(pt2[0], 33, 16);
+                SETPT(pt1[1], -36, 16); SETPT(pt2[1], 33, 16);
+                break;
+            case 8:
+                SETPT(pt3[0], 34, 7); SETPT(pt3[1], 34, 7);
+                SETPT(pt3[2], 7, 34); SETPT(pt3[3], 7, 34);
+                SETPT(pt3[4], 34, 7); SETPT(pt3[5], 34, 7);
+                SETPT(pt3[6], 7, 34); SETPT(pt3[7], 7, 34);
+                SETPT(pt1[0], -28, 0); SETPT(pt2[0], 28, 0);
+                SETPT(pt1[1], -28, 0); SETPT(pt2[1], 28, 0);
+                break;
+            case 13:
+                SETPT(pt3[0], 35, 11); SETPT(pt3[1], 35, 11);
+                SETPT(pt3[2], 11, 35); SETPT(pt3[3], 11, 35);
+                SETPT(pt3[4], 35, 11); SETPT(pt3[5], 35, 11);
+                SETPT(pt3[6], 11, 35); SETPT(pt3[7], 11, 35);
+                SETPT(pt1[0], -28, 1); SETPT(pt2[0], 27, 1);
+                SETPT(pt1[1], -28, 1); SETPT(pt2[1], 27, 1);
+                break;
+            case 14:
+                SETPT(pt3[0], 43, 32); SETPT(pt3[1], 43, 32);
+                SETPT(pt3[2], 32, 43); SETPT(pt3[3], 32, 43);
+                SETPT(pt3[4], 43, 32); SETPT(pt3[5], 43, 32);
+                SETPT(pt3[6], 32, 43); SETPT(pt3[7], 32, 43);
+                SETPT(pt1[0], -39, -14); SETPT(pt2[0], -39, 16);
+                SETPT(pt1[1], 0, -30); SETPT(pt2[1], 0, 30);
+                break;
+            case 21:
+                SETPT(pt3[0], 42, 13); SETPT(pt3[1], 42, 13);
+                SETPT(pt3[2], 13, 42); SETPT(pt3[3], 13, 42);
+                SETPT(pt3[4], 42, 13); SETPT(pt3[5], 42, 13);
+                SETPT(pt3[6], 13, 42); SETPT(pt3[7], 13, 42);
+                SETPT(pt1[0], -44, 0); SETPT(pt2[0], 43, 0);
+                SETPT(pt1[1], -44, 0); SETPT(pt2[1], 43, 0);
+                break;
+            case 22:
+                SETPT(pt3[0], 40, 38); SETPT(pt3[1], 40, 38);
+                SETPT(pt3[2], 40, 38); SETPT(pt3[3], 40, 38);
+                SETPT(pt1[0], -32, -37); SETPT(pt2[0], 24, -32);
+                SETPT(pt1[1], -12, 0); SETPT(pt2[1], 12, 0);
+                break;
+            case 23:
+                SETPT(pt3[0], 47, 18); SETPT(pt3[1], 47, 18);
+                SETPT(pt3[2], 18, 47); SETPT(pt3[3], 18, 47);
+                SETPT(pt3[4], 47, 18); SETPT(pt3[5], 47, 18);
+                SETPT(pt3[6], 18, 47); SETPT(pt3[7], 18, 47);
+                SETPT(pt1[0], -48, 0); SETPT(pt2[0], 48, 0);
+                SETPT(pt1[1], -48, 0); SETPT(pt2[1], 48, 0);
+                break;
+            case 24:
+                SETPT(pt3[0], 50, 49); SETPT(pt3[1], 50, 49);
+                SETPT(pt3[2], 50, 49); SETPT(pt3[3], 50, 49);
+                SETPT(pt1[0], -35, -27); SETPT(pt2[0], 30, -42);
+                SETPT(pt1[1], -35, 0); SETPT(pt2[1], 35, 0);
+                break;
+            case 25:
+                SETPT(pt3[0], 20, 40); SETPT(pt3[1], 20, 40);
+                SETPT(pt3[2], 40, 20); SETPT(pt3[3], 40, 20);
+                SETPT(pt3[4], 20, 40); SETPT(pt3[5], 20, 40);
+                SETPT(pt3[6], 40, 20); SETPT(pt3[7], 40, 20);
+                SETPT(pt1[0], -8, -34); SETPT(pt2[0], 8, -34);
+                SETPT(pt1[1], -8, 0); SETPT(pt2[1], 8, 0);
+                break;
+            case 52:
+                SETPT(pt3[0], 60, 54); SETPT(pt3[1], 60, 54);
+                if (fact_two_obj[i].flag == 1) {
+                    SETPT(pt1[0], -36, 50); SETPT(pt2[0], 34, 50);
+                    SETPT(pt1[1], -36, 50); SETPT(pt2[1], 34, 50);
+                } else if (fact_two_obj[i].flag == 2) {
+                    SETPT(pt1[0], 34, 50); SETPT(pt2[0], -36, 50);
+                    SETPT(pt1[1], 34, 50); SETPT(pt2[1], -36, 50);
+                    SETPT(pt1[2], 34, 50); SETPT(pt2[2], -36, 50);
+                }
+                break;
+            case 53:
+                SETPT(pt3[0], 36, 35); SETPT(pt1[0], -16, 30);
+                SETPT(pt2[0], 18, 30); SETPT(pt1[1], -16, 30);
+                SETPT(pt2[1], 18, 30);
+                break;
+            case 54:
+                SETPT(pt3[0], 156, 160); SETPT(pt3[1], 156, 160);
+                SETPT(pt3[2], 156, 160); SETPT(pt3[3], 156, 160);
+                SETPT(pt3[4], 156, 160); SETPT(pt3[5], 156, 160);
+                SETPT(pt3[6], 156, 160); SETPT(pt3[7], 156, 160);
+                SETPT(pt1[0], 148, 85); SETPT(pt2[0], 148, 120);
+                SETPT(pt1[1], 148, 85); SETPT(pt2[1], 148, 120);
+                break;
+            case 61:
+                SETPT(pt3[0], 41, 19); SETPT(pt3[1], 41, 19);
+                SETPT(pt3[2], 19, 41); SETPT(pt3[3], 19, 41);
+                SETPT(pt3[4], 41, 19); SETPT(pt3[5], 41, 19);
+                SETPT(pt3[6], 19, 41); SETPT(pt3[7], 19, 41);
+                SETPT(pt1[0], -41, 0); SETPT(pt2[0], 40, 0);
+                SETPT(pt1[1], -24, 0); SETPT(pt2[1], 21, 0);
+                break;
+            case 62:
+                SETPT(pt3[0], 43, 45); SETPT(pt3[1], 43, 45);
+                SETPT(pt3[2], 45, 43); SETPT(pt3[3], 45, 43);
+                SETPT(pt3[4], 43, 45); SETPT(pt3[5], 43, 45);
+                SETPT(pt3[6], 45, 43); SETPT(pt3[7], 45, 43);
+                SETPT(pt1[0], -28, -38); SETPT(pt2[0], 30, -38);
+                SETPT(pt1[1], -18, 0); SETPT(pt2[1], 16, 0);
+                break;
+            case 82:
+                SETPT(pt3[0], 33, 8); SETPT(pt3[1], 33, 8);
+                SETPT(pt3[2], 8, 33); SETPT(pt3[3], 8, 33);
+                SETPT(pt3[4], 33, 8); SETPT(pt3[5], 33, 8);
+                SETPT(pt3[6], 8, 33); SETPT(pt3[7], 8, 33);
+                SETPT(pt1[0], -26, 0); SETPT(pt2[0], 28, 0);
+                SETPT(pt1[1], -26, 0); SETPT(pt2[1], 28, 0);
+                break;
+            case 83:
+                SETPT(pt3[0], 42, 6); SETPT(pt3[1], 42, 6);
+                SETPT(pt3[2], 6, 42); SETPT(pt3[3], 6, 42);
+                SETPT(pt3[4], 42, 6); SETPT(pt3[5], 42, 6);
+                SETPT(pt3[6], 6, 42); SETPT(pt3[7], 6, 42);
+                SETPT(pt1[0], -36, 0); SETPT(pt2[0], 36, 0);
+                SETPT(pt1[1], -36, 0); SETPT(pt2[1], 36, 0);
+                break;
+            case 84:
+                SETPT(pt3[0], 52, 72); SETPT(pt3[1], 52, 72);
+                SETPT(pt3[2], 72, 52); SETPT(pt3[3], 72, 52);
+                SETPT(pt3[4], 52, 72); SETPT(pt3[5], 52, 72);
+                SETPT(pt3[6], 72, 52); SETPT(pt3[7], 72, 52);
+                SETPT(pt1[0], -23, -71); SETPT(pt2[0], 22, -71);
+                SETPT(pt1[1], -23, -71); SETPT(pt2[1], 22, -71);
+                break;
+            case 85:
+                SETPT(pt3[0], 53, 138); SETPT(pt3[1], 53, 138);
+                SETPT(pt3[2], 138, 53); SETPT(pt3[3], 138, 53);
+                SETPT(pt3[4], 53, 138); SETPT(pt3[5], 53, 138);
+                SETPT(pt3[6], 138, 53); SETPT(pt3[7], 138, 53);
+                SETPT(pt1[0], 52, -110); SETPT(pt2[0], 52, 114);
+                SETPT(pt1[1], 52, -110); SETPT(pt2[1], 52, 114);
+                break;
+            case 91:
+                SETPT(pt3[0], 45, 44); SETPT(pt3[1], 45, 44);
+                SETPT(pt3[2], 45, 44); SETPT(pt3[3], 45, 44);
+                SETPT(pt3[4], 45, 44); SETPT(pt3[5], 45, 44);
+                SETPT(pt3[6], 45, 44); SETPT(pt3[7], 45, 44);
+                SETPT(pt1[0], 40, -31); SETPT(pt2[0], 40, 22);
+                SETPT(pt1[1], 40, -31); SETPT(pt2[1], 40, 22);
+                break;
+            case 92:
+                SETPT(pt3[0], 135, 44); SETPT(pt3[1], 135, 44);
+                SETPT(pt3[2], 135, 44); SETPT(pt3[3], 135, 44);
+                SETPT(pt3[4], 135, 44); SETPT(pt3[5], 135, 44);
+                SETPT(pt3[6], 135, 44); SETPT(pt3[7], 135, 44);
+                SETPT(pt1[0], 126, -39); SETPT(pt2[0], 126, 40);
+                SETPT(pt1[1], 126, -39); SETPT(pt2[1], 126, 40);
+                break;
+            case 93:
+                SETPT(pt3[0], 83, 57); SETPT(pt3[1], 83, 57);
+                SETPT(pt3[2], 83, 57); SETPT(pt3[3], 83, 57);
+                SETPT(pt3[4], 83, 57); SETPT(pt3[5], 83, 57);
+                SETPT(pt3[6], 83, 57); SETPT(pt3[7], 83, 57);
+                SETPT(pt1[0], 6, 67); SETPT(pt2[0], -13, 94);
+                SETPT(pt1[1], 6, 67); SETPT(pt2[1], -13, 94);
+                break;
+            case 94:
+            case 95:
+                SETPT(pt3[0], 83, 57); SETPT(pt3[1], 83, 57);
+                SETPT(pt3[2], 83, 57); SETPT(pt3[3], 83, 57);
+                SETPT(pt3[4], 83, 57); SETPT(pt3[5], 83, 57);
+                SETPT(pt3[6], 83, 57); SETPT(pt3[7], 83, 57);
+                SETPT(pt1[0], 3, 72); SETPT(pt2[0], -13, 94);
+                SETPT(pt1[1], 3, 72); SETPT(pt2[1], -13, 94);
+                break;
+        }
+    }
+    for (i = 0; i < 200; i++) {
+        if (fact_06_3abiao[i].w32 == 0)
+            break;
+        if (fact_06_3abiao[i].w32 == 1) {
+            fact_06_3abiao[i].w44 = -37; fact_06_3abiao[i].w48 = 50;
+            fact_06_3abiao[i].w68 = 33;  fact_06_3abiao[i].w72 = 50;
+            fact_06_3abiao[i].w80 = 6;   fact_06_3abiao[i].w84 = 50;
+        } else if (fact_06_3abiao[i].w32 == 2) {
+            fact_06_3abiao[i].w44 = 33;  fact_06_3abiao[i].w48 = 50;
+            fact_06_3abiao[i].w68 = -37; fact_06_3abiao[i].w72 = 50;
+            fact_06_3abiao[i].w80 = -8;  fact_06_3abiao[i].w84 = 50;
+        }
+    }
+    for (i = 0; i < 200; i++) {
+        if (fact_3_15vbiao[i].w32 == 0)
+            break;
+        if (fact_3_15vbiao[i].w32 == 1) {
+            fact_3_15vbiao[i].w44 = -37; fact_3_15vbiao[i].w48 = 50;
+            fact_3_15vbiao[i].w68 = 6;   fact_3_15vbiao[i].w72 = 50;
+            fact_3_15vbiao[i].w80 = 33;  fact_3_15vbiao[i].w84 = 50;
+        } else if (fact_3_15vbiao[i].w32 == 2) {
+            fact_3_15vbiao[i].w44 = 33;  fact_3_15vbiao[i].w48 = 50;
+            fact_3_15vbiao[i].w68 = -7;  fact_3_15vbiao[i].w72 = 50;
+            fact_3_15vbiao[i].w80 = -37; fact_3_15vbiao[i].w84 = 50;
+        }
+    }
+    auto_make_dotxy();
+}
+#undef SETPT
+
 void deal_pic_data()
 {
     /* Find the first free record below 200, free its image, then shift
@@ -186,6 +480,24 @@ void free_all_data()
         if (pic[i].img) {      /* the 16-B entry's +0 field */
             delete pic[i].img;
             pic[i].img = 0;
+        }
+    }
+}
+
+/* Nobody calls it; name ours. Closes the gap in the curves: the first free one is overwritten by those after it. */
+void deal_fun_graph_data()
+{
+    for (int i = 0; i < 9; i++) {
+        if (fun_graph[i].inUse == 0) {
+            if (fun_graph_map[i]) {
+                delete fun_graph_map[i];
+                fun_graph_map[i] = 0;
+            }
+            for (int k = i; k < 9; k++) {
+                fun_graph[k] = fun_graph[k + 1];
+                fun_graph_map[k] = fun_graph_map[k + 1];
+            }
+            return;
         }
     }
 }

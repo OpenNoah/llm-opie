@@ -2,30 +2,40 @@
  * see vleoutwin.h and np1501 notes 16 §71. Checked against the
  * disassembly only. */
 
-#include "vleoutwin.h"
-#include "vllineedit.h"
-#include "nk2table.h"
 #include "nk2messagebox.h"
-#include "vletablabel.h"   /* changeBlName */
-#include "mytoolbar.h"     /* YI_FONT_HEIGHT, YI_FONT_WIDTH */
-#include <qtabwidget.h>
-#include <qvbox.h>
-#include <qframe.h>
+#include <qimage.h>
+#include <qcursor.h>
 #include <qlabel.h>
-#include <qcheckbox.h>
-#include <qlineedit.h>
-#include <qcombobox.h>
-#include <qpushbutton.h>
-#include <qheader.h>
-#include <qpainter.h>
+#include <qregexp.h>
 #include <qaccel.h>
-#include <math.h>
+#include <qpopupmenu.h>
+#include "vlcanvasdata.h"
+#include <qmultilineedit.h>
+#include <qvbox.h>
+#include <qtabwidget.h>
+#include <stdio.h>
+#include <qbitmap.h>
+#include <qheader.h>
+#include <qiconview.h>
+#include <qpushbutton.h>
 #include <stdlib.h>        /* getenv */
+#include "nk2table.h"
+#include <math.h>
+#include "vllineedit.h"
+#include <qmetaobject.h>
+#include <string.h>
+#include <qvaluelist.h>
+#include <qcheckbox.h>
+#include "mytoolbar.h"     /* YI_FONT_HEIGHT, YI_FONT_WIDTH */
+#include "vletablabel.h"   /* changeBlName */
+#include <qcombobox.h>
+#include "vleoutwin.h"
+#include <qlistview.h>
+#include <qdir.h>
 
 int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-#include "vlcanvasdata.h"
 /* The fields this dialog touches (see vleqiegecilixian.cpp): a view of
  * FtoObj (vlcanvasdata.h). Including vlcanvasdata.h here instead changes
  * gcc 4.1's register choice in the constructor, so the view stays; its
@@ -33,7 +43,6 @@ int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 vleOutWin::~vleOutWin()
 {

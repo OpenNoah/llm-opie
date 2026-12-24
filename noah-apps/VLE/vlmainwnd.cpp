@@ -16,10 +16,8 @@
  * is GBK throughout; tr() receives the raw bytes like the vendor's). */
 
 #include "vlmainwnd.h"
-#include "vldeps.h"
 #include "vlfilebrowser.h"  /* round 6a: VLFileBrowser class */
 #include "vlpkgbrowser.h"   /* round 8a: VLPkgBrowser class */
-
 #include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>
 #include <qlistview.h>
@@ -27,7 +25,7 @@
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
-#include <qpe/qpeapplication.h>
+
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLE_DEFAULT_DIR;

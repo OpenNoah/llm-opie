@@ -2,6 +2,7 @@
 #ifndef VLECANVASVIEW_H
 #define VLECANVASVIEW_H
 
+#include "nk2pub.h"
 #include <qwidget.h>
 #include <qstring.h>
 #include <qcolor.h>
@@ -105,6 +106,8 @@ public:
     void do_found_lian1(int x, int y);
     void readDataList(QStringList& list);
     void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — PARTIAL (refm=443) */
+    void emptyHook1();
+    void emptyHook2();
     void haveAdjustedObject();
     void update_v();          /* @0x542114 (12604 B) — the voltage update (implemented;
                                  toCreateObject and procTiming call it) */

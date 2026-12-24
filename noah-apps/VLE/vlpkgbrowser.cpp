@@ -1,6 +1,7 @@
 /* vlpkgbrowser.cpp: the browser for the installed lab packages. */
+#include <qdir.h>
+#include "vlpainter.h"
 #include "vlpkgbrowser.h"
-
 #include <qnamespace.h>   /* qDebug */
 #include <qiconview.h>    /* QIconView */
 #include <qtimer.h>       /* QTimer::singleShot */
@@ -9,11 +10,10 @@
 #include <qstringlist.h>  /* QStringList — toProcSearchPkg */
 #include <qfile.h>        /* QFile — procIconViewItemClicked */
 #include <qregexp.h>      /* QRegExp — procIconViewItemClicked */
-#include "nk2searchfiledialog.h"
-#include "vlfilebrowser.h"
-#include "nk2skinbutton.h"
-#include <qapplication.h>
-#include <stdlib.h>
+#include "nk2searchfiledialog.h" /* round 8h: the search dialog */
+#include "vlfilebrowser.h" /* round 8i: the package's file browser */
+#include "nk2skinbutton.h" /* round 8j: the 刷新 title button */
+
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */

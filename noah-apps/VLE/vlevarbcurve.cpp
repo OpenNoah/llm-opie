@@ -14,7 +14,6 @@
 
 /* The TU's static initialiser 0x4B7030: the nk2public picture
  * directory at 0x647CB0, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLEVarbCurve::setBgIsNull(BOOL b)
 {

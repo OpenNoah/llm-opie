@@ -15,6 +15,7 @@
 #include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
 #include <qpen.h>         /* QPen (the wire pen) */
 #include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
+#include <time.h>     /* clock (update_t) */
 #include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
 #include "vleheihezi.h"      /* toCreateHeiHeZi */
 #include "vleinputpassword.h" /* openHeiHeZi */
@@ -28,6 +29,7 @@
 #include "vleqiegecilixian.h"
 #include "vlefadianji.h"
 #include "vlenoteedit.h"
+#include <qapplication.h>
 #include "vlebulbchoice.h"     /* createDengPao */
 #include "vleyibiaopan.h"      /* the meter create* */
 #include "vlnmfilebrowser.h"   /* createTuPian */
@@ -51,19 +53,33 @@ void dingyibl(int i, int type);   /* vlcal.cpp */
 /* fact_two_obj: FtoObj[200] (vlcanvasdata.h) @0x7677C8 (62400 B = 200 × 312) — the two-object
                              fact array (repairObject/turnObject's — the
                              per-entry fields: state@8, ?@16 — the model round) */
-int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
-                             newProject's tail + openFromFile */
-int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 */
-extern QString PICS_PATH;   /* vlfile.cpp @0x648498 — the vendor's single
-                             global. Ours had a SECOND, never-written
-                             QString here (PICS_PATH) for the same
-                             address, so bitmap_path was just "obj/"
-                             (2026-12-18). Readers: initUI (below),
-                             vleXiangLabel::vlDrawBianZuXiang, vleYiBiao::C1,
-                             vleYiBiaoPan::choiceType. */
-QString bitmap_path;           /* .bss @0x6483B0 (4 B — PICS_PATH + "obj/"
-                             (initUI step 3); loadOriginalImage's object-dir
-                             prefix — the 0x5549EC+ region reads it) */
+extern QString PICS_PATH;     /* vlfree.cpp */
+
+/* The globals in the vendor's order (.bss 0x648354..0x6483b3). */
+int first_do;             /* openFromFile sets 1 */
+int ddszkg_station;
+int dot_x;                /* the wire's first point */
+int dot_y;
+int old_x;                /* the previous point */
+int old_y;
+int d_x;                  /* the drag's offset from the object to the pen */
+int d_y;
+int dianxian_lian1;       /* zeroed by do_found_lian2, newProject and openFromFile */
+int moving;
+int make_heihezi;         /* createHeiHeZi's flag */
+int heihezi_x1;           /* and its point */
+int heihezi_y1;
+int moving_huapian;       /* set: mousePressEvent starts no timer after findObject; so are the next two */
+int adjust_huapian;       /* index of the slide rheostat found */
+int moving_yemian;
+int adjust_yemian;
+int moving_citie;
+int adjust_citie;         /* index of the coil with magnet (type 91) found, and its y */
+int adjust_citie_y;
+int dianxian_x;           /* the wire's anchor */
+int dianxian_y;
+QString bitmap_path;      /* PICS_PATH + "obj/" (initUI): where the objects' pictures are */
+
 /* Five file-scope messages, built by this file's static initializer
  * (0x559E24..0x559EB0) with QString(const char*). Only the delete query
  * is used (deleteObject); the other four are unused vendor globals. */
@@ -77,34 +93,6 @@ static QString s_msgDeleteQuery("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa
     /* 0x6483C4 ← 确定删除所选的对象吗？ @0x5D1B8C (deleteObject) */
 static QString s_msgMustDeleteLinks("\xc4\xfa\xb1\xd8\xd0\xeb\xcf\xc8\xc9\xbe\xb3\xfd\xd3\xeb\xb4\xcb\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3\xcf\xe0\xc1\xac\xb5\xc4\xb5\xaf\xbb\xc9\xa3\xac\xc9\xfe\xd7\xd3\xba\xcd\xc1\xac\xb8\xcb!");
     /* 0x6483C8 ← 您必须先删除与此运动对象相连的弹簧，绳子和连杆! @0x5D1BA4 (unused) */
-int ddszkg_station;
-int dot_x;                /* @0x648360 (4 B) — the wire's first point */
-int dot_y;                /* @0x648364 (4 B) */
-int old_x;                /* @0x648368 (4 B) — the previous point */
-int old_y;                /* @0x64836C (4 B) */
-int d_x;                  /* @0x648370 (4 B) — the drag delta x (haveAdjustedObject's G1: the case paths store raw584 - d_x; the move family shares it) */
-int d_y;                  /* @0x648374 (4 B) — the drag delta y (G2 — raw588 - d_y) */
-int moving;
-int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
-int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
-int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
-int moving_huapian;        /* @0x64838C (4 B) — mousePress zeroes; the
-                             mouseMove/findObject/mouseRelease users;
-                             mousePress's post-findObject timer gate
-                             (nonzero → no timer) */
-int moving_yemian;        /* @0x648394 (4 B) — same trio + mouseRelease */
-int moving_citie;        /* @0x64839C (4 B) — same trio + mouseRelease */
-int adjust_yemian;
-int adjust_huapian;            /* @0x648390 (4 B) — the hdbzq scan's found
-                             index (the just_obj_no twin; the type-12
-                             滑动变阻器) */
-int adjust_citie;            /* @0x6483A0 (4 B) — the type-91 (线圈与磁铁)
-                             scan's found index */
-int adjust_citie_y;              /* @0x6483A4 (4 B) — the type-91 scan's found y */
-int dianxian_x;
-int dianxian_y;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
-                             [gp-24432] slot → here) */
-
 
 void deal_heihezi_data();
 void auto_make_dotxy();
@@ -4590,6 +4578,11 @@ void VLECanvasView::update_t()
     stepRepaint();
 }
 
+/* Empty, nobody calls it; name ours. */
+void VLECanvasView::emptyHook1()
+{
+}
+
 void VLECanvasView::haveAdjustedObject()
 {
     /* @0x5233a8 (908 B). Clamps the pen position into the canvas, then
@@ -4642,6 +4635,11 @@ void VLECanvasView::haveAdjustedObject()
         fact_ddszkg[just_obj_no].w8 = m_y - d_y;
         break;
     }
+}
+
+/* Empty, nobody calls it; name ours. */
+void VLECanvasView::emptyHook2()
+{
 }
 
 /* The VLStorage pair — defined in vlfile.cpp (the VLStorage round —

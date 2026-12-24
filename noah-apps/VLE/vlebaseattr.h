@@ -14,6 +14,7 @@
  *   +176/+180 x/y scale edits +192 the checkbox  +196 the preview
  * Notes 16 §55. */
 
+#include "nk2pub.h"
 #include <qwidget.h>
 
 class QLabel;

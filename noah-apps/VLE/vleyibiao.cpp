@@ -31,7 +31,20 @@ extern QString PICS_PATH;         /* vlfile.cpp */
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+
+/* Nobody calls it; name ours. The number in e, which must be above min and not above max: otherwise msg is shown, e gets the
+ * focus and the result is min - 1. */
+double getValue(QWidget* parent, QLineEdit* e, double min, double max, const QString& msg)
+{
+    bool ok = true;
+    double v = e->text().toDouble(&ok);
+    if (!ok || v <= min || v > max) {
+        NK2MessageBox::warning(parent, "", msg, QString::null, QString::null, QString::null);
+        e->setFocus();
+        return min - 1.0;
+    }
+    return v;
+}
 
 vleYiBiao::~vleYiBiao()
 {

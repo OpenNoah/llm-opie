@@ -14,6 +14,7 @@
  *   +276 a pointer that initUI clears and the destructor deletes
  * Notes 16 §55. */
 
+#include "nk2pub.h"
 #include <qwidget.h>
 
 class QLabel;

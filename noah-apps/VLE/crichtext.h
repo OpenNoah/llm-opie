@@ -672,7 +672,6 @@ inline CTextCharFormat* CRichTextFormatter::format() const
     return m_rt0->m_rich60.formatAt( m_x16 );
 }
 
-
 /* the 32-bit layout */
 #ifdef CR_LAYOUT_CHECK
 #include <stddef.h>

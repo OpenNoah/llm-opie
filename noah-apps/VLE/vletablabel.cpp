@@ -2,13 +2,13 @@
  * 0x46BBA0..0x46CAC0); see vletablabel.h and np1501 notes 16 §57.
  * Checked against the disassembly only. */
 
+#include "nk2pub.h"
 #include "vletablabel.h"
 #include "vlallbl.h"       /* myallbl */
 #include <stdlib.h>        /* getenv */
 
 /* The TU's static initialiser 0x46C7CC: the nk2public picture
  * directory at 0x647B30, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void vleTabLabel::mouseReleaseEvent(QMouseEvent*)
 {

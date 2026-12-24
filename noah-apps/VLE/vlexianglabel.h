@@ -16,6 +16,7 @@
  *   +320 m_hub       +328 m_tip[10]    +408 m_value
  * Notes 16 §64. */
 
+#include "nk2pub.h"
 #include <qlabel.h>
 #include <qpixmap.h>
 #include <qpoint.h>

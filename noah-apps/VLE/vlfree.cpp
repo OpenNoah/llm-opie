@@ -34,7 +34,6 @@
                         "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
 
 /* The nk2public picture directory (0x6484B0, local, unused). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 QString CONFIG_PATH = "/mnt/Settings/VLE/";                         /* 0x648490 */
 QString CONFIG_NAME = "vledata.conf";                               /* 0x648494 */

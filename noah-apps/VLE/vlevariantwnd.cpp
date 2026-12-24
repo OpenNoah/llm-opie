@@ -15,7 +15,6 @@
 
 /* The TU's static initialiser 0x4A95E8 (via 0x4A989C/0x4A98BC): the
  * nk2public picture directory at 0x647C40, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* .data.rel.ro 0x63C514..0x63C540 and .rodata 0x5CEDB8. GBK. */
 static const char* const s_btnIcons[] = { "add", "edit", "delete" };

@@ -54,11 +54,6 @@ public:
     void adjustCells( int y , int shift );
 };
 
-
-/* Qt's static helper (qrichtext.cpp:119; vendor local function @0x4ef550,
- * 40 B: return v / 96.0). Not inlined by the vendor's GCC (static, called
- * from five functions), so the printer scale paths call it. Added
- * 2026-12-18; the inline divisions it replaces had the same value. */
 static int s_paragraphId;
 
 static double scale_factor( double v )
@@ -68,7 +63,6 @@ static double scale_factor( double v )
 
 bool CRichText::eat(const QString& doc, int& pos, QChar c)
 {
-    /* Qt 2.3's QRichText::eat (qrichtext.cpp), 2026-12-18 */
     m_flag124 = m_flag124 && (bool) ((doc.unicode())[pos] == c);
     if (m_flag124)
         pos++;
@@ -77,13 +71,11 @@ bool CRichText::eat(const QString& doc, int& pos, QChar c)
 
 bool CRichText::lookAhead(const QString& doc, int& pos, QChar c)
 {
-    /* Qt 2.3's QRichText::lookAhead (qrichtext.cpp), 2026-12-18 */
     return ((doc.unicode())[pos] == c);
 }
 
 bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
 {
-    /* Qt's form (2026-12-18) */
     if (pos >= (int)source.length())
         return FALSE;
     return m_flag124 && (source.unicode())[pos] == c;
@@ -91,7 +83,6 @@ bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
 
 bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
 {
-    /* Qt's form (2026-12-18) */
     if (pos + s.length() >= source.length())
         return FALSE;
     for (int i = 0; i < int(s.length()); i++) {
@@ -101,7 +92,6 @@ bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
     return TRUE;
 }
 
-
 bool operator!=( const CQtTriple &t1, const CQtTriple &t2 )
 {
     return (t1.m_a != t2.m_a) || (t1.m_b != t2.m_b) || (t1.m_c != t2.m_c);
@@ -109,8 +99,6 @@ bool operator!=( const CQtTriple &t1, const CQtTriple &t2 )
 
 bool operator<( const CQtTriple &t1, const CQtTriple &t2 )
 {
-    /* the vendor qrichtext.cpp:1387-1396 — lexicographic a→b→c —
-     * the machine @0x4ef7ec (76 B) */
     if ( t1.m_a != t2.m_a )
         return t1.m_a < t2.m_a;
     else if ( t1.m_b != t2.m_b )
@@ -122,8 +110,6 @@ bool operator<( const CQtTriple &t1, const CQtTriple &t2 )
 
 bool operator>=( const CQtTriple &t1, const CQtTriple &t2 )
 {
-    /* the vendor qrichtext.cpp:1398-1408 — lexicographic a→b→c —
-     * the machine @0x4ef838 (76 B) */
     if ( t1.m_a != t2.m_a )
         return t1.m_a > t2.m_a;
     else if ( t1.m_b != t2.m_b )
@@ -139,10 +125,6 @@ bool CTextOptions::inSelection( const CQtTriple& pos ) const
     return (pos >= t )  && (pos < selend);
 }
 
-/* ---- the image cache (qrichtext.cpp:144-151): the vendor's file
- * static is the .bss word 0x647ef0 (no symbol), read by ~CTextImage
- * and the inlined image ctors. QPixmapInt is the vendor's name (the
- * QMapPrivate<QString, QPixmapInt> instantiations). */
 struct QPixmapInt
 {
     QPixmapInt() : ref( 0 ) {}
@@ -245,9 +227,6 @@ CTextCharFormat* CRichTextIterator::format() const
 
 void CTextParagraph::invalidateLayout()
 {
-    /* vendor @0x4ef954 (104 B) — Qt's QTextParagraph::invalidateLayout
-     * (qrichtext.cpp; implemented 2026-12-18): dirty (+104) on this and
-     * every child, recursively. */
     m_flag104 = TRUE;
     CTextParagraph* b = m_firstChild84;
     while (b) {
@@ -272,7 +251,6 @@ CTextParagraph* CTextParagraph::nextInDocument() const
 
 CTextParagraph* CTextParagraph::prevInDocument() const
 {
-    /* Qt 2.3's QTextParagraph::prevInDocument (2026-12-18) */
     if ( m_prevSibling88 ){
         CTextParagraph* b = m_prevSibling88;
         while ( b->m_firstChild84 ) {
@@ -290,10 +268,6 @@ CTextParagraph* CTextParagraph::prevInDocument() const
 
 CTextParagraph* CRichText::getParBefore(int y) const
 {
-    /* Qt's QRichText::getParBefore (qrichtext.cpp:1361), 2026-12-18:
-     * the cache (+152) is written on every path (ours skipped it when
-     * no move was needed); prev/nextInDocument are evaluated twice per
-     * step as in Qt. */
     CTextParagraph* b = m_flag104 ? 0 : m_exit152;
     if (!b) {
         b = (CTextParagraph*)this;
@@ -325,18 +299,8 @@ CTextParagraph* CTextParagraph::lastChild() const
 
 CTextFlow* CTextParagraph::flow() const { return m_flow120; }
 
-/* totalLabelMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
-
-/* totalMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
-
-/* bottomMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
-
-/* topMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
-
-
 CTextRichString::CTextRichString(CTextFormatCollection* coll)
 { m_array0 = 0; m_len8 = 0; m_coll = coll; m_cap4 = 0; }
-
 
 CTextRichString::CTextRichString( const CTextRichString &other )
 {
@@ -356,7 +320,6 @@ CTextRichString::CTextRichString( const CTextRichString &other )
 
 CRichTextFormatter::CRichTextFormatter(CRichText& document)
 {
-    /* Qt 2.3's QRichTextFormatter::QRichTextFormatter (qrichtext.cpp), 2026-12-18 */
     m_rt80 = &document;
     m_rt0 = m_rt80;
     m_x8 = m_yQuery84 = m_x40 = m_x44 = m_x48 = m_x52 = m_x56 = 0;
@@ -390,15 +353,12 @@ bool CRichTextFormatter::pastEndOfLine() const
 
 QRect CRichTextFormatter::lineGeometry() const
 {
-    /* Qt's form (2026-12-18): QRect(0, y, max(width, widthUsed),
-     * height) — the inline QRect(x,y,w,h) ctor */
     int realWidth = QMAX(m_x40, m_x44);
     return QRect(0, m_yQuery84, realWidth, m_x48);
 }
 
 CQtTriple CRichTextFormatter::position() const
 {
-    /* Qt 2.3's QRichTextFormatter::position (qrichtext.cpp), 2026-12-18 */
     return CQtTriple( m_rt0->m_id108, m_x16, m_x32 );
 }
 
@@ -409,10 +369,8 @@ CQtTriple CRichTextIterator::position() const
 
 void CTextFlow::adjustFlow(int& yp, int w, int h, bool pages)
 {
-    /* Qt 2.3's QTextFlow::adjustFlow (qrichtext.cpp), 2026-12-18 */
     if ( w > m_x4 )
         m_x4 = w;
-
 
     if ( pages && m_x12 > 0 ) { // check pages
         int ty = yp;
@@ -431,46 +389,31 @@ void CTextFlow::adjustFlow(int& yp, int w, int h, bool pages)
 
 QSizePolicy::ExpandData CTextTableCell::expanding() const
 {
-    /* vendor @0x4effa4 (8 B, const): `jr ra; li v0,3` — **3 =
-     * QSizePolicy::BothDirections** (qsizepolicy.h:58-61:
-     * BothDirections = Horizontal|Vertical = 1|2). */
     return QSizePolicy::BothDirections;
 }
 
 bool CTextTableCell::isEmpty() const
 {
-    /* vendor @0x4effac (8 B, const): `jr ra; move v0,zero` — false.
-     * The vendor NEVER reports a cell empty. */
     return false;
 }
 
 QRect CTextTableCell::geometry() const
 {
-    /* vendor @0x4effb4 (40 B, const): the raw 4-word copy — [sret+0..
-     * 12] = [this+8..20] (@0x4effb8-d8 — t0/v1/a2/a3) — the cell's
-     * quad IS the QRect at +8 (the member order x1/y1/x2/y2 matches
-     * qrect.h:128-133) → == returning m_rect8. */
     return m_rect8;
 }
 
 bool CTextTableCell::hasHeightForWidth() const
 {
-    /* vendor @0x4effdc (8 B, const): `jr ra; li v0,1` — true. */
     return true;
 }
 
 QPainter* CTextTableCell::painter() const
 {
-    /* vendor @0x4effe4 (20 B, const, NON-virtual — not a vtable slot):
-     * `lw v1,24(a0)` (the table back-ptr) + `lw v0,60(v1)` — return
-     * [table+60] = m_table24->m_painter60 (the table's current painter
-     * — set during the draw pass). */
     return m_table24->m_painter60;
 }
 
 void CTextFlow::initialize(int w)
 {
-    /* Qt 2.3's QTextFlow::initialize (2026-12-18) */
     m_x8 = 0;
     m_width0 = w;
     m_x4 = 0;
@@ -535,7 +478,6 @@ int CTextFlow::adjustLMargin(int y, int margin, int extra)
 
 int CRichTextFormatter::adjustHorizontalMargins(CTextCustomItem::Clear clear)
 {
-    /* Qt 2.3's QRichTextFormatter::adjustHorizontalMargins (qrichtext.cpp), 2026-12-18 */
     int m = 0;
     m_leftMargin60 = m_flow4->adjustLMargin( m_yQuery84 + m, m_leftBase68, int(4*m_scale96) );
     if ( clear == CTextCustomItem::ClearLeft ||
@@ -559,7 +501,6 @@ int CRichTextFormatter::adjustHorizontalMargins(CTextCustomItem::Clear clear)
 
 void CTextTable::adjustCells(int y, int shift)
 {
-    /* Qt's form (2026-12-18): a QListIterator over the cells */
     QListIterator<CTextTableCell> it(m_cells28);
     CTextTableCell* cell;
     bool enlarge = FALSE;
@@ -582,7 +523,6 @@ void CTextTable::adjustCells(int y, int shift)
 
 void CTextTable::verticalBreak(int yt, CTextFlow* flow)
 {
-    /* Qt's form (2026-12-18; void — the vendor sets no return value) */
     if (flow->m_x12 <= 0)
         return;
     QListIterator<CTextTableCell> it(m_cells28);
@@ -599,7 +539,6 @@ void CTextTable::verticalBreak(int yt, CTextFlow* flow)
 
 void CTextFlow::registerFloatingItem(CTextCustomItem* item, bool right)
 {
-    /* Qt's form (2026-12-18): two append sites */
     if (right) {
         if (!m_items48.contains(item))
             m_items48.append(item);
@@ -631,21 +570,8 @@ void CTextOptions::erase( QPainter* p, const QRect& r ) const
         p->fillRect(r, *paper );
 }
 
-/* The vendor's word-break helper — a FREE function (the GLOBAL symbol
- * _Z11isBreakablePK5QCharb). Callers: CRichText::parsePlainText
- * (@0x4f835c) + CRichTextFormatter::makeLineLayout (TWO sites
- * @0x4ffd54/0x500078) — the line-wrap logic. Non-static here to match
- * the vendor's external linkage. */
 bool isBreakable( const QChar *c, bool checkNext = FALSE )
 {
-    /* Qt 2.3's qrichtext.cpp isBreakable, verbatim (2026-12-18). Ghidra's
-     * decompile of @0x4f0e90 is this function, and it compiles
-     * identically. The hand decode it replaces read the raw QChar bytes
-     * and returned FALSE for ' ' (only '\n' broke a line), a behaviour
-     * bug. Note: using the QChar inlines here perturbs GCC's unit-wide
-     * state; atEndOfLine (2 lines), makeLineLayout (4) and the
-     * QMap<QString,QString>::operator[] instance (58) then differ by
-     * scheduling/register choice only (accepted). */
     char ch = c->latin1();
     if ( ! ch ) {
         // not latin1, need to do more sophisticated checks for asian fonts
@@ -667,7 +593,6 @@ bool isBreakable( const QChar *c, bool checkNext = FALSE )
 
 void CTextImage::realize(QPainter* p)
 {
-    /* Qt 2.3's QTextImage::realize (qrichtext.cpp), 2026-12-18 */
     m_w16 = m_w48;
     if ( !p || p->device()->devType() != QInternal::Printer )
         return;
@@ -678,7 +603,6 @@ void CTextImage::realize(QPainter* p)
 
 QSize CTextTableCell::minimumSize() const
 {
-    /* Qt 2.3's QTextTableCell::minimumSize (qrichtext.cpp), 2026-12-18 */
     if ( m_pct52 )
         return QSize( QMAX( m_w60, m_table24->m_w16 * m_pct52 / 100 - 2*m_table24->m_cellspacing76), 0);
     return QSize(m_w60,0);
@@ -686,16 +610,12 @@ QSize CTextTableCell::minimumSize() const
 
 QSize CTextTableCell::sizeHint() const
 {
-    /* Qt 2.3's QTextTableCell::sizeHint (qrichtext.cpp), 2026-12-18 */
     //### see QLabel::sizeHint()
     return QSize(m_w56,0).expandedTo( minimumSize() );
 }
 
 QSize CTextTableCell::maximumSize() const
 {
-    /* vendor @0x4f1248 (20 B, const) — IMPLEMENTED: `li v1,32767` +
-     * the two stores ([sret+4] in the delay @0x4f1250, [sret+0]
-     * @0x4f1258) — QSize(32767, 32767). */
     return QSize(32767, 32767);
 }
 
@@ -751,7 +671,6 @@ void CTextTable::resize(QPainter* p, int nwidth)
 
 void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
 {
-    /* Qt 2.3's QTextFormatCollection::unregisterFormat (qrichtext.cpp), 2026-12-18 */
     CTextCharFormat* f;
 
     if ( format.isAnchor() ) {
@@ -781,16 +700,14 @@ void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
     }
 }
 
-
 CTextFormatCollection::CTextFormatCollection()
     : m_dict(199, TRUE)
 {
-    m_current28 = 0;   /* `sw zero,28(s0)` @0x4f19a8 */
+    m_current28 = 0;
 }
 
 void CTextHorizontalLine::realize(QPainter* p)
 {
-    /* Qt 2.3's QTextHorizontalLine::realize (qrichtext.cpp), 2026-12-18 */
     if ( !p || p->device()->devType() != QInternal::Printer )
         return;
     QPaintDeviceMetrics metrics(p->device());
@@ -801,7 +718,6 @@ CTextHorizontalLine::CTextHorizontalLine()
 {
     m_h20 = 8;
 }
-
 
 void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
                       int, int, int, int,
@@ -843,7 +759,6 @@ void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
 
 void CRichTextFormatter::updateCharFormat(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::updateCharFormat (qrichtext.cpp), 2026-12-18 */
     if ( pastEnd() )
         return;
     CTextCharFormat* fmt = format();
@@ -868,10 +783,8 @@ void CRichTextFormatter::updateCharFormat(QPainter* p)
     m_format88 = fmt;
 }
 
-
 void CRichTextFormatter::gotoLineStart(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::gotoLineStart (2026-12-18) */
     m_x16 = m_x8;
     m_x32 = m_x36 = 0;
     m_x20 = m_leftMargin60 + m_x56;
@@ -886,11 +799,6 @@ QString CRichTextIterator::text() const
     return QString::null;
 }
 
-/* Out of line in the vendor (exported GLOBAL; the vendor emits them
- * right after CRichTextIterator::text): CTextLineBreak D1 @0x4f23a4 /
- * D0 @0x4f2444, CTextHorizontalLine D0 @0x4f23e4 / D1 @0x4f2404. Empty
- * bodies; only the vptr reset to the base. Defined here (after text())
- * this TU also compiles makeLineLayout identically. */
 CTextLineBreak::~CTextLineBreak()
 {
 }
@@ -901,7 +809,6 @@ CTextHorizontalLine::~CTextHorizontalLine()
 
 bool CRichTextFormatter::gotoNextLine(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::gotoNextLine (qrichtext.cpp), 2026-12-18 */
     m_x16 = m_x12;
     if ( atEnd() ) {
         m_x16++;
@@ -937,21 +844,6 @@ bool CRichTextFormatter::gotoNextLine(QPainter* p)
 
 CTextTable::~CTextTable()
 {
-    /* vendor D1 @0x4f2b10 (340 B) — the sequence:
-     *   1. the vptr = _ZTV10CTextTable+8 (@0x4f2b34-48 — automatic);
-     *   2. a0 = [this+24] (the grid); if (a0): the **virtual D0** call
-     *      (the vtable+4 slot @0x4f2b4c-5c — the deleting dtor) ==
-     *      `delete m_grid24` (the COMPLETE type via qlayout.h — the
-     *      incomplete-type delete would skip the dtor);
-     *   3. the +28 list teardown (@0x4f2b6c-a4: the vptr →
-     *      _ZTV5QListI14CTextTableCellE+8 + the loader-filled slot
-     *      (gp 0x644d9c) + QGList::D2 — == ~QList() { clear(); } +
-     *      ~QGList — the member's automatic destruction; the list
-     *      OWNS the cells via the del_item gate —
-     *      QList<CTextTableCell>::deleteItem @0x518164);
-     *   4. the base vptr reset (@0x4f2bac-b8 — automatic).
-     * D0 @0x4f29bc (340 B) = the deleting variant (the same + the
-     * operator delete tail). */
     if (m_grid24 != 0)
         delete m_grid24;
 }
@@ -960,12 +852,10 @@ CTextFlow::~CTextFlow() {}
 
 CTextFlow::CTextFlow()
 {
-    /* Qt 2.3's QTextFlow ctor (2026-12-18) */
     m_width0 = m_x4 = m_x8 = m_x12 = 0;
 }
 
-
-static QMap<QCString, QChar> *html_map = 0;   /* the vendor @0x647EEC (.bss) */
+static QMap<QCString, QChar> *html_map = 0;
 
 static void qt_cleanup_html_map()
 {
@@ -1283,7 +1173,6 @@ QChar CRichText::parseHTMLSpecialChar(const QString& doc, int& pos)
     return '&';
 }
 
-
 CTextLineBreak::CTextLineBreak(const QMap<QString, QString>& attr)
 {
 
@@ -1301,7 +1190,6 @@ CTextLineBreak::CTextLineBreak(const QMap<QString, QString>& attr)
 
 void CTextRichString::setLength(int l)
 {
-    /* Qt 2.3's QTextRichString::setLength (qrichtext.cpp), 2026-12-18 */
     if ( l <= m_cap4 ) {
         m_len8 = l; // TODO shrinking
         return;
@@ -1319,7 +1207,6 @@ void CTextRichString::setLength(int l)
 
 void CTextRichString::clear()
 {
-    /* Qt 2.3's QTextRichString::clear (qrichtext.cpp), 2026-12-18 */
     for (int i = 0; i < m_len8; ++i )
         m_coll->unregisterFormat( *m_array0[i].format );
     if ( m_array0 )
@@ -1350,7 +1237,6 @@ void CTextRichString::remove( int index, int lgth )
 
 CTextRichString& CTextRichString::operator=(const CTextRichString& other)
 {
-    /* Qt 2.3's QTextRichString::operator= (qrichtext.cpp), 2026-12-18 */
     clear();
     m_coll = other.m_coll;
     m_len8 = other.m_len8;
@@ -1369,11 +1255,8 @@ CTextRichString& CTextRichString::operator=(const CTextRichString& other)
 
 CTextRichString::~CTextRichString() { clear(); }
 
-/* alignment(): inline in crichtext.h (Qt form, 2026-12-18) */
-
 int CTextParagraph::labelMargin() const
 {
-    /* Qt's form (2026-12-18): format.font() returns a copy */
     if (m_item76->displayMode() != QStyleSheetItem::DisplayListItem)
         return 0;
     QFontMetrics fm(m_fmt8.font());
@@ -1383,10 +1266,6 @@ int CTextParagraph::labelMargin() const
 QString CRichText::parsePlainText(const QString& doc, int& pos,
                                   QStyleSheetItem::WhiteSpaceMode wsm, bool justOneWord)
 {
-    /* Qt 2.3's QRichText::parsePlainText verbatim (qrichtext.cpp:1159),
-     * 2026-12-18. isBreakable gets a pointer INTO the string (ours
-     * passed a local copy, so the CJK next-character check read past
-     * it). */
     QString s;
     while( pos < int(doc.length()) &&
            (doc.unicode())[pos] != '<' ) {
@@ -1428,9 +1307,6 @@ QString CRichText::parsePlainText(const QString& doc, int& pos,
 
 QString CRichText::parseWord(const QString& doc, int& pos, bool insideTag, bool lower)
 {
-    /* Qt 2.3's QRichText::parseWord verbatim (qrichtext.cpp:1124),
-     * 2026-12-18 — doc.unicode() at each use, the "/>" static inside
-     * the else branch. */
     QString s;
 
     if ((doc.unicode())[pos] == '"') {
@@ -1475,7 +1351,6 @@ QString CRichText::parseCloseTag(const QString& source, int& pos)
 
 bool CRichText::eatCloseTag(const QString& doc, int& pos, const QString& open)
 {
-    /* Qt 2.3's QRichText::eatCloseTag (qrichtext.cpp), 2026-12-18 */
     QString tag = parseCloseTag( doc, pos );
     if (!m_flag124) {
         QString msg;
@@ -1495,7 +1370,6 @@ bool CRichText::eatCloseTag(const QString& doc, int& pos, const QString& open)
 
 void CTextCharFormat::createKey()
 {
-    /* Qt 2.3's QTextCharFormat::createKey (qrichtext.cpp), 2026-12-18 */
     QTextOStream ts( &m_key20 );
     ts
         << m_font8.pointSize() << "_"
@@ -1542,7 +1416,6 @@ CTextCharFormat::CTextCharFormat(const QFont& f, const QColor& c)
     : m_font8( f ), m_color12( c ), m_field24( 3 ), m_pointSize28( f.pointSize() ),
       m_backptr40(0), m_item44( 0 ), linkColor( TRUE )
 {
-    /* Qt 2.3's QTextCharFormat(font, color) (qrichtext.cpp), 2026-12-18 */
     createKey();
 }
 
@@ -1550,15 +1423,10 @@ CTextCharFormat::CTextCharFormat()
     : m_field24( 3 ), m_pointSize28( 12 ),
       m_item44( 0 ), linkColor( TRUE )
 {
-    /* Qt 2.3's QTextCharFormat() (qrichtext.cpp), 2026-12-18. The
-     * vendor exports it (no caller in VLE). Like Qt it leaves parent
-     * (+40) unset. */
 }
-
 
 CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& format)
 {
-    /* Qt 2.3's QTextFormatCollection::registerFormat (qrichtext.cpp), 2026-12-18 */
     if ( format.m_backptr40 == this ) {
         CTextCharFormat* f = ( CTextCharFormat*) &format;
         f->ref();
@@ -1597,7 +1465,6 @@ CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& fo
 void CTextRichString::insert(int index, const QString& c,
                              const CTextCharFormat& form)
 {
-    /* Qt 2.3's QTextRichString::insert (qrichtext.cpp), 2026-12-18 */
     CTextCharFormat* f = m_coll->registerFormat( form );
 
     if ( index >= m_len8 ) {                    // insert after end
@@ -1622,7 +1489,6 @@ QString& CTextRichString::getCharAt( int index )
 
 void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* b)
 {
-    /* Qt 2.3's QRichTextFormatter::gotoParagraph (qrichtext.cpp), 2026-12-18 */
     if ( !m_format88 ) { // ### a bit hacky
         if ( p && p->device()->devType() == QInternal::Printer ) {
             QPaintDeviceMetrics metrics(p->device());
@@ -1644,7 +1510,6 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* b)
 
     m_x8 = m_yQuery84 = m_x40 = m_x44 = m_x48 = m_x52 = m_x56 = 0;
     m_x12 = m_x8 - 1;
-
 
     m_yQuery84 =  b->m_origin96;
     int m =  int(b->topMargin() * m_x104);
@@ -1677,7 +1542,6 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* b)
 
 bool CRichTextFormatter::lazyRightOneItem()
 {
-    /* Qt 2.3's QRichTextFormatter::lazyRightOneItem (2026-12-18) */
     if ( atEnd() ) {
         CTextParagraph* next = m_rt0->nextInDocument();
         if ( next )
@@ -1694,7 +1558,6 @@ bool CRichTextFormatter::lazyRightOneItem()
 
 void CRichTextFormatter::initParagraph(QPainter* p, CTextParagraph* b)
 {
-    /* Qt 2.3's QRichTextFormatter::initParagraph (qrichtext.cpp), 2026-12-18 */
         b->m_origin96 = m_yQuery84;
         b->m_height100 = 0;
         while ( b->m_firstChild84  ) {
@@ -1704,35 +1567,18 @@ void CRichTextFormatter::initParagraph(QPainter* p, CTextParagraph* b)
         gotoParagraph( p, b );
 }
 
-
 CRichTextIterator::CRichTextIterator(CRichText& document)
     : m_doc0(document), m_fc8(document)
 {
-    /* vendor @0x4fb264 (the ctor dump): the doc reference store
-     * (`sw a1,0(s0)` @0x4fb2a4) + the formatter ctor call (a0 =
-     * this+8 @0x4fb29c-2a8) + the QGList ctor + the _ZTV...4ItemEE+8
-     * vtable store @0x4fb2d0-dc + `li s2,1` / `sb s2,124(s0)` (the
-     * **del_item** BYTE store @0x4fb2d4 — the INLINED setAutoDelete
-     * (QCollection::setAutoDelete → del_item at QList+4) + the
-     * gotoParagraph(0, &document) call (a0 = this+8, a1 = zero, a2 =
-     * &doc @0x4fb2e0-f0) + **`sb s2,152(s0)` @0x4fb2fc (the dirty=
-     * TRUE BYTE store — AFTER gotoParagraph, at the epilogue)**.
-     * The source: : doc(document), fc(document) { stack.setAuto
-     * Delete(TRUE); fc.gotoParagraph(0, &document); dirty = TRUE; } */
     m_stack120.setAutoDelete( TRUE );
     m_fc8.gotoParagraph( 0, &document );
     m_dirty152 = TRUE;
 }
 
-
 CTextCharFormat CTextCharFormat::makeTextFormat( const QStyleSheetItem *style,
                                                    const QMap<QString,QString>& attr,
                                                    CTextCustomItem*  item ) const
 {
-    /* Qt 2.3's QTextCharFormat::makeTextFormat (qrichtext.cpp),
-     * 2026-12-18. Field map: custom m_item44, color_ m_color12, font_
-     * m_font8, logicalFontSize m_field24, stdPointSize m_pointSize28,
-     * anchor_href/name m_str32/m_str36. */
     CTextCharFormat format(*this);
     format.m_item44 = item;
     bool changed = FALSE;
@@ -1814,15 +1660,12 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat& format)
       m_backptr40(0), m_item44( format.m_item44 ),
       linkColor( format.linkColor )
 {
-    /* Qt 2.3's QTextCharFormat copy ctor (qrichtext.cpp), 2026-12-18 */
     if ( m_item44 )
         m_item44->ref();
 }
 
 CTextTable::CTextTable(const QMap<QString, QString>& attr)
 {
-    /* (2026-12-18) No member-init list, as in Qt and the vendor: the
-     * painter (+60) stays unset until draw(). */
 
     /* ---- the source transcription (qrichtext.cpp:2817-2856) ---- */
     m_cellspacing76 = 2;
@@ -1871,7 +1714,6 @@ CTextTable::CTextTable(const QMap<QString, QString>& attr)
 
 void CRichTextFormatter::gotoNextItem(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::gotoNextItem (qrichtext.cpp), 2026-12-18 */
     if ( pastEnd() )
         return;
     // tabulators belong here
@@ -1901,14 +1743,6 @@ void CRichTextFormatter::gotoNextItem(QPainter* p)
 
 void CRichTextFormatter::makeLineLayout(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::makeLineLayout transcribed
-     * (qrichtext.cpp:2529), 2026-12-18; replaces the goto-structured
-     * hand decode. Field map: paragraph m_rt0, flow m_flow4, first m_x8,
-     * last m_x12, current m_x16, currentx m_x20, currentasc/desc
-     * m_ascent24/m_descent28, width m_x40, widthUsed m_x44, height
-     * m_x48, base m_x52, fill m_x56, lmargin/rmargin m_leftMargin60/
-     * m_rightMargin64, y_ m_yQuery84, alignment m_align92. Item::c is
-     * the QString at element+12. */
     m_x8 = m_x16;
 
     if ( pastEnd() )
@@ -2069,7 +1903,6 @@ void CRichTextFormatter::makeLineLayout(QPainter* p)
 
 bool CRichTextFormatter::updateLayout(QPainter* p, int ymax)
 {
-    /* Qt 2.3's QRichTextFormatter::updateLayout (qrichtext.cpp), 2026-12-18 */
     CTextParagraph* b = m_rt0;
     gotoParagraph( p, b );
     while ( b && ( ymax < 0 || m_yQuery84 <= ymax ) ) {
@@ -2094,7 +1927,6 @@ bool CRichTextFormatter::updateLayout(QPainter* p, int ymax)
 
 void CRichText::doLayout(QPainter* p, int width)
 {
-    /* Qt's form (2026-12-18): flow()->initialize */
     CRichTextFormatter fmt(*this);
     invalidateLayout();
     flow()->initialize(width);
@@ -2111,7 +1943,6 @@ QString CRichText::anchorAt( const QPoint& pos ) const
 
 void CTextTableCell::realize()
 {
-    /* Qt 2.3's QTextTableCell::realize (2026-12-18) */
 
     if ( m_flag64 )
         return;
@@ -2124,9 +1955,6 @@ void CTextTableCell::realize()
 
 void CTextTable::realize(QPainter* p)
 {
-    /* Qt 2.3's QTextTable::realize (2026-12-18). The painter is
-     * stored even when p is null (ours stored it only for non-null).
-     * Qt scales on NON-printer devices (sic), as does the vendor. */
     m_painter60 = p;
     if ( p && p->device()->devType() != QInternal::Printer ) {
         QPaintDeviceMetrics metrics(p->device());
@@ -2144,7 +1972,6 @@ void CTextTable::realize(QPainter* p)
 
 int CTextTableCell::heightForWidth(int w) const
 {
-    /* Qt's form (2026-12-18): flow() is re-read after the layout */
     w = QMAX(m_w60, w);
     if (m_rich28->flow()->m_width0 != w)
         m_rich28->doLayout(painter(), w);
@@ -2163,9 +1990,6 @@ void CTextTableCell::setGeometry(const QRect& r)
 
 bool CRichTextFormatter::rightOneItem(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::rightOneItem (2026-12-18) */
-    /* The old decode had the two branches swapped (gotoNextLine when
-     * current < last, gotoNextItem + a new line layout otherwise). */
     if ( atEnd() ) {
         CTextParagraph* next = m_rt0->nextInDocument();
         if ( next ) {
@@ -2189,8 +2013,6 @@ bool CRichTextFormatter::rightOneItem(QPainter* p)
 
 void CRichTextFormatter::left(QPainter* p)
 {
-    /* Qt's QRichTextFormatter::left (2026-12-18; ours never set the
-     * painter's font) */
     if (m_x32 > 0) {
         QString c = m_rt0->m_rich60.charAt(m_x16);
         CTextCharFormat* fmt = format();
@@ -2234,12 +2056,8 @@ void CRichTextFormatter::left(QPainter* p)
     }
 }
 
-
 void CRichTextFormatter::right(QPainter* p)
 {
-    /* Qt's QRichTextFormatter::right (2026-12-18). Ours had the
-     * pastEnd test inverted (it jumped to the next item while still
-     * inside one) and never set the painter's font. */
     if (!pastEnd() && !pastEndOfLine()) {
         QString c = m_rt0->m_rich60.charAt(m_x16);
         if (m_x32 < int(c.length()) - 1) {
@@ -2259,7 +2077,6 @@ void CRichTextFormatter::right(QPainter* p)
 
 void CRichTextFormatter::update(QPainter* p)
 {
-    /* Qt 2.3's QRichTextFormatter::update (qrichtext.cpp), 2026-12-18 */
     int i = m_x16;
     int io = m_x32;
     gotoParagraph( p, m_rt0 );
@@ -2375,19 +2192,14 @@ bool CRichTextIterator::goTo(const QPoint& pos)
     return within;
 }
 
-
 bool CRichTextFormatter::atEndOfLine() const
 {
-    /* Qt's form (2026-12-18): charAt returns a QString copy, which
-     * is the vendor's copy-and-release. m_x16 = current, m_x12 = last,
-     * m_x32 = currentoffset. */
     return m_x16 > m_x12 || (m_x16 == m_x12 &&
         m_x32 >= int(m_rt0->m_rich60.charAt(m_x16).length()) - 1);
 }
 
 bool CRichTextFormatter::goTo(QPainter* p, int xpos, int ypos)
 {
-    /* Qt 2.3's QRichTextFormatter::goTo (qrichtext.cpp), 2026-12-18 */
 
     CTextParagraph* b = m_rt80->getParBefore( ypos );
     while ( b ) {
@@ -2432,13 +2244,6 @@ void CRichTextIterator::goTo(const CQtTriple& pos)
 
 CTextParagraph::~CTextParagraph()
 {
-    /* the machine's D1 leg 1 (@0x502ac0-502b08): the child teardown
-     * loop — the recursive tree deletion (the source qrichtext.cpp
-     * :1656-1662: while (child) { tmp = child; child = child->next;
-     * delete tmp; } — the machine: s0 = [this+84]; loop { v0 =
-     * [s0+92]; [this+84] = v0; ~D1(s0); operator delete(s0) }).
-     * Legs 2/3/5 (m_attr80/m_rich60/m_context128) = the automatic
-     * member dtors; leg 4 (fmt+8 — opaque) — the documented gap. */
     while (m_firstChild84) {
         CTextParagraph* tmp = m_firstChild84;
         m_firstChild84 = tmp->m_nextSibling92;
@@ -2448,14 +2253,11 @@ CTextParagraph::~CTextParagraph()
 
 CRichText::~CRichText()
 {
-    /* Qt's ~QRichText (qrichtext.cpp:456), 2026-12-18: the vendor
-     * reads +132 (base), not +76 (the same pointer after the ctors);
-     * then the +128 context and ~CTextParagraph run automatically */
     delete m_item132;
     delete m_flow120;
 }
 
-/* The functions of Qt's qrichtext.cpp that nothing in VLE references:
+/* The functions of Qt's qrichtext.cpp that nothing in VLP references:
  * they have no symbol in the vendor binary, but their code is there
  * (gaps between the exported functions). */
 void CRichText::dump()
@@ -2481,8 +2283,6 @@ CTextTableCell::~CTextTableCell()
     delete formats;
 }
 
-
-/* D1 @0x5089ac (3064 B) — Qt's ~QTextImage (qrichtext.cpp:238). */
 CTextImage::~CTextImage()
 {
     if ( pixmap_map && pixmap_map->contains( m_src52 ) ) {
@@ -2572,10 +2372,6 @@ QString CRichText::parseOpenTag(const QString& source, int& pos,
     return tag;
 }
 
-/* The vendor's global paragraph counter — the .bss word @0x647EAC
- * (accessed via the [0x6446FC] data.rel.ro base slot + 32452 —
- * @0x50a2e8-0x50a300). */
-
 void CTextParagraph::init()
 {
     m_id108 = s_paragraphId++;
@@ -2631,9 +2427,6 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
     : m_parent0(parent), m_dict4(coll), m_fmt8(fmt), m_rich60(coll),
       m_item76(const_cast<QStyleSheetItem*>(item)), m_attr80(attr)
 {
-    /* 2026-12-18: Qt's initializer list (qrichtext.cpp:1604) —
-     * attributes_(attr) is a shared copy; ours default-constructed the
-     * map (two allocations) and then assigned it. */
     init();
 }
 
@@ -2752,9 +2545,6 @@ void CRichTextFormatter::drawLabel(QPainter* p, CTextParagraph* par, int x, int 
     p->setFont( font );
 }
 
-/* CRichTextFormatter::format(): inline in crichtext.h (Qt's inline; the
- * vendor has no out-of-line copy) — 2026-12-18 */
-
 void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
                                   int cx, int cy, int cw, int ch,
                                   QRegion& backgroundRegion,
@@ -2860,9 +2650,6 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
             int h = custom->m_h20;
             if ( custom->placeInline() ) {
                 custom->m_x8 = gx + m_x20;
-                /* VENDOR CHANGE (0x50db58-0x50db80, 2026-12-18): the
-                 * item is centred on the baseline (gy + (base-h)/2)
-                 * instead of Qt's sitting on it (gy + base - h) */
                 custom->m_y12 = gy + (m_x52 - h)/2;
                 custom->draw(p, custom->m_x8, custom->m_y12, ox, oy,
                              cx, cy, cw, ch, backgroundRegion, cg, to );
@@ -2897,9 +2684,6 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
                         printString += c.left(l);
                     }
                 } else {
-                    /* VENDOR CHANGE (0x50dd74-0x50ddf0, 2026-12-18): the
-                     * text is centred on the font height and raised 2 px
-                     * instead of Qt's baseline y (gy-oy+base) */
                     int fh = p->fontMetrics().height();
                     p->drawText(gx+m_x20-ox, gy-oy+fh+(m_x52-fh)/2-2, c, l );
                 }
@@ -2912,9 +2696,6 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
 #endif
                 p->setClipRegion( rg );
                 p->setPen( cg.highlightedText() );
-                /* VENDOR CHANGE (0x50d740-0x50d7c4): the same centring,
-                 * without the 2 px raise; the height is read before the
-                 * length test */
                 int fh = p->fontMetrics().height();
                 if ( l )
                     p->drawText(gx+m_x20-ox, gy-oy+fh+(m_x52-fh)/2, c, l );
@@ -3046,7 +2827,6 @@ void CTextTable::draw(QPainter* p, int x, int y,
 	backgroundRegion = backgroundRegion.subtract( r );
     }
 }
-
 
 static bool qt_is_cell_in_use( QList<CTextTableCell>& cells, int row, int col )
 {
@@ -3386,9 +3166,9 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
     return true;
 }
 
-bool CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
+bool CRichText::space_;
 
-/* Qt 2.3's QRichText::append (qrichtext.cpp:505). Uncalled in VLE. */
+/* Nobody calls it. Qt's QRichText::append. */
 void CRichText::append(const QString& txt, const QMimeSourceFactory* factory,
                        const QStyleSheet* sheet)
 {
@@ -3408,7 +3188,6 @@ void CRichText::append(const QString& txt, const QMimeSourceFactory* factory,
 
 void CRichText::init(const QString& doc, int& pos)
 {
-    /* Qt 2.3's QRichText::init (qrichtext.cpp:422), 2026-12-18 */
     if ( !m_flow120 )
         m_flow120 = new CTextFlow();
 
@@ -3441,14 +3220,12 @@ void CRichText::init(const QString& doc, int& pos)
     m_exit152 = 0;
 }
 
-
 CRichText::CRichText(const QString& doc, const QFont& font,
                      const QString& context, int margin,
                      const QMimeSourceFactory* factory, const QStyleSheet* sheet)
     : CTextParagraph( 0, new CTextFormatCollection(),
                       CTextCharFormat( font, QColor() ), new QStyleSheetItem(0,"") )
 {
-    /* Qt 2.3's QRichText ctor (qrichtext.cpp:358), 2026-12-18 */
     m_item132 = (QStyleSheetItem*)m_item76;
     m_context128 = context;
 
@@ -3478,7 +3255,6 @@ CRichText::CRichText(const QString& doc, const QFont& font,
     m_ss136 = 0;
 }
 
-
 CTextTableCell::CTextTableCell(CTextTable* table, int row, int column,
                                const QMap<QString, QString>& attr,
                                const QStyleSheetItem* style,
@@ -3489,11 +3265,6 @@ CTextTableCell::CTextTableCell(CTextTable* table, int row, int column,
                                const QString& doc,
                                int& pos)
 {
-    /* Qt 2.3's QTextTableCell ctor (qrichtext.cpp), 2026-12-18. Field
-     * map: maxw m_w56, minw m_w60, parent m_table24, row_/col_
-     * m_row36/m_col40, stretch_ m_pct52, richtext m_rich28, rowspan_/
-     * colspan_ m_rowSpan44/m_colSpan48, background m_brush32,
-     * hasFixedWidth m_flag64. */
     m_w56 = QWIDGETSIZE_MAX;
     m_w60 = 0;
 

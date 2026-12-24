@@ -19,7 +19,6 @@
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 vleJiDianQi::~vleJiDianQi()
 {

@@ -13,7 +13,6 @@
 
 /* The TU's static initialiser 0x4AECDC: the nk2public picture
  * directory at 0x647C50, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* .data.rel.ro 0x63C540, indexed by m_isNew. GBK. */
 static const char* const s_editCaptions[] = {

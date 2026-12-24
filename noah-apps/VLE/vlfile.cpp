@@ -29,6 +29,7 @@
  * the global destructors.
  */
 
+#include "nk2pub.h"
 #include <qstringlist.h>
 #include <qfile.h>
 #include <qtextstream.h>
@@ -48,7 +49,6 @@
 /* The nk2public picture directory (0x647E40, local). Initialised first:
  * the vendor's static initialiser builds it before the framework
  * globals (each nk2public-using TU has its own copy). Unused here. */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* ------------------------------------------------------------------ */
 /* framework globals: the vendor dynsym cluster @0x647e10-0x647e3c

@@ -45,12 +45,11 @@ extern int draw_direct;              /* vlecanvasview.cpp, 0x6484c0 */
 NMSaveFileDialog* m_pSaveFileDlg;
 
 /* The TU's static initialiser 0x521DA4 (via the thunks 0x522120/
- * 0x522140) builds these. s_nk2PicDir is the copy every NK2 TU gets
+ * 0x522140) builds these. s_nk2pubPath is the copy every NK2 TU gets
  * and is unused here. s_titleSpace is the width GetButtonWidth gives
  * button 9 (the space between the menu buttons and the rest). */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x647f14 */
-static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 9
-                        - MENU_BUTTON_WIDTH * 3 - USER_BUTTON_WIDTH * 5;          /* 0x647f18 */
+static int s_titleSpace = 320 - TITLE_BUTTON_SPACE * 9 - SYSTEM_BUTTON_WIDTH * 2
+                        - USER_BUTTON_WIDTH * 5 - MENU_BUTTON_WIDTH * 3;          /* 0x647f18 */
 static QPoint s_menuPos[4] = {                                                     /* 0x647f1c */
     QPoint(0, 26), QPoint(30, 26), QPoint(64, 26), QPoint(98, 26)
 };

@@ -1,5 +1,7 @@
 /* vleLoadPixmap: VLE's picture loader. */
 #include "vldeps.h"
+#include <qiconset.h>
+#include <qimage.h>
 
 extern QString PICS_PATH;
 
@@ -15,4 +17,25 @@ QPixmap vleLoadPixmap(const QString& name)
         pm.load(path, 0, QPixmap::Auto);
     }
     return pm;
+}
+
+/* Nobody calls these two; the names are ours (VLC's vlcLoadIconSet is used). The icon set of name, name_clk, name_gry. */
+QIconSet vleLoadIconSet(const QString& name)
+{
+    QIconSet set;
+    set.setPixmap(vleLoadPixmap(name), QIconSet::Automatic, QIconSet::Normal);
+    set.setPixmap(vleLoadPixmap(name + "_clk"), QIconSet::Automatic, QIconSet::Active);
+    set.setPixmap(vleLoadPixmap(name + "_gry"), QIconSet::Automatic, QIconSet::Disabled);
+    return set;
+}
+
+QImage vleLoadImage(const QString& name)
+{
+    QString path(name);
+    QImage img(path);
+    if (img.isNull()) {
+        path = PICS_PATH + name + ".png";
+        img.load(path);
+    }
+    return img;
 }

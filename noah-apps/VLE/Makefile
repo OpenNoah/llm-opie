@@ -41,14 +41,14 @@ DEPFLAGS  = -MMD -MP
 
 # Source files in the vendor's link order (the order of their code in the vendor's .text).
 GROUPS    = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog nk2config \
-            nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget nk2multlineedit \
-            nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar vlcrypt vlmath vlpainter \
-            vlstorage vlcolorlabel vlcolordialog colorpanelbutton vlnoteedit vletablabel \
+            nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
+            nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar vlcrypt vlmath vlpainter \
+            vlstorage vlcolorlabel vlcolordialog vlnoteedit vletablabel \
             vlexianglabel vlecellset vleyibiao vleyibiaopan vleoutwin vlebulbchoice \
             vlexianquancitie vleqiegecilixian vlefadianji vlebaoxiansi vlejidianqi vleheihezi \
             vleinputpassword vlenoteedit vledianzu vlevariantwnd vlevarianteditwnd vleprogramwnd \
             vlerelatedvarb vlebaseattr vlecurvesetup vlevarbcurve vlecurvewnd nk2mp3 \
-            vlkeyboardpanel vllineedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser \
+            vlkeyboardpanel vllineedit vlfile vlmainwnd vlpkgbrowser vldeps vlfilebrowser \
             vlinstructor ctextedit crichtext main vlemainwindow vleloadpixmap vlecanvasview \
             vletoolbox vlfree vledraw vlallbl vlfactdata vlcal
 # After the moc units.
@@ -58,7 +58,7 @@ TAILGROUPS = vldlk
 # the application's units.
 MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget nk2multlineedit \
-            nk2skinlabel nk2tabbar mytoolbar vlcolorlabel vlcolordialog colorpanelbutton \
+            nk2skinlabel nk2tabbar nk2tabitem mytoolbar vlcolorlabel vlcolordialog \
             vlnoteedit vletablabel vlexianglabel vlecellset vleyibiao vleyibiaopan vleoutwin \
             vlebulbchoice vlexianquancitie vleqiegecilixian vlefadianji vlebaoxiansi vlejidianqi \
             vleheihezi vleinputpassword vlenoteedit vledianzu vlevariantwnd vlevarianteditwnd \

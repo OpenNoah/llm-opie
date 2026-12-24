@@ -2,6 +2,7 @@
 #ifndef VLEDRAW_H
 #define VLEDRAW_H
 
+#include "nk2pub.h"
 #include <qobject.h>
 #include <qpixmap.h>
 #include "vlpainter.h"
@@ -14,6 +15,7 @@ public:
     VLEDraw();
     ~VLEDraw();
 
+    void emptyHook();
     void redraw(QPixmap&);
     void redrawFunGraph(QPixmap&);
 

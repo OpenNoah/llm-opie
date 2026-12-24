@@ -1,43 +1,44 @@
 /* vldlk.cpp: turns the placed components and wires into the circuit
  * equations and writes the answers back. Built without exception support,
  * as the vendor's (see the Makefile). */
-#include "vlallbl.h"
-#include "vlecanvasview.h"
-#include "vledraw.h"
-#include <qpixmap.h>
-#include <qtimer.h>
-#include <qpaintdevice.h>   /* bitBlt */
+#define NK2PUB_NO_PATH
+#include <qpopupmenu.h>
+#include <stdlib.h>   /* malloc/free */
+#include "vleoutwin.h"
+#include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
+#include "vlenoteedit.h"
+#include "vleyibiaopan.h"      /* the meter create* */
 /* (the former <qpaintevent.h>/<qmouseevent.h> includes named headers that
  * Qt 2.3 does not have; gcc 4.1 -MMD skipped them silently. QPaintEvent and
  * QMouseEvent come from qevent.h via qwidget.h.) */
-#include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
-#include <qimage.h>       /* QImage (the blob load/save) */
-#include <qpopupmenu.h>
-#include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
-#include <qpen.h>         /* QPen (the wire pen) */
-#include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
-#include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
-#include "vleheihezi.h"      /* toCreateHeiHeZi */
-#include "vleinputpassword.h" /* openHeiHeZi */
-#include "vlecellset.h"      /* procObjectAttribute's dialogs */
-#include "vledianzu.h"
-#include "vleyibiao.h"
-#include "vleoutwin.h"
-#include "vlebaoxiansi.h"
-#include "vlejidianqi.h"
-#include "vlexianquancitie.h"
-#include "vleqiegecilixian.h"
-#include "vlefadianji.h"
-#include "vlenoteedit.h"
-#include "vlebulbchoice.h"     /* createDengPao */
-#include "vleyibiaopan.h"      /* the meter create* */
-#include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
-#include <stdlib.h>   /* malloc/free */
-#include <math.h>
-#include <time.h>     /* clock (update_t) */
-
+#include "vleqiegecilixian.h"
+#include "vlecanvasview.h"
+#include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
+#include "vlejidianqi.h"
+#include <qpixmap.h>
+#include <qpen.h>         /* QPen (the wire pen) */
+#include "vlebulbchoice.h"     /* createDengPao */
+#include "vleyibiao.h"
+#include "vlefadianji.h"
+#include "vlallbl.h"
+#include <string.h>   /* memset (initGlobalVar) */
+#include "vleinputpassword.h" /* openHeiHeZi */
+#include <qimage.h>       /* QImage (the blob load/save) */
+#include "vledraw.h"
+#include "vleheihezi.h"      /* toCreateHeiHeZi */
+#include "vlecellset.h"      /* procObjectAttribute's dialogs */
+#include "vlebaoxiansi.h"
 #include "vlcanvasdata.h"
+#include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
+#include "vledianzu.h"
+#include <qtimer.h>
+#include "vlexianquancitie.h"
+#include <qpaintdevice.h>   /* bitBlt */
+#include <time.h>     /* clock (update_t) */
+#include <math.h>
+
+#include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
 
 
 /* The record arrays, under the vendor names (defined below, in the
@@ -302,6 +303,91 @@ int fact_to_obj()
     return 0;
 }
 
+/* Nobody calls these three; the names are ours. An older solver of a * answer = b: Gauss-Jordan with full pivoting like NK2_HLS_fun, but it
+ * divides the whole row and does not skip the zeros. */
+void old_HLS_fun()
+{
+    int i, j, k, row, col;
+    double max, piv, t;
+    for (i = 0; i <= I; i++)
+        over[i] = 0;
+    if (I <= 0)
+        return;
+    while (1) {
+        piv = 0;
+        max = 0;
+        for (i = 1; i <= I; i++) {
+            for (k = 0; over[k] != 0; k++)
+                if (over[k] == i)
+                    break;
+            if (over[k] != i) {
+                for (j = 1; j <= J; j++) {
+                    if (fabs(a[i][j]) >= max) {
+                        max = fabs(a[i][j]);
+                        piv = a[i][j];
+                        row = i;
+                        col = j;
+                    }
+                }
+            }
+        }
+        if (max == 0)
+            break;
+        for (k = 0; k <= I; k++) {
+            if (over[k] == 0) {
+                over[k] = row;
+                break;
+            }
+        }
+        for (j = 1; j <= J; j++)
+            a[row][j] = a[row][j] / piv;
+        b[row] = b[row] / piv;
+        for (i = 1; i <= I; i++) {
+            if (i != row) {
+                t = a[i][col];
+                for (j = 1; j <= J; j++)
+                    a[i][j] = a[i][j] - t * a[row][j];
+                b[i] = b[i] - t * b[row];
+            }
+        }
+    }
+    for (i = 1; i <= I; i++) {
+        for (j = 1; j <= J; j++) {
+            if (a[i][j] != 0) {
+                answer[j] = b[i] / a[i][j];
+                break;
+            }
+        }
+    }
+}
+
+/* Clears the equations. */
+void clear_hls()
+{
+    for (int i = 0; i < 501; i++) {
+        for (int j = 0; j < 501; j++)
+            a[i][j] = 0;
+        b[i] = 0;
+        answer[i] = 0;
+        bianliang_no[i].no = 0;
+        bianliang_no[i].jd = 0;
+    }
+}
+
+/* Is every equation solved for one unknown? 0: yes, 1: one is empty, 2: one has several. */
+int check_hls()
+{
+    for (int i = 1; i <= I; i++) {
+        int n = 0;
+        for (int j = 1; j <= J; j++)
+            if (a[i][j] != 0)
+                n++;
+        if (n != 1)
+            return n == 0 ? 1 : 2;
+    }
+    return 0;
+}
+
 /* found_first_jie - 0x5C4774. Depth-first search over the wires: is
  * branch n connected to one of branch 0's terminals? visited stops the
  * recursion; make_dlk_link clears it first. For each wire end that sits on
@@ -529,6 +615,11 @@ int write_hls()
     for (i = 2; i <= I; i++)
         a[I][i] = 0;
     return 0;
+}
+
+/* Empty, nobody calls it; name ours. */
+void write_hls_end()
+{
 }
 
 /* write_answer - 0x5C515C. The way back: the solution goes into the wires

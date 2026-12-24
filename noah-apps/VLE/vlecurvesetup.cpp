@@ -14,7 +14,6 @@
 
 /* The TU's static initialiser 0x4B630C: the nk2public picture
  * directory at 0x647CA0, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLECurveSetup::saveData()
 {

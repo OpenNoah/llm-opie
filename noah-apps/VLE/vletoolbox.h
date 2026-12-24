@@ -21,6 +21,7 @@
  * Verification: checked against the disassembly only (never run; the
  * integrity gate in main() exits first). */
 
+#include "nk2pub.h"
 #include <qwidget.h>
 #include <qpixmap.h>
 #include "vlecanvasview.h"   /* E_CREATE_KEY */
