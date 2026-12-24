@@ -1133,9 +1133,10 @@ tagFileItemStruct NK2_NOH_GetFileIndex(const char *name)
         char buf[257];
         memset(buf, 0, sizeof(buf));
         tagFileItemStruct *results = 0;
-        long n = searchEngine(name, (unsigned long)-1, 0, 0);
-        if (n != -1 && (n = NK2_NOH_GetNextPageResult(n, &results)) != -1) {
-            for (long i = 0; i < n; i++) {
+        unsigned long n = searchEngine(name, (unsigned long)-1, 0, 0);
+        if (n != (unsigned long)-1
+            && (n = NK2_NOH_GetNextPageResult(n, &results)) != (unsigned long)-1) {
+            for (unsigned long i = 0; i < n; i++) {
                 if (!NK2_NOH_GetFileName(results[i].offset, buf)) {
                     if (s_error)
                         break;
@@ -1368,7 +1369,7 @@ int NK2_NOH_FolderSearch(const char *name, const char *path, tagDirContentStruct
     memset(start.path, 0, sizeof(start));
     if (path[0] != '/')
         start.path[0] = '/';
-    strcat(start.path, path);
+    strcat(start.path + strlen(start.path), path);
     int len = strlen(start.path);
     if (start.path[len - 1] != '/')
         start.path[len] = '/';

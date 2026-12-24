@@ -276,8 +276,8 @@ static int ZnbdcConfigFinal(void)
 static int ZnbdcConfigInit(const char *file)
 {
     FILE *fp;
-    int i;
-    unsigned short n;
+    unsigned short i;
+    int n;
     int len;
     long size;
     unsigned char ok;
@@ -333,8 +333,8 @@ static int ZnbdcConfigInit(const char *file)
 }
 
 /* grade: FenJDict.bin, fjxx: GradeLearn.bin, config: ZNBDCMemory.ini. Returns
-   1, 0 on failure. Residual, 4 lines, in ZnbdcConfigInit, which is inlined
-   here: the vendor cuts the grade to 16 bits, this the number of teams. */
+   1, 0 on failure. Residual, 2 lines, in ZnbdcConfigInit, which is inlined
+   here: the vendor cuts the grade to 16 bits after each step; it ends at 32. */
 int ZNBDC_DictInit(const char *grade, int unused, const char *fjxx, const char *config)
 {
     int r;

@@ -1,6 +1,7 @@
 The vendor's changes to mimeTeX 1.64: main() is Gifmain(), returns 0 instead of exit(0) and takes
 only -e as a switch; CreateGifFromEq(expression) makes the file name itself (/tmp/<sec>-<usec>.gif,
-a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in get_chardef().
+a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in get_chardef(); the symbol table
+has no asin and acos.
 
 --- a/mimetex.c
 +++ b/mimetex.c
@@ -12,23 +13,38 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
  #include <stdlib.h>
  /*#include <unistd.h>*/
  #include <string.h>
-@@ -3848,9 +3849,13 @@
+@@ -3848,9 +3849,17 @@
  else					/* low pass indexes 0...LARGESTSIZE */
    {
-   if( size<0 ) size = 0;		/* size was definitely too small */
-+  printf("2222222222222222222222222222\n");
-   if( size>LARGESTSIZE ) size = LARGESTSIZE;  /* or definitely too large */
+-  if( size<0 ) size = 0;		/* size was definitely too small */
+-  if( size>LARGESTSIZE ) size = LARGESTSIZE;  /* or definitely too large */
 -  if( size<normalsize ) sizeinc = (+1);	/*use next larger if size too small*/
 -  if( size>normalsize ) sizeinc = (-1);	/*or next smaller if size too large*/
-+  printf("3333333333333333333333333333\n");
-+  if( normalsize>size ) sizeinc = (+1);	/*use next larger if size too small*/
-+  printf("44444444444444444444444444444\n");
-+  if( normalsize<size ) sizeinc = (-1);	/*or next smaller if size too large*/
-+  printf("555555555555555555555555555555\n");
++  if( size<0 ) {			/* size was definitely too small */
++    size = 0;
++    printf("2222222222222222222222222222\n"); }
++  if( size>LARGESTSIZE ) {		/* or definitely too large */
++    size = LARGESTSIZE;
++    printf("3333333333333333333333333333\n"); }
++  if( size<normalsize ) {		/*use next larger if size too small*/
++    sizeinc = (+1);
++    printf("44444444444444444444444444444\n"); }
++  if( size>normalsize ) {		/*or next smaller if size too large*/
++    sizeinc = (-1);
++    printf("555555555555555555555555555555\n"); }
    }
  /* --- check for really big symbol (1st char of symbol name uppercase) --- */
  for ( symptr=symdef->symbol; *symptr!='\000'; symptr++ ) /*skip leading \'s*/
-@@ -13496,7 +13501,7 @@
+@@ -5368,8 +5377,6 @@
+    { "sqrt",	"1",	"{\\sqrt{#1}}" },
+    { "sin",	"1",	"{\\sin{#1}}" },
+    { "cos",	"1",	"{\\cos{#1}}" },
+-   { "asin",	"1",	"{\\sin^{-1}{#1}}" },
+-   { "acos",	"1",	"{\\cos^{-1}{#1}}" },
+    { "exp",	"1",	"{{\\rm~e}^{#1}}" },
+    { "det",	"1",	"{\\left|{#1}\\right|}" },
+    /* ---------------------------------------
+@@ -13496,7 +13503,7 @@
  
  
  /* --- entry point --- */
@@ -37,7 +53,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
  	  #ifdef DUMPENVP
  	    , char *envp[]
  	  #endif
-@@ -13633,7 +13638,7 @@
+@@ -13633,7 +13640,7 @@
        {	isstopsignal = 1;		/* so set stopsignal flag */
  	continue; }			/* and get expression after it */
      if ( !isstopsignal			/* haven't seen stopsignal switch */
@@ -46,7 +62,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
        {
        char *field = argv[argnum] + 1;	/* ptr to char(s) following - */
        char flag = tolower(*field);	/* single char following '-' */
-@@ -13864,7 +13869,7 @@
+@@ -13864,7 +13871,7 @@
        char *deny = denyreferer[iref].referer; /* referer to be denied */
        if ( deny == NULL ) break;	/* null signals end-of-table */
        if ( msglevel>=999 && msgfp!=NULL ) /* debugging */
@@ -55,7 +71,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
  	 iref,deny,(http_referer==NULL?"null":http_referer)); fflush(msgfp);}
        if ( *deny == '\000' )		/* signal to check for no referer */
  	{ if ( http_referer == NULL )	/* http_referer not supplied */
-@@ -14139,7 +14144,7 @@
+@@ -14139,7 +14146,7 @@
  	isdumpbuffer = 999; }		/* so signal dumping to buffer */
    /* --- initialize gifsave library and colors --- */
    if ( msgfp!=NULL && msglevel>=999 )
@@ -64,7 +80,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
        bp->width,bp->height,ncolors); fflush(msgfp); }
    while ( 1 )		/* init gifsave lib, and retry if caching fails */
      { int status = GIF_Create(gif_outfile, bp->width,bp->height, ncolors, 8);
-@@ -14182,7 +14187,7 @@
+@@ -14182,7 +14189,7 @@
    GIF_CompressImage(0, 0, -1, -1, GetPixel); /* emit gif */
    GIF_Close();				/* close file */
    if ( msgfp!=NULL && msglevel>=9 )
@@ -73,7 +89,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
        fflush(msgfp); }
    /* --- may need to emit image from cached file or from memory --- */
    if ( isquery				/* have an actual query string */
-@@ -14227,8 +14232,9 @@
+@@ -14227,8 +14234,9 @@
    #endif
    /* --- exit() if not running as Windows DLL (see CreateGifFromEq()) --- */
    #if !defined(_USRDLL)
@@ -84,7 +100,7 @@ a malloc'ed string) and returns it, or 0; NORMALSIZE is 2; four debug lines in g
  } /* --- end-of-function main() --- */
  
  /* ==========================================================================
-@@ -14258,28 +14264,22 @@
+@@ -14258,28 +14266,22 @@
  	CreateGifFromEq ( char *expression, char *gifFileName );
  #endif
  /* --- entry point --- */

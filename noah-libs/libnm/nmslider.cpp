@@ -109,7 +109,8 @@ void NMSlider::paintContent( QPainter &p )
                       tick0, 0, 0, -1, -1 );
 
     int x = step * ( m_value - m_min ) + knob.width() / 3 + 2;
-    p.drawPixmap( x, ( height() * 2 ) / 3 + ( height() / 3 - tick1.height() ) / 2, tick1,
+    // Vendor quirk: centred by the height of the other tick.
+    p.drawPixmap( x, ( height() * 2 ) / 3 + ( height() / 3 - tick0.height() ) / 2, tick1,
                   0, 0, -1, -1 );
     p.drawPixmap( x - knob.width() / 2, height() / 3 + ( height() / 3 - knob.height() ) / 2,
                   knob, 0, 0, -1, -1 );

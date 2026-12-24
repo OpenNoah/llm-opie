@@ -44,11 +44,11 @@ NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     m_label = new QLabel( this, 0, 0 );                // new(228) @0x47545c
     // @0x475478+: vtable[20] = QWidget::setBackgroundColor(QColor const&),
     // arg computed inline as *(br+0x28)+8 — i.e.
-    // m_label->colorGroup().background(): QColorGroup{QBrush* br@0, d@4} →
+    // colorGroup().background() of this widget: QColorGroup{QBrush* br@0, d@4} →
     // br[Background=10] @+0x28 → QBrushData{count@0(QShared), style@4,
-    // color@8} via the inline QBrush::color() — a self-referential
-    // background set (vendor quirk, reproduced verbatim).
-    m_label->setBackgroundColor( m_label->colorGroup().background() );
+    // color@8} via the inline QBrush::color(). The label gets the dialog's
+    // background colour.
+    m_label->setBackgroundColor( colorGroup().background() );
     m_label->setGeometry( 20, 180, 280, 20 );          // vtable[49] (li 20/180/280 + stack 20)
     m_label->setAlignment( Qt::AlignCenter );   // vtable[110], vendor li a1,36 = 0x24 (HCenter|VCenter); was AlignTop|AlignHCenter = 12 (fixed 2026-12-18)
     m_label->setTextFormat( Qt::RichText );            // @0x4754f4

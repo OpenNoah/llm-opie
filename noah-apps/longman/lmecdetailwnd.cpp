@@ -236,10 +236,7 @@ void LmecDetailWnd::ButtonClicked(WindowDecorationInterface::Button b)
    PageUp/F9 and Right/PageDown/F10 step through the entries, F5 plays the
    pronunciation. The window-deactivate event takes the same path and reads
    its key field as well (vendor). The sort option set for Enter is not put
-   back (vendor).
-   Not identical: the vendor binary has a second copy of the
-   nextButtonClicked() block, which gcc merges here for every order of the
-   cases tried. */
+   back (vendor). */
 bool LmecDetailWnd::event(QEvent *e)
 {
     printf("====%s:e-type():%d====\n", __PRETTY_FUNCTION__, e->type());
@@ -264,7 +261,6 @@ bool LmecDetailWnd::event(QEvent *e)
         case Key_F9:
             lastButtonClicked();
             break;
-        case Key_Next:
         case Key_Right:
         case Key_F10:
             nextButtonClicked();
@@ -272,6 +268,9 @@ bool LmecDetailWnd::event(QEvent *e)
         case Key_Prior:
             lastButtonClicked();
             break;
+        case Key_Next:
+            nextButtonClicked();
+            /* no break (vendor): the entry is pronounced as well */
         case Key_F5:
             if (m_bSound)
                 procSoundPressed();

@@ -2368,7 +2368,7 @@ if(rel_seek_secs || abs_seek_pos){
       goto seek_failed;
     // success:
     if(sh_video) sh_video->pts=d_video->pts;
-    rel_seek_secs = (PlayTimePos - (int)(sh_video->pts * 10.0)) * 0.1;
+    rel_seek_secs = (float)(PlayTimePos - (int)(sh_video->pts * 10.0)) * 0.1;
     if (is_second_setpos != 1) {
       ipu_image_setout(is_no_pic_video);
       play_issetover = 1;

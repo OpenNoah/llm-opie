@@ -506,10 +506,11 @@ bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
 			Global::setDocument(running[i], document);
 		    running[i]->raise();
 		    running[i]->show();
-		    running[i]->setActiveWindow();
 		} else {
 		    running[i] = builtin[i].func( builtin[i].maximized );
 		}
+		// np1000 vendor: a builtin that was just started is activated too.
+		running[i]->setActiveWindow();
 #ifndef QT_NO_COP
 		QCopEnvelope e("QPE/System", "notBusy(QString)" );
 		e << c; // that was quick ;-)
