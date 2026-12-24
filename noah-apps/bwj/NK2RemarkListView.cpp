@@ -178,6 +178,11 @@ void NK2RemarkListView::NK2RemarkDelCurRec()
 {
     if (childCount() == 0)
         return;
+#ifdef NOAH_HOST_PORT           // a second one within the second took the next note, or none: a crash
+    if (!m_deleting->isHidden() || !currentItem())
+        return;
+    m_deleteId = currentItem()->text(2).toUInt();
+#endif
     m_deleting->show();
     QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));
 }
@@ -192,7 +197,11 @@ void NK2RemarkListView::NK2PimDelRecForFull()
         return;
     }
 #endif
+#ifdef NOAH_HOST_PORT           // the note chosen a second ago, not the one marked now
+    unsigned long id = m_deleteId;
+#else
     unsigned long id = currentItem()->text(2).toUInt();
+#endif
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(REMARK_DB, REMARK_TABLE, id);
     sqlite3_open(NOAH_PATH_C(REMARK_DB), &ptDBHandle);
