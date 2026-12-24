@@ -258,7 +258,7 @@ void ViewMail::slotItemClicked( QListViewItem * item , const QPoint & point, int
                         delete content;
                         return;
                     }
-                    double space = (double)fs.f_bavail / 1024 * ( (double)fs.f_bsize / 1024 );
+                    double space = (double)fs.f_bsize / 1024 * ( (double)fs.f_bavail / 1024 );
                     if ( (double)content->Length() / 1024 / 1024 >= space ) {
                         QString str = QString::fromLocal8Bit( "磁盘空间不足" );
                         QMessageBox::warning( 0, tr( "warning" ), str, tr( "Yes" ), QString::null, 0, 1 );

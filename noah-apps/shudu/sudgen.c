@@ -99,7 +99,7 @@ int find_grids(sud_struct *s)
                     if (j < b * 3 + 3)
                         break;
                 }
-                if (i == a * 3 + 3 || j == b * 3 + 3) {
+                if (j == b * 3 + 3) {
                     printf("Internal error (find_grids)\n");
                     exit(1);
                 }

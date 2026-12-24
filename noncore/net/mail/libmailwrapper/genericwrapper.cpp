@@ -187,10 +187,12 @@ void Genericwrapper::traverseBody(RecBodyP&target,mailmessage*message,mailmime*m
             target->setDescription(part);
         } else {
             // np1501: a text without a character set gets that of the first one
-            if ("text"==part->Type() && part->searchParamter("charset").isEmpty() && target->Description()) {
-                QString charset = target->Description()->searchParamter("charset");
-                if (charset.length()>0) {
-                    part->addParameter("charset",charset);
+            if ("text"==part->Type() && part->searchParamter("charset").length()==0) {
+                if (target->Description()) {
+                    QString charset = target->Description()->searchParamter("charset");
+                    if (!charset.isEmpty()) {
+                        part->addParameter("charset",charset);
+                    }
                 }
             }
             bodyCache[part->Identifier()]=new encodedString(data,len);

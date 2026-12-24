@@ -79,10 +79,9 @@ ComposeMail::ComposeMail( Settings *s, QWidget *parent, const char *name, bool m
     }
 
     // np1501
-    if ( !m_diskBrowser ) {
+    if ( !m_diskBrowser )
         m_diskBrowser = new NMDiskBrowser( parent, "email_addattachment", true, flags, false );
-        connect( m_diskBrowser, SIGNAL( sigAddAttachment() ), SLOT( slotAddAttachment() ) );
-    }
+    connect( m_diskBrowser, SIGNAL( sigAddAttachment() ), SLOT( slotAddAttachment() ) );
 
     connect( smtpAccountBox, SIGNAL( activated(int) ), SLOT( fillValues(int) ) );
     connect( toButton, SIGNAL( clicked() ), SLOT( pickAddressTo() ) );

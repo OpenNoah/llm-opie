@@ -243,9 +243,10 @@ void NMDiskBrowser::accept()
 {
     if ( !fileView->isMultiSelection() && selectedItem() && selectedItem()->isDir() )
         fileView->setDir( selectedItem()->getFilePath() );
-    else
+    else {
         QDialog::accept();
-    emit lostFocus();
+        emit lostFocus();
+    }
 }
 
 void NMDiskBrowser::setDir( const QString &dir )

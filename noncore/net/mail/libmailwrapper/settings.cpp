@@ -27,7 +27,8 @@ void Settings::checkDirectory()
 {
     // np1501: the accounts are on the user disk, was $HOME/Applications/opiemail
     if ( !QDir( (QString) getenv( "HOME" ) + "/mnt/UsrDisk/" + tr( "E-mail" ) ).exists() ) {
-        system( ( "mkdir -p " + (QString) getenv( "HOME" ) + (QString) "/mnt/UsrDisk/" + tr( "E-mail" ) ).local8Bit() );
+        QString cmd = "mkdir -p " + (QString) getenv( "HOME" ) + (QString) "/mnt/UsrDisk/" + tr( "E-mail" );
+        system( cmd.local8Bit() );
         odebug << "/mnt/UsrDisk/E-mail created" << oendl;
     }
 }
