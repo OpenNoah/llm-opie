@@ -19,6 +19,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "librecorder.h"
+
 /* RE: jz driver ioctls; the SNDCTL names are the OSS ones. */
 #define DSP_PAUSE          0x20005000  /* pause playback */
 #define DSP_SYNC           0x20005001
