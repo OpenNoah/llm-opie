@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+userinfo
+needed.*
+imports.*
+exports.*
+.paths-*

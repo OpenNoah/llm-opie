@@ -19,6 +19,8 @@ public:
     ~NMSlider();
 
     void setValue( int );
+    int value() const { return m_value; }                       // inline: screensets
+    void setLabel( const QString &text ) { m_label = text; }    // inline: screensets
 
 signals:
     void clicked( int );
