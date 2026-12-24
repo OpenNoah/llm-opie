@@ -885,8 +885,8 @@ void NK2_NOH_Unload()
         free(s_info.title);
         s_info.title = 0;
     }
-    s_kpCacheSize = (unsigned long)-1;
     s_kpCacheOffset = (nk2_ulong32)-1;
+    s_kpCacheSize = (unsigned long)-1;
     s_kpSizes.clear();
     s_inited = 0;
 }

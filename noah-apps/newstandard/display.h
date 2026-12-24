@@ -55,9 +55,9 @@ public:
                        QString voice) const;
 
     virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
+    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
-    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual int GetButtonWidth(WindowDecorationInterface::Button b);
 
 protected:

@@ -45,11 +45,11 @@ public:
     void getDataAndDsp(const QString &text);
     void proSetup();
 
-    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
-    virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
-    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual int GetButtonWidth(WindowDecorationInterface::Button b);
+    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
+    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
+    virtual void ButtonClicked(WindowDecorationInterface::Button b);
 
 protected:
     bool event(QEvent *e);

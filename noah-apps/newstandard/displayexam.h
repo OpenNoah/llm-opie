@@ -37,10 +37,10 @@ public:
     QString loadBtnPic(WindowDecorationInterface::Button b, QString next, QString prev,
                        QString analyse) const;
 
+    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
-    virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual int GetButtonWidth(WindowDecorationInterface::Button b);
 
 protected:

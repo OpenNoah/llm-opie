@@ -38,10 +38,10 @@ public:
     void displayContent();
     void soundTTS(QString text, bool b);
 
-    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
-    virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
+    virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual QString GetButtonTip(WindowDecorationInterface::Button b);
+    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     virtual int GetButtonWidth(WindowDecorationInterface::Button b);
     virtual void playTTS(QString text, bool b);
 

@@ -38,11 +38,11 @@ public:
     void proDel();
     QString proChangePhonetic(const char *phonetics);
 
-    virtual int GetButtonWidth(WindowDecorationInterface::Button b);
-    virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
     virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     virtual QString GetButtonTip(WindowDecorationInterface::Button b);
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
+    virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
+    virtual int GetButtonWidth(WindowDecorationInterface::Button b);
 
 public slots:
     void procTextChanged(const QString &text);

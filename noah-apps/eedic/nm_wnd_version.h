@@ -19,8 +19,8 @@ public:
     NM_WND_Version(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
     virtual ~NM_WND_Version();
     virtual T_WndFlag Flag() const;
-    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     virtual QString GetButtonTip(WindowDecorationInterface::Button b);
+    virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
 
 protected:
