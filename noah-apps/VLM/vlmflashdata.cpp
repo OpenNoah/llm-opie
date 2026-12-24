@@ -20,10 +20,12 @@
 extern NMSaveFileDialog* m_pSaveFileDlg;
 extern QString VLM_DEFAULT_DIR;
 
-/* The strobe data, written by draw_flash. Its start value is the text of an
- * older version of initUI(), as in the vendor's binary: that is what the
- * window shows until a run has cleared the string. */
-QString g_strFlashData =
+/* The strobe data, written by draw_flash. */
+QString g_strFlashData = "";
+
+/* The text of an older version of initUI(). Nothing uses it (vendor
+ * leftover, 0x6de698). */
+static QString s_oldInitUI =
     "void VLMFlashData::initUI()\n"
     "{\n"
     "    setCaption(tr( ));\n"

@@ -147,7 +147,7 @@ int stotree(int n)
         if (i == len) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
 
@@ -474,9 +474,11 @@ int sto01()
         myzx.rhs = myzx.stmt.right(myzx.stmt.length() - k - 1);
     }
     k = myallbl.nametoindex(myzx.lhs);
-    if (k >= 0)
+    if (k >= 0) {
         myzx.idx = k;
-    return k >= 0;
+        return 1;
+    }
+    return 0;
 }
 
 int pancal(const char* str, double* result)
@@ -571,8 +573,8 @@ int jdpd(char* str)
     int len, depth, i, j, op, ra, rb;
 
     strcpy(s, str);
-    len = strlen(s);
-    if (s[0] == '(' && s[len - 1] == ')') {
+    len = strlen(s) - 1;
+    if (s[0] == '(' && s[len] == ')') {
         depth = 1;
         for (i = 1; s[i] != 0; i++) {
             if (s[i] == '(')
@@ -582,15 +584,15 @@ int jdpd(char* str)
             if (depth == 0)
                 break;
         }
-        if (i == len - 1) {
+        if (i == len) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
     op = 0;
     for (i = 0; s[i] != 0; i++) {
-        if ((s[i] == '>' || s[i] == '<' || s[i] == '!') && s[i + 1] == '=') {
+        if (s[i + 1] == '=' && (s[i] == '>' || s[i] == '<' || s[i] == '!')) {
             for (j = 0; j < i; j++)
                 l[j] = s[j];
             l[j] = 0;
@@ -601,9 +603,10 @@ int jdpd(char* str)
                 op = 5;
             else if (s[i] == '!')
                 op = 6;
+            else
+                op = 0;
             break;
-        }
-        if (s[i] == '>' || s[i] == '<' || s[i] == '=') {
+        } else if (s[i] == '>' || s[i] == '<' || s[i] == '=') {
             for (j = 0; j < i; j++)
                 l[j] = s[j];
             l[j] = 0;
@@ -616,6 +619,8 @@ int jdpd(char* str)
                 op = 2;
             else if (s[i] == '=')
                 op = 3;
+            else
+                op = 0;
             break;
         }
     }
@@ -669,7 +674,7 @@ int pd(const char* str)
         if (i == len - 1) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
     for (i = 0; s[i] != 0; i++)
@@ -777,13 +782,12 @@ int runcx(int p)
      * Vendor quirk kept: 判断 hands its condition to pd with the closing
      * ')' still on it (循环 cuts it off); atof stops at it, so a plain
      * comparison still works. */
-    char lines[500][100];
     char lbl[100];
-    char tmp[100];
     char cond[100];
+    char tmp[100];
     char head[100];
+    char lines[500][100];
     int i, k, r;
-    int code;
 
     errortype = 0;
     if (myallcx.c[p].n < 1)
@@ -802,18 +806,17 @@ int runcx(int p)
             }
         }
         while (i < myallcx.c[p].n) {
-            char* s = lines[i];
-            pantrim(s);
-            if (sheadhave(s, "\xc5\xd0\xb6\xcf")) {                 /* 判断 */
-                for (k = 0; s[k] != ':'; k++)
-                    lbl[k] = s[k];
+            pantrim(lines[i]);
+            if (sheadhave(lines[i], "\xc5\xd0\xb6\xcf")) {                 /* 判断 */
+                for (k = 0; lines[i][k] != ':'; k++)
+                    lbl[k] = lines[i][k];
                 lbl[k] = 0;
                 strcpy(tmp, lbl);
                 strcpy(lbl, "\xbd\xe1\xca\xf8");                    /* 结束 */
                 strcat(lbl, tmp);
-                while (s[k] != '(')
+                while (lines[i][k] != '(')
                     k++;
-                strcpy(cond, s + k + 1);
+                strcpy(cond, lines[i] + k + 1);
                 for (k = 0; cond[k] != 0; k++)
                     ;
                 do {
@@ -822,27 +825,34 @@ int runcx(int p)
                 } while (cond[k] != ')');
                 r = pd(cond);
                 if (r == -1) {
-                    code = 30;
-                    goto fail;
+                    errortype = 30;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
                 }
                 if (r != 1) {
-                    while (!sheadhave(lines[i], lbl) && i < myallcx.c[p].n)
+                    while (!sheadhave(lines[i], lbl)) {
                         i++;
+                        if (i >= myallcx.c[p].n)
+                            break;
+                    }
                     if (i >= myallcx.c[p].n) {
-                        code = 31;
-                        goto fail;
+                        errortype = 31;
+                        errorbh = p;
+                        errorhs = i;
+                        return 0;
                     }
                 }
-            } else if (sheadhave(s, "\xd1\xad\xbb\xb7")) {          /* 循环 */
-                for (k = 0; s[k] != ':'; k++)
-                    lbl[k] = s[k];
+            } else if (sheadhave(lines[i], "\xd1\xad\xbb\xb7")) {          /* 循环 */
+                for (k = 0; lines[i][k] != ':'; k++)
+                    lbl[k] = lines[i][k];
                 lbl[k] = 0;
                 strcpy(tmp, lbl);
                 strcpy(lbl, "\xbd\xe1\xca\xf8");
                 strcat(lbl, tmp);
-                while (s[k] != '(')
+                while (lines[i][k] != '(')
                     k++;
-                strcpy(cond, s + k + 1);
+                strcpy(cond, lines[i] + k + 1);
                 for (k = 0; cond[k] != 0; k++)
                     ;
                 do {
@@ -852,46 +862,53 @@ int runcx(int p)
                 cond[k] = 0;
                 r = pd(cond);
                 if (r == -1) {
-                    code = 40;
-                    goto fail;
+                    errortype = 40;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
                 }
                 if (r != 1) {
-                    while (!sheadhave(lines[i], lbl) && i < myallcx.c[p].n)
+                    while (!sheadhave(lines[i], lbl)) {
                         i++;
+                        if (i >= myallcx.c[p].n)
+                            break;
+                    }
                     if (i >= myallcx.c[p].n) {
-                        code = 41;
-                        goto fail;
+                        errortype = 41;
+                        errorbh = p;
+                        errorhs = i;
+                        return 0;
                     }
                 }
-            } else if (sheadhave(s, "\xbd\xe1\xca\xf8\xc5\xd0\xb6\xcf")) {   /* 结束判断 */
+            } else if (sheadhave(lines[i], "\xbd\xe1\xca\xf8\xc5\xd0\xb6\xcf")) {   /* 结束判断 */
                 /* nothing */
-            } else if (sheadhave(s, "\xbd\xe1\xca\xf8\xd1\xad\xbb\xb7")) {   /* 结束循环 */
-                strcpy(head, s + 4);
+            } else if (sheadhave(lines[i], "\xbd\xe1\xca\xf8\xd1\xad\xbb\xb7")) {   /* 结束循环 */
+                strcpy(head, lines[i] + 4);
                 while (!sheadhave(lines[i], head) && i > 0)
                     i--;
                 continue;
-            } else if (sheadhave(s, "//")) {
+            } else if (sheadhave(lines[i], "//")) {
                 /* a comment */
-            } else if (sheadhave(s, "\xd4\xdd\xcd\xa3")) {          /* 暂停 */
+            } else if (sheadhave(lines[i], "\xd4\xdd\xcd\xa3")) {          /* 暂停 */
                 if (start_key) {
                     if (g_pMainWindow)
                         g_pMainWindow->pause();
                     return 1;
                 }
-            } else if (sheadhave(s, "\xcd\xa3\xd6\xb9")) {          /* 停止 */
+            } else if (sheadhave(lines[i], "\xcd\xa3\xd6\xb9")) {          /* 停止 */
                 if (start_key) {
                     if (g_pMainWindow)
                         g_pMainWindow->stop();
                     return 1;
                 }
-            } else if (sheadhave(s, "\xd4\xcb\xd0\xd0")                /* 运行 */
-                       || sheadhave(s, "\xbc\xcc\xd0\xf8\xd4\xcb\xd0\xd0")) {   /* 继续运行 */
+            } else if (sheadhave(lines[i], "\xd4\xcb\xd0\xd0")                /* 运行 */
+                       || sheadhave(lines[i], "\xbc\xcc\xd0\xf8\xd4\xcb\xd0\xd0")) {   /* 继续运行 */
                 if (p != 0 && g_pMainWindow)
                     g_pMainWindow->play();
-            } else if (sheadhave(s, "\xcd\xcb\xb3\xf6")) {          /* 退出 */
+            } else if (sheadhave(lines[i], "\xcd\xcb\xb3\xf6")) {          /* 退出 */
                 qApp->quit();
-            } else if (s[0] != 0) {
-                if (!nowzx(QTextCodec::codecForName("GBK")->toUnicode(s))) {
+            } else if (lines[i][0] != 0) {
+                if (!nowzx(QTextCodec::codecForName("GBK")->toUnicode(lines[i]))) {
                     errortype = 5;
                     errorbh = p;
                     errorhs = i;
@@ -907,11 +924,6 @@ int runcx(int p)
         return 0;
     }
     return 1;
-fail:
-    errortype = code;
-    errorbh = p;
-    errorhs = i;
-    return 0;
 }
 
 /* Is the point (x, y) of the screen on the arc track no? 1 within 10

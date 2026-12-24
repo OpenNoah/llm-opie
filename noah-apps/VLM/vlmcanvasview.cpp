@@ -71,25 +71,33 @@ void VLMCanvasView::initLianData()
  * which side is high (1: the left). */
 int VLMCanvasView::bevelContainsPoint(int no, int x, int y)
 {
-    S_OBJ* o = &s_obj[no];
-    if (o->i0 != 4)
+    if (s_obj[no].i0 != 4)
         return 0;
-    int x1 = o->i348 + o->i388;
-    int x2 = o->i348 + o->i396;
-    int y1 = o->i352 + o->i392;
-    int y2 = o->i352 + o->i400;
+    int x1 = s_obj[no].i348 + s_obj[no].i388;
+    int x2 = s_obj[no].i348 + s_obj[no].i396;
+    int y1 = s_obj[no].i352 + s_obj[no].i392;
+    int y2 = s_obj[no].i352 + s_obj[no].i400;
     if (x < x1 || x > x2 || y < y1 || y > y2)
         return 0;
-    double dx;
-    if (s_obj[no].i76 == 0)
-        dx = (double)(x - x1);
-    else if (s_obj[no].i76 == 1)
-        dx = (double)(x2 - x);
-    else
-        dx = (double)(x - x1);
-    if (dx != 0.0 && (double)(x2 - x1) != 0.0)
-        return (double)(y2 - y) / dx <= (double)(y2 - y1) / (double)(x2 - x1);
-    return (double)(y2 - y) == 0.0;
+    QPoint p[3];
+    p[0] = QPoint(x1, y2);
+    p[1] = QPoint(x2, y2);
+    p[2] = QPoint(0, y1);
+    double dx, dy, w, h;
+    if (s_obj[no].i76 == 0) {
+        p[2].rx() = p[1].x();
+        dx = x - p[0].x();
+    } else if (s_obj[no].i76 == 1) {
+        p[2].rx() = p[0].x();
+        dx = p[1].x() - x;
+    } else
+        dx = x - p[0].x();
+    dy = p[0].y() - y;
+    w = p[1].x() - p[0].x();
+    h = p[1].y() - p[2].y();
+    if (dx == 0.0 || w == 0.0)
+        return dy == 0.0;
+    return dy / dx <= h / w;
 }
 
 /* The name of object `no` of kind `key`. */
@@ -1679,6 +1687,41 @@ void VLMCanvasView::adjustObject()
             m_pressY = y;
         }
         break;
+    case 51:
+        m_pressX = x - m_grabX;
+        m_pressY = y - m_grabY;
+        gu_ding_dian[PHY_NO].d8 = (m_pressX - CENTRX) * ENLARGE;
+        gu_ding_dian[PHY_NO].d16 = (CENTRY - m_pressY) * ENLARGE;
+        break;
+    case 52: {
+        if (gu_ding_dian[PHY_NO].i48 == 0)
+            break;
+        m_pressX = x - m_grabX;
+        m_pressY = y - m_grabY;
+        double px = ((m_pressX - CENTRX) * ENLARGE - gu_ding_dian[PHY_NO].d8) / ENLARGE;
+        double py = ((CENTRY - m_pressY) * ENLARGE - gu_ding_dian[PHY_NO].d16) / ENLARGE;
+        if (gu_ding_dian[PHY_NO].i44 == 0) {
+            if (!(gu_ding_dian[PHY_NO].s92 == "0")) {
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(px / 20 * gu_ding_dian[PHY_NO].d32);
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value;
+            }
+            if (!(gu_ding_dian[PHY_NO].s96 == "0")) {
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(py / 20 * gu_ding_dian[PHY_NO].d32);
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value;
+            }
+        } else {
+            if (!(gu_ding_dian[PHY_NO].s92 == "0")) {
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(sqrt(pow(px, 2) + pow(py, 2)) / 20 * gu_ding_dian[PHY_NO].d32);
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value;
+            }
+            if (!(gu_ding_dian[PHY_NO].s96 == "0")) {
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(xy_to_rad(px, py));
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value;
+            }
+        }
+        write_bl_back();
+        break;
+    }
     case 1:
         if (m_corner == 0) {
             m_pressX = x - m_grabX;
@@ -1783,6 +1826,7 @@ void VLMCanvasView::adjustObject()
                 double dx, dy;
                 w = 0;
                 h = 0;
+                QPoint p[3];
                 if (m_corner == 1) {
                     dx = (m_pressX - x) * ENLARGE;
                     dy = (y - m_pressY) * ENLARGE;
@@ -1802,16 +1846,19 @@ void VLMCanvasView::adjustObject()
                         }
                         w = (int)(s_obj[PHY_NO].d8 / ENLARGE);
                         h = (int)(s_obj[PHY_NO].d16 / ENLARGE);
-                        QPoint p1(0, 0);
-                        QPoint p2(w, 0);
-                        QPoint p3(0, 0);
+                        p[0].rx() = 0;
+                        p[0].ry() = 0;
+                        p[1].rx() = w;
+                        p[1].ry() = 0;
                         if (s_obj[PHY_NO].i76 == 0) {
-                            p3 = QPoint(0, h);
+                            p[2].rx() = 0;
+                            p[2].ry() = h;
                         } else if (s_obj[PHY_NO].i76 == 1) {
-                            p3 = QPoint(w, h);
+                            p[2].rx() = w;
+                            p[2].ry() = h;
                         }
                         double cx, cy;
-                        sjx_zhongxin_x(w - p1.x(), h - p1.y(), w - p2.x(), h - p2.y(), w - p3.x(), h - p3.y(), &cx, &cy);
+                        sjx_zhongxin_x(w - p[0].rx(), h - p[0].ry(), w - p[1].rx(), h - p[1].ry(), w - p[2].rx(), h - p[2].ry(), &cx, &cy);
                         s_obj[PHY_NO].i384 = 1;
                         s_obj[PHY_NO].i388 = (int)(-cx);
                         s_obj[PHY_NO].i392 = (int)(-cy);
@@ -1838,16 +1885,19 @@ void VLMCanvasView::adjustObject()
                         }
                         w = (int)(s_obj[PHY_NO].d8 / ENLARGE);
                         h = (int)(s_obj[PHY_NO].d16 / ENLARGE);
-                        QPoint p1(0, 0);
-                        QPoint p2(w, 0);
-                        QPoint p3(0, 0);
+                        p[0].rx() = 0;
+                        p[0].ry() = 0;
+                        p[1].rx() = w;
+                        p[1].ry() = 0;
                         if (s_obj[PHY_NO].i76 == 0) {
-                            p3 = QPoint(0, h);
+                            p[2].rx() = 0;
+                            p[2].ry() = h;
                         } else if (s_obj[PHY_NO].i76 == 1) {
-                            p3 = QPoint(w, h);
+                            p[2].rx() = w;
+                            p[2].ry() = h;
                         }
                         double cx, cy;
-                        sjx_zhongxin_x(w - p1.x(), h - p1.y(), w - p2.x(), h - p2.y(), w - p3.x(), h - p3.y(), &cx, &cy);
+                        sjx_zhongxin_x(w - p[0].rx(), h - p[0].ry(), w - p[1].rx(), h - p[1].ry(), w - p[2].rx(), h - p[2].ry(), &cx, &cy);
                         s_obj[PHY_NO].i384 = 1;
                         s_obj[PHY_NO].i388 = (int)(-cx);
                         s_obj[PHY_NO].i392 = (int)(-cy);
@@ -1877,16 +1927,19 @@ void VLMCanvasView::adjustObject()
                         }
                         w = (int)(s_obj[PHY_NO].d8 / ENLARGE);
                         h = (int)(s_obj[PHY_NO].d16 / ENLARGE);
-                        QPoint p1(0, 0);
-                        QPoint p2(w, 0);
-                        QPoint p3(0, 0);
+                        p[0].rx() = 0;
+                        p[0].ry() = 0;
+                        p[1].rx() = w;
+                        p[1].ry() = 0;
                         if (s_obj[PHY_NO].i76 == 0) {
-                            p3 = QPoint(0, h);
+                            p[2].rx() = 0;
+                            p[2].ry() = h;
                         } else if (s_obj[PHY_NO].i76 == 1) {
-                            p3 = QPoint(w, h);
+                            p[2].rx() = w;
+                            p[2].ry() = h;
                         }
                         double cx, cy;
-                        sjx_zhongxin_x(w - p1.x(), h - p1.y(), w - p2.x(), h - p2.y(), w - p3.x(), h - p3.y(), &cx, &cy);
+                        sjx_zhongxin_x(w - p[0].rx(), h - p[0].ry(), w - p[1].rx(), h - p[1].ry(), w - p[2].rx(), h - p[2].ry(), &cx, &cy);
                         s_obj[PHY_NO].i384 = 1;
                         s_obj[PHY_NO].i388 = (int)(-cx);
                         s_obj[PHY_NO].i392 = (int)(-cy);
@@ -2287,41 +2340,6 @@ void VLMCanvasView::adjustObject()
         hua_lun[PHY_NO].d8 = (m_pressX - CENTRX) * ENLARGE;
         hua_lun[PHY_NO].d16 = (CENTRY - m_pressY) * ENLARGE;
         break;
-    case 51:
-        m_pressX = x - m_grabX;
-        m_pressY = y - m_grabY;
-        gu_ding_dian[PHY_NO].d8 = (m_pressX - CENTRX) * ENLARGE;
-        gu_ding_dian[PHY_NO].d16 = (CENTRY - m_pressY) * ENLARGE;
-        break;
-    case 52: {
-        if (gu_ding_dian[PHY_NO].i48 == 0)
-            break;
-        m_pressX = x - m_grabX;
-        m_pressY = y - m_grabY;
-        double px = ((m_pressX - CENTRX) * ENLARGE - gu_ding_dian[PHY_NO].d8) / ENLARGE;
-        double py = ((CENTRY - m_pressY) * ENLARGE - gu_ding_dian[PHY_NO].d16) / ENLARGE;
-        if (gu_ding_dian[PHY_NO].i44 == 0) {
-            if (!(gu_ding_dian[PHY_NO].s92 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(px / 20 * gu_ding_dian[PHY_NO].d32);
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value;
-            }
-            if (!(gu_ding_dian[PHY_NO].s96 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(py / 20 * gu_ding_dian[PHY_NO].d32);
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value;
-            }
-        } else {
-            if (!(gu_ding_dian[PHY_NO].s92 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(sqrt(pow(px, 2) + pow(py, 2)) / 20 * gu_ding_dian[PHY_NO].d32);
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value;
-            }
-            if (!(gu_ding_dian[PHY_NO].s96 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(xy_to_rad(px, py));
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value;
-            }
-        }
-        write_bl_back();
-        break;
-    }
     case 62:
         m_pressX = x - m_grabX;
         m_pressY = y - m_grabY;
@@ -2357,71 +2375,74 @@ int VLMCanvasView::findObject(int x, int y)
         if (s_obj[i].i0 == 3) {
             if (s_obj[i].i348 + s_obj[i].i388 - 4 < x && x < s_obj[i].i348 + s_obj[i].i388 + 4
                 && s_obj[i].i352 + s_obj[i].i392 - 4 < y && y < s_obj[i].i352 + s_obj[i].i392 + 4) {
+                m_corner = 1;
                 adjust_key = 1;
                 PHY_NO = i;
-                m_corner = 1;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
             if (s_obj[i].i348 + s_obj[i].i396 - 4 < x && x < s_obj[i].i348 + s_obj[i].i396 + 4
                 && s_obj[i].i352 + s_obj[i].i392 - 4 < y && y < s_obj[i].i352 + s_obj[i].i392 + 4) {
+                m_corner = 2;
                 adjust_key = 1;
                 PHY_NO = i;
-                m_corner = 2;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
             if (s_obj[i].i348 + s_obj[i].i388 - 4 < x && x < s_obj[i].i348 + s_obj[i].i388 + 4
                 && s_obj[i].i352 + s_obj[i].i400 - 4 < y && y < s_obj[i].i352 + s_obj[i].i400 + 4) {
+                m_corner = 3;
                 adjust_key = 1;
                 PHY_NO = i;
-                m_corner = 3;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
             if (s_obj[i].i348 + s_obj[i].i396 - 4 < x && x < s_obj[i].i348 + s_obj[i].i396 + 4
                 && s_obj[i].i352 + s_obj[i].i400 - 4 < y && y < s_obj[i].i352 + s_obj[i].i400 + 4) {
+                m_corner = 4;
                 adjust_key = 1;
                 PHY_NO = i;
-                m_corner = 4;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
         } else if (s_obj[i].i0 == 4) {
-            QPoint a(s_obj[i].i348 + s_obj[i].i388, s_obj[i].i352 + s_obj[i].i400);
-            QPoint b(s_obj[i].i348 + s_obj[i].i396, s_obj[i].i352 + s_obj[i].i400);
-            QPoint c(0, s_obj[i].i352 + s_obj[i].i392);
+            QPoint p[3];
+            p[0].rx() = s_obj[i].i348 + s_obj[i].i388;
+            p[0].ry() = s_obj[i].i352 + s_obj[i].i400;
+            p[1].rx() = s_obj[i].i348 + s_obj[i].i396;
+            p[1].ry() = s_obj[i].i352 + s_obj[i].i400;
+            p[2].ry() = s_obj[i].i352 + s_obj[i].i392;
             if (s_obj[i].i76 == 0)
-                c.setX(s_obj[i].i348 + s_obj[i].i396);
+                p[2].rx() = s_obj[i].i348 + s_obj[i].i396;
             else if (s_obj[i].i76 == 1)
-                c.setX(s_obj[i].i348 + s_obj[i].i388);
-            if (a.x() - 4 < x && x < a.x() + 4
-                && a.y() - 4 < y && y < a.y() + 4) {
-                adjust_key = 1;
-                PHY_NO = i;
+                p[2].rx() = s_obj[i].i348 + s_obj[i].i388;
+            if (p[0].rx() - 4 < x && x < p[0].rx() + 4
+                && p[0].ry() - 4 < y && y < p[0].ry() + 4) {
                 m_corner = 1;
+                adjust_key = 1;
+                PHY_NO = i;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
-            if (b.x() - 4 < x && x < b.x() + 4
-                && b.y() - 4 < y && y < b.y() + 4) {
-                adjust_key = 1;
-                PHY_NO = i;
+            if (p[1].rx() - 4 < x && x < p[1].rx() + 4
+                && p[1].ry() - 4 < y && y < p[1].ry() + 4) {
                 m_corner = 2;
+                adjust_key = 1;
+                PHY_NO = i;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
             }
-            if (c.x() - 4 < x && x < c.x() + 4
-                && c.y() - 4 < y && y < c.y() + 4) {
+            if (p[2].rx() - 4 < x && x < p[2].rx() + 4
+                && p[2].ry() - 4 < y && y < p[2].ry() + 4) {
+                m_corner = 3;
                 adjust_key = 1;
                 PHY_NO = i;
-                m_corner = 3;
                 m_pressX = x;
                 m_pressY = y;
                 return 1;
@@ -2459,9 +2480,9 @@ int VLMCanvasView::findObject(int x, int y)
             break;
         if (CENTRX + EA[i][0] / ENLARGE - 4 < x && x < CENTRX + EA[i][0] / ENLARGE + 4
             && CENTRY - EA[i][3] / ENLARGE - 4 < y && y < CENTRY - EA[i][3] / ENLARGE + 4) {
+            m_corner = 1;
             adjust_key = 3;
             PHY_NO = i;
-            m_corner = 1;
             m_pressX = (int)(CENTRX + EA[i][0] / ENLARGE);
             m_pressY = (int)(CENTRY - EA[i][3] / ENLARGE);
             m_grabX = x - m_pressX;
@@ -2470,9 +2491,9 @@ int VLMCanvasView::findObject(int x, int y)
         }
         if (CENTRX + EA[i][2] / ENLARGE - 4 < x && x < CENTRX + EA[i][2] / ENLARGE + 4
             && CENTRY - EA[i][3] / ENLARGE - 4 < y && y < CENTRY - EA[i][3] / ENLARGE + 4) {
+            m_corner = 2;
             adjust_key = 3;
             PHY_NO = i;
-            m_corner = 2;
             m_pressX = (int)(CENTRX + EA[i][2] / ENLARGE);
             m_pressY = (int)(CENTRY - EA[i][3] / ENLARGE);
             m_grabX = x - m_pressX;
@@ -2481,9 +2502,9 @@ int VLMCanvasView::findObject(int x, int y)
         }
         if (CENTRX + EA[i][0] / ENLARGE - 4 < x && x < CENTRX + EA[i][0] / ENLARGE + 4
             && CENTRY - EA[i][1] / ENLARGE - 4 < y && y < CENTRY - EA[i][1] / ENLARGE + 4) {
+            m_corner = 3;
             adjust_key = 3;
             PHY_NO = i;
-            m_corner = 3;
             m_pressX = (int)(CENTRX + EA[i][0] / ENLARGE);
             m_pressY = (int)(CENTRY - EA[i][1] / ENLARGE);
             m_grabX = x - m_pressX;
@@ -2492,9 +2513,9 @@ int VLMCanvasView::findObject(int x, int y)
         }
         if (CENTRX + EA[i][2] / ENLARGE - 4 < x && x < CENTRX + EA[i][2] / ENLARGE + 4
             && CENTRY - EA[i][1] / ENLARGE - 4 < y && y < CENTRY - EA[i][1] / ENLARGE + 4) {
+            m_corner = 4;
             adjust_key = 3;
             PHY_NO = i;
-            m_corner = 4;
             m_pressX = (int)(CENTRX + EA[i][2] / ENLARGE);
             m_pressY = (int)(CENTRY - EA[i][1] / ENLARGE);
             m_grabX = x - m_pressX;
@@ -2517,7 +2538,7 @@ int VLMCanvasView::findObject(int x, int y)
             prepareObjects();
             return 1;
         }
-        if (CENTRX + BA[i][2] / ENLARGE - 4 < x && x < CENTRX + BA[i][2] / ENLARGE + 4
+        else if (CENTRX + BA[i][2] / ENLARGE - 4 < x && x < CENTRX + BA[i][2] / ENLARGE + 4
             && CENTRY - BA[i][3] / ENLARGE - 4 < y && y < CENTRY - BA[i][3] / ENLARGE + 4) {
             adjust_key = 5;
             PHY_NO = i;
@@ -2529,7 +2550,7 @@ int VLMCanvasView::findObject(int x, int y)
             prepareObjects();
             return 1;
         }
-        if (CENTRX + BA[i][0] / ENLARGE - 4 < x && x < CENTRX + BA[i][0] / ENLARGE + 4
+        else if (CENTRX + BA[i][0] / ENLARGE - 4 < x && x < CENTRX + BA[i][0] / ENLARGE + 4
             && CENTRY - BA[i][1] / ENLARGE - 4 < y && y < CENTRY - BA[i][1] / ENLARGE + 4) {
             adjust_key = 5;
             PHY_NO = i;
@@ -2541,7 +2562,7 @@ int VLMCanvasView::findObject(int x, int y)
             prepareObjects();
             return 1;
         }
-        if (CENTRX + BA[i][2] / ENLARGE - 4 < x && x < CENTRX + BA[i][2] / ENLARGE + 4
+        else if (CENTRX + BA[i][2] / ENLARGE - 4 < x && x < CENTRX + BA[i][2] / ENLARGE + 4
             && CENTRY - BA[i][1] / ENLARGE - 4 < y && y < CENTRY - BA[i][1] / ENLARGE + 4) {
             adjust_key = 5;
             PHY_NO = i;
@@ -2747,17 +2768,9 @@ int VLMCanvasView::findObject(int x, int y)
             continue;
         if (s_obj[i].i348 + s_obj[i].i388 < x && x < s_obj[i].i348 + s_obj[i].i396
             && s_obj[i].i352 + s_obj[i].i392 < y && y < s_obj[i].i352 + s_obj[i].i400) {
-            if (s_obj[i].i0 == 4) {
-                if (bevelContainsPoint(i, x, y)) {
-                    adjust_key = 1;
-                    PHY_NO = i;
-                    m_pressX = s_obj[i].i348;
-                    m_pressY = s_obj[i].i352;
-                    m_grabX = x - m_pressX;
-                    m_grabY = y - m_pressY;
-                    return 1;
-                }
-            } else {
+            if (s_obj[i].i0 == 4 && !bevelContainsPoint(i, x, y))
+ continue;
+
                 adjust_key = 1;
                 PHY_NO = i;
                 m_pressX = s_obj[i].i348;
@@ -2765,7 +2778,6 @@ int VLMCanvasView::findObject(int x, int y)
                 m_grabX = x - m_pressX;
                 m_grabY = y - m_pressY;
                 return 1;
-            }
         }
     }
     for (i = 0; i < 50; i++) {
@@ -2775,17 +2787,9 @@ int VLMCanvasView::findObject(int x, int y)
             continue;
         if (s_obj[i].i348 + s_obj[i].i388 < x && x < s_obj[i].i348 + s_obj[i].i396
             && s_obj[i].i352 + s_obj[i].i392 < y && y < s_obj[i].i352 + s_obj[i].i400) {
-            if (s_obj[i].i0 == 4) {
-                if (bevelContainsPoint(i, x, y)) {
-                    adjust_key = 1;
-                    PHY_NO = i;
-                    m_pressX = s_obj[i].i348;
-                    m_pressY = s_obj[i].i352;
-                    m_grabX = x - m_pressX;
-                    m_grabY = y - m_pressY;
-                    return 1;
-                }
-            } else {
+            if (s_obj[i].i0 == 4 && !bevelContainsPoint(i, x, y))
+ continue;
+
                 adjust_key = 1;
                 PHY_NO = i;
                 m_pressX = s_obj[i].i348;
@@ -2793,7 +2797,6 @@ int VLMCanvasView::findObject(int x, int y)
                 m_grabX = x - m_pressX;
                 m_grabY = y - m_pressY;
                 return 1;
-            }
         }
     }
     for (i = 0; i < 20; i++) {
@@ -3093,7 +3096,7 @@ void VLMCanvasView::createFuZhuDianPara()
             break;
         int px = (int)(CENTRX + gu_ding_dian[i].d8 / ENLARGE + 0.5);
         int py = (int)(CENTRY - gu_ding_dian[i].d16 / ENLARGE + 0.5);
-        if (pow(x - px, 2) + pow(y - py, 2) <= 25) {
+        if (pow(x - px, 2) + pow(y - py, 2) <= 16) {
             creat_key = 0;
             temp_NO = i;
             for (i = 0; i < 100 && du_liang[i].i0 != 0; i++)
@@ -3141,7 +3144,7 @@ void VLMCanvasView::createObjectAngle()
             if (gu_ding_dian[i].i0 == 0)
                 break;
             if (pow(x - (CENTRX + gu_ding_dian[i].d8 / ENLARGE), 2)
-                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 25) {
+                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 16) {
                 m_kind1 = 2;
                 m_step = 1;
                 m_link[0] = i;
@@ -3174,7 +3177,7 @@ void VLMCanvasView::createObjectAngle()
             if (gu_ding_dian[i].i0 == 0)
                 break;
             if (pow(x - (CENTRX + gu_ding_dian[i].d8 / ENLARGE), 2)
-                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 25) {
+                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 16) {
                 m_kind2 = 2;
                 m_step = 2;
                 m_link[1] = i;
@@ -3234,6 +3237,7 @@ void VLMCanvasView::createObjectAngle()
                     m_kind2 = 0;
                     m_kind3 = 0;
                     creat_key = 0;
+                    return;
                 }
                 break;
             }
@@ -3244,7 +3248,7 @@ void VLMCanvasView::createObjectAngle()
             if (gu_ding_dian[i].i0 == 0)
                 break;
             if (pow(x - (CENTRX + gu_ding_dian[i].d8 / ENLARGE), 2)
-                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 25) {
+                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 16) {
                 m_link[2] = i;
                 m_kind3 = 2;
                 m_step = 0;
@@ -3323,7 +3327,7 @@ void VLMCanvasView::createObjectDistance()
             if (gu_ding_dian[i].i0 == 0)
                 break;
             if (pow(x - (CENTRX + gu_ding_dian[i].d8 / ENLARGE), 2)
-                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 25) {
+                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 16) {
                 m_kind1 = 2;
                 m_step = 1;
                 m_link[0] = i;
@@ -3378,6 +3382,7 @@ void VLMCanvasView::createObjectDistance()
                     m_kind2 = 0;
                     m_kind3 = 0;
                     creat_key = 0;
+                    return;
                 }
                 break;
             }
@@ -3388,7 +3393,7 @@ void VLMCanvasView::createObjectDistance()
             if (gu_ding_dian[i].i0 == 0)
                 break;
             if (pow(x - (CENTRX + gu_ding_dian[i].d8 / ENLARGE), 2)
-                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 25) {
+                + pow(y - (CENTRY - gu_ding_dian[i].d16 / ENLARGE), 2) <= 16) {
                 m_link[1] = i;
                 m_kind2 = 2;
                 m_step = 0;

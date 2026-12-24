@@ -116,4 +116,3 @@ VLLineEdit::VLLineEdit(double value, QWidget* parent, const char* name)
     init();
 }
 
-#include "vllineedit.moc"

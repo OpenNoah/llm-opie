@@ -59,4 +59,3 @@ NK2Table::~NK2Table()
  * emitters + the meta machinery (className @0x5b10b0, staticMetaObject
  * @0x5b1194 324 B, initMetaObject @0x5b1390, metaObject @0x5b1508,
  * metaObjE) — moc generates the identical surface. */
-#include "nk2table.moc"

@@ -2180,12 +2180,12 @@ int vlmSetItemPhysic::saveData_yuanhuguidao()
         setFocusProxy(m_edit2248);
         return 0;
     }
-    if (m_d2320[2] < -2 * M_PI || m_d2320[2] > 2 * M_PI) {
+    if (m_d2320[2] < -6.283186307179586 || m_d2320[2] > 6.283186307179586) {
         NK2MessageBox::warning(this, "", tr("\xc6\xf0\xca\xbc\xbd\xc7\xb5\xc4\xb7\xb6\xce\xa7\xca\xc7[-360,+360]\xa1\xa3"));   /* 起始角的范围是[-360,+360]。 */
         setFocusProxy(m_edit2252);
         return 0;
     }
-    if (m_d2320[3] < -2 * M_PI || m_d2320[3] > 2 * M_PI) {
+    if (m_d2320[3] < -6.283186307179586 || m_d2320[3] > 6.283186307179586) {
         NK2MessageBox::warning(this, "", tr("\xd6\xd5\xd6\xb9\xbd\xc7\xb5\xc4\xb7\xb6\xce\xa7\xca\xc7[-360,+360]\xa1\xa3"));   /* 终止角的范围是[-360,+360]。 */
         setFocusProxy(m_edit2256);
         return 0;
@@ -2412,7 +2412,7 @@ int vlmSetItemPhysic::saveData_dianchang()
     d[3] = m_edit1164->text().toDouble();
     d[4] = m_edit1160->text().toDouble() * M_PI / 180;
     d[5] = m_edit1156->text().toDouble();
-    if (d[4] < -2 * M_PI || d[4] > 2 * M_PI) {
+    if (d[4] < -6.283186307179586 || d[4] > 6.283186307179586) {
         NK2MessageBox::warning(this, "", tr("\xb5\xe7\xb3\xa1\xb7\xbd\xcf\xf2\xb5\xc4\xb7\xb6\xce\xa7\xca\xc7[-360,+360]\xa1\xa3"));   /* 电场方向的范围是[-360,+360]。 */
         setFocusProxy(m_edit1160);
         return 0;
@@ -2915,6 +2915,7 @@ int vlmSetItemPhysic::saveData_fuzhudian()
         myallbl.b[myallbl.num].i12 = 0;
         myallbl.b[myallbl.num].value = QString::number(gu_ding_dian[PHY_NO].d8);
         myallbl.b[myallbl.num].i8 = 0;
+        myallbl.num++;
     }
     re_set();
     if (m_i2836 >= 0) {
@@ -2963,6 +2964,7 @@ int vlmSetItemPhysic::saveData_fuzhudian()
         myallbl.b[myallbl.num].i12 = 0;
         myallbl.b[myallbl.num].value = QString::number(gu_ding_dian[PHY_NO].d16);
         myallbl.b[myallbl.num].i8 = 0;
+        myallbl.num++;
     }
     return 1;
 }

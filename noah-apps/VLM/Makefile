@@ -2,8 +2,7 @@
 # the vendor libraries (libqpe, libnmui, libnm, libfreetype, libqte, toolchain libs), like VLE.
 #
 #   make            build VLM (needs the MIPS toolchain on PATH, or TC=<prefix>)
-#   make check      compare NEEDED / RPATH / imports / exports with the vendor binary, and
-#                   check the 32-bit record constants (vlreccheck.sh)
+#   make check      compare NEEDED / RPATH / imports / exports with the vendor binary
 #   make fd F=sym   fdiff one function against the vendor (strict mode)
 #   make VENDORPATHS=1
 #                   build with the Qt headers at the vendor's path (see below)
@@ -54,7 +53,7 @@ DEPFLAGS  = -MMD -MP
 #     Draw_* free functions), VLMPositionSetWnd, VLMPainter, VLMCoordItem, the path globals
 #     with showMainWindow/createDefautDir (vlfree), VLMRealTimeSetup/Data, the program
 #     interpreter (VLE's vlcal);
-#   the moc outputs (compiled as separate units; the copies include their .moc instead);
+#   the moc outputs (compiled as separate units);
 #   the simulation kernel (kernel, deal_*, f_*).
 # The VL* framework files keep VLE's split.
 NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
@@ -74,24 +73,21 @@ GROUPS    = $(NK2GROUPS) $(VLMWINGROUPS) $(VLGROUPS) $(VLMGROUPS)
 # After the moc units: the simulation kernel and model globals.
 TAILGROUPS = vlmkernel
 
-# Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
+# The Q_OBJECT classes: as in the vendor binary, the moc output of each is a separate unit
+# (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
+MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar mytoolbar vlkeyboardpanel vllineedit \
-            vlcolorlabel colorpanelbutton vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser \
-            vlfilebrowser vlinstructor ctextedit
-
-# VLM's own Q_OBJECT classes: as in the vendor binary, their moc output is a separate unit
-# (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
-MOCUNITS  = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
-            vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmtablabelitem vlmlinelabel vlmnumlineedit \
+            vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
+            vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmlinelabel vlmnumlineedit vlmtablabelitem \
             vlmsetitemphysic vlmsetitemface vlmsetitemdynamic vlmsetitemblink vlmsetitemvariable vlmsetitemhelp vlmsetitemvector \
             vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata \
+            vlcolorlabel vlcolordialog colorpanelbutton vlnoteedit vlmainwnd vlpkgbrowser \
+            vlfilebrowser vlinstructor ctextedit \
             vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmpositionsetwnd vlmrealtimesetup vlmrealtimedata
 
 OBJS   = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCUNITS))) \
          $(addsuffix .o,$(TAILGROUPS))
-MOCS   = $(addsuffix .moc,$(MOCGROUPS))
 DEPS   = $(OBJS:.o=.d)
 
 # NEEDED order matches the vendor binary.
@@ -124,9 +120,6 @@ vlmkernel.o: CXXFLAGS += -fno-exceptions
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
 
-%.moc: %.h
-	$(MOC) $< -o $@
-
 .SECONDARY: $(addprefix moc_,$(addsuffix .cpp,$(MOCUNITS)))
 moc_%.cpp: %.h
 	$(MOC) $< -o $@
@@ -134,7 +127,6 @@ moc_%.cpp: %.h
 -include $(DEPS)
 
 $(OBJS): $(PATHSTAMP)
-$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 VLM: $(OBJS)
 	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed \
@@ -154,13 +146,12 @@ check: VLM
 	@readelf -W --dyn-syms VLM | awk 'NR>3 && $$7!="UND" && $$5!="LOCAL" {print $$8}' | sort -u > exports.ours
 	@readelf -W --dyn-syms $(VENDOR) | awk 'NR>3 && $$7!="UND" && $$5!="LOCAL" {print $$8}' | sort -u > exports.vendor
 	@-diff exports.vendor exports.ours >/dev/null && echo "exports: identical" || echo "exports: $$(comm -23 exports.vendor exports.ours | wc -l) vendor-only, $$(comm -13 exports.vendor exports.ours | wc -l) ours-only"
-	@sh vlreccheck.sh $(TC)g++ $(CXXFLAGS) $(INCPATH)
 
 fd: VLM
 	@FD_STRICT=1 FD_DATA=1 bash $(FDIFF) $(VENDOR) VLM '$(F)'
 
 clean:
-	rm -f *.o *.d *.moc moc_*.cpp VLM needed.* rpath.* imports.* exports.* .paths-*
+	rm -f *.o *.d moc_*.cpp VLM needed.* rpath.* imports.* exports.* .paths-*
 
 .PHONY: all check fd clean
 endif

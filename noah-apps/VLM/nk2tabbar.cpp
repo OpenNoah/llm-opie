@@ -8,7 +8,6 @@
  * follows that layout; on its own it changes no generated code. */
 
 #include "nk2tabbar.h"
-#include "nk2tabbar.moc"
 #include <qevent.h>
 #include <qpainter.h>   /* QPainter — NK2TabButton::drawButton (round 8al) */
 #include <qfont.h>      /* QFont — NK2TabItem::paintEvent (round 8eR) */

@@ -39,7 +39,7 @@ static QPixmap* s_dynamicPixmap;
 
 /* The colour of the selection marks: black on a white background, else
  * white (setGndColor). */
-unsigned int gn_FocusColor;
+unsigned int gn_FocusColor = 0xffffff;
 
 void VLMDraw::initRun()
 {
@@ -130,15 +130,15 @@ void VLMDraw::mergeImage()
 QImage DrawBall(int r, int c1, int c2, int c3)
 {
     QPixmap pm(2 * r + 2, 2 * r + 2, -1, QPixmap::DefaultOptim);
-    VLMPainter p(&pm);
-    QPen pen(p.pen());
-    QBrush brush(p.brush());
+    VLMPainter pt(&pm);
+    QPen pen(pt.pen());
+    QBrush brush(pt.brush());
     brush.setColor(QColor(c3, c2, c1));
     pen.setColor(QColor(c3, c2, c1));
     brush.setStyle(Qt::SolidPattern);
-    p.setPen(pen);
-    p.setBrush(brush);
-    p.drawEllipse(1, 1, 2 * r, 2 * r);
+    pt.setPen(pen);
+    pt.setBrush(brush);
+    pt.drawEllipse(1, 1, 2 * r, 2 * r);
     QImage img = pm.convertToImage();
     img.setAlphaBuffer(true);
     int w = img.width();
@@ -146,14 +146,18 @@ QImage DrawBall(int r, int c1, int c2, int c3)
     uchar* bits = img.bits();
     int c = (r + 1) - r / 5;
     int k = r + r / 5;
-    for (int y = -c; y < h - c; y++) {
-        for (int x = -c; x < w - c; x++, bits += 4) {
-            if (!bits[3])
+    int k3 = c3 / k;
+    int k2 = c2 / k;
+    int k1 = c1 / k;
+    for (int y = -c; y < h - c; y++, bits += w * 4) {
+        uchar* p = bits;
+        for (int x = -c; x < w - c; x++, p += 4) {
+            if (!p[3])
                 continue;
             double d = sqrt(vlpow((double)y, 2) + vlpow((double)x, 2));
-            int b = (int)(c3 - d * (c3 / k));
-            int g = (int)(c2 - d * (c2 / k));
-            int rr = (int)(c1 - d * (c1 / k));
+            int b = (int)(c3 - d * k3);
+            int g = (int)(c2 - d * k2);
+            int rr = (int)(c1 - d * k1);
             if (b < 0)
                 b = 0;
             if (g < 0)
@@ -165,13 +169,13 @@ QImage DrawBall(int r, int c1, int c2, int c3)
             rr += 50;
             if (b > 255)
                 b = 255;
-            bits[0] = b;
+            p[0] = b;
             if (g > 255)
                 g = 255;
-            bits[1] = g;
+            p[1] = g;
             if (rr > 255)
                 rr = 255;
-            bits[2] = rr;
+            p[2] = rr;
         }
     }
     img.setAlphaBuffer(true);
@@ -230,21 +234,20 @@ int movin(VLMPainter* p)
         }
         kernel();
         for (k = 0; k < 50; k++) {
-            S_OBJ* o = &s_obj[k];
-            if (o->i0 == 0)
+            if (s_obj[k].i0 == 0)
                 break;
-            if (30000.0 < fabs(CENTRX + o->d152 / ENLARGE + 0.5)
-                || 30000.0 < fabs(CENTRY - o->d160 / ENLARGE + 0.5))
+            double x = ox[k];
+            double y = oy[k];
+            if (30000.0 < fabs(CENTRX + s_obj[k].d152 / ENLARGE + 0.5)
+                || 30000.0 < fabs(CENTRY - s_obj[k].d160 / ENLARGE + 0.5))
                 return 2;
-            if (o->i376 && o->i120) {
-                double x = ox[k];
-                double y = oy[k];
-                if (x != o->i348 || o->i352 != y) {
-                    pen.setColor(QColor(o->i360, 0xffffffff));
+            if (s_obj[k].i376 && s_obj[k].i120) {
+                if (x != s_obj[k].i348 || s_obj[k].i352 != y) {
+                    pen.setColor(QColor(s_obj[k].i360, 0xffffffff));
                     pen.setWidth(draw_width);
                     pt->setPen(pen);
                     pt->moveTo((int)x, (int)y);
-                    pt->lineTo(o->i348, o->i352);
+                    pt->lineTo(s_obj[k].i348, s_obj[k].i352);
                 }
             }
             /* the data window follows the last step, an object's
@@ -252,21 +255,21 @@ int movin(VLMPainter* p)
             if (j == n - 1) {
                 if (DATA_OUT == k)
                     VLMRealTimeData::updateWindow();
-            } else if (1 == o->c412 && S_movin * 0.001 > fabs(PHY_t - o->d424)) {
+            } else if (1 == s_obj[k].c412 && S_movin * 0.001 > fabs(PHY_t - s_obj[k].d424)) {
                 if (k == DATA_OUT)
                     VLMRealTimeData::updateWindow();
             } else if (0.001 * S_movin > fabs(PHY_t - stop_t) && 0 < stop_t) {
                 if (k == DATA_OUT)
                     VLMRealTimeData::updateWindow();
             }
-            double vx = (o->d168 - o->d312) / S_movin;
-            double vy = (o->d176 - o->d320) / S_movin;
-            o->d312 = o->d168;
-            o->d320 = o->d176;
-            o->d296 = o->d152;
-            o->d304 = o->d160;
-            o->d328 = vx;
-            o->d336 = vy;
+            double vx = (s_obj[k].d168 - s_obj[k].d312) / S_movin;
+            double vy = (s_obj[k].d176 - s_obj[k].d320) / S_movin;
+            s_obj[k].d312 = s_obj[k].d168;
+            s_obj[k].d320 = s_obj[k].d176;
+            s_obj[k].d296 = s_obj[k].d152;
+            s_obj[k].d304 = s_obj[k].d160;
+            s_obj[k].d328 = vx;
+            s_obj[k].d336 = vy;
         }
         if (stop == 1) {
             stop_t += STOP_T;
@@ -1531,7 +1534,7 @@ void Draw_dianlixian(VLMPainter* p, int x, int y)
     int w, h;
     int idx[20];
     int i, k, n;
-    double x1, y1, px, py, ex, ey, r, e, dx, dy, a, sx, sy;
+    double x1, y1, px, py, ex, ey, r, e, dx, dy, a, nx, ny;
     double lastx = 0.0, lasty = 0.0;
 
     QPaintDevice* dev = p->device();
@@ -1567,9 +1570,9 @@ void Draw_dianlixian(VLMPainter* p, int x, int y)
         ex += e * (dx / r);
     }
     a = xy_to_rad(ex, ey);
-    p->moveTo((int)(CENTRX + x1 / ENLARGE + 0.5), (int)(CENTRY - y1 / ENLARGE + 0.5));
     px = x1 + ENLARGE * 2.0 / 100.0 * cos(a);
     py = y1 + ENLARGE * 2.0 / 100.0 * sin(a);
+    p->moveTo((int)(SX(x1) + 0.5), (int)(SY(y1) + 0.5));
     n = 0;
     for (;;) {
         ex = 0.0;
@@ -1590,27 +1593,29 @@ void Draw_dianlixian(VLMPainter* p, int x, int y)
             ex += e * (-dx / r);
         }
         a = xy_to_rad(ex, ey);
-        px += ENLARGE * cos(a);
-        py += ENLARGE * sin(a);
-        sx = CENTRX + px / ENLARGE;
-        sy = CENTRY - py / ENLARGE;
-        p->lineTo((int)(sx + 0.5), (int)(sy + 0.5));
-        if (sx + 0.5 < 0.0 || w < sx + 0.5 || sy + 0.5 < 0.0 || h < sy + 0.5)
+        nx = px + ENLARGE * cos(a);
+        ny = py + ENLARGE * sin(a);
+        p->lineTo((int)(SX(nx) + 0.5), (int)(SY(ny) + 0.5));
+        if (SX(nx) + 0.5 < 0.0 || w < SX(nx) + 0.5 || SY(ny) + 0.5 < 0.0 || h < SY(ny) + 0.5)
             break;
         if (n == 0) {
-            lastx = sx;
-            lasty = sy;
+            lastx = SX(nx);
+            lasty = SY(ny);
             n = 1;
         } else if (n == 50) {
-            if (fabs(sx - lastx) < 5.0 && fabs(sy - lasty) < 5.0)
+            if (fabs(SX(nx) - lastx) < 5.0 && fabs(SY(ny) - lasty) < 5.0)
                 break;
             n = 0;
         } else {
             n++;
         }
+        px = nx;
+        py = ny;
     }
 
 backwards:
+    x1 = (x - (double)CENTRX) * ENLARGE;
+    y1 = ENLARGE * ((double)CENTRY - y);
     ex = 0.0;
     ey = 0.0;
     for (i = 0; EE_name[i] != "" && i != 20; i++) {
@@ -1626,9 +1631,9 @@ backwards:
         ex += e * (dx / r);
     }
     a = xy_to_rad(ex, ey);
-    p->moveTo((int)(CENTRX + x1 / ENLARGE + 0.5), (int)(CENTRY - y1 / ENLARGE + 0.5));
     px = x1 + ENLARGE * -2.0 / 100.0 * cos(a);
     py = y1 + ENLARGE * -2.0 / 100.0 * sin(a);
+    p->moveTo((int)(SX(x1) + 0.5), (int)(SY(y1) + 0.5));
     n = 0;
     for (;;) {
         ex = 0.0;
@@ -1649,24 +1654,24 @@ backwards:
             ex += e * (-dx / r);
         }
         a = xy_to_rad(ex, ey);
-        px += -ENLARGE * cos(a);
-        py += -ENLARGE * sin(a);
-        sx = CENTRX + px / ENLARGE;
-        sy = CENTRY - py / ENLARGE;
-        p->lineTo((int)(sx + 0.5), (int)(sy + 0.5));
-        if (sx + 0.5 < 0.0 || w < sx + 0.5 || sy + 0.5 < 0.0 || h < sy + 0.5)
+        nx = px + -ENLARGE * cos(a);
+        ny = py + -ENLARGE * sin(a);
+        p->lineTo((int)(SX(nx) + 0.5), (int)(SY(ny) + 0.5));
+        if (SX(nx) + 0.5 < 0.0 || w < SX(nx) + 0.5 || SY(ny) + 0.5 < 0.0 || h < SY(ny) + 0.5)
             break;
         if (n == 0) {
-            lastx = sx;
-            lasty = sy;
+            lastx = SX(nx);
+            lasty = SY(ny);
             n = 1;
         } else if (n == 50) {
-            if (fabs(sx - lastx) < 5.0 && fabs(sy - lasty) < 5.0)
+            if (fabs(SX(nx) - lastx) < 5.0 && fabs(SY(ny) - lasty) < 5.0)
                 break;
             n = 0;
         } else {
             n++;
         }
+        px = nx;
+        py = ny;
     }
 }
 
@@ -1734,34 +1739,50 @@ void Draw_deng_shi_mian(QImage* img)
         return;
     for (i = 0; EE_name[i] != "" && i != 20; i++)
         idx[i] = sub_struct_name_to_index(EE_name[i]);
+    int w = img->width();
+    int h = img->height();
     uchar* bits = img->bits();
+    int cr = deng_shi_mian[1] >> 16;
+    int cg = (deng_shi_mian[1] & 0xff00) >> 8;
+    int cb = deng_shi_mian[1] & 0xff;
+    double alpha = deng_shi_mian[3] / 20.0;
+    double ax, ay;
 
+    ax = (-1.0 - CENTRX) * ENLARGE;
+    ay = CENTRY * ENLARGE + ENLARGE;
     double v1 = 0.0;
     for (i = 0; !(EE_name[i] == ""); i++) {
-        ADD_POTENTIAL(v1, (-1.0 - CENTRX) * ENLARGE, CENTRY * ENLARGE + ENLARGE);
+        ADD_POTENTIAL(v1, ax, ay);
     }
+    ax = ((double)(w + 1) - CENTRX) * ENLARGE;
+    ay = CENTRY * ENLARGE + ENLARGE;
     double v2 = 0.0;
     for (i = 0; !(EE_name[i] == ""); i++) {
-        ADD_POTENTIAL(v2, ((double)(img->width() + 1) - CENTRX) * ENLARGE, CENTRY * ENLARGE + ENLARGE);
+        ADD_POTENTIAL(v2, ax, ay);
     }
+    ax = (-1.0 - CENTRX) * ENLARGE;
+    ay = ENLARGE * (CENTRY - (double)(h + 1));
     double v3 = 0.0;
     for (i = 0; !(EE_name[i] == ""); i++) {
-        ADD_POTENTIAL(v3, (-1.0 - CENTRX) * ENLARGE, ENLARGE * (CENTRY - (double)(img->height() + 1)));
+        ADD_POTENTIAL(v3, ax, ay);
     }
+    ax = ((double)(w + 1) - CENTRX) * ENLARGE;
+    ay = ENLARGE * (CENTRY - (double)(h + 1));
     double v4 = 0.0;
     for (i = 0; !(EE_name[i] == ""); i++) {
-        ADD_POTENTIAL(v4, ((double)(img->width() + 1) - CENTRX) * ENLARGE,
-                      ENLARGE * (CENTRY - (double)(img->height() + 1)));
+        ADD_POTENTIAL(v4, ax, ay);
     }
     double unit = (fabs(v1) + fabs(v2) + fabs(v3) + fabs(v4)) / 4.0 / 128.0;
 
-    for (int y = 0; y < img->height(); y += 2) {
+    for (int y = 0; y < h; y += 2) {
         uchar* px = bits;
-        for (int x = 0; x < img->width(); x += 2, px += 8) {
+        for (int x = 0; x < w; x += 2, px += 8) {
+            ax = (x - (double)CENTRX) * ENLARGE;
+            ay = ENLARGE * ((double)CENTRY - y);
             double v = 0.0;
             int near_charge = 0;
             for (i = 0; !(EE_name[i] == ""); i++) {
-                ADD_POTENTIAL(v, (x - (double)CENTRX) * ENLARGE, ENLARGE * ((double)CENTRY - y));
+                ADD_POTENTIAL(v, ax, ay);
                 if (r / ENLARGE < 20.0)
                     near_charge = 1;
             }
@@ -1773,13 +1794,13 @@ void Draw_deng_shi_mian(QImage* img)
             n %= 255;
             if (250 - 12 * deng_shi_mian[2] < n) {
                 uchar c = n;
-                px[3] = (uchar)(int)(deng_shi_mian[3] / 20.0 * 255.0);
-                px[2] = (deng_shi_mian[1] >> 16) * c / 255;
-                px[0] = (deng_shi_mian[1] & 0xff) * c / 255;
-                px[1] = ((deng_shi_mian[1] & 0xff00) >> 8) * c / 255;
+                px[3] = (uchar)(int)(alpha * 255.0);
+                px[2] = cr * c / 255;
+                px[0] = cb * c / 255;
+                px[1] = cg * c / 255;
             }
         }
-        bits += img->width() * 8;
+        bits += w * 8;
     }
     img->setAlphaBuffer(true);
 }
@@ -2459,15 +2480,16 @@ void Draw_EA()
                     sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
                     sub_struct[k]->i20, sub_struct[k]->i24);
         } else if (EA[i][5] < -1e-100) {
-            double a;
             if (EA[i][4] >= 0.0)
-                a = EA[i][4] - 3.141592653589793;
+                _z_line((int)SX(EA[i][0]), (int)SY(EA[i][3]), (int)SX(EA[i][2]), (int)SY(EA[i][1]),
+                        EA[i][4] - 3.141592653589793, sub_struct[k]->i28, sub_struct[k]->i32, sub_struct[k]->i36,
+                        sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
+                        sub_struct[k]->i20, sub_struct[k]->i24);
             else
-                a = EA[i][4] + 3.141592653589793;
-            _z_line((int)SX(EA[i][0]), (int)SY(EA[i][3]), (int)SX(EA[i][2]), (int)SY(EA[i][1]),
-                    a, sub_struct[k]->i28, sub_struct[k]->i32, sub_struct[k]->i36,
-                    sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
-                    sub_struct[k]->i20, sub_struct[k]->i24);
+                _z_line((int)SX(EA[i][0]), (int)SY(EA[i][3]), (int)SX(EA[i][2]), (int)SY(EA[i][1]),
+                        EA[i][4] + 3.141592653589793, sub_struct[k]->i28, sub_struct[k]->i32, sub_struct[k]->i36,
+                        sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
+                        sub_struct[k]->i20, sub_struct[k]->i24);
         } else if (sub_struct[k]->i12 != 0) {
             brush.setStyle(Qt::NoBrush);
             pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
@@ -2917,23 +2939,20 @@ void Draw_zhu_shi_s()
     brush.setStyle(Qt::NoBrush);
     s_painter->setBrush(brush);
     for (int i = 0; i < 100; i++) {
-        ZHU_SHI_S* z = &zhu_shi_s[i];
-        if (z->i0 == 0)
+        if (zhu_shi_s[i].i0 == 0)
             break;
-        pen.setColor(QColor(z->i24, 0xffffffff));
-        font.setPointSize(z->i36);
+        pen.setColor(QColor(zhu_shi_s[i].i24, 0xffffffff));
+        font.setPointSize(zhu_shi_s[i].i36);
         s_painter->setPen(pen);
         s_painter->setFont(font);
         int h = s_painter->fontMetrics().height();
-        int y = h;
-        for (unsigned int k = 0; k < z->l48.count(); k++) {
-            s_painter->drawText(z->i4, z->i8 + y, z->l48[k], -1);
-            y += h;
+        for (unsigned int k = 0; k < zhu_shi_s[i].l48.count(); k++) {
+            s_painter->drawText(zhu_shi_s[i].i4, zhu_shi_s[i].i8 + (k + 1) * h, zhu_shi_s[i].l48[k], -1);
         }
         if (adjust_key == 1000 && i == PHY_NO) {
             pen.setColor(QColor(gn_FocusColor, 0xffffffff));
             s_painter->setPen(pen);
-            s_painter->Rectangle(z->i4 - 2, z->i8 - 2, z->i4 + 2 + z->i12, z->i8 + 2 + z->i16);
+            s_painter->Rectangle(zhu_shi_s[i].i4 - 2, zhu_shi_s[i].i8 - 2, zhu_shi_s[i].i4 + 2 + zhu_shi_s[i].i12, zhu_shi_s[i].i8 + 2 + zhu_shi_s[i].i16);
         }
     }
     s_painter->end();
@@ -3718,82 +3737,41 @@ QString str_bl_to_str(QString s)
 
     strcpy(src, cs.data());
     i = 0;
-    for (;;) {
-        if (src[i] == 0)
-            break;
-        if (src[i] != '{') {
-            i++;
-            if (i >= 1000)
-                break;
+    for (; i < 1000 && src[i] != 0; i++) {
+        if (src[i] != '{')
             continue;
-        }
-        k = i + 1;
-        if (k >= 1000)
-            break;
-        if (src[k] == 0) {
-            i = k;
-            continue;
-        }
-        j = k;
-        if (src[k] != '}') {
-            for (;;) {
-                j++;
-                if (j == 1000 || src[j] == 0)
-                    break;
-                if (src[j] == '}')
-                    break;
-            }
-            if (j == 1000 || src[j] == 0) {
-                i = k;
-                continue;
-            }
-        }
-        for (m = k; m < j; m++)
-            nm[m - i - 1] = src[m];
-        nm[m - i - 1] = 0;
-        name = QTextCodec::codecForName("GBK")->toUnicode(nm);
-        if (myallbl.nametoindex(name) == -1) {
-            name = QString::number(text_obj_bl(name), 'g', 6);
-            return s;
-        }
-        QTextCodec* gbk = QTextCodec::codecForName("GBK");
-        cs = gbk->fromUnicode(myallbl.b[myallbl.nametoindex(name)].value);
-        strcpy(num, cs.data());
-        double v = myallbl.b[myallbl.nametoindex(name)].value.toDouble();
-        if (text_out_bit > 0)
-            gcvt(v, text_out_bit, num);
-        if (text_out_bit < 0)
-            xiaoshu_bit(v, text_out_bit, num);
-        for (m = 0; m < i; m++)
-            out[m] = src[m];
-        if (m < 1000) {
-            if (num[0] != 0) {
-                char c = num[0];
-                char* q = num;
-                do {
-                    out[m] = c;
-                    m++;
-                    if (m >= 1000)
-                        goto again;
-                    c = *++q;
-                } while (c != 0);
-            }
-            out[m] = src[j + 1];
-            if (src[j + 1] != 0) {
-                char* q = &src[j + 2];
-                char* p = &out[m + 1];
-                for (m = m + 1; m < 1000; m++) {
-                    char c = *q++;
-                    *p = c;
-                    if (c == 0)
-                        break;
-                    p++;
+        for (j = i + 1; j < 1000 && src[j] != 0; j++) {
+            if (src[j] == '}') {
+                for (m = i + 1; m < j; m++)
+                    nm[m - i - 1] = src[m];
+                nm[m - i - 1] = 0;
+                name = QTextCodec::codecForName("GBK")->toUnicode(nm);
+                if (myallbl.nametoindex(name) == -1) {
+                    name = QString::number(text_obj_bl(name), 'g', 6);
+                    return s;
                 }
+                QTextCodec* gbk = QTextCodec::codecForName("GBK");
+                cs = gbk->fromUnicode(myallbl.b[myallbl.nametoindex(name)].value);
+                strcpy(num, cs.data());
+                double v = myallbl.b[myallbl.nametoindex(name)].value.toDouble();
+                if (text_out_bit > 0)
+                    gcvt(v, text_out_bit, num);
+                if (text_out_bit < 0)
+                    xiaoshu_bit(v, text_out_bit, num);
+                for (m = 0; m < i; m++)
+                    out[m] = src[m];
+                for (k = 0; m < 1000 && num[k] != 0; k++, m++)
+                    out[m] = num[k];
+                for (k = j + 1; m < 1000; k++, m++) {
+                    out[m] = src[k];
+                    if (src[k] == 0)
+                        break;
+                }
+                strcpy(src, out);
+                i = -1;
+                break;
             }
         }
-    again:
-        strcpy(src, out);
-        i = 0;
     }
     name = QTextCodec::codecForName("GBK")->toUnicode(src);
     return name;
@@ -3806,6 +3784,7 @@ QString str_bl_to_str(QString s)
 void Draw_gu_ding_dian()
 {
     QString t;
+    QString unused;
     char buf[1000];
     VLMPainter* p = s_runPainter;
     if (!p) {
@@ -3819,8 +3798,8 @@ void Draw_gu_ding_dian()
     for (int i = 0; i < 100; i++) {
         if (gu_ding_dian[i].i0 == 0)
             break;
-        int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
         int y = (int)(SY(gu_ding_dian[i].d16) + 0.5);
+        int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
         int oldx = gu_ding_dian[i].i24;
         int oldy = gu_ding_dian[i].i28;
         gu_ding_dian[i].i24 = x;
@@ -3853,7 +3832,8 @@ void Draw_gu_ding_dian()
         QFont font(p->font());
         font.setPointSize(gu_ding_dian[i].i76);
         p->setFont(font);
-        strcpy(buf, QTextCodec::codecForName("GBK")->fromUnicode(gu_ding_dian[i].s100));
+        QCString s = QTextCodec::codecForName("GBK")->fromUnicode(gu_ding_dian[i].s100);
+        strcpy(buf, s);
         t = str_bl_to_str(gu_ding_dian[i].s100);
         if (t != "") {
             gu_ding_dian[i].i56 = p->fontMetrics().width(t, -1);
@@ -3876,6 +3856,7 @@ void Draw_gu_ding_dian()
 void Draw_zhu_shi(int)
 {
     QString t;
+    QString unused;
     VLMPainter* p = s_runPainter;
     if (!p) {
         p = s_painter;
@@ -3889,23 +3870,22 @@ void Draw_zhu_shi(int)
     QFont font(p->font());
     brush.setStyle(Qt::NoBrush);
     for (int i = 0; i < 100; i++) {
-        ZHU_SHI* z = &zhu_shi[i];
-        if (z->i40 == 0)
+        if (zhu_shi[i].i40 == 0)
             break;
-        if (z->s44 == "")
+        if (zhu_shi[i].s44 == "")
             continue;
-        font.setPointSize(z->i32);
+        font.setPointSize(zhu_shi[i].i32);
         p->setFont(font);
-        pen.setColor(QColor(z->i20, 0xffffffff));
+        pen.setColor(QColor(zhu_shi[i].i20, 0xffffffff));
         p->setPen(pen);
         p->setBrush(brush);
-        t = str_bl_to_str(z->s44);
-        int x = z->i0;
-        int y = z->i4;
+        t = str_bl_to_str(zhu_shi[i].s44);
+        int x = zhu_shi[i].i0;
+        int y = zhu_shi[i].i4;
         int w = p->fontMetrics().width(t, -1);
         int h = p->fontMetrics().height();
-        z->i8 = w;
-        if (z->i40 == 2) {
+        zhu_shi[i].i8 = w;
+        if (zhu_shi[i].i40 == 2) {
             p->Rectangle(x - 2, y - 2, x + w + 2, y + h + 2);
             p->moveTo(x + 1, y + h + 3);
             p->lineTo(x + 1, y + h + 5);
@@ -4656,168 +4636,140 @@ QImage* VLMDraw::preparDraw()
  * (vendor: adjust_key -1 redraws every static kind but the text boxes.) */
 void justing_draw()
 {
-    int i, k;
-    double x, r;
-    S_OBJ* o;
+    int i;
+    double r, y;
 
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i0 == 2)
+        if (s_obj[i].i0 == 2)
             continue;
-        o->d152 = o->d232;
-        o->d160 = o->d240;
-        o->i348 = (int)(SX(o->d232) + 0.5);
-        o->i352 = (int)(SY(o->d240) + 0.5);
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+        s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
     }
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        if (o->i0 != 2)
+        if (s_obj[i].i0 != 2)
             continue;
-        k = o->i72;
-        if (s_obj[k].i0 == 3) {
-            o->d240 = s_obj[k].d16 * 0.5 + s_obj[k].d240 + o->d16 * 0.5;
-            if (adjust_key == 1 && k == PHY_NO) {
-                x = s_obj[k].d232 + o->d96;
-                o->d232 = x;
+        if (s_obj[s_obj[i].i72].i0 == 3) {
+            s_obj[i].d240 = s_obj[s_obj[i].i72].d240 + s_obj[s_obj[i].i72].d16 / 2 + s_obj[i].d16 / 2;
+            if (adjust_key == 1 && s_obj[i].i72 == PHY_NO) {
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 + s_obj[i].d96;
             } else {
-                o->d96 = o->d232 - s_obj[k].d232;
-                x = o->d232;
+                s_obj[i].d96 = s_obj[i].d232 - s_obj[s_obj[i].i72].d232;
             }
-            if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
-                x = s_obj[k].d8 * -0.5 + (s_obj[k].d232 + o->d8 / 50.0);
-                o->d232 = x;
+            if (s_obj[i].d232 < s_obj[s_obj[i].i72].d232 - s_obj[s_obj[i].i72].d8 / 2) {
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 + s_obj[i].d8 / 50 - s_obj[s_obj[i].i72].d8 / 2;
             }
-            if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
-                x = s_obj[k].d8 * 0.5 + (s_obj[k].d232 + o->d8 / -50.0);
-                o->d232 = x;
+            if (s_obj[i].d232 > s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 / 2) {
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 - s_obj[i].d8 / 50 + s_obj[s_obj[i].i72].d8 / 2;
             }
-            o->d152 = x;
-            o->d160 = o->d240;
-            o->i348 = (int)(SX(x) + 0.5);
-            o->i352 = (int)(SY(o->d240) + 0.5);
-        } else if (s_obj[k].i0 == 4) {
-            if (adjust_key == 1 && PHY_NO == k) {
-                x = s_obj[k].d232 + o->d96;
-                o->d232 = x;
-                o->d240 = s_obj[k].d240 + o->d104;
+            s_obj[i].d152 = s_obj[i].d232;
+            s_obj[i].d160 = s_obj[i].d240;
+            s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+            s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
+        } else if (s_obj[s_obj[i].i72].i0 == 4) {
+            if (adjust_key == 1 && PHY_NO == s_obj[i].i72) {
+                s_obj[i].d232 = s_obj[s_obj[i].i72].d232 + s_obj[i].d96;
+                s_obj[i].d240 = s_obj[s_obj[i].i72].d240 + s_obj[i].d104;
             } else {
-                o->d96 = o->d232 - s_obj[k].d232;
-                x = o->d232;
+                s_obj[i].d96 = s_obj[i].d232 - s_obj[s_obj[i].i72].d232;
             }
-            if (o->i76 == 0) {
-                r = sin(o->d56 * 0.017453292519943295);
-                if (r * (o->d16 * 0.5) + x
-                    < s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / -3.0) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / -3.0
-                        + (s_obj[k].d232 + (o->d8 / 100.0 + r * (o->d16 * -0.5)));
-                    o->d232 = x;
+            if (s_obj[i].i76 == 0) {
+                r = sin(s_obj[i].d56 * 0.017453292519943295);
+                if (r * (s_obj[i].d16 * 0.5) + s_obj[i].d232 < s_obj[s_obj[i].i72].d232 + (s_obj[s_obj[i].i72].d8 + s_obj[s_obj[i].i72].d8) / -3.0) {
+                    s_obj[i].d232 = (s_obj[s_obj[i].i72].d8 + s_obj[s_obj[i].i72].d8) / -3.0 + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / 100.0 + r * (s_obj[i].d16 * -0.5)));
                 }
-                if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < r * (o->d16 * 0.5) + x) {
-                    x = s_obj[k].d8 / 3.0
-                        + (s_obj[k].d232 + (o->d8 / -100.0 + r * (o->d16 * -0.5)));
-                    o->d232 = x;
+                if (s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 / 3.0 < r * (s_obj[i].d16 * 0.5) + s_obj[i].d232) {
+                    s_obj[i].d232 = s_obj[s_obj[i].i72].d8 / 3.0 + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / -100.0 + r * (s_obj[i].d16 * -0.5)));
                 }
-            } else if (o->i76 == 1) {
-                r = sin(o->d64 * 0.017453292519943295);
-                if (r * (o->d16 * -0.5) + x < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
-                    x = s_obj[k].d8 / -3.0
-                        + (s_obj[k].d232 + (o->d8 / 100.0 + r * (o->d16 * 0.5)));
-                    o->d232 = x;
+            } else if (s_obj[i].i76 == 1) {
+                r = sin(s_obj[i].d64 * 0.017453292519943295);
+                if (r * (s_obj[i].d16 * -0.5) + s_obj[i].d232 < s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 / -3.0) {
+                    s_obj[i].d232 = s_obj[s_obj[i].i72].d8 / -3.0 + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / 100.0 + r * (s_obj[i].d16 * 0.5)));
                 }
-                if (s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / 3.0
-                    < r * (o->d16 * -0.5) + x) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / 3.0
-                        + (s_obj[k].d232 + (o->d8 / -100.0 + r * (o->d16 * 0.5)));
-                    o->d232 = x;
+                if (s_obj[s_obj[i].i72].d232 + (s_obj[s_obj[i].i72].d8 + s_obj[s_obj[i].i72].d8) / 3.0 < r * (s_obj[i].d16 * -0.5) + s_obj[i].d232) {
+                    s_obj[i].d232 = (s_obj[s_obj[i].i72].d8 + s_obj[s_obj[i].i72].d8) / 3.0 + (s_obj[s_obj[i].i72].d232 + (s_obj[i].d8 / -100.0 + r * (s_obj[i].d16 * 0.5)));
                 }
             }
-            if (o->i76 == 0) {
-                r = o->d56 * 0.017453292519943295;
-                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240
-                          + (x - ((s_obj[k].d8 + s_obj[k].d8) / -3.0 + s_obj[k].d232)) * vltan(r)
-                          + o->d16 * 0.5 / cos(r);
-                x = o->d232;
-            } else if (o->i76 == 1) {
-                r = o->d64 * 0.017453292519943295;
-                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240
-                          + ((s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232 - x) * vltan(r)
-                          + o->d16 * 0.5 / cos(r);
-                x = o->d232;
+            y = s_obj[s_obj[i].i72].d240 - s_obj[s_obj[i].i72].d16 / 3;
+            if (s_obj[i].i76 == 0) {
+                r = s_obj[i].d56 * 0.017453292519943295;
+                s_obj[i].d240 = y + (s_obj[i].d232 - (s_obj[s_obj[i].i72].d232 - s_obj[s_obj[i].i72].d8 * 2 / 3)) * vltan(r) + s_obj[i].d16 / 2 / cos(r);
+            } else if (s_obj[i].i76 == 1) {
+                r = s_obj[i].d64 * 0.017453292519943295;
+                s_obj[i].d240 = y + (s_obj[s_obj[i].i72].d232 + s_obj[s_obj[i].i72].d8 * 2 / 3 - s_obj[i].d232) * vltan(r) + s_obj[i].d16 / 2 / cos(r);
             }
-            o->d152 = x;
-            o->d104 = o->d240 - s_obj[k].d240;
-            o->d160 = o->d240;
-            o->i348 = (int)(SX(x) + 0.5);
-            o->i352 = (int)(SY(o->d240) + 0.5);
+            s_obj[i].d152 = s_obj[i].d232;
+            s_obj[i].d104 = s_obj[i].d240 - s_obj[s_obj[i].i72].d240;
+            s_obj[i].d160 = s_obj[i].d240;
+            s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+            s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
         }
     }
 
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        o->d216 = o->d264;
-        o->d152 = o->d232;
-        o->d160 = o->d240;
-        o->d296 = o->d232;
-        o->d304 = o->d240;
-        if (o->i0 == 2 && s_obj[o->i72].i0 == 4) {
-            if (s_obj[o->i72].i76 == 0) {
-                o->d176 = o->d248 * vltan(s_obj[o->i72].d56 * 0.017453292519943295);
-                o->d168 = s_obj[o->i72].d248 + o->d248;
-            } else if (s_obj[o->i72].i76 == 1) {
-                o->d176 = -o->d248 * vltan(s_obj[o->i72].d64 * 0.017453292519943295);
-                o->d168 = s_obj[o->i72].d248 + o->d248;
+        s_obj[i].d216 = s_obj[i].d264;
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].d296 = s_obj[i].d232;
+        s_obj[i].d304 = s_obj[i].d240;
+        if (s_obj[i].i0 == 2 && s_obj[s_obj[i].i72].i0 == 4) {
+            if (s_obj[s_obj[i].i72].i76 == 0) {
+                s_obj[i].d176 = s_obj[i].d248 * vltan(s_obj[s_obj[i].i72].d56 * 0.017453292519943295);
+                s_obj[i].d168 = s_obj[s_obj[i].i72].d248 + s_obj[i].d248;
+            } else if (s_obj[s_obj[i].i72].i76 == 1) {
+                s_obj[i].d176 = -s_obj[i].d248 * vltan(s_obj[s_obj[i].i72].d64 * 0.017453292519943295);
+                s_obj[i].d168 = s_obj[s_obj[i].i72].d248 + s_obj[i].d248;
             }
         } else {
-            o->d168 = o->d248;
-            o->d176 = o->d256;
+            s_obj[i].d168 = s_obj[i].d248;
+            s_obj[i].d176 = s_obj[i].d256;
         }
-        o->d312 = o->d168;
-        o->d320 = o->d176;
-        o->d184 = 0.0;
-        o->d192 = 0.0;
-        o->d328 = 0.0;
-        o->d336 = 0.0;
-        o->i348 = (int)(SX(o->d232) + 0.5);
-        o->i352 = (int)(SY(o->d240) + 0.5);
-        o->i356 = (int)(o->d288 / ENLARGE + 0.5);
-        if (o->i356 < 3)
-            o->i356 = 3;
+        s_obj[i].d312 = s_obj[i].d168;
+        s_obj[i].d320 = s_obj[i].d176;
+        s_obj[i].d184 = 0.0;
+        s_obj[i].d192 = 0.0;
+        s_obj[i].d328 = 0.0;
+        s_obj[i].d336 = 0.0;
+        s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+        s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
+        s_obj[i].i356 = (int)(s_obj[i].d288 / ENLARGE + 0.5);
+        if (s_obj[i].i356 < 3)
+            s_obj[i].i356 = 3;
     }
     set_sh_e_sh();
     kernel();
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        o->d216 = o->d264;
-        o->d152 = o->d232;
-        o->d160 = o->d240;
-        o->d296 = o->d232;
-        o->d304 = o->d240;
+        s_obj[i].d216 = s_obj[i].d264;
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].d296 = s_obj[i].d232;
+        s_obj[i].d304 = s_obj[i].d240;
         if (start_key == 1) {
-            o->d184 = (o->d168 - o->d248) / S_movin;
-            o->d192 = (o->d176 - o->d256) / S_movin;
+            s_obj[i].d184 = (s_obj[i].d168 - s_obj[i].d248) / S_movin;
+            s_obj[i].d192 = (s_obj[i].d176 - s_obj[i].d256) / S_movin;
         }
-        o->d168 = o->d248;
-        o->d176 = o->d256;
-        o->i348 = (int)(SX(o->d232) + 0.5);
-        o->i352 = (int)(SY(o->d240) + 0.5);
+        s_obj[i].d168 = s_obj[i].d248;
+        s_obj[i].d176 = s_obj[i].d256;
+        s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+        s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
     }
     jisuan_du_liang();
     runcx(0);
     write_bl_back();
     for (i = 0; i < 50; i++) {
-        o = &s_obj[i];
-        if (o->i0 == 0)
+        if (s_obj[i].i0 == 0)
             break;
-        o->i348 = (int)(SX(o->d232) + 0.5);
-        o->i352 = (int)(SY(o->d240) + 0.5);
+        s_obj[i].i348 = (int)(SX(s_obj[i].d232) + 0.5);
+        s_obj[i].i352 = (int)(SY(s_obj[i].d240) + 0.5);
     }
 
     if (adjust_key == 1000)

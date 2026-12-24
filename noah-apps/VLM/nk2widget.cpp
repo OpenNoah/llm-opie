@@ -257,13 +257,15 @@ int NK2Widget::GetButtonWidth(WindowDecorationInterface::Button b)
      * customButtons > 0 and the button is in range and the skin button +
      * its normal pixmap exist (the vendor reads the width as
      * [[pm+12]+4] — approximated as QPixmap::width()). Otherwise delegate. */
-    if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn) {
-            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (pm)
-                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
-        }
+    if (GetCustomButtons() <= 0)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+        if (pm)
+            return pm->width();
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);
 }
@@ -414,4 +416,3 @@ MyToolBar *NK2Widget::customBar() const
  *    quit-on-Esc setter (the bit keyPressEvent checks).
  *  - @0x4558e0 (28 B): `m_customBar->setChildNo(o, no)` wrapper. */
 
-#include "nk2widget.moc"

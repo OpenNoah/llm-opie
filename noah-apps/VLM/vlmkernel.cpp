@@ -2584,7 +2584,7 @@ restart:
         for (int j = 0; j < 20; j++)
             kind[j] = 0;
         for (int j = 0; j < 20; j++) {
-            if ("" == SH_name[j])
+            if (SH_name[j] == "")
                 break;
             if (dis[j] == 1)
                 continue;

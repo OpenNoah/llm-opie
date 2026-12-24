@@ -203,4 +203,3 @@ NK2SkinLabel::~NK2SkinLabel()
  * metaObject @0x5b26b0 28 B) + metaObjE — moc generates the identical
  * surface (the vtable 524 B — ours must match: QLabel base + the three
  * overrides + Q_OBJECT). */
-#include "nk2skinlabel.moc"
