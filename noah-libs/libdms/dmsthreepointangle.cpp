@@ -40,7 +40,7 @@
 DMSAngle::DMSAngle(QCanvas *canvas)
     : QCanvasEllipse(canvas), DMSBaseAttribute(canvas)
 {
-    m_368 = new tag_CDMSAngle;
+    m_368 = new tag_CDMSAngle HOST_NEW_ZERO;
     memset(m_368, 0, sizeof(tag_CDMSAngle));
     m_372 = 10;
     m_393 = true;

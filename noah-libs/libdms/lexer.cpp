@@ -96,8 +96,15 @@ void CLexer::end()
 int CLexer::SetParseString(const char *str )
 {
     PrevTokenType = TOK_NONE;
-    if ( !str || !*str )
+    if ( !str || !*str ) {
+#ifndef __mips__
+	// Vendor (and upstream): GetNextToken() then works with what is in SS and CharType.
+	static char none[1];
+	SS = none;
+	CharType = CH_FINAL;
+#endif
 	return 0;
+    }
 	
 	SS=(char *)malloc(strlen(str)+1);
     strcpy(SS,str);

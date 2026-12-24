@@ -39,6 +39,17 @@ DMSVectorOP::DMSVectorOP(QCanvas *canvas)
 
 DMSVectorOP::~DMSVectorOP()
 {
+#ifndef __mips__
+    // The first point can belong to the drawing or to a second operation; the vendor deletes it twice.
+    if (m_500 && !exists(m_500))
+        m_500 = 0;
+    if (m_512 && !exists(m_512))
+        m_512 = 0;
+    if (m_516 && !exists(m_516))
+        m_516 = 0;
+    if (m_520 && !exists(m_520))
+        m_520 = 0;
+#endif
     if (m_512) {
         delete m_512;
         m_512 = 0;

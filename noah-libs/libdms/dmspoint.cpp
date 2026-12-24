@@ -281,6 +281,10 @@ void DMSPoint::AddToList(DMSBaseAttribute *item)
 
 void DMSPoint::RemovefromList(DMSBaseAttribute *item)
 {
+#ifndef __mips__
+    if (!exists(this))      // vendor: a line takes itself out of the list of a point that is already deleted
+        return;
+#endif
     m_452.remove(item);
 }
 

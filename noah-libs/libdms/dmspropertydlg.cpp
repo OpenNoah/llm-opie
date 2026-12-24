@@ -2133,6 +2133,11 @@ void DMSPropertyPointDlg::InitUI(QValueListIterator<QCanvasItem*> it, QCanvasIte
     on = ((DMSPoint *)*it)->m_412 != 0;
     m_208->setChecked(on);
     m_200->setGeometry(0, 21, 80, 21);
+#ifndef __mips__
+    if (!param)     // vendor: reads behind an ordinary point; the box is hidden then
+        on = true;
+    else
+#endif
     on = !((DMSParameterPoint *)*it)->getExpShow();
     m_200->setChecked(on);
     if (((DMSPoint *)*it)->m_416) {

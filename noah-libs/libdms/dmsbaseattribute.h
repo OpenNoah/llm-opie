@@ -28,6 +28,7 @@ public:
 #ifndef __mips__
     // The vendor's constructors leave many members unset, and save() writes some of them. They are 0 here.
     static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+    static bool exists(const DMSBaseAttribute *);
 #endif
     DMSBaseAttribute(QCanvas *);
     virtual ~DMSBaseAttribute();

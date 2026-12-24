@@ -20,18 +20,18 @@
 
 int DMSStatPalettedlg::getPhysicsX(double d)
 {
-    return dmsInt(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
+    return dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
 }
 
 int DMSStatPalettedlg::getPhysicsY(double d)
 {
-    return dmsInt(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
+    return dmsPix(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
 }
 
 void DMSStatPalettedlg::coordinateToPels(QPainter *painter, double x, double y)
 {
     painter->setPen(QPen(Qt::black, 3));
-    painter->drawLine(getPhysicsX(x) + 2, m_216.m_16, getPhysicsX(x) + 2, getPhysicsY(y));
+    painter->drawLine(HOST_NEAR(getPhysicsX(x)) + 2, m_216.m_16, HOST_NEAR(getPhysicsX(x)) + 2, HOST_NEAR(getPhysicsY(y)));
 }
 
 tag_StatPalette DMSStatPalettedlg::getSetPalette()

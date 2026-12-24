@@ -245,7 +245,7 @@ void DMSIntersectPoint::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFun
             HideThePoint(m_364.at(1), false);
             m_364.at(1)->setXY(XtoScreenX(m_440[1 - near].x), YtoScreenY(m_440[1 - near].y), true);
         }
-        delete m_440;
+        HOST_FREE(m_440);
     } else if (function->getFunctionStruct() == 2) {
         int count = IntersectConics(GetConic(conic), function->getFunctionConic(), m_448);
         for (int i = 0; i < POINTS(4); i++) {
@@ -325,7 +325,7 @@ void DMSIntersectPoint::MakePointByFunctionFunction(DMSFunction *first, DMSFunct
             HideThePoint(m_364.at(1), false);
             m_364.at(1)->setXY(XtoScreenX(m_440[1 - near].x), YtoScreenY(m_440[1 - near].y), true);
         }
-        delete m_440;
+        HOST_FREE(m_440);
         return;
     }
     if (first->getFunctionStruct() == 2 && second->getFunctionStruct() == 1) {
@@ -353,7 +353,7 @@ void DMSIntersectPoint::MakePointByFunctionFunction(DMSFunction *first, DMSFunct
             HideThePoint(m_364.at(1), false);
             m_364.at(1)->setXY(XtoScreenX(m_440[1 - near].x), YtoScreenY(m_440[1 - near].y), true);
         }
-        delete m_440;
+        HOST_FREE(m_440);
         return;
     }
     if (first->getFunctionStruct() == 2 && second->getFunctionStruct() == 2) {
@@ -688,7 +688,7 @@ void DMSIntersectPoint::compute()
                 }
                 m_364.at(1)->setXY(XtoScreenX(m_440[1 - near].x), YtoScreenY(m_440[1 - near].y), true);
             }
-            delete m_440;
+            HOST_FREE(m_440);
             break;
         }
         case 22: {      // circle, circle
@@ -721,7 +721,7 @@ void DMSIntersectPoint::compute()
                 HideThePoint(m_364.at(1), false);
                 m_364.at(1)->setXY(XtoScreenX(m_440[1 - near].x), YtoScreenY(m_440[1 - near].y), true);
             }
-            delete m_440;
+            HOST_FREE(m_440);
             break;
         }
         case 23:        // circle, function

@@ -229,6 +229,8 @@ void DMSStatParametersetdlg::setPalette(double *x, double *y, int count)
             m_264.m_32 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_32))
+            break;
         index += 10;
     }
     index = 0;
@@ -262,6 +264,8 @@ void DMSStatParametersetdlg::setPalette(double *x, double *y, int count)
             m_264.m_40 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_40))
+            break;
         index += 10;
     }
     for (int i = 0; i < m_264.m_24; i++) {
@@ -3159,6 +3163,8 @@ void DMSStatParametersetdlg::ComputeBinomial()
             m_264.m_32 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_32))
+            break;
         index += 10;
     }
     index = 0;
@@ -3192,6 +3198,8 @@ void DMSStatParametersetdlg::ComputeBinomial()
             m_264.m_40 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_40))
+            break;
         index += 10;
     }
     m_264.m_12 = 50;
@@ -3295,6 +3303,8 @@ void DMSStatParametersetdlg::ComputePoisson()
             m_264.m_32 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_32))
+            break;
         index += 10;
     }
     index = 0;
@@ -3328,6 +3338,8 @@ void DMSStatParametersetdlg::ComputePoisson()
             m_264.m_40 = index + 10;
             break;
         }
+        if (HOST_SCALE(big, m_264.m_40))
+            break;
         index += 10;
     }
     m_264.m_12 = 50;

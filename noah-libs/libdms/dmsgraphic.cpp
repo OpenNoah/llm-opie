@@ -187,6 +187,7 @@ void DMSGraphic::TeamData(double *data, int rows, int cols, double start, double
 {
     if (teams == 0)
         teams = m_220;
+    teams = HOST_TEAMS(teams);
     double *out = new double[teams];
     double inc = 1.0;
     if (m_60 == 2) {
@@ -206,7 +207,7 @@ void DMSGraphic::TeamData(double *data, int rows, int cols, double start, double
             out[0] += inc;
         } else if (m > 0) {
             int k = dmsInt(floor(m / step));
-            if (k <= teams - 1)
+            if (k <= teams - 1 && HOST_INDEX(k))
                 out[k] += inc;
         }
     }
@@ -424,6 +425,16 @@ void DMSGraphic::RePaint()
             step = dmsInt(unit) * pow(10.0, times);
             if (step == 0)
                 step = 1.0;
+#ifndef __mips__
+            // large numbers close to each other: the search below counts in an int, the vendor's never ends. A larger
+            // step, and the search starts next to the end
+            if (m_228 != 0) {
+                while (fabs(m_216[min]) / step > 1e9)
+                    step *= 10;
+                if (fabs(m_216[min]) / step > 10)
+                    bottom = dmsInt(m_216[min] / step) + (m_216[min] < 0 ? 2 : -2);
+            }
+#endif
             total = step * 10.0;
             qDebug("YStep=%f,data[max]=%f,data[min]=%f,uni=%f", step, m_216[max], m_216[min], step);
             int digits = QString::number(step).length();
@@ -522,7 +533,7 @@ void DMSGraphic::RePaint()
                         value -= low;
                     else if (bottom < -10)
                         base = step * (bottom + 10);
-                    length = dmsInt((value - base) * m_200.height() / total);
+                    length = dmsPix((value - base) * m_200.height() / total);
                     int top = m_200.top();
                     if (bottom > 0)
                         top = m_200.bottom() - (length < 0 ? -length : length);
@@ -555,10 +566,10 @@ void DMSGraphic::RePaint()
                         inc = part * 0.0625 * -M_PI / 180.0 / 100.0;
                     QPointArray points(102);
                     tag_CDMSPOINT arc[101];
-                    points.setPoint(0, dmsPix(center.x), dmsPix(center.y));
+                    points.setPoint(0, HOST_NEAR(dmsPix(center.x)), HOST_NEAR(dmsPix(center.y)));
                     for (int k = 0; k < 101; k++) {
                         arc[k] = AngleSpinFormPoint(start, center, inc * k);
-                        points.setPoint(k + 1, dmsPix(arc[k].x), dmsPix(arc[k].y));
+                        points.setPoint(k + 1, HOST_NEAR(dmsPix(arc[k].x)), HOST_NEAR(dmsPix(arc[k].y)));
                     }
                     m_164->setBrush(*m_168.at(j));
                     m_164->drawPolygon(points);
@@ -573,6 +584,8 @@ void DMSGraphic::RePaint()
                     break;
                 }
                 case 3: {
+                    if (!HOST_NOT_ZERO(m_224 - 1))      // no second column
+                        break;
                     m_164->setBrush(*m_168.at(0));
                     double y = m_200.bottom() - (m_216[j + m_220] - low) * m_200.height() / total;
                     double x = m_200.left() + (m_216[j] - m_40) * m_200.width() * 0.5;

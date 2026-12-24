@@ -1497,6 +1497,10 @@ void DMSStatTable::ShowDataMap()
                     palette.m_32 = high;
                     break;
                 }
+                if (HOST_NOT_FINITE(big)) {
+                    palette.m_32 = 1.0;
+                    break;
+                }
             }
             for (int i = 0;; i++) {
                 double big = bigValue(y, palette.m_24);
@@ -1524,6 +1528,10 @@ void DMSStatTable::ShowDataMap()
                 }
                 if (big > low && big <= high) {
                     palette.m_40 = high;
+                    break;
+                }
+                if (HOST_NOT_FINITE(big)) {
+                    palette.m_40 = 1.0;
                     break;
                 }
             }

@@ -22,17 +22,12 @@ static QString s_forms[4] = {
 static QString s_functions[13] = {
     "sin()", "cos()", "tan()", "asin()", "acos()", "atan()", "abs()", "sqrt()", "ln()", "lg()", "sgn()", "round()", "trunc()"
 };
-static QString s_constants[1] = {
-    "e"
+static QString s_constants[5] = {
+    "e", "π", "x", "y", "z"
 };
 static QString s_argument[4] = {
     "x", "y", "θ", "ρ"
 };
-// not used in the vendor's source either
-static QString s_pi("π");
-static QString s_x("x");
-static QString s_y("y");
-static QString s_z("z");
 
 bool DMSFunctionDlg::IsCharAlpha(char c)
 {

@@ -733,6 +733,10 @@ void DMSHandle::clearSelList()
 
 void DMSHandle::DeleteAxesObjects()
 {
+#ifndef __mips__
+    if (m_488 && !DMSBaseAttribute::exists(m_488))      // the origin, deleted by a DMSVectorOP of the kind 530
+        m_488 = 0;
+#endif
     if (m_488) {
         delete m_488;
         m_488 = 0;

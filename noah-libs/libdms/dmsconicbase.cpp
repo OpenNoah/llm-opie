@@ -21,7 +21,7 @@
 DMSConicBase::DMSConicBase(QCanvas *canvas)
     : DMSBaseAttribute(canvas), QCanvasPolygon(canvas)
 {
-    m_356 = new tag_CDMSCONIC;
+    m_356 = new tag_CDMSCONIC HOST_NEW_ZERO;
 }
 
 DMSConicBase::~DMSConicBase()
@@ -119,6 +119,11 @@ QColor DMSConicBase::getPixel(const QPoint &pos)
     QColor color;
     int width = gScreenWidth;
     QPoint p = m_pDMathView->viewport()->mapToGlobal(pos);
+#ifndef __mips__
+    // the window begins below the title bar: the last rows of the caller lie behind the screen
+    if (p.x() < 0 || p.x() >= width || p.y() < 0 || p.y() >= gScreenHeight)
+        return QColor(Qt::white);
+#endif
     int offset = width * p.y() + p.x();
     int bytes = qt_screen->depth() / 8;
     if (bytes == 2) {

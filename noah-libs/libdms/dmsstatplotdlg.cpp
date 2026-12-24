@@ -17,6 +17,7 @@
 #include "dmsstatplotdlg.h"
 #include "dmstext.h"
 #include "nmqdialog.h"
+#include "dmshostinit.h"
 
 int DMSStatPlotdlg::zoomTime(double d)
 {
@@ -39,6 +40,8 @@ int DMSStatPlotdlg::zoomTime(double d)
             ret = i * 6 + 6;
             break;
         }
+        if (HOST_NOT_FINITE(d))
+            return 11;
         i++;
     }
     if (ret > 11)

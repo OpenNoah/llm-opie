@@ -104,6 +104,20 @@
 int DMSBaseAttribute::iAdjustID = 5000;
 int DMSBaseAttribute::objectId;
 QList<DMSBaseAttribute> DMSBaseAttribute::m_ItemIdList;
+
+#ifndef __mips__
+// All objects there are. (m_ItemIdList is emptied before the objects are deleted.)
+static QPtrDict<DMSBaseAttribute> &allObjects()
+{
+    static QPtrDict<DMSBaseAttribute> *objects = new QPtrDict<DMSBaseAttribute>(1009);
+    return *objects;
+}
+
+bool DMSBaseAttribute::exists(const DMSBaseAttribute *item)
+{
+    return allObjects().find((void *)item) != 0;
+}
+#endif
 int DMSBaseAttribute::iTimeNumber;
 
 DMSBaseAttribute::DMSBaseAttribute(QCanvas *)
@@ -112,6 +126,9 @@ DMSBaseAttribute::DMSBaseAttribute(QCanvas *)
     m_76 = objectId++;
     m_44 = false;
     m_ItemIdList.append(this);
+#ifndef __mips__
+    allObjects().insert(this, this);
+#endif
     m_84 = 1;
     m_88 = 1;
     m_92 = Qt::black;
@@ -159,6 +176,9 @@ DMSBaseAttribute::DMSBaseAttribute(QCanvas *)
 
 DMSBaseAttribute::~DMSBaseAttribute()
 {
+#ifndef __mips__
+    allObjects().remove(this);
+#endif
     if (m_128)
         delete m_128;
     removeObjectName(m_124);

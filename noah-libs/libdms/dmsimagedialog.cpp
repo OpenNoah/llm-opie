@@ -19,6 +19,7 @@
 #include "dmsglobals.h"
 #include "dmsimagedialog.h"
 #include "nmqdialog.h"
+#include "dmshostinit.h"
 
 void DMSImageDialog::delelteProgressBar()
 {
@@ -162,17 +163,26 @@ int DMSImageDialog::scanHeaderPNG(QFile &file, bool &tooBig)
 
 void DMSImageDialog::ScalePixmap(int n, int n2)
 {
+#ifndef __mips__
+    if (!m_256) // the vendor crashes when 预览 is pressed before the picture is loaded
+        return;
+#endif
     m_240.convertFromImage(m_256->smoothScale(n, n2));
 }
 
 void DMSImageDialog::createThread()
 {
+#ifndef __mips__
+    // Vendor: a thread, which sets texts and deletes the progress bar while the main thread may be painting.
+    TTSThread(this);
+#else
     pthread_t thread;
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setscope(&attr, PTHREAD_SCOPE_SYSTEM);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     pthread_create(&thread, 0, TTSThread, this);
+#endif
 }
 
 void DMSProgressBar::addNumber()
@@ -194,7 +204,7 @@ bool DMSImageDialog::scanHeaderJPG(QFile &, bool &tooBig)
         in.seekg(0, std::ios::end);
         int size = in.tellg();
         in.seekg(0, std::ios::beg);
-        unsigned char buf[4];
+        unsigned char buf[4] HOST_ZERO;     // vendor: not set where the file ends within the size
         unsigned char c = 0;
         if (size > 0) {
             unsigned char c1 = in.get();

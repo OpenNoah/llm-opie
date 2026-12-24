@@ -13,6 +13,13 @@
 #include "dmspoint.h"
 #include "dmsvariables.h"
 
+// An object may have deleted others of the list with itself (DMSVectorOP); the vendor deletes them twice.
+#ifdef __mips__
+#define DELETE_ITEM(item) delete item
+#else
+#define DELETE_ITEM(item) if (DMSBaseAttribute::exists(item)) delete item
+#endif
+
 DMSObjectList::DMSObjectList()
 {
     m_4.setAutoDelete(false);
@@ -32,10 +39,10 @@ void DMSObjectList::initialize()
 {
     DMSBaseAttribute *item;
     for (item = m_36.first(); item; item = m_36.next())
-        delete item;
+        DELETE_ITEM(item);
     m_36.clear();
     for (item = m_4.last(); item; item = m_4.prev())
-        delete item;
+        DELETE_ITEM(item);
     m_4.clear();
     m_68 = false;
 }
@@ -44,10 +51,10 @@ void DMSObjectList::deleteItems()
 {
     DMSBaseAttribute *item;
     for (item = m_36.first(); item; item = m_36.next())
-        delete item;
+        DELETE_ITEM(item);
     m_36.clear();
     for (item = m_4.last(); item; item = m_4.prev())
-        delete item;
+        DELETE_ITEM(item);
     m_4.clear();
 }
 
@@ -55,9 +62,9 @@ void DMSObjectList::removeAllItem()
 {
     DMSBaseAttribute *item;
     for (item = m_36.first(); item; item = m_36.next())
-        delete item;
+        DELETE_ITEM(item);
     for (item = m_4.last(); item; item = m_4.prev())
-        delete item;
+        DELETE_ITEM(item);
 }
 
 void DMSObjectList::addToList(DMSBaseAttribute *item)
