@@ -104,30 +104,6 @@ MilClock::MilClock(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     setSizePolicy(QSizePolicy());
 }
 
-MilClock::~MilClock()
-{
-    if (m_pResetBtn) {
-        delete m_pResetBtn;
-        m_pResetBtn = 0;
-    }
-    if (m_pRecordBtn) {
-        delete m_pRecordBtn;
-        m_pRecordBtn = 0;
-    }
-    if (m_pStartBtn) {
-        delete m_pStartBtn;
-        m_pStartBtn = 0;
-    }
-    if (m_pRecordList) {
-        delete m_pRecordList;
-        m_pRecordList = 0;
-    }
-    if (m_pLcd) {
-        delete m_pLcd;
-        m_pLcd = 0;
-    }
-}
-
 void MilClock::keyPressEvent(QKeyEvent *e)
 {
     if (e) {
@@ -141,49 +117,6 @@ void MilClock::keyPressEvent(QKeyEvent *e)
         else
             QWidget::keyPressEvent(e);
     }
-}
-
-void MilClock::addRecordSlot()
-{
-    if (m_stateFlag == 1 && m_recordNum < MAXNUM) {
-        QString str("   ");
-        if (m_recordNum < 10)
-            str += "0" + QString::number(m_recordNum) + "    " + readDispStr();
-        else
-            str += QString::number(m_recordNum) + "    " + readDispStr();
-        m_recordNum++;
-        m_pRecordList->insertItem(str);
-        m_pRecordList->setCurrentItem(m_recordNum - 1);
-        if (m_pRecordList->isHidden()) {
-            m_pMovie->pause();
-            m_pMovieLabel->hide();
-            m_pRecordList->show();
-            m_pRecordList->setFocus();
-        }
-        if (m_recordNum == MAXNUM)
-            m_pRecordBtn->setEnabled(false);
-    } else
-        qDebug("not proceed status , or m_recordNum bigger than MAXNUM");
-}
-
-void MilClock::resetSlot()
-{
-    if (m_stateFlag == 2) {
-        m_pStartBtn->setText(tr("开始"));
-        m_pRecordBtn->setEnabled(false);
-        m_pResetBtn->setEnabled(false);
-        m_pRecordList->clear();
-        m_pMovie->unpause();
-        m_pMovieLabel->show();
-        m_pRecordList->hide();
-        setBackgroundPixmap(QPixmap(g_Path + PicPath + "background_1.png"));
-        m_recordNum = 0;
-        m_count = 0;
-        m_seconds = 0;
-        m_stateFlag = 0;
-        setTimeText();
-    } else
-        qDebug("do not receive m_pResetBtn");
 }
 
 void MilClock::addCount()
@@ -270,6 +203,49 @@ void MilClock::startSlot()
     }
 }
 
+void MilClock::addRecordSlot()
+{
+    if (m_stateFlag == 1 && m_recordNum < MAXNUM) {
+        QString str("   ");
+        if (m_recordNum < 10)
+            str += "0" + QString::number(m_recordNum) + "    " + readDispStr();
+        else
+            str += QString::number(m_recordNum) + "    " + readDispStr();
+        m_recordNum++;
+        m_pRecordList->insertItem(str);
+        m_pRecordList->setCurrentItem(m_recordNum - 1);
+        if (m_pRecordList->isHidden()) {
+            m_pMovie->pause();
+            m_pMovieLabel->hide();
+            m_pRecordList->show();
+            m_pRecordList->setFocus();
+        }
+        if (m_recordNum == MAXNUM)
+            m_pRecordBtn->setEnabled(false);
+    } else
+        qDebug("not proceed status , or m_recordNum bigger than MAXNUM");
+}
+
+void MilClock::resetSlot()
+{
+    if (m_stateFlag == 2) {
+        m_pStartBtn->setText(tr("开始"));
+        m_pRecordBtn->setEnabled(false);
+        m_pResetBtn->setEnabled(false);
+        m_pRecordList->clear();
+        m_pMovie->unpause();
+        m_pMovieLabel->show();
+        m_pRecordList->hide();
+        setBackgroundPixmap(QPixmap(g_Path + PicPath + "background_1.png"));
+        m_recordNum = 0;
+        m_count = 0;
+        m_seconds = 0;
+        m_stateFlag = 0;
+        setTimeText();
+    } else
+        qDebug("do not receive m_pResetBtn");
+}
+
 bool MilClock::eventFilter(QObject *o, QEvent *e)
 {
     if (e->type() == QEvent::KeyPress) {
@@ -281,6 +257,30 @@ bool MilClock::eventFilter(QObject *o, QEvent *e)
             return QWidget::eventFilter(o, e);
     } else
         return QWidget::eventFilter(o, e);
+}
+
+MilClock::~MilClock()
+{
+    if (m_pResetBtn) {
+        delete m_pResetBtn;
+        m_pResetBtn = 0;
+    }
+    if (m_pRecordBtn) {
+        delete m_pRecordBtn;
+        m_pRecordBtn = 0;
+    }
+    if (m_pStartBtn) {
+        delete m_pStartBtn;
+        m_pStartBtn = 0;
+    }
+    if (m_pRecordList) {
+        delete m_pRecordList;
+        m_pRecordList = 0;
+    }
+    if (m_pLcd) {
+        delete m_pLcd;
+        m_pLcd = 0;
+    }
 }
 
 void MilClock::resizeEvent(QResizeEvent *e)

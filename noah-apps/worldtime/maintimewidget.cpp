@@ -2,10 +2,34 @@
 #include <qlcdnumber.h>
 #include <qpalette.h>
 #include <qpixmap.h>
+#include <qpe/qpeapplication.h>
 #include "global.h"
 #include "cityname.h"
 #include "maintimewidget.h"
 #include "mycombobox.h"
+void MainTimeWidget::setTimeRegion(int region)
+{
+    m_region = region;
+    m_city->setText(tr(s_cityName[region].latin1()));
+}
+
+void MainTimeWidget::setDateTimeLab(const QDateTime &dt)
+{
+    QDate date = dt.date();
+    QTime time = dt.time();
+    int week = date.dayOfWeek();
+    QString str;
+    if (m_dateTime.date() != date) {
+        qDebug("date is %s", m_dateTime.toString().latin1());
+        qDebug("===========init Date==========");
+        str = QString::number(date.year()) + "-" + QString::number(date.month()) + "-"
+              + QString::number(date.day()) + " (" + s_weekName[week - 1] + ") ";
+        m_dateLabel->setText(tr(str.latin1()));
+    }
+    m_timeLcd->display(time.toString());
+    m_dateTime = dt;
+}
+
 
 MainTimeWidget::MainTimeWidget(int id, int region, const QDateTime &dt, QString pic, QWidget *parent, const char *name)
     : QWidget(parent, name)
@@ -36,39 +60,6 @@ MainTimeWidget::MainTimeWidget(int id, int region, const QDateTime &dt, QString 
     connect(m_city, SIGNAL(sigDispList()), this, SLOT(dispCityNameList()));
 }
 
-MainTimeWidget::~MainTimeWidget()
-{
-    if (m_timeLcd) {
-        delete m_timeLcd;
-        m_timeLcd = 0;
-    }
-    if (m_frame) {
-        delete m_frame;
-        m_frame = 0;
-    }
-    if (m_city) {
-        delete m_city;
-        m_city = 0;
-    }
-}
-
-void MainTimeWidget::setDateTimeLab(const QDateTime &dt)
-{
-    QDate date = dt.date();
-    QTime time = dt.time();
-    int week = date.dayOfWeek();
-    QString str;
-    if (m_dateTime.date() != date) {
-        qDebug("date is %s", m_dateTime.toString().latin1());
-        qDebug("===========init Date==========");
-        str = QString::number(date.year()) + "-" + QString::number(date.month()) + "-"
-              + QString::number(date.day()) + " (" + s_weekName[week - 1] + ") ";
-        m_dateLabel->setText(tr(str.latin1()));
-    }
-    m_timeLcd->display(time.toString());
-    m_dateTime = dt;
-}
-
 void MainTimeWidget::initDateTimeLab(const QDateTime &dt)
 {
     m_dateTime = dt;
@@ -80,12 +71,6 @@ void MainTimeWidget::initDateTimeLab(const QDateTime &dt)
           + QString::number(date.day()) + " (" + s_weekName[week - 1] + ") ";
     m_dateLabel->setText(tr(str.latin1()));
     m_timeLcd->display(time.toString());
-}
-
-void MainTimeWidget::setTimeRegion(int region)
-{
-    m_region = region;
-    m_city->setText(tr(s_cityName[region].latin1()));
 }
 
 void MainTimeWidget::keyPressEvent(QKeyEvent *e)
@@ -104,6 +89,22 @@ void MainTimeWidget::keyPressEvent(QKeyEvent *e)
             emit sigKeyPress(m_id, region);
         } else
             QWidget::keyPressEvent(e);
+    }
+}
+
+MainTimeWidget::~MainTimeWidget()
+{
+    if (m_timeLcd) {
+        delete m_timeLcd;
+        m_timeLcd = 0;
+    }
+    if (m_frame) {
+        delete m_frame;
+        m_frame = 0;
+    }
+    if (m_city) {
+        delete m_city;
+        m_city = 0;
     }
 }
 
@@ -127,11 +128,11 @@ bool MainTimeWidget::eventFilter(QObject *o, QEvent *e)
     return QWidget::eventFilter(o, e);
 }
 
-void MainTimeWidget::resizeEvent(QResizeEvent *)
-{
-}
-
 void MainTimeWidget::setSubFocus()
 {
     m_city->setFocus();
+}
+
+void MainTimeWidget::resizeEvent(QResizeEvent *)
+{
 }

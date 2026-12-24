@@ -29,16 +29,6 @@ MyComboBox::MyComboBox(QWidget *parent, const char *name)
     connect(m_button, SIGNAL(clicked()), this, SLOT(carryOutBut()));
 }
 
-MyComboBox::~MyComboBox()
-{
-    delete m_layout;
-    m_layout = 0;
-    delete m_text;
-    m_text = 0;
-    delete m_button;
-    m_button = 0;
-}
-
 void MyComboBox::keyPressEvent(QKeyEvent *e)
 {
     if (e) {
@@ -47,6 +37,16 @@ void MyComboBox::keyPressEvent(QKeyEvent *e)
         else
             QWidget::keyPressEvent(e);
     }
+}
+
+MyComboBox::~MyComboBox()
+{
+    delete m_layout;
+    m_layout = 0;
+    delete m_text;
+    m_text = 0;
+    delete m_button;
+    m_button = 0;
 }
 
 void MyComboBox::setBackgroundPixmap(const QPixmap &pixmap)
@@ -75,9 +75,9 @@ bool MyComboBox::eventFilter(QObject *o, QEvent *e)
     return QLabel::eventFilter(o, e);
 }
 
-void MyComboBox::focusOutEvent(QFocusEvent *)
+void MyComboBox::setText(const QString &text)
 {
-    setLineWidth(1);
+    m_text->setText(text);
 }
 
 void MyComboBox::focusInEvent(QFocusEvent *)
@@ -85,7 +85,7 @@ void MyComboBox::focusInEvent(QFocusEvent *)
     setLineWidth(2);
 }
 
-void MyComboBox::setText(const QString &text)
+void MyComboBox::focusOutEvent(QFocusEvent *)
 {
-    m_text->setText(text);
+    setLineWidth(1);
 }

@@ -53,26 +53,6 @@ WorldTimeWidget::WorldTimeWidget(QWidget *parent, const char *name, WFlags f, bo
     setSizePolicy(QSizePolicy());
 }
 
-WorldTimeWidget::~WorldTimeWidget()
-{
-    if (m_third) {
-        delete m_third;
-        m_third = 0;
-    }
-    if (m_second) {
-        delete m_second;
-        m_second = 0;
-    }
-    if (m_first) {
-        delete m_first;
-        m_first = 0;
-    }
-    if (m_cityList) {
-        delete m_cityList;
-        m_cityList = 0;
-    }
-}
-
 void WorldTimeWidget::initProperty()
 {
     // the vendor's slip: timerEvent reads TimeSetting, which corrects the difference after a second
@@ -167,6 +147,26 @@ void WorldTimeWidget::keyPressEvent(QKeyEvent *e)
             }
         } else
             QWidget::keyPressEvent(e);
+    }
+}
+
+WorldTimeWidget::~WorldTimeWidget()
+{
+    if (m_third) {
+        delete m_third;
+        m_third = 0;
+    }
+    if (m_second) {
+        delete m_second;
+        m_second = 0;
+    }
+    if (m_first) {
+        delete m_first;
+        m_first = 0;
+    }
+    if (m_cityList) {
+        delete m_cityList;
+        m_cityList = 0;
     }
 }
 
