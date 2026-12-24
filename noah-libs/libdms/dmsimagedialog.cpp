@@ -63,15 +63,28 @@ void DMSImageDialog::loadPixmap()
         m_276 = 1;
         return;
     }
+#ifndef NOAH_HOST_PORT      // larger than the screen: the vendor leaves the dialog empty, without a word
     if (tooBig) {
         m_276 = 2;
         return;
     }
+#endif
     m_240.load(m_268);
     m_256 = new QImage(m_268);
+#ifdef NOAH_HOST_PORT
+    if (m_256->isNull()) {
+        m_276 = 1;
+        return;
+    }
+#endif
     m_260 = m_240.width();
     m_264 = m_240.height();
     if (m_260 > 180 || m_264 > 180) {
+#ifdef NOAH_HOST_PORT       // keep the proportions
+        const int longer = QMAX(m_260, m_264);
+        m_260 = QMAX(1, m_260 * 180 / longer);
+        m_264 = QMAX(1, m_264 * 180 / longer);
+#endif
         if (m_260 > 180)
             m_260 = 180;
         if (m_264 > 180)
@@ -221,7 +234,11 @@ bool DMSImageDialog::scanHeaderJPG(QFile &, bool &tooBig)
     int w = 0;
     bool found = false;
     {
+#ifdef NOAH_HOST_PORT       // latin1() loses Chinese names
+        std::ifstream in(QFile::encodeName(m_268).data(), std::ios::in | std::ios::binary);
+#else
         std::ifstream in(m_268.latin1(), std::ios::in | std::ios::binary);
+#endif
         in.seekg(0, std::ios::end);
         int size = in.tellg();
         in.seekg(0, std::ios::beg);

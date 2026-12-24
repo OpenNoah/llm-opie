@@ -1968,7 +1968,11 @@ QString DMSHandle::openImageDialog()
         return name;
     s_fileBrowser = new NMFileBrowser(0, 0, false, 0);
     QString dir = QObject::tr(DMSPATH);
+#ifdef NOAH_HOST_PORT
+    QString filter = "*.png;*.xpm;*.bmp;*.jpg";     // the dialog reads them too
+#else
     QString filter = "*.png;*.xpm;*.bmp";
+#endif
     s_fileBrowser->setDir(dir);
     s_fileBrowser->setNameFilter(filter);
     s_fileBrowser->setMultiSelection(false);
