@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -72,7 +73,7 @@ void CListWindow::loadData()
     if (m_bin->error() != 0)
         return;
     char *text = 0;
-    FILE *fp = fopen(m_bin->fileName().latin1(), "rb");
+    FILE *fp = fopen(NOAH_PATH_C(m_bin->fileName().latin1()), "rb");
     if (fp == NULL)
         return;
     unsigned char type;

@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qlabel.h>
 #include <qpixmap.h>
 #include <qcombobox.h>
@@ -20,6 +21,7 @@ const char *arGroup[] = { "第一组", "第二组", "第三组", "第四组", "�
 ZJGSSelect::ZJGSSelect(int background, QWidget *parent, const char *name)
     : NMQWidget(parent, name, WType_TopLevel | WStyle_Dialog)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);

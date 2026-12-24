@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qimage.h>
 #include <qlabel.h>
 #include <qpixmap.h>
@@ -16,6 +17,7 @@
 ctEditor::ctEditor(const QString &text, QWidget *parent, const char *name, bool modal, WFlags f)
     : NMQDialog(parent, name, modal, WStyle_Customize, TRUE), m_text(text)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(tr("自定义"));
     QImage image = Resource::loadImage("np1000/CourseTable/popupbg");
     QPixmap pixmap;

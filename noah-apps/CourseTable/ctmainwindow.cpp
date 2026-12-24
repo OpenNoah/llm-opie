@@ -3,6 +3,8 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -24,6 +26,7 @@
 CTMainWindow::CTMainWindow(QWidget *parent, const char *name, bool modal, WFlags f)
     : NMQDialog(parent, name, modal, f, TRUE)
 {
+    NOAH_VIEW_SCALED(this)
     clearWFlags(WStyle_Minimize);
     initLessons();
     initUI();
@@ -84,7 +87,7 @@ void CTMainWindow::readLessons()
     char path[256];
     strcpy(path, s_settingsPath.latin1());
     strcat(path, name.ascii());
-    FILE *fp = fopen(path, "rb");
+    FILE *fp = fopen(NOAH_PATH_C(path), "rb");
     if (!fp)
         return;
     fseek(fp, 0, SEEK_END);
@@ -135,7 +138,7 @@ void CTMainWindow::saveLessons()
     char path[256];
     strcpy(path, s_settingsPath.latin1());
     strcat(path, name.ascii());
-    FILE *fp = fopen(path, "wb");
+    FILE *fp = fopen(NOAH_PATH_C(path), "wb");
     if (!fp)
         return;
     QString all = s_fileHead.arg((UINT32)CT_DAYS).arg((UINT32)CT_LESSONS);

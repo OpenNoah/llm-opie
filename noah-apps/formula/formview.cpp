@@ -1,4 +1,5 @@
 // The formulas (formula). Reconstructed from the vendor's binary.
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <iostream>
 #include <qapplication.h>
 #include <qimage.h>
@@ -13,6 +14,7 @@
 NK2FormView::NK2FormView(NK2Driver *driver, NK2Dir *dir, QWidget *parent, char *name, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, name, modal, f | WRepaintNoErase, hasTaskBar)
 {
+    NOAH_VIEW_SCALED(this)
     m_driver = driver;
     m_dir = dir;
     setCaption(tr("公式学习"));

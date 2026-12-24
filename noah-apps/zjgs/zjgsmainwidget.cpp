@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <ctype.h>
 #include <stdlib.h>
 #include <qlabel.h>
@@ -29,6 +30,7 @@ const char *selectBackgroundPic[] = {
 ZJGSMainWidget::ZJGSMainWidget(int background, int group, int degree, QWidget *parent, const char *name)
     : NMQWidget(parent, name, WType_TopLevel | WStyle_Dialog)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     qt_vendor_reserved = FALSE;
     m_pBottomBar = 0;
@@ -78,6 +80,7 @@ ZJGSMainWidget::ZJGSMainWidget(int background, int group, int degree, QWidget *p
 ZJGSMainWidget::ZJGSMainWidget(int background, int group, int groups, bool own, QWidget *parent, const char *name)
     : NMQWidget(parent, name, WType_TopLevel | WStyle_Dialog)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     qt_vendor_reserved = FALSE;
     m_builtIn = FALSE;

@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +22,7 @@ bool g_bCanTTSSpeak;
 int main(int argc, char **argv)
 {
     QPEApplication a(argc, argv);
+    NOAH_STAGE(320, 240)
     a.setDefaultCodec(QTextCodec::codecForName("gb2312"));
     QTranslator translator(0);
     translator.load(g_ZJGS_Opie + QString("/i18n/") + QTextCodec::locale() + "/libCaptureWord.so.qm");

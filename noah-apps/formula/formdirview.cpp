@@ -1,4 +1,5 @@
 // A directory of the data file. Reconstructed from the vendor's binary.
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <iostream>
 #include <stdio.h>
 #include <qapplication.h>
@@ -16,6 +17,7 @@
 NK2FormDirView::NK2FormDirView(NK2Driver *driver, NK2Dir *dir, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, name, true, f, hasTaskBar)
 {
+    NOAH_VIEW_SCALED(this)
     m_driver = driver;
     m_dir = dir;
     setCaption(tr("公式学习"));

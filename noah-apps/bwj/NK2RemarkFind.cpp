@@ -86,10 +86,20 @@ void NK2RemarkFind::to_FindRecord()
                 box.exec();
             }
         }
+#ifdef NOAH_HOST_PORT
+        QValueList<int> ids;    // the notes' own numbers: 1..rows misses some after a deletion
+        for (int row = 1; r == SQLITE_OK && row <= rows; row++)
+            ids.append(QString(table[row]).toInt());
+#endif
         sqlite3_free(sql);
         sqlite3_free_table(table);
         QValueList<int> list;
+#ifdef NOAH_HOST_PORT
+        for (QValueList<int>::Iterator it = ids.begin(); it != ids.end(); ++it) {
+            const long i = *it;
+#else
         for (long i = 1; i <= rows; i++) {
+#endif
             QString s = getRecordAllData(i);
             if (s.find(key) != -1)
                 list.append(i);

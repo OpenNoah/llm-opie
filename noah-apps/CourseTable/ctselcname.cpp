@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qfont.h>
 #include <qimage.h>
 #include <qlayout.h>
@@ -16,6 +17,7 @@
 ctSelCName::ctSelCName(QWidget *parent, const char *name, bool modal, WFlags f)
     : NMQDialog(parent, name, modal, f, TRUE)
 {
+    NOAH_VIEW_SCALED(this)
     clearWFlags(WStyle_ContextHelp);
     setCaption(tr("课程选择"));
     clearWFlags(WStyle_Minimize);

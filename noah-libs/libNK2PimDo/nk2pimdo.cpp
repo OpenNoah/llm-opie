@@ -32,8 +32,16 @@ bool PimDiskIsFull()
 // error; a path of about 60 characters overruns cmd.
 int NK2PimDelRecInRam( const char *db, const char *table, int oid )
 {
-#ifdef NOAH_HOST_PORT       // no copies through a shell: the entry stays
-    return 2;
+#ifdef NOAH_HOST_PORT       // in the file itself, no copies through a shell
+    sqlite3 *file = 0;
+    int result = sqlite3_open( NOAH_PATH_C( db ), &file );
+    if ( result == 0 ) {
+        char *del = sqlite3_mprintf( "DELETE FROM %q WHERE OID = %u;", table, oid );
+        result = sqlite3_exec( file, del, 0, 0, 0 );
+        sqlite3_free( del );
+    }
+    sqlite3_close( file );
+    return result ? 2 : 0;
 #endif
     char *tmp = tmpnam( 0 );
 #ifdef __mips__

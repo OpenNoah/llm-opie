@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <stdio.h>
 #include <qlabel.h>
 #include <qpixmap.h>
@@ -16,6 +17,7 @@
 ZJGSSelectJzsx::ZJGSSelectJzsx(int background, int count, int groups, QWidget *parent, const char *name)
     : NMQWidget(parent, name, WType_TopLevel | WStyle_Dialog)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);

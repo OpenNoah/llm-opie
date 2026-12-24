@@ -3,6 +3,8 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdio.h>
 #include <qfile.h>
 #include <qlabel.h>
@@ -30,6 +32,7 @@ std::vector<QString> strTSentence;
 ZJGSSelectStorage::ZJGSSelectStorage(QWidget *parent, const char *name)
     : NMQWidget(parent, name)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     clearWFlags(WStyle_Minimize);
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
@@ -125,6 +128,9 @@ void ZJGSSelectStorage::OkClick()
 {
     int background = m_pBackground->currentItem();
     int storage = m_pStorage->currentItem();
+#ifdef NOAH_HOST_PORT
+    m_ok = TRUE;                // one failure blocked it until the next start
+#endif
     if (storage == 0) {
         m_pSelect = new ZJGSSelect(background, this, "select2");
         if (!m_pSelect) {
@@ -170,7 +176,7 @@ void ZJGSSelectStorage::openDB()
 
 QString ZJGSSelectStorage::readDataFromDB()
 {
-    int r = sqlite3_open(JZSX_DB, &m_db);
+    int r = sqlite3_open(NOAH_PATH_C(JZSX_DB), &m_db);
     if (r != SQLITE_OK) {
         QMessageBox::warning(0, GBK("警告"), GBK("不能打开数据文件!"), GBK("确定"));
         m_ok = FALSE;
@@ -218,6 +224,10 @@ QString &ZJGSSelectStorage::compareSentence(QString &all, const QString &s)
     int last = 0;
     do {
         pos = s.find("<br>", pos) + 4;
+#ifdef NOAH_HOST_PORT
+        if (pos == 3)           // no <br>: went round for ever
+            break;
+#endif
         if (pos != 1) {                     // sic (vendor): no <br> gives 3
             if (last == 0)
                 one = s.mid(0, pos);
@@ -236,6 +246,9 @@ void ZJGSSelectStorage::splitGroup(QString all)
 {
     QString group = "";
     int n = 0;
+#ifdef NOAH_HOST_PORT
+    strTSentence.clear();       // the groups of the last time stayed
+#endif
     while (all.length() != 0) {
         n++;
         int pos = all.find("<br>");

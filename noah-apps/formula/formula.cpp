@@ -1,4 +1,5 @@
 // The window of 公式学习 (formula). Reconstructed from the vendor's binary.
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <iostream>
 #include <qapplication.h>
 #include <qimage.h>
@@ -22,6 +23,7 @@ static QString s_hand("pionter.png");
 NK2Formula::NK2Formula(QWidget *parent, const char *name)
     : QWidget(parent, name)
 {
+    NOAH_VIEW_SCALED(this)
     setFixedSize(320, 214);
     setCaption(tr("公式学习"));
     QCopEnvelope("QPE/TaskBar", "showTaskBar()");

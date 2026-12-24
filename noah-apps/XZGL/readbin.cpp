@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary. Numbers are little endian, of 2 to 4 bytes.
  */
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdio.h>
 #include <math.h>
 #include <qfile.h>
@@ -37,7 +38,7 @@ int CReadBin::parse()
 {
     if (m_file == QString::null || !QFile::exists(m_file))
         return NotExist;
-    FILE *fp = fopen(m_file.latin1(), "rb");
+    FILE *fp = fopen(NOAH_PATH_C(m_file.latin1()), "rb");
     if (fp == NULL)
         return OpenFailed;
 

@@ -1,5 +1,6 @@
 // A picture of the data file. Reconstructed from the vendor's binary.
 #include <iostream>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qapplication.h>
 #include <qlabel.h>
 #include <qlayout.h>
@@ -12,6 +13,7 @@
 NK2FormPictureView::NK2FormPictureView(NK2Driver *driver, NK2Dir *dir, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, name, modal, f, hasTaskBar)
 {
+    NOAH_VIEW_SCALED(this)
     m_driver = driver;
     m_dir = dir;
     setCaption(tr("公式学习"));

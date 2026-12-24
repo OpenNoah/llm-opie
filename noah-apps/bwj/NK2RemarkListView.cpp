@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <iostream>
 #include <unistd.h>
 #include <qlabel.h>
@@ -194,7 +195,7 @@ void NK2RemarkListView::NK2PimDelRecForFull()
     unsigned long id = currentItem()->text(2).toUInt();
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(REMARK_DB, REMARK_TABLE, id);
-    sqlite3_open(REMARK_DB, &ptDBHandle);
+    sqlite3_open(NOAH_PATH_C(REMARK_DB), &ptDBHandle);
     if (m_deleting)
         m_deleting->hide();
     emit DataBaseChaged();

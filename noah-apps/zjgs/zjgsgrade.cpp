@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qlabel.h>
 #include <qpalette.h>
 #include <qpixmap.h>
@@ -18,6 +19,7 @@ const char *selectBackgroundPicGrade[] = {
 ZJGSGrade::ZJGSGrade(int background, QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE)
 {
+    NOAH_VIEW_SCALED(this)
     setCaption(QTextCodec::codecForName("gb2312")->toUnicode("造句高手"));
     clearWFlags(WStyle_Minimize);
     qt_vendor_reserved = FALSE;

@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qlabel.h>
 #include <qmovie.h>
 #include <qpixmap.h>
@@ -13,6 +14,7 @@
 ZJGSAnswerResult::ZJGSAnswerResult(T_Dlg_Type type, int score, bool ok, QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WStyle_Customize), m_unused(0)
 {
+    NOAH_VIEW_SCALED(this)
     QString s = "";
     m_score = score;
     m_ok = ok;
