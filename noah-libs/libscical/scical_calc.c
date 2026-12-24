@@ -1241,6 +1241,10 @@ void FormulaButton(int param)
                         depth++;
                     else if (disp[i] == ')')
                         depth--;
+#ifdef NOAH_HOST_PORT
+                    if (depth < 0)      /* 1)+(2 */
+                        goto error;
+#endif
                 }
                 if (depth != 0)
                     goto error;
@@ -1320,6 +1324,17 @@ void FormulaButton(int param)
     iCalCurKey = param;
     if (len >= 1015)
         return;
+#ifdef NOAH_HOST_PORT
+    /* A sign before a bracket or a function: the parser knows signs of numbers
+     * only, so it becomes -1x. Not behind / and the like, where that is wrong. */
+    if (iCalOpIndex == 7 && (t == 1 || t == 4) && len > 0 &&
+        (len == 1 || strchr("(+-x", disp[len - 2]))) {
+        strcat(disp, "1");
+        strcat(disp, formula[37].text);
+        len += 2;
+        iCalOpIndex = 5;
+    }
+#endif
     switch (iCalOpIndex) {
     case 0: case 1: case 4:
         if (t == 1 || t == 3 || t == 4 || t == 7 || t == 8 || t == 9) {

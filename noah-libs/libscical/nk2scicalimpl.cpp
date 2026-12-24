@@ -159,6 +159,11 @@ void NK2ScicalImpl::keyPressEvent( QKeyEvent *e )
         if ( c && ( p = strchr( digits, c ) ) ) {
             if ( ( b = grp0.find( p - digits ) ) && b->isEnabled() )
                 dealDigitBtnGrp( p - digits );
+        } else if ( c == '-' && iCalType == 1 && ( iCalOpIndex == 0 || iCalOpIndex == 1 ||
+                    iCalOpIndex == 4 || iCalOpIndex == 5 ) ) {
+            // where a number starts: the sign, the +/- button
+            if ( ( b = grp4.find( 8 ) ) && b->isEnabled() )
+                dealOneFuncBtnGrp( 8 );
         } else if ( c && ( p = strchr( ops, c ) ) ) {
             if ( ( b = grp3.find( p - ops ) ) && b->isEnabled() )
                 dealStdBtnGrp( p - ops );

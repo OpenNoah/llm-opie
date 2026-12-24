@@ -1361,6 +1361,19 @@ CalcStack strtoin(unsigned char *s)
  * push does not check malloc and writes through NULL (qemu -strace on "1+2)": ENOMEM,
  * then SIGSEGV at address 0).
  * Not identical: registers, scheduling and block order; same calls and tests. */
+#ifdef NOAH_HOST_PORT
+/* A function, written in front of its argument. */
+static int isfunction(int type)
+{
+    switch (type) {
+    case 22: case 23: case 24: case 25: case 26:    /* mod or and xor lsh */
+    case 29: case 34: case 36: case 39:             /* ! ^ root % */
+        return 0;
+    }
+    return type >= 7 && type <= 40;
+}
+#endif
+
 CalcStack intopost(CalcStack *in)
 {
     CalcStack post, ops;
@@ -1372,12 +1385,31 @@ CalcStack intopost(CalcStack *in)
         if (p->d.type == 2) {
             /* RE: vendor: no empty-stack check here (see above) */
             top = pop(&ops);
+#ifdef NOAH_HOST_PORT
+            while (top.type != 1 && top.type != -1) {
+                push(&post, top);
+                top = pop(&ops);
+            }
+            /* The brackets were a function's: it is done, before a ^, ! or %
+             * behind them. The vendor calculates sin(30)^2 as sin(30^2). */
+            top = pop(&ops);
+            if (isfunction(top.type))
+                push(&post, top);
+            else if (top.type != -1)
+                push(&ops, top);
+#else
             while (top.type != 1) {
                 push(&post, top);
                 top = pop(&ops);
             }
+#endif
         } else if (p->d.type == 1) {
             push(&ops, p->d);
+#ifdef NOAH_HOST_PORT
+        } else if (p->d.type == 29) {
+            /* ! belongs to the number or bracket in front of it: 3^2! is 3^(2!) */
+            push(&post, p->d);
+#endif
         } else if (p->d.type != 0) {
             top = pop(&ops);
             while (top.type != -1) {
