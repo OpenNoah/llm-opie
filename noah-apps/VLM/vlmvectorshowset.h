@@ -2,6 +2,7 @@
 #define VLMVECTORSHOWSET_H
 
 #include <nmqdialog.h>
+#include "nk2pub.h"
 
 class QPushButton;
 class QWidget;

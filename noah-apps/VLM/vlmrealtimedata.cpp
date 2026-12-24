@@ -21,7 +21,6 @@
 VLMRealTimeData* VLMRealTimeData::s_pWindow;
 
 /* The NK2 picture directory every unit gets, unused here (0x6deb34). */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 static QRect s_speedRect(3, 71, 50, 50);    /* 0x6deb38 */
 static QRect s_accelRect(3, 156, 50, 50);   /* 0x6deb48 */

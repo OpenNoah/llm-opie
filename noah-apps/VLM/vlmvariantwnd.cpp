@@ -15,7 +15,6 @@
 
 /* The unit's static initialiser: the NK2 picture directory every unit
  * gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* GBK. */
 static const char* const s_btnIcons[] = { "add", "edit", "delete" };
@@ -34,6 +33,11 @@ static const char* const s_columns[] = {
     "\xcb\xb5\xc3\xf7",                             /* 说明 */
 };
 static const int s_widths[] = { 105, 56, 155 };
+
+/* Nobody calls it, the name is ours. */
+void VLMVariantWnd::unused1()
+{
+}
 
 void VLMVariantWnd::closeEvent(QCloseEvent* e)
 {

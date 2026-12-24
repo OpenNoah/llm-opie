@@ -20,6 +20,12 @@ VLMNumLineEdit::VLMNumLineEdit(double value, QWidget* parent, const char* name)
     setText(QString::number(value));
 }
 
+VLMNumLineEdit::VLMNumLineEdit(float value, QWidget* parent, const char* name)
+    : VLLineEdit(parent, name)
+{
+    setText(QString::number(value));
+}
+
 /* @0x494830 */
 VLMNumLineEdit::VLMNumLineEdit(int value, QWidget* parent, const char* name)
     : VLLineEdit(parent, name)

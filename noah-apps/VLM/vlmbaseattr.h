@@ -15,6 +15,7 @@
  */
 
 #include <qwidget.h>
+#include "nk2pub.h"
 
 class QLabel;
 class QCheckBox;

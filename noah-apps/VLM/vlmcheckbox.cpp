@@ -44,6 +44,17 @@ void vlmCheckBox::vlmReleased()
     pReleased();
 }
 
+/* Nobody calls it. */
+void vlmCheckBox::setChecked(double k)
+{
+    qDebug("double k == %f", k);
+    if (k > 0)
+        m_b172 = true;
+    else
+        m_b172 = false;
+    setChecked(m_b172);
+}
+
 /* @0x492f54 */
 vlmCheckBox::vlmCheckBox(int size, const QString& text, QWidget* parent, const char* name)
     : QCheckBox(parent, name)

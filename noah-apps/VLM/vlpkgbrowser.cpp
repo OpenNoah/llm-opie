@@ -12,6 +12,7 @@
 #include "nk2searchfiledialog.h"
 #include "vlfilebrowser.h"
 #include "nk2skinbutton.h"
+#include <qapplication.h>
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
@@ -61,6 +62,10 @@ VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
 VLPkgBrowser::~VLPkgBrowser()
 {
     losetuploop();
+}
+
+void VLPkgBrowser::init()
+{
 }
 
 void VLPkgBrowser::showFileBrowser()

@@ -34,7 +34,10 @@
 #include <math.h>
 #include "mytoolbar.h"   /* YI_FONT_WIDTH, YI_FONT_HEIGHT */
 
-extern QString pIdName;   /* vlmsetitemphysic.cpp */
+/* the object new ones are copied from, and the name being edited */
+S_OBJ aaaa;
+QString pIdName;
+QString old_name;
 
 /* @0x474db0 */
 THINGTYPE vlmSportObjectSet::getThingType(E_CREATE_KEY key, THINGTYPE type)

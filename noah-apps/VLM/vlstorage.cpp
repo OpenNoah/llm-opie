@@ -15,6 +15,7 @@
 #include <qtextcodec.h>
 #include <qimage.h>
 #include <qvaluelist.h>
+#include "nk2pub.h"
 
 const char* VL_ERROR_MSG[17] = {
     "\xd5\xfd\xb3\xa3",                         /* 正常 */
@@ -123,6 +124,29 @@ int VLStorage::setDataData(uchar* buf, long size)
 int VLStorage::setResData(uchar* buf, long size)
 {
     return setGeneralData(&m_res, buf, size);
+}
+
+int VLStorage::getInfoData(uchar** buf, long* size)
+{
+    *buf = m_info.data;
+    *size = m_info.size;
+    m_error = 0;
+    return 0;
+}
+
+int VLStorage::getDataData(uchar** buf, long* size)
+{
+    *buf = m_data.data;
+    *size = m_data.size;
+    m_error = 0;
+    return 0;
+}
+
+int VLStorage::getResData(uchar** buf, long* size)
+{
+    *buf = m_res.data;
+    *size = m_res.size;
+    return m_error;
 }
 
 int VLStorage::outputVLData(tagVLData* d, const char* path)

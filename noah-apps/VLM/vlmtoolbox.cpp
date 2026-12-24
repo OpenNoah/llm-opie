@@ -13,13 +13,12 @@
 
 /* The unit's static initialiser (0x5bf2b0, between mousePressEvent and
  * initUI)
- * builds these. s_nk2PicDir is the copy every NK2 TU gets and is
+ * builds these. s_nk2pubPath is the copy every NK2 TU gets and is
  * unused here. Rects as stored (x1, y1)-(x2, y2):
  *   s_titleRect  (0,0)-(11,15)    the drag strip
  *   s_btnRect[0] (10,1)-(27,15)   hide
  *   s_btnRect[k] (0,19+24(k-1))-(29,41+24(k-1))  the six menus (VLE's are 2 px
  *                narrower; these reach past the 29-px widget) */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6de9e0 */
 static QRect s_titleRect(0, 0, 12, 16);                                            /* 0x6de9e4 */
 static QRect s_btnRect[7] = {                                                      /* 0x6de9f4 */
     QRect(10, 1, 18, 15),

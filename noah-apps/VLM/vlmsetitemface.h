@@ -5,6 +5,7 @@
 #include <qbuttongroup.h>
 #include <qcolor.h>
 #include "vlmthingtype.h"
+#include "nk2pub.h"
 
 class NMFileBrowser;
 class QComboBox;

@@ -48,6 +48,8 @@ public:
     ~VLMMainWindow();
 
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button);
+    void unused1();
+    void unused2();
     virtual int GetButtonWidth(WindowDecorationInterface::Button);
 
     /* .data 0x6da420: the menu texts, each row ended by "". */
@@ -122,5 +124,6 @@ void write_qstring_to_file(FILE*, QString&);
 void write_qstringlist_to_file(FILE*, QStringList&);
 void read_qstring_from_array(char* data, int* pos, QString&);
 void read_qstring_from_file(FILE*, QString&);
+void read_qstringlist_from_file(FILE*, QStringList&);
 
 #endif /* VLMMAINWINDOW_H */

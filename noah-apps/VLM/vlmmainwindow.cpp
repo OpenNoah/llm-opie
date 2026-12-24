@@ -58,11 +58,10 @@ extern QString FILE_EXTENDED_NAME;   /* vlfree.cpp (".vlm") */
 /* 0x6de7f0: the shared save dialog, created by procSave on first use. */
 NMSaveFileDialog* m_pSaveFileDlg;
 
-/* The unit's static initialiser @0x56d5e0 builds these. s_nk2PicDir is
+/* The unit's static initialiser @0x56d5e0 builds these. s_nk2pubPath is
  * the copy every NK2 unit gets and is unused here. s_titleSpace is the
  * width of the spacer button (m_btn[4]) between the menu buttons and the
  * rest: four menu buttons, six user buttons, eleven gaps. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6de7f4 */
 static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 11
                         - MENU_BUTTON_WIDTH * 4 - USER_BUTTON_WIDTH * 6;          /* 0x6de7f8 */
 static QPoint s_menuPos[4] = {                                                     /* 0x6de7fc */
@@ -107,6 +106,15 @@ void VLMMainWindow::procPartsBox()
 int VLMMainWindow::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {
     return s_titleSpace < TITLE_BUTTON_SPACE ? 0 : TITLE_BUTTON_SPACE;
+}
+
+/* Nobody calls these two, the names are ours. */
+void VLMMainWindow::unused1()
+{
+}
+
+void VLMMainWindow::unused2()
+{
 }
 
 int VLMMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
@@ -426,8 +434,8 @@ const char* VLMMainWindow::MENU_TEXTS[4][9] = {
       "" }
 };
 
-/* @0x56d99c (not exported): the list form of read_qstring_from_file. */
-static void read_qstringlist_from_file(FILE* f, QStringList& list)
+/* @0x56d99c. Nobody calls it, the name is ours: the list form of read_qstring_from_file. */
+void read_qstringlist_from_file(FILE* f, QStringList& list)
 {
     list.clear();
     int n = 0;

@@ -31,10 +31,8 @@
 #include "vlmath.h"
 #include <math.h>
 
-/* the object new ones are copied from, and the name being edited */
-S_OBJ aaaa;
-QString pIdName;
-QString old_name;
+extern QString pIdName;    /* vlmsportobjectset.cpp */
+extern QString old_name;   /* vlmsportobjectset.cpp */
 
 /* @0x494b50 */
 void vlmSetItemPhysic::setNumTextA(const QString&)

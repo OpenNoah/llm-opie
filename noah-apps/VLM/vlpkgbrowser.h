@@ -114,6 +114,7 @@ protected:
               /* @0x4cbde4 (260 B) — skeleton, 8b. */
 
 private:
+    void init();           /* empty, nobody calls it; name ours */
     void initUI();         /* @0x4cd480 (696 B) — skeleton, 8b */
     void initIconView();   /* @0x4cc34c (916 B) — INSTRUCTION-LEVEL (8f) */
     void initTitleWidgets();/* @0x4cccfc (1924 B) — INSTRUCTION-LEVEL (8j) */

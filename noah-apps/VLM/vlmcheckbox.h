@@ -15,6 +15,7 @@ public:
     void setChecked(bool a1);
     void setChecked(int a1);
     void setChecked(long a1);
+    void setChecked(double k);
     vlmCheckBox(int size, const QString& text, QWidget* parent, const char* name = 0);
     ~vlmCheckBox();
 

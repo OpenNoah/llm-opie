@@ -21,15 +21,26 @@ public:
     ~VLMDraw();
 
     void    initRun();
+    /* Nobody calls these five (empty) functions, nor runStep(), drawEqualForceFace(QPainter*),
+     * redrawDynamic() and redrawAll() below; the names are ours. */
+    void    unused1();
+    void    unused2();
+    void    unused3();
+    void    unused4();
+    void    unused5();
     QImage* dynamicObjImg();
     QImage* staticObjImg();
     void    mergeImage();
     int     runStep(VLMPainter*);
+    int     runStep();
     void    initCanvas();
     void    drawElectricPowerLine(VLMPainter*);
     QImage  drawElectricPowerLine();
     QImage  drawEqualForceFace();
+    void    drawEqualForceFace(QPainter*);
     void    runOneTime(VLMPainter*);
+    QImage* redrawDynamic();
+    QImage* redrawAll();
     QImage* preparDraw();
     void    drawFlash(VLMPainter*);
 

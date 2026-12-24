@@ -57,14 +57,15 @@ DEPFLAGS  = -MMD -MP
 #   the simulation kernel (kernel, deal_*, f_*).
 # The VL* framework files keep VLE's split.
 NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
-            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
+            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar \
             vlkeyboardpanel vllineedit
-VLMWINGROUPS = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
+VLMWINGROUPS = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd \
             vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmtablabelitem vlmlinelabel vlmnumlineedit \
             vlmguifun vlmsetitemphysic vlmsetitemface vlmsetitemdynamic vlmsetitemblink vlmsetitemvariable vlmsetitemhelp vlmsetitemvector \
+            vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
             vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata
-VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
+VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel vlcolordialog \
             vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit crichtext
 VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
@@ -77,12 +78,13 @@ TAILGROUPS = vlmkernel
 # (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
 MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
-            nk2multlineedit nk2skinlabel nk2tabbar mytoolbar vlkeyboardpanel vllineedit \
-            vlmvariantwnd vlmvarianteditwnd vlmprogramwnd vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
+            nk2multlineedit nk2skinlabel nk2tabbar nk2tabitem mytoolbar vlkeyboardpanel vllineedit \
+            vlmvariantwnd vlmvarianteditwnd vlmprogramwnd \
             vlmsportobjectset vlmlabsetclass vlmvectorshowset vlmbackpixmapset vlmelewin vlmdengshimian vlmselectobject vlmcheckbox vlmlinelabel vlmnumlineedit vlmtablabelitem \
             vlmsetitemphysic vlmsetitemface vlmsetitemdynamic vlmsetitemblink vlmsetitemvariable vlmsetitemhelp vlmsetitemvector \
+            vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
             vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata \
-            vlcolorlabel vlcolordialog colorpanelbutton vlnoteedit vlmainwnd vlpkgbrowser \
+            vlcolorlabel vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser \
             vlfilebrowser vlinstructor ctextedit \
             vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmpositionsetwnd vlmrealtimesetup vlmrealtimedata
 

@@ -3,6 +3,7 @@
 
 #include <qwidget.h>
 #include "vlmthingtype.h"
+#include "nk2pub.h"
 
 class QLabel;
 class QWidget;

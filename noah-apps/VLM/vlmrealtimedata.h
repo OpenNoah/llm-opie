@@ -3,6 +3,7 @@
 
 #include <qpoint.h>
 #include <qwidget.h>
+#include "nk2pub.h"
 
 class NK2SkinButton;
 class QLabel;

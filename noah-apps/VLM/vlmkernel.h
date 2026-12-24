@@ -78,7 +78,7 @@ extern int s_obj_no;
 extern int now_gif_frame[50];
 extern int now_gif_clock[50];
 extern S_OBJ s_obj[50];
-extern S_OBJ aaaa;            /* the object new ones are copied from (vlmsetitemphysic.cpp) */
+extern S_OBJ aaaa;            /* the object new ones are copied from (vlmsportobjectset.cpp) */
 extern S_OBJ_FORCE s_obj_force[50];
 extern int v_stopped;
 extern GU_DING_DIAN gu_ding_dian[100];

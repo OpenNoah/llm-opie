@@ -8,6 +8,7 @@
  * pointer), adjustObject (drag it), deleteObject and the property windows
  * (procObjectAttribute). Functions are in the vendor's order. */
 
+#include <qpe/config.h>
 #include "vlmcanvasview.h"
 #include "vlmcoorditem.h"
 #include "vlmpainter.h"
@@ -35,7 +36,6 @@
 /* The unit's statics, in construction order: the NK2 picture directory
  * every NK2 unit gets (unused here), the canvas messages, and the object
  * pictures. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6de9c0 */
 /* "实验室中的这种器件已经用完了!" */
 static QString s_msgNoMoreObjects("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xd5\xe2\xd6\xd6\xc6\xf7\xbc\xfe\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb!"); /* 0x6de9c4 */
 /* "变量数量溢出!" */
@@ -98,6 +98,11 @@ int VLMCanvasView::bevelContainsPoint(int no, int x, int y)
     if (dx == 0.0 || w == 0.0)
         return dy == 0.0;
     return dy / dx <= h / w;
+}
+
+/* Nobody calls it, the name is ours. */
+void VLMCanvasView::unused1()
+{
 }
 
 /* The name of object `no` of kind `key`. */
@@ -245,6 +250,12 @@ VLMCanvasView::~VLMCanvasView()
         m_image236 = 0;
     }
     VLMRealTimeData::destroyWindow();
+}
+
+/* Nobody calls it. */
+int VLMCanvasView::bevelContainsPoint(int no, QPoint p)
+{
+    return bevelContainsPoint(no, p.x(), p.y());
 }
 
 /* Drawing a new object by dragging: a dotted preview from the start
@@ -3931,6 +3942,23 @@ again:
         }
     } else
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+}
+
+/* Nobody calls the next three (createBall handles the four types itself);
+ * the names are ours. */
+void VLMCanvasView::createHuaKuai()
+{
+    createBall();
+}
+
+void VLMCanvasView::createPingBan()
+{
+    createBall();
+}
+
+void VLMCanvasView::createXieMian()
+{
+    createBall();
 }
 
 /* 点电荷: a point charge at the press position; the field lines and the

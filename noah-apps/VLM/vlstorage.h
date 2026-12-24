@@ -39,6 +39,10 @@ public:
     int  setResData(uchar* buf, long size);
 
     /* Write one blob to its own file. outputInfo is uncalled. */
+    /* Nobody calls these three. */
+    int  getResData(uchar** buf, long* size);
+    int  getDataData(uchar** buf, long* size);
+    int  getInfoData(uchar** buf, long* size);
     int  outputVLData(tagVLData* d, const char* path);
     int  outputInfo(const char* path);
     int  outputData(const char* path);

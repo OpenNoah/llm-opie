@@ -1,4 +1,4 @@
-/* crichtext.h: VLE's private copy of Qt 2.3's rich text engine.
+/* crichtext.h: VLP's private copy of Qt 2.3's rich text engine.
  *
  * The vendor compiled Qt's qrichtext.cpp / qrichtext_p.h with the classes
  * renamed (QText* -> CText*, QRichText* -> CRichText*) and a few changes,
@@ -671,7 +671,6 @@ inline CTextCharFormat* CRichTextFormatter::format() const
 {
     return m_rt0->m_rich60.formatAt( m_x16 );
 }
-
 
 /* the 32-bit layout */
 #ifdef CR_LAYOUT_CHECK

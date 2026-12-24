@@ -1,6 +1,7 @@
 /* vldeps.cpp: the lab package (VLPackage), its tag tables, the icon and
  * recent-file list items, and small text helpers. */
 #include "vldeps.h"
+#include "nk2pub.h"
 #include <qtextcodec.h>
 #include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
 #include <qfileinfo.h>  /* QFileInfo */
@@ -11,6 +12,7 @@
 #include <qwidget.h>    /* QWidget::colorGroup */
 #include <qpainter.h>   /* QPainter::drawText/setFont/setPen */
 #include <qpixmap.h>    /* QPixmap fill/save/width/height */
+#include <qiconset.h>
 #include <qfontmetrics.h> /* QFontMetrics */
 #include <qcolor.h>     /* QColor::setRgb */
 #include <qfile.h>      /* QFile::exists — string2img collision loop */
@@ -524,6 +526,16 @@ QPixmap vlmLoadPixmap(const QString& name)
         pm.load(path, 0, QPixmap::Auto);
     }
     return pm;
+}
+
+/* An icon set: name, name_clk (active), name_gry (disabled). Nobody calls it, the name is ours. */
+QIconSet vlmLoadIconSet(const QString& name)
+{
+    QIconSet set;
+    set.setPixmap(vlmLoadPixmap(name), QIconSet::Automatic, QIconSet::Normal);
+    set.setPixmap(vlmLoadPixmap(name + "_clk"), QIconSet::Automatic, QIconSet::Active);
+    set.setPixmap(vlmLoadPixmap(name + "_gry"), QIconSet::Automatic, QIconSet::Disabled);
+    return set;
 }
 
 

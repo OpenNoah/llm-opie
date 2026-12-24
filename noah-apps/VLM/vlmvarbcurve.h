@@ -16,6 +16,7 @@
 #include <qpixmap.h>
 #include <qpainter.h>
 #include <qcolor.h>
+#include "nk2pub.h"
 
 /* The vendor's moc signatures spell these out (setBgIsNull(BOOL),
  * setOriginX(INT32)), and both mangle as long. qglobal.h already has

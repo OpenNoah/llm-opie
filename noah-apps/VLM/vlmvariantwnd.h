@@ -44,6 +44,7 @@ public:
      * was chosen with 确定. */
     static bool select(bl** out, QWidget* parent);
     static void show(QWidget* parent);
+    void unused1();
 
 public slots:
     void procOkClicked();

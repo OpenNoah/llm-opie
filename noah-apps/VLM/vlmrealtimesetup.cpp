@@ -8,7 +8,6 @@
 #include <qpushbutton.h>
 #include <stdlib.h>          /* getenv */
 
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* Item 0 is 不输出数据, so the object index is the item minus 1. The
  * qDebug is the vendor's. */

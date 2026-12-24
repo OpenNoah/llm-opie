@@ -8,7 +8,6 @@
 #include <qradiobutton.h>
 #include <stdlib.h>          /* getenv */
 
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 int VLMPositionSetWnd::getPosID()
 {

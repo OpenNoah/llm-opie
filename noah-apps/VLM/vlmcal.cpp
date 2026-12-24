@@ -39,7 +39,6 @@
 
 /* The TU's own copy of the shared file-scope picture directory
  * (0x72a68c, unused here). Its init runs first in the TU's static init. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* One parsed sub-expression — 520 B. */
 struct caltreenode {

@@ -18,6 +18,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
+#include <unistd.h>         /* write */
+#include <sys/time.h>       /* gettimeofday */
+#include <qdatetime.h>
 
 /* ------------------------------------------------------------------ */
 /* path/dir globals (VLM dynsym @0x6deaf0..0x6deb0c), built in definition
@@ -34,9 +38,6 @@
 #define GBK_PASTEDIR    GBK_DEFAULTDIR "\xcc\xf9\xcd\xbc/"
 #define GBK_PICDIR      "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/" \
                         "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
-
-/* The nk2public picture directory (local, unused). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 QString PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/VLM/"; /* 0x6deaf0 */
 QString CONFIG_PATH = "/mnt/Settings/VLM/";                         /* 0x6deaf4 */
@@ -113,4 +114,48 @@ void createDefautDir()
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_PASTEPICTURE_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
     system(buf);
+}
+
+/* The three functions below are for debugging; nobody calls them and
+ * their names are ours. */
+
+/* printf with the date and time in front. (vendor: the text shares the
+ * buffer with the time stamp.) */
+int debugLog(const char* fmt, ...)
+{
+    QDate date = QDate::currentDate();
+    QTime time = QTime::currentTime();
+    char buf[1000];
+    va_list ap;
+    int n;
+
+    n = sprintf(buf, "[%04d-%02d-%02d %02d:%02d:%02d:%03d]", date.year(), date.month(), date.day(),
+                time.hour(), time.minute(), time.second(), time.msec());
+    write(1, buf, n);
+    va_start(ap, fmt);
+    n = write(1, buf, vsprintf(buf, fmt, ap));
+    va_end(ap);
+    printf("\n");
+    return n;
+}
+
+static double s_startTime;
+
+void startTimer()
+{
+    struct timeval tv;
+    struct timezone tz;
+    gettimeofday(&tv, &tz);
+    s_startTime = tv.tv_sec * 1000000 + tv.tv_usec;
+}
+
+/* The milliseconds since the last call (or startTimer). */
+void printTimer(const char* text)
+{
+    struct timeval tv;
+    struct timezone tz;
+    gettimeofday(&tv, &tz);
+    double now = tv.tv_sec * 1000000 + tv.tv_usec;
+    printf("%s:%f\n", text, (now - s_startTime) / 1000.0);
+    s_startTime = now;
 }

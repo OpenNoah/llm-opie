@@ -15,18 +15,19 @@
  * GBK string literals are byte-exact from the vendor .rodata (the app
  * is GBK throughout; tr() receives the raw bytes like the vendor's). */
 
-#include "vlmainwnd.h"
-#include "vldeps.h"
-#include "vlfilebrowser.h"  /* round 6a: VLFileBrowser class */
-#include "vlpkgbrowser.h"   /* round 8a: VLPkgBrowser class */
-
 #include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>
-#include <qlistview.h>
-#include <qheader.h>      /* QListView::header()->hide() */
-#include <qapplication.h>
 #include <qtextcodec.h>
+#include <qheader.h>      /* QListView::header()->hide() */
 #include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
+#include "vlmainwnd.h"
+#include "vlfilebrowser.h"
+#include "vldeps.h"
+#include "vlpkgbrowser.h"
+#include <qlistview.h>
+#include <qpe/qpeapplication.h>
+#include <qapplication.h>
+
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLM_DEFAULT_DIR;

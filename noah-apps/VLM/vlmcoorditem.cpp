@@ -11,6 +11,7 @@
 #include <qfontmetrics.h>
 #include <qstring.h>
 #include <stdlib.h>          /* getenv */
+#include "nk2pub.h"
 
 extern int  CENTRX;               /* vlmkernel.cpp */
 extern int  CENTRY;
@@ -26,7 +27,6 @@ extern char EARTH_G;
 /* The unit's statics (0x6deac0..): the NK2 picture directory every NK2
  * unit gets (unused here) and five colours; only white, black and the
  * light grey are used. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6deac0 */
 static QColor s_white(255, 255, 255);     /* 0x6deac4 */
 static QColor s_gray80(80, 80, 80);       /* 0x6deacc */
 static QColor s_gray160(160, 160, 160);   /* 0x6dead4 */

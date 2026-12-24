@@ -10,7 +10,6 @@
 
 /* The unit's static initialiser builds these. The picture directory and
  * the colour are unused. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QString s_curve("\xc7\xfa\xcf\xdf");              /* 曲线 */
 static QString s_noVar("\xca\xfd\xd6\xb5""0");   /* 数值0 */
 static QColor  s_defColor(Qt::blue);

@@ -18,6 +18,7 @@
 #include <iostream>
 #include <qstring.h>
 #include <qstringlist.h>
+#include <qtextcodec.h>
 #include "vlmkernel.h"
 #include "vlmath.h"
 #include <stdlib.h>          /* srand */
@@ -258,6 +259,78 @@ int f_moca_with_ground(int n)
         return 0;
     }
     return 0;
+}
+
+/* 1 when object n hangs on a rope or a rod. Nobody calls it, the name is
+ * ours. */
+int has_sheng_gan(int n)
+{
+    int i;
+
+    for (i = 0; i < 20; i++) {
+        if ((int)SH[i][3] == 0)
+            break;
+        if ((int)SH[i][5] == n)
+            return 1;
+    }
+    for (i = 0; i < 20; i++) {
+        if ((int)GAN[i][3] == 0)
+            break;
+        if ((int)GAN[i][5] == n)
+            return 1;
+    }
+    return 0;
+}
+
+/* The force flags from the first row of each table, and the objects back
+ * to their start values: an older deal_new_all/prepar_obj. Nobody calls
+ * it, the name is ours. */
+void init_fun_data()
+{
+    if (MMM[0][2] != 0)
+        F_NEWTON = 1;
+    else
+        F_NEWTON = 0;
+    if (EE[0][2] != 0)
+        F_E = 1;
+    else
+        F_E = 0;
+    if (EA[0][5] != 0)
+        F_EA = 1;
+    else
+        F_EA = 0;
+    if (BA[0][5] != 0)
+        F_BA = 1;
+    else
+        F_BA = 0;
+    if (TB[0][0] != 0 || TB[0][1] != 0)
+        TB_FUN = 1;
+    else
+        TB_FUN = 0;
+    if (CT[0][4] != 0)
+        CT_FUN = 1;
+    else
+        CT_FUN = 0;
+    for (int i = 0; s_obj[i].i0 != 0; i++) {
+        s_obj[i].d152 = s_obj[i].d232;
+        s_obj[i].d160 = s_obj[i].d240;
+        s_obj[i].d168 = s_obj[i].d248;
+        s_obj[i].d176 = s_obj[i].d256;
+        s_obj[i].d216 = s_obj[i].d264;
+        s_obj[i].i356 = (int)(s_obj[i].d288 / ENLARGE + 0.5);
+        s_obj[i].i348 = (int)(CENTRX + s_obj[i].d232 / ENLARGE + 0.5);
+        s_obj[i].i352 = (int)(CENTRY - s_obj[i].d240 / ENLARGE + 0.5);
+        if (s_obj[i].i356 < 3)
+            s_obj[i].i356 = 3;
+    }
+    if (TH[0][3] != 0)
+        F_TH = 1;
+    else
+        F_TH = 0;
+    if (E_TH[0][3] != 0)
+        EACH_TH = 1;
+    else
+        EACH_TH = 0;
 }
 
 double powx(double x, double y)
@@ -2375,6 +2448,27 @@ void ji_suan_abc(int n)
     TB[n][2] = k * (x1 * (dy / dx) - y1);
     TB[n][3] = sqrt(k * k + 1.0);
     TB[n][4] = atan(-1.0 / k);
+}
+
+/* The picture format, guessed from the last letter of a file name. Nobody
+ * calls it, the name is ours. */
+QString picture_format(QString name)
+{
+    char buf[1000];
+    int i;
+
+    strcpy(buf, QTextCodec::codecForName("GBK")->fromUnicode(name).data());
+    for (i = 0; i < 1000; i++) {
+        if (buf[i] == 0)
+            break;
+    }
+    if (buf[i - 1] == 'p' || buf[i - 1] == 'P')
+        return "bmp";
+    if (buf[i - 1] == 'g' || buf[i - 1] == 'G')
+        return "jpg";
+    if (buf[i - 1] == 'f' || buf[i - 1] == 'F')
+        return "gif";
+    return "";
 }
 
 /* The Coulomb force of the point charges EE (position [0..1], charge

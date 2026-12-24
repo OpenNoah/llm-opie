@@ -3,6 +3,7 @@
 #include "vlmlinelabel.h"
 #include <qcolor.h>
 #include <qlabel.h>
+#include <iostream>   /* unused, but its static initialiser is in the vendor's unit (0x493e90) */
 
 /* @0x493b58 */
 vlmLineLabel::~vlmLineLabel()

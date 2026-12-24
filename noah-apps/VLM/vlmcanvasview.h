@@ -8,6 +8,7 @@
 #include <qstring.h>
 #include <qstringlist.h>
 #include "vlmdraw.h"
+#include "nk2pub.h"
 
 class QTimer;
 class QPopupMenu;
@@ -73,6 +74,8 @@ public:
 
     void initLianData();
     int  bevelContainsPoint(int, int, int);
+    int  bevelContainsPoint(int no, QPoint p);
+    void unused1();
     QString getObjectName(E_CREATE_KEY, int);
     void DealObjData();
     void delSubStructData();
@@ -112,6 +115,9 @@ public:
     void createDong_Zhu();
     void createYinLi();
     void createBall();
+    void createHuaKuai();
+    void createPingBan();
+    void createXieMian();
     void createDianHe();
     void createYuan_Gui();
     void createZhi_Gui();

@@ -7,6 +7,7 @@
 #include <qimage.h>
 #include <qstring.h>
 #include "vlmthingtype.h"
+#include "nk2pub.h"
 
 class QComboBox;
 class QLabel;

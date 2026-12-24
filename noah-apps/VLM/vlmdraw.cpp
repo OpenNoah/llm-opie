@@ -31,7 +31,6 @@
  * (0x6dea94), the static and dynamic object pixmaps (0x6dea98, 0x6deaa0)
  * and the painter of the frame being run (0x6dea9c). Only the first has a
  * constructor. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static VLMPainter* s_painter;
 static QPixmap* s_staticPixmap;
 static VLMPainter* s_runPainter;
@@ -42,6 +41,26 @@ static QPixmap* s_dynamicPixmap;
 unsigned int gn_FocusColor = 0xffffff;
 
 void VLMDraw::initRun()
+{
+}
+
+void VLMDraw::unused1()
+{
+}
+
+void VLMDraw::unused2()
+{
+}
+
+void VLMDraw::unused3()
+{
+}
+
+void VLMDraw::unused4()
+{
+}
+
+void VLMDraw::unused5()
 {
 }
 
@@ -288,6 +307,11 @@ int movin(VLMPainter* p)
 int VLMDraw::runStep(VLMPainter* p)
 {
     return movin(p);
+}
+
+int VLMDraw::runStep()
+{
+    return movin(0);
 }
 
 /* A model coordinate on the canvas, unrounded. */
@@ -1811,6 +1835,11 @@ QImage VLMDraw::drawEqualForceFace()
     QImage img(320, 214, 32);
     Draw_deng_shi_mian(&img);
     return img;
+}
+
+void VLMDraw::drawEqualForceFace(QPainter* p)
+{
+    p->drawImage(0, 0, drawEqualForceFace());
 }
 
 /* The arcs (圆弧, CT: centre, start and end angle, radius), into the
@@ -3581,6 +3610,319 @@ void jisuan_du_liang()
         tmp_du_liang[i] = du_liang[i];
 }
 
+/* A property of an object (or a fixed point) set from a variable or a
+ * number: "<kind>,<name>,<property>,<variable>", as in text_obj_bl.
+ * Before the first step the start value is set too. -1: not possible.
+ * Nobody calls it. */
+int write_obj_bl(QString s)
+{
+    qDebug("[%s:%d]%s", "vlmdraw.cpp", 631, "write_obj_bl");
+    QString kind, name, prop, var;
+    QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(s);
+    char a[100];
+    char b[100];
+    char c[100];
+    char d[100];
+    char src[400];
+    unsigned int i;
+    int j, k, n;
+    double v;
+
+    strcpy(src, cs.data());
+    i = 0;
+    n = 0;
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            a[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            a[j] = 0;
+            break;
+        }
+        a[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            b[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            b[j] = 0;
+            break;
+        }
+        b[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            c[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            c[j] = 0;
+            break;
+        }
+        c[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++)
+        d[j] = src[i];
+    d[j] = 0;
+    if (n != 3)
+        return -1;
+    kind = a;
+    name = b;
+    prop = c;
+    var = d;
+    if (myallbl.nametoindex(var) != -1)
+        v = myallbl.b[myallbl.nametoindex(var)].value.toDouble();
+    else
+        v = var.toDouble();
+    if (kind == "\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3") {           /* 运动对象 */
+        k = obj_name_to_index(1, name);
+        if (k == -1)
+            return -1;
+        if (prop == "x") {
+            s_obj[k].d152 = v;
+            if (PHY_t == 0 && start_key == 0)
+                s_obj[k].d232 = v;
+        } else if (prop == "y") {
+            s_obj[k].d160 = v;
+            if (PHY_t == 0 && start_key == 0)
+                s_obj[k].d240 = v;
+        } else if (prop == "r") {
+            double rad = xy_to_rad(s_obj[k].d152, s_obj[k].d160);
+            double y = sin(rad);
+            double x = cos(rad);
+            s_obj[k].d152 = v * x;
+            s_obj[k].d160 = v * y;
+            if (PHY_t == 0 && start_key == 0) {
+                s_obj[k].d232 = v * x;
+                s_obj[k].d240 = v * y;
+            }
+        } else if (prop == "deg") {
+            double r = sqrt(vlpow(s_obj[k].d152, 2) + vlpow(s_obj[k].d160, 2));
+            v = v * 0.017453292519943295;
+            s_obj[k].d152 = r * cos(v);
+            s_obj[k].d160 = r * sin(v);
+            if (PHY_t == 0 && start_key == 0) {
+                s_obj[k].d232 = s_obj[k].d152;
+                s_obj[k].d240 = s_obj[k].d160;
+            }
+        } else if (prop == "vx") {
+            s_obj[k].d168 = v;
+            if (PHY_t == 0 && start_key == 0)
+                s_obj[k].d248 = v;
+        } else if (prop == "vy") {
+            s_obj[k].d176 = v;
+            if (PHY_t == 0 && start_key == 0)
+                s_obj[k].d256 = v;
+        } else if (prop == "|v|") {
+            double rad = xy_to_rad(s_obj[k].d168, s_obj[k].d176);
+            double y = sin(rad);
+            double x = cos(rad);
+            s_obj[k].d168 = v * x;
+            s_obj[k].d176 = v * y;
+            if (PHY_t == 0 && start_key == 0) {
+                s_obj[k].d248 = v * x;
+                s_obj[k].d256 = v * y;
+            }
+        } else if (prop == "v_deg") {
+            double r = sqrt(vlpow(s_obj[k].d168, 2) + vlpow(s_obj[k].d176, 2));
+            v = v * 0.017453292519943295;
+            s_obj[k].d168 = r * cos(v);
+            s_obj[k].d176 = r * sin(v);
+            if (PHY_t == 0 && start_key == 0) {
+                s_obj[k].d248 = s_obj[k].d168;
+                s_obj[k].d256 = s_obj[k].d176;
+            }
+        } else if (prop == "fx")
+            s_obj[k].d272 = v;
+        else if (prop == "fy")
+            s_obj[k].d280 = v;
+        else if (prop == "|f|") {
+            double rad = xy_to_rad(s_obj[k].d272, s_obj[k].d280);
+            s_obj[k].d272 = v * cos(rad);
+            s_obj[k].d280 = v * sin(rad);
+        } else if (prop == "f_deg") {
+            double r = sqrt(vlpow(s_obj[k].d272, 2) + vlpow(s_obj[k].d280, 2));
+            v = v * 0.017453292519943295;
+            s_obj[k].d272 = r * cos(v);
+            s_obj[k].d280 = r * sin(v);
+        }
+    } else if (kind == "\xb8\xa8\xd6\xfa\xb5\xe3") {              /* 辅助点 */
+        k = obj_name_to_index(2, name);
+        if (k == -1)
+            return -1;
+        if (prop == "x")
+            gu_ding_dian[k].d8 = v;
+        else if (prop == "y")
+            gu_ding_dian[k].d16 = v;
+    }
+    return 0;
+}
+
+/* The other way: the property into the variable (6 digits). Nobody calls
+ * it. */
+int read_obj_bl(QString s)
+{
+    qDebug("[%s:%d]%s", "vlmdraw.cpp", 869, "read_obj_bl");
+    QString kind, name, prop, var;
+    QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(s);
+    char a[100];
+    char b[100];
+    char c[100];
+    char d[100];
+    char src[400];
+    unsigned int i;
+    int j, k, n;
+    int m;
+    double v;
+
+    strcpy(src, cs.data());
+    i = 0;
+    n = 0;
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            a[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            a[j] = 0;
+            break;
+        }
+        a[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            b[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            b[j] = 0;
+            break;
+        }
+        b[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            n++;
+            i++;
+            c[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            n++;
+            i += 2;
+            c[j] = 0;
+            break;
+        }
+        c[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++)
+        d[j] = src[i];
+    d[j] = 0;
+    if (n != 3)
+        return -1;
+    kind = a;
+    name = b;
+    prop = c;
+    var = d;
+    m = myallbl.nametoindex(var);
+    if (m == -1)
+        return -1;
+    if (kind == "\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3") {           /* 运动对象 */
+        k = obj_name_to_index(1, name);
+        if (k == -1)
+            return -1;
+        if (prop == "x") {
+            myallbl.b[m].value = QString::number(s_obj[k].d152, 'g', 6);
+            if (PHY_t == 0 && start_key == 0)
+                myallbl.b[m].value = QString::number(s_obj[k].d232, 'g', 6);
+        } else if (prop == "y") {
+            myallbl.b[m].value = QString::number(s_obj[k].d160, 'g', 6);
+            if (PHY_t == 0 && start_key == 0)
+                myallbl.b[m].value = QString::number(s_obj[k].d240, 'g', 6);
+        } else if (prop == "r") {
+            v = sqrt(vlpow(s_obj[k].d152, 2) + vlpow(s_obj[k].d160, 2));
+            if (PHY_t == 0 && start_key == 0)
+                v = sqrt(vlpow(s_obj[k].d232, 2) + vlpow(s_obj[k].d240, 2));
+            myallbl.b[m].value = QString::number(v, 'g', 6);
+        } else if (prop == "deg") {
+            v = xy_to_rad(s_obj[k].d152, s_obj[k].d160);
+            if (PHY_t == 0 && start_key == 0)
+                v = xy_to_rad(s_obj[k].d232, s_obj[k].d240);
+            myallbl.b[m].value = QString::number(v * 57.29577951308232, 'g', 6);
+        } else if (prop == "vx") {
+            myallbl.b[m].value = QString::number(s_obj[k].d168, 'g', 6);
+            if (PHY_t == 0 && start_key == 0)
+                myallbl.b[m].value = QString::number(s_obj[k].d248, 'g', 6);
+        } else if (prop == "vy") {
+            myallbl.b[m].value = QString::number(s_obj[k].d176, 'g', 6);
+            if (PHY_t == 0 && start_key == 0)
+                myallbl.b[m].value = QString::number(s_obj[k].d256, 'g', 6);
+        } else if (prop == "|v|") {
+            v = sqrt(vlpow(s_obj[k].d168, 2) + vlpow(s_obj[k].d176, 2));
+            if (PHY_t == 0 && start_key == 0)
+                v = sqrt(vlpow(s_obj[k].d248, 2) + vlpow(s_obj[k].d256, 2));
+            myallbl.b[m].value = QString::number(v, 'g', 6);
+        } else if (prop == "v_deg") {
+            v = xy_to_rad(s_obj[k].d168, s_obj[k].d176);
+            if (PHY_t == 0 && start_key == 0)
+                v = xy_to_rad(s_obj[k].d248, s_obj[k].d256);
+            myallbl.b[m].value = QString::number(v * 57.29577951308232, 'g', 6);
+        } else if (prop == "ax")
+            myallbl.b[m].value = QString::number(s_obj[k].d184, 'g', 6);
+        else if (prop == "ay")
+            myallbl.b[m].value = QString::number(s_obj[k].d192, 'g', 6);
+        else if (prop == "|a|") {
+            v = sqrt(vlpow(s_obj[k].d184, 2) + vlpow(s_obj[k].d192, 2));
+            myallbl.b[m].value = QString::number(v, 'g', 6);
+        } else if (prop == "a_deg") {
+            v = xy_to_rad(s_obj[k].d184, s_obj[k].d192);
+            myallbl.b[m].value = QString::number(v * 57.29577951308232, 'g', 6);
+        } else if (prop == "fx")
+            myallbl.b[m].value = QString::number(s_obj[k].d272, 'g', 6);
+        else if (prop == "fy")
+            myallbl.b[m].value = QString::number(s_obj[k].d280, 'g', 6);
+        else if (prop == "|f|") {
+            v = sqrt(vlpow(s_obj[k].d272, 2) + vlpow(s_obj[k].d280, 2));
+            myallbl.b[m].value = QString::number(v, 'g', 6);
+        } else if (prop == "f_deg") {
+            v = xy_to_rad(s_obj[k].d272, s_obj[k].d280);
+            myallbl.b[m].value = QString::number(v * 57.29577951308232, 'g', 6);
+        }
+    } else if (kind == "\xb8\xa8\xd6\xfa\xb5\xe3") {              /* 辅助点 */
+        k = obj_name_to_index(2, name);
+        if (k == -1)
+            return -1;
+        if (prop == "x")
+            myallbl.b[m].value = QString::number(gu_ding_dian[k].d8, 'g', 6);
+        else if (prop == "y")
+            myallbl.b[m].value = QString::number(gu_ding_dian[k].d16, 'g', 6);
+    }
+    return 0;
+}
+
 /* @0x5f475c (4684 B): the value of an object property named by a text
  * "<kind>,<name>,<property>" (',' or the full-width '，'): kind 运动对象
  * or 辅助点. Before the first step the start position and velocity are
@@ -4486,6 +4828,17 @@ void VLMDraw::runOneTime(VLMPainter* p)
     s_runPainter = 0;
 }
 
+QImage* VLMDraw::redrawDynamic()
+{
+    if (s_dynamicPixmap) {
+        delete s_dynamicPixmap;
+        s_dynamicPixmap = 0;
+    }
+    s_dynamicPixmap = new QPixmap(320, 214, -1, QPixmap::DefaultOptim);
+    drawDynamicObj();
+    return dynamicObjImg();
+}
+
 /* Brings the model up to date for drawing: the force-field flags from the
  * field names, the objects' positions and speeds, the rope lengths, the
  * measurements, program 0 and the variables; when not running, one kernel
@@ -4805,6 +5158,14 @@ void justing_draw()
     Draw_zhu_shi(0);
     Draw_obj();
     Draw_obj_v(0);
+}
+
+QImage* VLMDraw::redrawAll()
+{
+    initCanvas();
+    justing_draw();
+    mergeImage();
+    return &m_image;
 }
 
 /* The strobe images: an object with c412 leaves its picture, as it is

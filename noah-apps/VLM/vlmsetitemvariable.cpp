@@ -1,9 +1,9 @@
 /* vlmsetitemvariable.cpp: vlmSetItemVariable: the 变量列表 page of vlmSportObjectSet, see vlmsetitemvariable.h. */
 
-#include "vlmsetitemvariable.h"
 #include "nk2skinbutton.h"
 #include "nk2table.h"
 #include <qbutton.h>
+#include "vlmsetitemvariable.h"
 #include <qcombobox.h>
 #include <qfont.h>
 #include <qframe.h>
@@ -13,7 +13,7 @@
 
 #include <qheader.h>
 
-extern QString pIdName;   /* vlmsetitemphysic.cpp */
+extern QString pIdName;   /* vlmsportobjectset.cpp */
 
 /* @0x4d78b0 */
 void vlmSetItemVariable::createName()

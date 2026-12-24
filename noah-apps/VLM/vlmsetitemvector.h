@@ -5,6 +5,7 @@
 #include <qbuttongroup.h>
 #include <qfont.h>
 #include "vlmthingtype.h"
+#include "nk2pub.h"
 
 class QComboBox;
 class QLabel;

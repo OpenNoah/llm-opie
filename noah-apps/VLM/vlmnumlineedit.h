@@ -14,6 +14,7 @@ public:
     ~VLMNumLineEdit();
     VLMNumLineEdit(QWidget* parent = 0, const char* name = 0);
     VLMNumLineEdit(double value, QWidget* parent, const char* name = 0);
+    VLMNumLineEdit(float value, QWidget* parent, const char* name = 0);   /* nobody calls it */
     VLMNumLineEdit(int value, QWidget* parent, const char* name = 0);
 
 private:

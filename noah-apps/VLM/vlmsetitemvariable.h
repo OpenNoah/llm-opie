@@ -4,6 +4,7 @@
 #include <qwidget.h>
 #include <qstringlist.h>
 #include "vlmthingtype.h"
+#include "nk2pub.h"
 
 class NK2Table;
 class QWidget;
