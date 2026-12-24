@@ -8,6 +8,7 @@ class NK2SkinButton;
 
 class MyToolBar : public QWidget
 {
+
     Q_OBJECT
 public:
     MyToolBar(QWidget *parent = 0, const char *name = 0);
@@ -17,11 +18,15 @@ public:
     int  buttonChildNum();
     void setCanAddCustom(int);
     int  setChildNo(QObject *child, int no);   /* vendor returns int (-1 err / count) */
+    QObject *newChild();                       /* uncalled; name ours */
+    void saveChildren();                       /* uncalled; name ours */
 
 protected:
+
     virtual void childEvent(QChildEvent *e);
 
 private:
+
     void init();
 
     char         m_flag153;      /* +153 vendor; init = 0; semantics TBD */

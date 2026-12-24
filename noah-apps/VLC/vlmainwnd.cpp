@@ -1,16 +1,20 @@
+#include <qapplication.h>
+#include <qiconview.h>
+#include "vlcpub.h"
+#include <qiconset.h>
+#include <qbitmap.h>
+#include <qlabel.h>
+#include <qtextcodec.h>
+#include <qheader.h>      /* QListView::header()->hide() */
+#include "vlfilebrowser.h"  /* round 6a: VLFileBrowser class */
 #include "vlmainwnd.h"
-#include "vldeps.h"
-#include "vlfilebrowser.h"
-#include "vlpkgbrowser.h"
-
-#include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>
 #include <qlistview.h>
-#include <qheader.h>      /* QListView::header()->hide() */
-#include <qapplication.h>
-#include <qtextcodec.h>
+#include <qmap.h>
+#include <qpushbutton.h>
 #include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
-#include <qpe/qpeapplication.h>
+#include "vlpkgbrowser.h"   /* round 8a: VLPkgBrowser class */
+
 
 extern QString VLC_DEFAULT_DIR;
 extern QString gs_Caption;

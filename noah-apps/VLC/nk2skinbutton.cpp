@@ -1,5 +1,6 @@
 #include "nk2skinbutton.h"
 #include <qpopupmenu.h>
+
 #include <qpainter.h>
 #include <qpen.h>
 #include <qfont.h>
@@ -21,6 +22,37 @@ NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
     initVar();
 }
 
+/* Nobody calls it. */
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
+                             const QPixmap& pm1, const QPixmap& pm3,
+                             const QPixmap& pm2, const QString& caption,
+                             bool b, const char* name)
+    : QPushButton(parent, name),
+      m_pmNormal(pm0),
+      m_pmPressed(pm1),
+      m_pmState2(pm2),
+      m_pmFallback(pm3),
+      m_caption(caption),
+      m_ctorFlag(b)
+{
+    initVar();
+}
+
+/* Nobody calls it. */
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QIconSet& ic,
+                             const QString& caption, bool b, const char* name)
+    : QPushButton(parent, name),
+      m_caption(caption),
+      m_ctorFlag(b)
+{
+    setIconSet(ic);
+    initVar();
+}
+
+NK2SkinButton::~NK2SkinButton()
+{
+}
+
 void NK2SkinButton::initVar()
 {
     setPixmap(m_pmNormal);
@@ -30,9 +62,35 @@ void NK2SkinButton::initVar()
     m_flag254 = 0;
 }
 
+/* Nobody calls it; the name is ours. */
+void NK2SkinButton::setFlag253(bool b)
+{
+    m_flag253 = b;
+}
+
+void NK2SkinButton::setFlag254(bool b)
+{
+    m_flag254 = b;
+}
+
 void NK2SkinButton::setMargin(int m)
 {
     m_margin = m;
+}
+
+int NK2SkinButton::margin() const
+{
+    return m_margin;
+}
+
+void NK2SkinButton::setCtorFlag(bool b)
+{
+    m_ctorFlag = b;
+}
+
+bool NK2SkinButton::ctorFlag() const
+{
+    return m_ctorFlag;
 }
 
 void NK2SkinButton::setCaptionButton(bool b)
@@ -40,67 +98,9 @@ void NK2SkinButton::setCaptionButton(bool b)
     m_captionButton = (char)b;
 }
 
-void NK2SkinButton::slotPressed()
+bool NK2SkinButton::isCaptionButton() const
 {
-    setPixmap(m_pmPressed);
-}
-
-void NK2SkinButton::slotReleased()
-{
-    setPixmap(m_pmNormal);
-}
-
-void NK2SkinButton::setText(const QString& s)
-{
-    m_caption = s;
-}
-
-QString NK2SkinButton::text() const
-{
-    return m_caption;
-}
-
-void NK2SkinButton::click(QPoint p)
-{
-    if (!m_captionButton) {
-        clicked();
-        return;
-    }
-    QPopupMenu* menu = popup();
-    if (menu)
-        menu->exec(p, 0);
-    else
-        clicked();
-}
-
-void NK2SkinButton::drawButtonLabel(QPainter* p)
-{
-    QPushButton::drawButtonLabel(p);
-}
-
-void NK2SkinButton::hide()
-{
-    QWidget::hide();
-    if (m_captionButton)
-        repaintTitleBar();
-}
-
-void NK2SkinButton::show()
-{
-    QWidget::show();
-    if (m_captionButton)
-        repaintTitleBar();
-}
-
-void NK2SkinButton::enabledChange(bool e)
-{
-    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
-        setPixmap(m_pmState2);
-    else
-        setPixmap(m_pmNormal);
-    QButton::enabledChange(e);
-    if (m_captionButton)
-        repaintTitleBar();
+    return m_captionButton;
 }
 
 /* The raw reads [pm+12] / [data+4] / [data+8] are QPixmap::isNull()
@@ -113,11 +113,13 @@ void NK2SkinButton::drawButton(QPainter* p)
         return;
     /* the vendor's QPixmap* return; its pm-null checks are dead (the
      * member address is never null) but kept, as in the binary */
-    QPixmap* pm = pixmap();                       /* the direct local call */
-    const QRect& r = geometry();
-    QSize sz = size();
+    QPixmap* pm = pixmap();
+    const QRect& r = geometry();                  /* crect@76 — the inline accessor */
+    QSize sz = size();                            /* [sp+76]/[sp+80]; its address
+                                                     goes to setFixedSize and QPixmap */
     if (!m_ctorFlag) {
         if (pm && !pm->isNull()) {
+            /* THE PIXMAP SIZE PATH: size to the pixmap plus the margins. */
             sz.setWidth(pm->width() + 2 * m_margin);
             sz.setHeight(pm->height() + 2 * m_margin);
         } else {
@@ -128,10 +130,12 @@ void NK2SkinButton::drawButton(QPainter* p)
             sz.setHeight(fontMetrics().height() + 2 * m_margin);
         }
     }
+
     if (size() != sz) {
         setFixedSize(sz);
         return;
     }
+
     if (parentWidget()) {                         /* (QWidget*)parentObj@+12, read twice */
         QPixmap bg(sz, -1, QPixmap::DefaultOptim);
         /* The vendor reads fpos (+68/+72). QWidget::x()/y() are the inline
@@ -145,6 +149,7 @@ void NK2SkinButton::drawButton(QPainter* p)
         p->drawPixmap(QPoint(0, 0), bg);
     }
     if (pm && !pm->isNull()) {
+        /* THE PIXMAP DRAW PATH: a non-null pixmap replaces the text entirely. */
         QImage img;
         img = *pm;                                /* QImage::operator=(QPixmap const&) */
         img = img.smoothScale(sz.width() - 2 * m_margin, sz.height() - 2 * m_margin);
@@ -152,34 +157,31 @@ void NK2SkinButton::drawButton(QPainter* p)
         return;
     }
     /* the text path */
-    if (m_caption.isEmpty())                      /* [caption.data+12] = len == 0 — EXACT */
+    if (m_caption.isEmpty())
         return;
     /* yOff, w and h are read before the pen copy (vendor order) */
     int yOff = isDown() ? 2 : 0;
     int w = r.width(), h = r.height();
     QPen penTemp = p->pen();                      /* the painter's pen@+32 copy */
     if (!isEnabled()) {
+
         p->setPen(Qt::gray);
     }
     p->drawText(0, yOff, w, h - yOff, Qt::AlignCenter,
                 m_caption, -1, 0, 0);
     if (m_flag253)
+
         p->drawLine(0, h - 1, w - 1, h - 1);
     if (m_flag254)
         p->drawRect(0, 0, r.width(), r.height());
     p->setPen(penTemp);
 }
 
-void NK2SkinButton::setIconSet(const QIconSet& iconSet)
+static inline bool nk2FallbackValid(const QPixmap& pm)
 {
-    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
-    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
-    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
-    if (m_captionButton)
-        emit repaintTitleBar();
+    return !pm.isNull();     /* [data] && [data+4]: the patched isNull() */
 }
 
-/* The same with the three pixmaps given (VLCMainWindow::setRunAndPauseButtonIcon). */
 void NK2SkinButton::setIconSet(const QPixmap& normal, const QPixmap& pressed,
                                const QPixmap& state2)
 {
@@ -190,9 +192,20 @@ void NK2SkinButton::setIconSet(const QPixmap& normal, const QPixmap& pressed,
         emit repaintTitleBar();
 }
 
-static inline bool nk2FallbackValid(const QPixmap& pm)
+/* click(QPoint): if (m_captionButton) { menu = QPushButton::popup; if (menu) menu->exec(p, 0);
+ * else clicked; } else clicked; — i.e. clicked (the signal) only when no popup ran. */
+void NK2SkinButton::click(QPoint p)
 {
-    return !pm.isNull();     /* [data] && [data+4]: the patched isNull() */
+
+    if (!m_captionButton) {
+        clicked();
+        return;
+    }
+    QPopupMenu* menu = popup();
+    if (menu)
+        menu->exec(p, 0);
+    else
+        clicked();
 }
 
 QPixmap* NK2SkinButton::pixmap(E_STATE state) const
@@ -221,5 +234,82 @@ QPixmap* NK2SkinButton::pixmap() const
     else
         pm = &m_pmNormal;
     return (QPixmap*)pm;
+}
+
+void NK2SkinButton::setIconSet(const QIconSet& iconSet)
+{
+    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
+    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
+    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+/* Nobody calls it; the name is ours. */
+QIconSet NK2SkinButton::iconSet() const
+{
+    QIconSet ic;
+    ic.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
+    ic.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
+    ic.setPixmap(m_pmState2, QIconSet::Automatic, QIconSet::Disabled);
+    return ic;
+}
+
+void NK2SkinButton::setText(const QString& s)
+{
+    m_caption = s;
+}
+
+QString NK2SkinButton::text() const
+{
+    return m_caption;
+}
+
+/* Nobody calls it; the name is ours. */
+void NK2SkinButton::setTextColor(const QColor& c)
+{
+    QPalette pal = palette();
+    pal.setColor(QColorGroup::Foreground, c);
+    setPalette(pal);
+}
+
+void NK2SkinButton::drawButtonLabel(QPainter* p)
+{
+    QPushButton::drawButtonLabel(p);
+}
+
+void NK2SkinButton::slotPressed()
+{
+    setPixmap(m_pmPressed);
+}
+
+void NK2SkinButton::slotReleased()
+{
+    setPixmap(m_pmNormal);
+}
+
+void NK2SkinButton::enabledChange(bool e)
+{
+    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
+        setPixmap(m_pmState2);
+    else
+        setPixmap(m_pmNormal);
+    QButton::enabledChange(e);
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+void NK2SkinButton::show()
+{
+    QWidget::show();
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+void NK2SkinButton::hide()
+{
+    QWidget::hide();
+    if (m_captionButton)
+        repaintTitleBar();
 }
 

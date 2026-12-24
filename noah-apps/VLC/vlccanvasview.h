@@ -5,6 +5,7 @@
 
 #include "vlcdefs.h"
 #include "vlcdraw.h"
+#include "vlcpub.h"
 #include <qwidget.h>
 #include <qpixmap.h>
 #include <qstringlist.h>

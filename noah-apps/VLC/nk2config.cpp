@@ -1,5 +1,5 @@
 /* nk2config.cpp: Config with directory creation and group tests. */
-#include "vldeps.h"
+#include "nk2config.h"
 #include <stdlib.h>   /* system() — NK2Config::write */
 #include <qdir.h>     /* QDir — NK2Config::createDir */
 

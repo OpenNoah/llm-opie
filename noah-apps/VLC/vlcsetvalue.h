@@ -4,6 +4,7 @@
 #define VLCSETVALUE_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 class QLabel;
 class QLineEdit;

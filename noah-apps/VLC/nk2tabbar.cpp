@@ -1,12 +1,9 @@
-/* nk2tabbar.cpp -- NK2TabBar. */
-
 #include "nk2tabbar.h"
 #include <qevent.h>
 #include <qpainter.h>
 #include <qfont.h>
-#include <qlayout.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
 
 /* ------------------------------------------------------------------ */
 /* NK2TabBar                                                           */
@@ -14,6 +11,7 @@ extern QPixmap nk2LoadPixmap(const QString&);
 NK2TabBar::NK2TabBar(bool b1, bool b2, QWidget* parent, const char* name)
     : QWidget(parent, name, WResizeNoErase)
 {
+
     m_x212 = 0;                 /* +212 */
     m_b160 = true;              /* +160 */
     m_b161 = true;              /* +161 */
@@ -38,47 +36,58 @@ NK2TabBar::NK2TabBar(bool b1, bool b2, QWidget* parent, const char* name)
         m_left200->reparent(this, 0, m_pt216, TRUE);
 
     m_scroll204 = new QScrollView(this, "scroll", 2064);
+
     m_scroll204->setVScrollBarMode(QScrollView::AlwaysOff);
+
     m_scroll204->setHScrollBarMode(QScrollView::AlwaysOff);
+
     m_scroll204->setResizePolicy(QScrollView::Manual);
+
     m_pt232 = QPoint((m_btnW184 + 1 + m_x164) * m_gate168
                      + m_pt224.x(), 0);
+
     if (m_b163) {
         /* horizontal strip: 259 x 29 */
         m_scroll204->setFixedWidth((m_x164 + m_btnW184) * m_gate168
                                    + m_x164 + 2);
+
         m_scroll204->setFixedHeight(m_btnH188 + 4);
+
     } else {
+
         m_scroll204->setFixedHeight((m_x164 + m_btnW184) * m_gate168
                                     + m_x164 + 2);
         m_scroll204->setFixedWidth(m_btnW184 + 2);
     }
     m_scroll204->reparent(this, 0, m_pt224, TRUE);
+
 }
 
 void NK2TabBar::initUI()
 {
+
     m_left200 = new NK2TabButton(QString("nk2tableft"),
                                  QString("nk2tableft_clk"),
                                  QString("nk2tableft_gry"), this, 0);
+
     connect(m_left200, SIGNAL(clicked()), this, SLOT(leftbtnClicked()));
+
     m_right196 = new NK2TabButton(QString("nk2tabright"),
                                   QString("nk2tabright_clk"),
                                   QString("nk2tabright_gry"), this, 0);
+
     connect(m_right196, SIGNAL(clicked()), this, SLOT(rightbtnClicked()));
+
 }
 
 NK2TabBar::~NK2TabBar()
 {
-}
 
-int NK2TabBar::count()
-{
-    return m_count208;
 }
 
 void NK2TabBar::insertItem(NK2TabItem* item)
 {
+
     long key = m_count208;
     m_count208 = key + 1;
     m_map[key] = item;
@@ -86,6 +95,7 @@ void NK2TabBar::insertItem(NK2TabItem* item)
 
 void NK2TabBar::setCurrentItem(int item)
 {
+
     m_map[m_cur240]->setActive(false);
     m_map[item]->setActive(true);
     m_cur240 = item;
@@ -94,6 +104,7 @@ void NK2TabBar::setCurrentItem(int item)
 
 void NK2TabBar::appendItem(QString& text)
 {
+
     NK2TabItem* item = new NK2TabItem(text, count(),
                                       QString("nk2tabitem"),
                                       QString("nk2tabitem_clk"),
@@ -104,6 +115,7 @@ void NK2TabBar::appendItem(QString& text)
 
 void NK2TabBar::reNew()
 {
+
     if (m_cur240 == 0)
         m_left200->setEnabled(false);
     else
@@ -138,17 +150,14 @@ void NK2TabBar::reNew()
 
 void NK2TabBar::leftbtnClicked()
 {
+
     leftKeyPress();
 }
 
 void NK2TabBar::rightbtnClicked()
 {
-    rightKeyPress();
-}
 
-void NK2TabBar::selectionChanged(int item)
-{
-    setCurrentItem(item);
+    rightKeyPress();
 }
 
 void NK2TabBar::leftKeyPress()
@@ -196,12 +205,64 @@ void NK2TabBar::rightKeyPress()
     }
 }
 
-void NK2TabBar::keyPressEvent(QKeyEvent* e)
+bool NK2TabBar::flag160() const
 {
-    QWidget::keyPressEvent(e);
+    return m_b160;
+}
+
+bool NK2TabBar::flag161() const
+{
+    return m_b161;
+}
+
+void NK2TabBar::setFlag160(bool b)
+{
+    m_b160 = b;
+}
+
+void NK2TabBar::setFlag161(bool b)
+{
+    m_b161 = b;
+}
+
+void NK2TabBar::setSpacing(int n)
+{
+    m_x164 = n;
 }
 
 void NK2TabBar::focusInEvent(QFocusEvent* e)
 {
+
     QWidget::focusInEvent(e);
+}
+
+void NK2TabBar::setVisibleCount(int n)
+{
+    m_gate168 = n;
+}
+
+void NK2TabBar::selectionChanged(int item)
+{
+
+    setCurrentItem(item);
+}
+
+int NK2TabBar::count()
+{
+    return m_count208;
+}
+
+void NK2TabBar::keyPressEvent(QKeyEvent* e)
+{
+
+    QWidget::keyPressEvent(e);
+}
+
+/* Scrolls so that the current item is the last one shown. */
+void NK2TabBar::showLast()
+{
+    if (m_gate168 < m_count208 && m_gate168 < m_count208 - m_edge192) {
+        m_edge192 = m_cur240 - m_gate168 + 1;
+        reNew();
+    }
 }

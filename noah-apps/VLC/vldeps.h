@@ -173,30 +173,7 @@ private:
     VLPackage* m_pkg;
 };
 
-class NK2Config : public Config
-{
-public:
-    NK2Config();
-    ~NK2Config();
-    void load(const QString& path);   /* void: tails initGroup */
-    void write(const QString& name);
-    void removeGroup(const QString& name);
-    void initGroup();
-    int createDir(const QString& path);
-    bool groupIsEmpty(const QString& group);
-
-    /* The members below have no dynamic symbols in VLC; their names
-     * come from libdms.so, libcas.so and VLC, which export the same
-     * class (VLC's copy has the same function sizes as VLC's). Nothing
-     * in VLC calls them, but their three groups.clear() calls are why
-     * the vendor emits QMap<QString,ConfigGroup>::clear() out of line. */
-    NK2Config(const QString& file);
-    void removeDefaultGroup();
-    void reload();
-    QStringList readGroupKeys(const QString& group);
-    void setGroup(const QString& gname);
-    void removeAllGroup();
-};
+#include "nk2config.h"
 
 #include "nk2messagebox.h"
 

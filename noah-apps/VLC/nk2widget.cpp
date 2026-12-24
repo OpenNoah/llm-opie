@@ -11,16 +11,20 @@
 
 #include <string.h>   /* strcmp */
 
+static QString s_nk2sep = "  ";   /* unused, as in nk2dialog.cpp */
+
 /* ------------------------------------------------------------------ */
 /* construction / destruction */
 /* ------------------------------------------------------------------ */
 
 NK2Widget::NK2Widget(QWidget *parent, const char *name,
                      unsigned long flags, uint f)
+
     : NMQWidget(parent, name, f, (flags ^ 1) & 1),
       m_flags(flags),            /* +200 */
       m_centralLayout(0)         /* +212 */
 {
+
     /* m_inLoop (+216 bit0): NOT initialised by the vendor ctor — initUI clears
      * bit0 of the uninitialised member (kept verbatim there). */
     initUI();
@@ -28,6 +32,7 @@ NK2Widget::NK2Widget(QWidget *parent, const char *name,
 
 NK2Widget::~NK2Widget()
 {
+
     if (m_customBar) {
         delete m_customBar;
         m_customBar = 0;
@@ -38,9 +43,15 @@ NK2Widget::~NK2Widget()
     }
 }
 
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+
 void NK2Widget::initUI()
 {
-    m_execResult = 0;
+    m_execResult = 0;                                /* +224 — vendor: the
+                                                        hoisted `sw zero,224`
+                                                        delay slot at the top */
 
     /* wFlags shaping (vendor manipulates widget_flags@+60 raw; the bit
      * tests are WType_Popup/WType_Desktop exactly): */
@@ -55,7 +66,8 @@ void NK2Widget::initUI()
 
     m_inLoop = 0;
 
-    m_btnBase = 0;
+    m_btnBase = 0;                                /* +204 — stored in the
+                                                     connect's delay slot */
 
     connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
@@ -63,7 +75,7 @@ void NK2Widget::initUI()
     f.setPointSize(12);
     setFont(f);
 
-    m_customBar = new MyToolBar(0, 0);            /* +208; vendor new(164) */
+    m_customBar = new MyToolBar(0, 0);
     m_customBar->hide();
     connect(m_customBar, SIGNAL(widgetChildInserted(QWidget *)),
             this, SLOT(titleBarChildInserted(QWidget *)));
@@ -73,14 +85,20 @@ void NK2Widget::initUI()
     QTimer::singleShot(50, this, SLOT(repaintTitleBar()));
 }
 
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+
 void NK2Widget::setCaption(const QString &c)
 {
+
     m_caption = c;
     resetCaption();
 }
 
 void NK2Widget::resetCaption()
 {
+
     QFont f = font();
     f.setPointSize(16);
     QFontMetrics fm(f);
@@ -91,11 +109,13 @@ void NK2Widget::resetCaption()
         len--;
         s = m_caption.left(len) + "...";
     }
+
     QWidget::setCaption(s);
 }
 
 void NK2Widget::repaintTitleBar()
 {
+
     SetCustomButtons(m_customBar->buttonChildNum());
     QWSManager* mgr = topData()->qwsManager;
     QPaintEvent* ev = new QPaintEvent(QRect(0, -24, width(), 24), FALSE);
@@ -108,6 +128,7 @@ void NK2Widget::repaintTitleBar()
 
 void NK2Widget::titleBarChildInserted(QWidget *w)
 {
+
     if (!w)
         return;
     if (strcmp("NK2SkinButton", w->className()) == 0) {
@@ -120,6 +141,7 @@ void NK2Widget::titleBarChildInserted(QWidget *w)
 
 void NK2Widget::titleBarChildRemoved(QWidget *w)
 {
+
     if (!w)
         return;
     if (strcmp("NK2SkinButton", w->className()) == 0)
@@ -134,6 +156,7 @@ void NK2Widget::titleBarChildRemoved(QWidget *w)
 
 int NK2Widget::buttonNo(WindowDecorationInterface::Button b) const
 {
+
     int n = b - 4;          /* kept in a register (vendor s1) */
     if ((unsigned)n < 16) {
         if (n < m_btnBase)
@@ -146,6 +169,7 @@ int NK2Widget::buttonNo(WindowDecorationInterface::Button b) const
 QImage NK2Widget::GetButtonImage(WindowDecorationInterface::Button b,
                                  int state) const
 {
+
     if ((unsigned)(b - 4) >= 16)
         return NMTitleButtonsInterface::GetButtonImage(b, state);   /* base call laid out first */
     QImage img;          /* constructed before the lookup */
@@ -166,8 +190,9 @@ QImage NK2Widget::GetButtonImage(WindowDecorationInterface::Button b,
 
 void NK2Widget::ButtonClicked(WindowDecorationInterface::Button b)
 {
+
     if ((unsigned)(b - 4) >= 16) {
-        NMTitleButtonsInterface::ButtonClicked(b);   /* tail call laid out first */
+        NMTitleButtonsInterface::ButtonClicked(b);
         return;
     }
     NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
@@ -192,12 +217,14 @@ int NK2Widget::GetButtonWidth(WindowDecorationInterface::Button b)
 
 int NK2Widget::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
 {
+
     (void)b;
     return 2;
 }
 
 QString NK2Widget::GetButtonTip(WindowDecorationInterface::Button b)
 {
+
     if ((unsigned)(b - 4) >= 16)
         return NMTitleButtonsInterface::GetButtonTip(b);   /* base call laid out first */
     NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
@@ -212,6 +239,7 @@ QString NK2Widget::GetButtonTip(WindowDecorationInterface::Button b)
 
 void NK2Widget::done(int r)
 {
+
     hide();
     m_execResult = r;
     if (qApp->mainWidget() == this)
@@ -222,11 +250,13 @@ void NK2Widget::done(int r)
 
 void NK2Widget::accept()
 {
+
     done(1);
 }
 
 void NK2Widget::reject()
 {
+
     done(0);
 }
 
@@ -236,6 +266,7 @@ void NK2Widget::reject()
 
 void NK2Widget::keyPressEvent(QKeyEvent *e)
 {
+
     if (!e)
         return;
     if (e->key() == 4096 || e->key() == 4100) {
@@ -248,12 +279,14 @@ void NK2Widget::keyPressEvent(QKeyEvent *e)
 
 void NK2Widget::resizeEvent(QResizeEvent *e)
 {
+
     resetCaption();
     NMQWidget::resizeEvent(e);
 }
 
 void NK2Widget::closeEvent(QCloseEvent *e)
 {
+
     qDebug("NK2Widget::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
@@ -265,6 +298,7 @@ void NK2Widget::closeEvent(QCloseEvent *e)
 
 void NK2Widget::hide()
 {
+
     NMQWidget::hide();
     if (m_inLoop) {
         m_inLoop = 0;
@@ -276,8 +310,14 @@ void NK2Widget::hide()
 /* misc */
 /* ------------------------------------------------------------------ */
 
+bool NK2Widget::taskbarIsVisible()
+{
+    return (m_flags & 1) == 0;
+}
+
 void NK2Widget::setCentralWidget(QWidget *w)
 {
+
     if (!w)
         return;
     if (!m_centralLayout)
@@ -287,6 +327,34 @@ void NK2Widget::setCentralWidget(QWidget *w)
 
 MyToolBar *NK2Widget::customBar() const
 {
+
     return m_customBar;
 }
 
+/* Nobody calls it; the name is ours. */
+void NK2Widget::setQuitOnEsc()
+{
+    if (!(m_flags & 0x40))
+        m_flags |= 0x40;
+}
+
+/* Forwards to the title bar's MyToolBar. */
+void NK2Widget::setChildNo(QObject* o, int no)
+{
+    m_customBar->setChildNo(o, no);
+}
+
+/* Shows the window (maximized if asked), runs a local event loop once,
+ * and returns what done() stored. */
+int NK2Widget::exec(bool maximized)
+{
+    if (maximized)
+        showMaximized();
+    else
+        show();
+    if (!m_inLoop) {
+        m_inLoop = 1;
+        qApp->enter_loop();
+    }
+    return m_execResult;
+}

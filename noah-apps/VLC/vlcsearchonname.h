@@ -3,6 +3,7 @@
 #define VLCSEARCHONNAME_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 class QLineEdit;
 class QPushButton;

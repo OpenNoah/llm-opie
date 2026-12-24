@@ -3,6 +3,7 @@
 #define VLCMETEEDIT_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 #include <qbuttongroup.h>
 
 class NK2SkinButton;

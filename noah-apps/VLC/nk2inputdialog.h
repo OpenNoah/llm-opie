@@ -28,6 +28,9 @@ public:
     QComboBox* comboBox() const;
     QComboBox* editableComboBox() const;
 
+    Type type() const;                    /* uncalled */
+    static void setBoxPixmap(const QPixmap& pm);   /* uncalled, name ours */
+
     void setType(Type type);
 
     static QString getText(const QString& caption, const QString& text,
@@ -35,18 +38,22 @@ public:
                            bool* ok, QWidget* parent = 0,
                            const char* name = 0);
 
+    /* Nobody calls it. Qt's QInputDialog. */
     static QString getText(const QString& caption, const QString& label,
                            const QString& text, bool* ok = 0,
                            QWidget* parent = 0, const char* name = 0);
+
     static int getInteger(const QString& caption, const QString& label,
                           int num = 0, int from = -2147483647,
                           int to = 2147483647, int step = 1, bool* ok = 0,
                           QWidget* parent = 0, const char* name = 0);
+
     static double getDouble(const QString& caption, const QString& label,
                             double num = 0, double from = -2147483647,
                             double to = 2147483647, int decimals = 1,
                             bool* ok = 0, QWidget* parent = 0,
                             const char* name = 0);
+
     static QString getItem(const QString& caption, const QString& label,
                            const QStringList& list, int current = 0,
                            bool editable = TRUE, bool* ok = 0,
@@ -57,7 +64,7 @@ private slots:
     void tryAccept();
 
 private:
-    struct Hub {   /* new(32) @+236 — the widget hub */
+    struct Hub {
         QFrame*       frame;            /* +0  — the QFrame container */
         QLineEdit*    lineEdit;         /* +4 */
         QSpinBox*     spinBox;          /* +8 */

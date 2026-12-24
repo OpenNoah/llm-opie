@@ -12,7 +12,6 @@
 #include <stdlib.h>
 
 /* The unit's static initialiser: the NK2 picture directory every unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 int vlcAddLeechdom::getAddYp(QString* name, double* mol, double* zhiliang, double* tiji,
                              QString* name2, double* mol2, double* zhiliang2, double* tiji2)

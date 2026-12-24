@@ -2,18 +2,19 @@
  * source name is the vendor's (its debug lines). */
 
 #include <qpe/qpeapplication.h>
-#include "vlccanvasview.h"
 #include "vlcmainwindow.h"
 #include "vlcdata.h"
 #include "vlallbl.h"
 #include "vlcbuble.h"
 #include "vlcqingdao.h"
 #include "vlcypmanager.h"
+#include <qbitmap.h>
 #include "vlccaseattr.h"
 #include "vlcnoteedit.h"
 #include "vlcbuttonset.h"
 #include "vlccurvesetup.h"
 #include "vlcaddleechdom.h"
+#include <iostream>
 #include "vlcprogramwnd.h"
 #include "vlnmfilebrowser.h"
 #include "vlpainter.h"
@@ -35,8 +36,7 @@ extern VLCMainWindow* g_pMainWindow;
 void readDataFromFile(const QString& path, QStringList& list);   /* vlstorage.cpp */
 void saveDataToFile(const QString& path, QStringList& list);
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
-#include <iostream>
+#include "vlccanvasview.h"
 #include <qpushbutton.h>
 
 static QString s_strDelete("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xb5\xc4\xb6\xd4\xcf\xf3\xc2\xf0\xa3\xbf");

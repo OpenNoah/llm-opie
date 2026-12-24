@@ -46,13 +46,11 @@ void free_all_data();
 NMSaveFileDialog* m_pSaveFileDlg;
 
 /* The copy every NK2 unit gets, unused here. */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
-#include <iostream>
 #include <qmessagebox.h>
 
 /* The width of the spacer between the menus and the other buttons. */
-static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 9
-                        - MENU_BUTTON_WIDTH * 4 - USER_BUTTON_WIDTH * 4;
+static int s_titleSpace = 320 - TITLE_BUTTON_SPACE * 9 - SYSTEM_BUTTON_WIDTH * 2
+                        - USER_BUTTON_WIDTH * 4 - MENU_BUTTON_WIDTH * 4;
 static QPoint s_menuPos[4] = { QPoint(0, 26), QPoint(30, 26), QPoint(64, 26), QPoint(98, 26) };
 
 static const char* const s_btnIcons[9] = {

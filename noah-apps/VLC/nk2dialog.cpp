@@ -1,3 +1,4 @@
+#include "nk2pub.h"
 #include "nk2dialog.h"
 #include "nk2skinbutton.h"
 #include "mytoolbar.h"
@@ -12,7 +13,6 @@
 #include <string.h>   /* strcmp */
 #include <stdlib.h>   /* getenv */
 
-static QString s_nk2pub = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QString s_nk2sep = "  ";
 
 /* ------------------------------------------------------------------ */
@@ -62,7 +62,7 @@ void NK2Dialog::initUI()
     f.setPointSize(12);
     setFont(f);
 
-    m_customBar = new MyToolBar(0, 0);            /* +220; vendor new(164) */
+    m_customBar = new MyToolBar(0, 0);
     m_customBar->hide();
     connect(m_customBar, SIGNAL(widgetChildInserted(QWidget *)),
             this, SLOT(titleBarChildInserted(QWidget *)));
@@ -168,7 +168,7 @@ QImage NK2Dialog::GetButtonImage(WindowDecorationInterface::Button b,
 void NK2Dialog::ButtonClicked(WindowDecorationInterface::Button b)
 {
     if ((unsigned)(b - 4) >= 16) {
-        NMTitleButtonsInterface::ButtonClicked(b);   /* tail call laid out first */
+        NMTitleButtonsInterface::ButtonClicked(b);
         return;
     }
     NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
@@ -292,3 +292,15 @@ MyToolBar *NK2Dialog::customBar() const
     return m_customBar;
 }
 
+/* Nobody calls it; the name is ours. */
+void NK2Dialog::setQuitOnEsc()
+{
+    if (!(m_flags & 0x40))
+        m_flags |= 0x40;
+}
+
+/* Forwards to the title bar's MyToolBar. */
+void NK2Dialog::setChildNo(QObject* o, int no)
+{
+    m_customBar->setChildNo(o, no);
+}

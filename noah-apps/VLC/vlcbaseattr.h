@@ -14,6 +14,7 @@
  */
 
 #include <qwidget.h>
+#include "vlcpub.h"
 
 class QLabel;
 class QCheckBox;

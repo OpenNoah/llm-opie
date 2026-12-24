@@ -8,6 +8,13 @@
 class VLCYpManager
 {
 public:
+    VLCYpManager();
+    ~VLCYpManager();
+    static void emptyHook1();
+    static void emptyHook2();
+    static void emptyHook3();
+    static void emptyHook4();
+    static void emptyHook5();
     static int  search(const QString&);
     static void clearFcsList();
     static void q_sort(int, int);
@@ -17,6 +24,7 @@ public:
     static void modified(int, const QString&);
     static void added(int);
     static void relateFcs();
+    static void testSearch();
     static void resetFcsFanyingType(FANGCHENGSHI&);
     static void resetFcsTypeI(FANGCHENGSHI&);
     static void resortFcsIndex_(int);
@@ -27,6 +35,7 @@ public:
     static bool del(const QString&);
     static void readData(const QString&);
     static void writeData(const QString&);
+    static void rewriteData();
 };
 
 #endif /* VLCYPMANAGER_H */

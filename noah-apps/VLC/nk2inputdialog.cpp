@@ -5,22 +5,22 @@
 #include <qspinbox.h>
 #include <qcombobox.h>
 #include <qpushbutton.h>
+#include <qmultilineedit.h>
 #include <qlayout.h>
 #include <qvalidator.h>
 #include <qpe/qpeapplication.h>   /* QPEApplication::setInputMethodHint (8at pattern) */
 #include <stdlib.h>
 
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
-
-#define GBK_OK      "\xc8\xb7\xb6\xa8" /* 确定 */
-#define GBK_CANCEL  "\xb3\xb7\xcf\xfa" /* 撤销 */
+#define GBK_OK      "\xc8\xb7\xb6\xa8"
+#define GBK_CANCEL  "\xb3\xb7\xcf\xfa"
 
 QPixmap* NK2InputDialog::s_pPixmap;
 
 NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
                                 const char* name, bool modal, Type type)
-    : NK2Dialog(parent, name, 0, modal, 0)
+    : NK2Dialog(parent, name, 0, modal, 0)   /* (parent, name, flags 0, modal, f 0) */
 {
+
     clearWFlags(WStyle_ContextHelp);
 
     if (parent && parent->icon() && !parent->icon()->isNull())
@@ -29,12 +29,12 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
         setIcon(*qApp->mainWidget()->icon());
 
     m_hub = new Hub;
-    m_hub->lineEdit = 0;
+    m_hub->lineEdit = 0;                   /* only +4/+8/+12 are zeroed */
     m_hub->spinBox = 0;                    /* as in Qt's QInputDialog */
     m_hub->comboBox = 0;
 
     m_hub->frame = new QFrame(this, 0, 0, TRUE);
-    setCentralWidget(m_hub->frame);
+    setCentralWidget(m_hub->frame);                      /* NK2Dialog::setCentralWidget */
     QFrame* frame = m_hub->frame;
 
     QVBoxLayout* layout = new QVBoxLayout(frame, 15, 10, 0);
@@ -45,6 +45,7 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     layout->addWidget(m_hub->stack, 0, 0);
 
     if (s_pPixmap) {
+
         frame->setBackgroundPixmap(*s_pPixmap);
         m_hub->stack->setBackgroundOrigin((QWidget::BackgroundOrigin)1);
         m_hub->stack->setBackgroundPixmap(*s_pPixmap);
@@ -54,6 +55,7 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     m_hub->lineEdit->setDefInputMethods(31, 8);
     QPEApplication::setInputMethodHint(this,
                                        (QPEApplication::InputMethodHint)0);
+
     QFont f(m_hub->lineEdit->font());
     f.setPointSize(16);
     m_hub->lineEdit->setFont(f);
@@ -67,17 +69,17 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     QHBoxLayout* hbox = new QHBoxLayout(6, 0);
     layout->addLayout(hbox, 2);
 
-    m_hub->okButton = new QPushButton(tr(GBK_OK), frame, 0);         /* 确定, hub+20 */
+    m_hub->okButton = new QPushButton(tr(GBK_OK), frame, 0);
     m_hub->okButton->setDefault(TRUE);
-    QPushButton* cancel = new QPushButton(tr(GBK_CANCEL), frame, 0); /* 撤销 */
+    QPushButton* cancel = new QPushButton(tr(GBK_CANCEL), frame, 0);
 
     QSize bs(m_hub->okButton->sizeHint());
     if (cancel->sizeHint().width() > bs.width())
         bs.setWidth(cancel->sizeHint().width());             /* sizeHint called again, as in Qt */
     m_hub->okButton->setFixedSize(bs);
     cancel->setFixedSize(bs);
-    m_hub->okButton->move(246, 32);
-    cancel->hide();
+    m_hub->okButton->move(246, 32);         /* QWidget::move(int,int) */
+    cancel->hide();                         /* the literal quirk (hidden — the reject connect stays dead) */
     hbox->addStretch(1);
     layout->addStretch(1);
 
@@ -92,28 +94,9 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     setType(type);
 }
 
-QLineEdit* NK2InputDialog::lineEdit() const
-{
-    return m_hub->lineEdit;
-}
-
-QSpinBox* NK2InputDialog::spinBox() const
-{
-    return m_hub->spinBox;
-}
-
-QComboBox* NK2InputDialog::comboBox() const
-{
-    return m_hub->comboBox;
-}
-
-QComboBox* NK2InputDialog::editableComboBox() const
-{
-    return m_hub->editableComboBox;
-}
-
 void NK2InputDialog::setType(Type type)
 {
+
     switch (type) {
     case Line:
         m_hub->stack->raiseWidget(m_hub->lineEdit);
@@ -135,14 +118,9 @@ void NK2InputDialog::setType(Type type)
     m_hub->type = type;
 }
 
-void NK2InputDialog::tryAccept()
-{
-    if (!m_hub->lineEdit->text().isEmpty())
-        accept();
-}
-
 void NK2InputDialog::textChanged(const QString& text)
 {
+
     /* Qt 2's QInputDialog::textChanged form (validator() is called twice;
      * the temp dies before setEnabled), without Qt's type != LineEdit
      * test on the else arm. */
@@ -157,6 +135,13 @@ void NK2InputDialog::textChanged(const QString& text)
     m_hub->okButton->setEnabled(on);
 }
 
+void NK2InputDialog::tryAccept()
+{
+    if (!m_hub->lineEdit->text().isEmpty())
+        accept();
+}
+
+/* uncalled; Qt's forwarder. */
 QString NK2InputDialog::getText(const QString& caption, const QString& label,
                                 const QString& text, bool* ok,
                                 QWidget* parent, const char* name)
@@ -170,6 +155,7 @@ QString NK2InputDialog::getText(const QString& caption, const QString& text,
                                 const QString& prefill, bool* ok,
                                 QWidget* parent, const char* name)
 {
+
     NK2InputDialog *dlg = new NK2InputDialog(text, parent, name, TRUE, Line);
     dlg->setCaption(caption);
     dlg->lineEdit()->setText(prefill);
@@ -189,6 +175,8 @@ QString NK2InputDialog::getText(const QString& caption, const QString& text,
     return result;
 }
 
+/* getInteger, getDouble, getItem: uncalled. Qt 2.3's bodies with NK2Dialog::exec(TRUE), as in
+ * getText above. */
 int NK2InputDialog::getInteger(const QString& caption, const QString& label,
                                int num, int from, int to, int step,
                                bool* ok, QWidget* parent, const char* name)
@@ -255,8 +243,43 @@ QString NK2InputDialog::getItem(const QString& caption, const QString& label,
     return result;
 }
 
+QLineEdit* NK2InputDialog::lineEdit() const
+{
+    return m_hub->lineEdit;
+}
+
+QSpinBox* NK2InputDialog::spinBox() const
+{
+    return m_hub->spinBox;
+}
+
+QComboBox* NK2InputDialog::comboBox() const
+{
+    return m_hub->comboBox;
+}
+
+QComboBox* NK2InputDialog::editableComboBox() const
+{
+    return m_hub->editableComboBox;
+}
+
+NK2InputDialog::Type NK2InputDialog::type() const
+{
+    return (Type)m_hub->type;
+}
+
 NK2InputDialog::~NK2InputDialog()
 {
+
     delete m_hub;
+}
+
+void NK2InputDialog::setBoxPixmap(const QPixmap& pm)
+{
+    if (s_pPixmap) {
+        delete s_pPixmap;
+        s_pPixmap = 0;
+    }
+    s_pPixmap = new QPixmap(pm);
 }
 

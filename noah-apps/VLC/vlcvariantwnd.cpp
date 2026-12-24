@@ -1,18 +1,29 @@
 /* vlcvariantwnd.cpp: VLCVariantWnd and VLCVariantItem, the list of the variables. See vlcvariantwnd.h. */
 
-#include "vlcvariantwnd.h"
-#include "vlcvarianteditwnd.h" /* VLCVariantEditWnd::add/edit */
+#include <qdir.h>
 #include "vldeps.h"           /* vlcLoadPixmap */
 #include "nk2skinbutton.h"
-#include "nk2messagebox.h"
-#include <qheader.h>
-#include <qlineedit.h>
+#include "vlcvariantwnd.h"
+#include <qmultilineedit.h>
 #include <qpushbutton.h>
-#include <qaccel.h>
+#include <qlineedit.h>
+#include <qpe/config.h>
+#include <qheader.h>
+#include <qiconview.h>
 #include <stdlib.h>           /* getenv */
+#include "vlcvarianteditwnd.h" /* VLCVariantEditWnd::add/edit */
+#include <qpopupmenu.h>
+#include <qmap.h>
+#include "nk2window.h"
+#include "nk2messagebox.h"
+#include <qpainter.h>
+#include <qaccel.h>
+#include "nk2pub.h"
+#include <qtimer.h>
+#include "vlpainter.h"
+#include <qcursor.h>
 
 /* The NK2 picture directory every unit with NK2 headers gets (unused here). */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* The texts, in GBK. */
 static const char* const s_btnIcons[] = { "add", "edit", "delete" };

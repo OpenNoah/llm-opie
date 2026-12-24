@@ -3,6 +3,7 @@
 
 #include "nmqwidget.h"
 #include "mytoolbar.h"
+#include "nk2pub.h"
 
 class NK2SkinButton;
 class QBoxLayout;
@@ -11,6 +12,7 @@ class NK2Window : public NMQWidget
 {
     Q_OBJECT
 public:
+
     NK2Window(QWidget *parent = 0, const char *name = 0,
               uint flags = 0, uint f = 0);
 
@@ -33,6 +35,7 @@ private slots:                 /* vendor moc access 0 */
 public:
     /* NMTitleButtonsInterface overrides (NK2Widget's set, byte-identical
      * vendor bodies). */
+
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
@@ -46,6 +49,9 @@ public:
     void resetCaption();
     void setCentralWidget(QWidget *);
     MyToolBar *customBar() const;       /* vendor: unsymbolized */
+    void setQuitOnEsc();                /* uncalled; name ours */
+    void setChildNo(QObject* o, int no); /* uncalled; name ours */
+    int exec(bool maximized);          /* uncalled; name ours */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
 protected:
@@ -57,7 +63,8 @@ protected:
     int         m_btnBase;        /* +204 */
     MyToolBar  *m_customBar;      /* +208 */
     QBoxLayout *m_centralLayout;  /* +212 */
-    uint        m_inLoop : 1;
+    uint        m_inLoop : 1;     /* +216 bit0: a bitfield in the vendor. An int member lets GCC move the m_state store across the
+      * qApp load in hide/closeEvent; the vendor's does not */
     QString     m_caption;        /* +220 */
     int         m_execResult;     /* +224 */
 };

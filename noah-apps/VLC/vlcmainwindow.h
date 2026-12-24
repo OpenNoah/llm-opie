@@ -8,6 +8,7 @@
  * The declarations and the object layout (556 B) are the vendor's. */
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 class NK2SkinButton;
 class QPopupMenu;

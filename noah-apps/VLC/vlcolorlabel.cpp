@@ -6,12 +6,25 @@
 #include <qevent.h>
 #include <qrect.h>
 
+void vlColorLabel::setColor(QColor color)
+{
+    setBackgroundColor(color);
+}
+
 vlColorLabel::vlColorLabel(QColor color, QWidget *parent, char *name)
     : QLabel(parent, name, 0)
 {
     m_color = color;
-    setBackgroundColor(m_color);      /* §9c-resolved — the swatch's bg = the colour */
-    setAlignment(Qt::AlignCenter);    /* §9c-resolved — 36 = AlignCenter (literal) */
+    setBackgroundColor(m_color);
+    setAlignment(Qt::AlignCenter);
+}
+
+vlColorLabel::vlColorLabel(QWidget *parent, char *name)
+    : QLabel(parent, name, 0)
+{
+    m_color = Qt::white;
+    setBackgroundColor(m_color);
+    setAlignment(Qt::AlignCenter);
 }
 
 vlColorLabel::~vlColorLabel()
@@ -26,17 +39,12 @@ QColor vlColorLabel::getColor()
 
 void vlColorLabel::paintEvent(QPaintEvent* e)
 {
-    QFrame::paintEvent(e);    /* §9c-resolved — the base extend-call FIRST */
+    QFrame::paintEvent(e);
     QPainter p;
     p.begin(this);
-    p.setPen(Qt::black);      /* §9c-resolved — the border colour = Qt::black */
+    p.setPen(Qt::black);
     QRect r = rect();
-    /* the vendor's machine: w = [this+84]-[this+76]+1, h = [this+88]-
-     * [this+80]+1 = crect's corner reads — the INLINED public width()/
-     * height() accessors (Qt 2.3.10: width() = x2-x1+1, height() =
-     * y2-y1+1 — the corners x1/y1/x2/y2 are PRIVATE, qrect.h:130-133,
-     * so the vendor's source used the public accessors — inlined to the
-     * raw corner reads ✓). */
+
     p.drawRect(0, 0, r.width(), r.height());
     p.end();
 }

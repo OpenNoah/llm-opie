@@ -1,5 +1,6 @@
 /* vlinstructor.cpp: the experiment's instructions dialog. */
 #include "vlinstructor.h"
+#include "vlcpub.h"
 #include <qfile.h>        /* QFile — procEnterLab */
 #include <qtextcodec.h>   /* QTextCodec — procEnterLab's GBK leg */
 #include <qbrush.h>       /* QBrush — setPaper */

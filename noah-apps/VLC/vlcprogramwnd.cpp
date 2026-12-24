@@ -1,6 +1,7 @@
 /* vlcprogramwnd.cpp: VLCProgramWnd, the program editor. See vlcprogramwnd.h. */
 
 #include "vlcprogramwnd.h"
+#include "vlcpub.h"
 #include "vlallbl.h"         /* myallcx, bl */
 #include "vldeps.h"          /* vlcLoadPixmap */
 #include "vlcvariantwnd.h"   /* VLCVariantWnd::select */

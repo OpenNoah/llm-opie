@@ -12,6 +12,7 @@
  */
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 class QTabWidget;
 class QPushButton;

@@ -5,17 +5,19 @@
 #include "vlctablabel.h"
 #include "vlcdefs.h"
 #include "vldeps.h"
+#include "nk2messagebox.h"
+#include "vlcrypt.h"
 #include <qaccel.h>
 #include <qgroupbox.h>
 #include <qpixmap.h>
 #include <qpushbutton.h>
 #include <qradiobutton.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 extern QString PICS_PATH;      /* vlfile.cpp */
 
 /* The unit's static initialiser: the NK2 picture directory every unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void vlcExeSet::choiceRadio(int no)
 {
@@ -30,6 +32,51 @@ void vlcExeSet::btnClickOk()
 
 vlcExeSet::~vlcExeSet()
 {
+}
+
+/* Nobody calls it; name ours. A test of vlEncrypt and vlDerypt: encrypts test.bin on the user's disk into
+ * vlccanvasview.bin and decrypts that again into vlccanvasview_de.bin. (The vendor's quirk: after an error the
+ * malloc'd buffer goes to operator delete.) */
+void vlcExeSet::testEncrypt()
+{
+    FILE* fp = fopen("/mnt/UsrDisk/test.bin", "rb");
+    if (!fp) {
+        NK2MessageBox::warning(0, "", tr("\xb6\xc1\xce\xc4\xbc\xfe\xb4\xed\xce\xf3"), QString::null, QString::null, QString::null);   /* 读文件错误 */
+        return;
+    }
+    fseek(fp, 0, SEEK_END);
+    int size = ftell(fp);
+    rewind(fp);
+    uchar* buf = (uchar*)malloc(size + 1);
+    for (int i = 0; i < size + 1; i++)
+        buf[i] = 0;
+    fread(buf, size, 1, fp);
+    fclose(fp);
+    uchar key = vlEncrypt(buf, size);
+    if (!key) {
+        NK2MessageBox::warning(0, "", tr("\xbc\xd3\xc3\xdc\xb4\xed\xce\xf3"), QString::null, QString::null, QString::null);   /* 加密错误 */
+        delete buf;
+        return;
+    }
+    fp = fopen("/mnt/UsrDisk/vlccanvasview.bin", "wb");
+    if (!fp) {
+        NK2MessageBox::warning(0, "", tr("\xbc\xd3\xc3\xdc\xba\xf3\xd0\xb4\xc8\xeb\xb4\xed\xce\xf3"), QString::null, QString::null, QString::null);   /* 加密后写入错误 */
+        delete buf;
+        return;
+    }
+    fwrite(buf, size, 1, fp);
+    fclose(fp);
+    fp = fopen("/mnt/UsrDisk/vlccanvasview_de.bin", "wb");
+    if (!fp) {
+        NK2MessageBox::warning(0, "", tr("\xbd\xe2\xc3\xdc\xba\xf3\xd0\xb4\xc8\xeb\xb4\xed\xce\xf3"), QString::null, QString::null, QString::null);   /* 解密后写入错误 */
+        delete buf;
+        return;
+    }
+    vlDerypt(buf, size, key);
+    fwrite(buf, size, 1, fp);
+    fclose(fp);
+    free(buf);
+    NK2MessageBox::warning(0, "", tr("^-^-^-^\xb3\xc9\xb9\xa6\xc1\xcb^-^-^-^"), QString::null, QString::null, QString::null);   /* 成功了 */
 }
 
 vlcExeSet::vlcExeSet(QWidget* parent, const char* name)

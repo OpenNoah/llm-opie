@@ -3,6 +3,7 @@
 #define VLCBUTTONSET_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 class QComboBox;
 class QLineEdit;

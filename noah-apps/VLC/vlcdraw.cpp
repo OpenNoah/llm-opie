@@ -1,15 +1,44 @@
 /* vlcdraw.cpp: VLCDraw draws everything on the canvas. See vlcdraw.h. */
 
-#include "vlcdraw.h"
-#include "vlcdefs.h"
 #include "vlcqingdao.h"
-#include "vlcbuble.h"
-#include "vlallbl.h"
 #include <qimage.h>
-#include <qregexp.h>
-#include <qpointarray.h>
+#include "vlcbuble.h"
 #include <math.h>
+#include <qpointarray.h>
+#include "vlallbl.h"
+#include "vlcdefs.h"
 #include <stdlib.h>
+#include "vlcdraw.h"
+#include "vlcpub.h"
+#include <qiconset.h>
+#include <qiconview.h>
+#include <qfileinfo.h>
+
+/* what VLCDraw draws: all kinds, and which objects of a kind (VLCCanvasView::drawRestingObjects) */
+bool can_draw_rq[1000];
+bool can_draw_dg[1000];
+bool can_draw_rq_key;
+bool can_draw_dg_key;
+bool can_draw_fun_graph_key;
+bool can_draw_zhu_shi_s_key;
+bool can_draw_mybutton_key;
+
+int mouse_down_key;
+int mouse_X;
+int mouse_Y;
+
+/* the pictures of the containers: with a white and a black ground, the one drawn, the original */
+QImage* myrq_bitmap_white[100];
+QImage* myrq_bitmap_black[100];
+QImage* myrq_bitmap[100];
+QImage* myrq_bitmap1[100];
+QImage copy_myrq_bitmap_white;
+QImage copy_myrq_bitmap_black;
+QImage copy_myrq_bitmap;
+QImage copy_myrq_bitmap1;
+QImage bitmap_guti_fen;      /* a powder */
+QImage fun_graph_map[1];     /* there is one curve window */
+QImage bitmap_mukuai;        /* wood grain */
 
 struct COLOR_PART {
     double r, g, b;

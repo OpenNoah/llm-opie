@@ -6,6 +6,7 @@
  * setKey(OBJECT_KEY[menu][item], OBJECT_MODE[menu][item]), which goes to VLCCanvasView::setKey. */
 
 #include "vlcdefs.h"
+#include "vlcpub.h"
 #include <qwidget.h>
 #include <qpixmap.h>
 

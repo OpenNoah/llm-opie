@@ -1,6 +1,7 @@
 /* vlcguifun.cpp: helpers of the dialogs. See vlcguifun.h. */
 
 #include "vlcguifun.h"
+#include "vlcpub.h"
 #include "vlcdata.h"
 
 /* Blue is the low byte: QColor::rgb() without the alpha. */

@@ -5,6 +5,7 @@
  * buttons insert the characters o ↑ ↓ = → △ ± ℃ α β γ and {} for a variable. */
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 
 #include <qbuttongroup.h>
 

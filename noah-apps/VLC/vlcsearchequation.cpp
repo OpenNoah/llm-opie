@@ -7,7 +7,6 @@
 #include <stdlib.h>
 
 /* The unit's static initialiser: the NK2 picture directory every unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void vlcSearchEquation::getSearchSet(bool* lizi, bool* kuozhan, int* way)
 {

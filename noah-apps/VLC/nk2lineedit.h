@@ -8,7 +8,9 @@ class NK2LineEdit : public QLineEdit
 {
     Q_OBJECT
 public:
+
     NK2LineEdit(QWidget *parent = 0, const char *name = 0);
+
     NK2LineEdit(const QString &text, QWidget *parent = 0, const char *name = 0);
     ~NK2LineEdit();
 

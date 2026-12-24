@@ -366,6 +366,17 @@ int random(int n)
     return rand() % n;
 }
 
+/* Nobody calls it here (VLO and VLM do). */
+double vlpow(double x, int n)
+{
+    if (n <= 0)
+        return pow(x, n);
+    double r = x;
+    for (int i = 1; i < n; i++)
+        r *= x;
+    return r;
+}
+
 double vltan2(double x)
 {
     double r;

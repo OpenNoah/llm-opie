@@ -14,6 +14,7 @@
 
 #include "nk2dialog.h"
 #include "vlallbl.h"     /* bl */
+#include "vlcpub.h"
 
 class QLineEdit;
 

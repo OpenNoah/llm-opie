@@ -6,6 +6,7 @@
 #include <qbuttongroup.h>
 #include <qstring.h>
 #include <qwidget.h>
+#include "vlcpub.h"
 
 class QLabel;
 class QLineEdit;

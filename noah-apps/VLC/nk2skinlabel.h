@@ -16,6 +16,8 @@ public:
                  const QPixmap& g, const QString& text, const char* name = 0);
     ~NK2SkinLabel();
 
+    void setGray(bool gray);   /* uncalled, name ours */
+
 signals:
     void clicked();
 

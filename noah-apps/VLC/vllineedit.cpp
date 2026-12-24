@@ -10,7 +10,6 @@ VLKeyboardPanel* VLLineEdit::s_pKbPanel = 0;
 int  VLLineEdit::s_iKbPanelCount = 0;
 bool VLLineEdit::s_bTaskTarVisible = false;
 
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLLineEdit::showKbPanel()
 {

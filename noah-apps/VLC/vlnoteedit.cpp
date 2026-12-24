@@ -1,6 +1,6 @@
 /* vlnoteedit.cpp -- VLNoteEdit, an unused second note editor. */
 
-#include <qpe/config.h>
+#include <qvaluelist.h>
 #include "vlnoteedit.h"
 #include "vlcolorlabel.h"
 #include "nk2messagebox.h"

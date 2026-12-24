@@ -1,5 +1,6 @@
 #include <qapplication.h>
 #include "vldeps.h"
+#include "vlcpub.h"
 #include "vlcmainwindow.h"
 
 #include <qpe/applnk.h>
@@ -16,10 +17,9 @@
 #define GBK_PICDIR      "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/" \
                         "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
-int g_bLoadYpFcsOK;     /* the reagent and equation files were loaded */
 QString PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/VLC/";
+int g_bLoadYpFcsOK;     /* the reagent and equation files were loaded */
 QString HELP_PATH_NAME = QString(getenv("OPIEDIR")) + "/help/zh_CN/html/VLC/VLC.html";
 QString VLC_DEFAULT_DIR = QTextCodec::codecForName("GBK")->toUnicode(GBK_DEFAULTDIR);
 QString VLC_PICTURE_DIR = QTextCodec::codecForName("GBK")->toUnicode(GBK_PICDIR);

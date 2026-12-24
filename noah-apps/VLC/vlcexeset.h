@@ -3,6 +3,7 @@
 #define VLCEXESET_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 #include <qbuttongroup.h>
 
 class QPushButton;
@@ -16,6 +17,8 @@ class vlcExeSet : public NK2Dialog
 public:
     vlcExeSet(QWidget* parent = 0, const char* name = 0);
     ~vlcExeSet();
+
+    static void testEncrypt();
 
 public slots:
     void btnClickOk();

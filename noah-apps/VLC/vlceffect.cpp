@@ -1,19 +1,26 @@
 /* vlceffect.cpp: the picture effects: pouring, dropping, bubbles, deposits, flames. */
 
-#include "vlcdata.h"
-#include "vlcdefs.h"
-#include "vlcqingdao.h"
-#include "vlcbuble.h"
+#include "vlcpub.h"
+#include <qiconset.h>
+#include <math.h>
 #include <qimage.h>
 #include <qcolor.h>
-#include <qpixmap.h>
-#include <qpointarray.h>
-#include <math.h>
-#include <stdlib.h>
 #include <string.h>
+#include <qpainter.h>
+#include <qpixmap.h>
+#include <qtimer.h>
+#include "vlcbuble.h"
+#include <qiconview.h>
+#include <stdlib.h>
+#include "vlcqingdao.h"
+#include "vlcdefs.h"
+#include "vlcdata.h"
 
 #define PI 3.14159265358979323846
 #define BOTTOM(i) (myrq[i]->y + myrq_bitmap[i]->height() / 2)
+
+TBuble* myrq_buble[100];
+TDeposit* myrq_deposit[100];
 
 QWidget* ControlButton::s_pWidget;
 QPixmap* ControlButton::s_pCanvas;
@@ -67,6 +74,24 @@ TBuble::~TBuble()
 void TBuble::ChangeLiquidface(int y)
 {
     m_liquidface = y;
+}
+
+/* Nobody calls these three; the names are ours (VLP's VLPBuble has the same). */
+void TBuble::ChangeColor(uint back, uint color)
+{
+    m_backcolor = back;
+    m_color = color;
+    m_color1 = color;
+}
+
+void TBuble::Stop()
+{
+    m_run = false;
+}
+
+void TBuble::Start()
+{
+    m_run = true;
 }
 
 void TDeposit::PrepareChange()
@@ -1077,6 +1102,30 @@ void Pipe(int w, VLPainter& p, double x1, double y1, double x2, double y2, uint 
     p.setPen(pen);
 }
 
+/* Nobody calls it; name ours. Gives every pixel that is not transparent the opacity k (0..1). */
+void setImageAlpha(QImage* image, double k)
+{
+    if (!image)
+        return;
+    if (k > 1.0)
+        k = 1.0;
+    else if (k < 0)
+        k = 0;
+    *image = image->convertDepth(32);
+    image->setAlphaBuffer(true);
+    uchar a = (uint)(k * 255.0);
+    int w = image->width();
+    int h = image->height();
+    for (int i = 0; i < h; i++) {
+        uchar* p = image->scanLine(i);
+        for (int j = 0; j < w; j++) {
+            if (p[3])
+                p[3] = a;
+            p += 4;
+        }
+    }
+}
+
 void TDeposit::MoveParticle()
 {
     int i;
@@ -1240,6 +1289,16 @@ void TDeposit::ChangeRect(QRect& rect)
             m_image1 = m_image1.smoothScale(rect.width(), rect.height());
         }
     }
+}
+
+/* Nobody calls it; name ours. Moves the liquid's surface down by dy unless it comes to the bottom. */
+bool TBuble::MoveLiquidface(int dy)
+{
+    int y = m_liquidface + dy;
+    if (y > m_rect.bottom() - m_rect.top() - 15)
+        return false;
+    m_liquidface = y;
+    return true;
 }
 
 void TBuble::MoveParticle()
@@ -1430,6 +1489,54 @@ void paintCopyImage(QImage& dst, QImage& src)
     }
 }
 
+/* Nobody calls it here; the name is VLO's and VLP's, whose function differs in the rounding. Turns src by angle
+ * degrees into dst, which gets the size needed. */
+void rotateImage(QImage& src, QImage& dst, double angle)
+{
+    src = src.convertDepth(32);
+    double a = angle * -PI / 180.0;
+    double s = sin(a);
+    double c = cos(a);
+    double w = src.width();
+    double h = src.height();
+    double r = (w - 1.0) * 0.5;
+    double l = (w - 1.0) * -0.5;
+    double b = (h - 1.0) * 0.5;
+    double t = (h - 1.0) * -0.5;
+    double x1 = l * c + t * s;
+    double y1 = l * -s + t * c;
+    double x2 = r * c + t * s;
+    double y2 = r * -s + t * c;
+    double x3 = r * c + b * s;
+    double y3 = r * -s + b * c;
+    double x4 = l * c + b * s;
+    double y4 = l * -s + b * c;
+    int nw = (int)(QMAX(fabs(x2 - x4), fabs(x1 - x3)) + 0.5);
+    int nh = (int)(QMAX(fabs(y2 - y4), fabs(y1 - y3)) + 0.5);
+    int ox = (int)(nw * 0.5) - (int)(w * 0.5);
+    int oy = (int)(nh * 0.5) - (int)(h * 0.5);
+    dst.create(nw, nh, 32);
+    dst.fill(0xffffff);
+    double hw = (nw - 1.0) * 0.5;
+    double hh = (nh - 1.0) * 0.5;
+    double c2 = cos(a);
+    double s2 = sin(a);
+    double x0 = hw + (-hw * c2 - hh * s2);
+    double y0 = hh + (hw * s2 - hh * c2);
+    for (int j = 0; j < nh; j++) {
+        uint* p = (uint*)dst.scanLine(j);
+        for (int i = 0; i < nw; i++) {
+            int x = (int)(x0 + (c * i + s * j) + 0.5) - ox;
+            if (x >= 0 && x < src.width()) {
+                int y = (int)(y0 + (c * j + s * -i) + 0.5) - oy;
+                if (y >= 0 && y < src.height())
+                    *p = ((uint*)src.scanLine(y))[x];
+            }
+            p++;
+        }
+    }
+}
+
 /* Tints an image: k of it is left; white points become transparent. */
 void TouMing_color(QImage& image, uint color, double k)
 {
@@ -1602,6 +1709,28 @@ void TDeposit::Draw_Particle(VLPainter& painter)
         m_oldcolor = m_backcolor;
     }
     painter.drawImage(m_rect.x(), m_rect.y(), m_image1);
+}
+
+/* Nobody calls these two; the names are ours. The background the bubbles are drawn on: the part of img behind
+ * the rectangle; a null image keeps the old one. */
+void TBuble::SetBackImage(int rx, int ry, int x, int y, const QImage& img)
+{
+    if (img != QImage((const char**)0))
+        m_image2 = img.copy(x - rx, y - ry, m_image2.width(), m_image2.height());
+    m_bBackImage = true;
+    for (int i = 0; i < m_image2.height(); i++)
+        m_line2[i] = (uint*)m_image2.scanLine(i);
+}
+
+void TBuble::ChangeRect(const QRect& rect, int rx, int ry, int x, int y, const QImage& img)
+{
+    m_rect = rect;
+    if (!m_bBackImage)
+        return;
+    if (img != QImage((const char**)0))
+        m_image2 = img.copy(x - rx, y - ry, m_image2.width(), m_image2.height());
+    for (int i = 0; i < m_image2.height(); i++)
+        m_line2[i] = (uint*)m_image2.scanLine(i);
 }
 
 /* The solids dissolve: k of their colour is left. */

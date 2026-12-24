@@ -15,6 +15,7 @@ NK2Table::NK2Table(int numRows, int numCols, QWidget* parent,
 
 void NK2Table::keyPressEvent(QKeyEvent* e)
 {
+
     switch (e->key()) {
     case Qt::Key_Escape:
         emit pressEsc();
@@ -29,7 +30,6 @@ void NK2Table::keyPressEvent(QKeyEvent* e)
 
 NK2Table::~NK2Table()
 {
-    /* The vendor: D0/D1 + the QPD thunks — the standard set (gcc 4.1
-     * emits D0/D1/D2 + the _ZThn36_ thunks — the vtable 836 B). */
+
 }
 

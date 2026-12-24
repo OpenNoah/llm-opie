@@ -10,12 +10,12 @@ class NK2SpinBox : public QSpinBox
 {
     Q_OBJECT
 public:
-    /* the INLINE ctor (no vendor symbol — the five inlined clones are
-     * dead copies; the machine: the QSpinBox base + the vptr trio +
-     * initUI) */
+
     NK2SpinBox(int minValue, int maxValue, int step = 1,
                QWidget* parent = 0, const char* name = 0);
+
     NK2SpinBox(QWidget* parent = 0, const char* name = 0);
+
     ~NK2SpinBox();
 
 protected slots:

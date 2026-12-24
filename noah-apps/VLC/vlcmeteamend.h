@@ -3,6 +3,7 @@
 #define VLCMETEAMEND_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 #include <qcolor.h>
 
 class QLineEdit;

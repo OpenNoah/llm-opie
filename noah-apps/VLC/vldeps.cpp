@@ -1,6 +1,8 @@
 /* vldeps.cpp: the lab package (VLPackage), its tag tables, the icon and
  * recent-file list items, and small text helpers. */
 #include "vldeps.h"
+#include <qpopupmenu.h>
+#include "vlcpub.h"
 #include <qtextcodec.h>
 #include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
 #include <qfileinfo.h>  /* QFileInfo */

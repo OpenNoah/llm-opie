@@ -3,6 +3,7 @@
 #define VLCEQUATIONSEARCH_H
 
 #include "nk2dialog.h"
+#include "vlcpub.h"
 #include <qbuttongroup.h>
 #include <qvaluelist.h>
 

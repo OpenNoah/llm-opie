@@ -1,23 +1,24 @@
 /* vlcequationedit.cpp: vlcEquationEdit. See vlcequationedit.h. */
 
-#include "vlcequationedit.h"
 #include "nk2messagebox.h"
 #include "nk2skinbutton.h"
 #include "vlcdata.h"
 #include "vlcequationamendmain.h"
+#include "vlcequationedit.h"
 #include "vlcequationsearch.h"
 #include "vlcguifun.h"
 #include "vlctable.h"
 #include "vldeps.h"
 #include <qheader.h>
 #include <qlineedit.h>
+#include <qtimer.h>
+#include <qpe/qpeapplication.h>
 #include <qpushbutton.h>
 #include <qradiobutton.h>
 #include <qvaluelist.h>
 #include <stdlib.h>
 
 /* The unit's static initialiser: the NK2 picture directory every unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 static const char* s_btnIcons[] = { "edit", "add", "delete" };
 static const char* s_btnTips[] = {
@@ -26,7 +27,6 @@ static const char* s_btnTips[] = {
     "\xc9\xbe\xb3\xfd",   /* 删除 */
 };
 
-FANGCHENGSHI tmp_fcs;                /* not used */
 static QValueList<int> s_found;      /* the equations the last search found; empty: list all */
 
 void vlcEquationEdit::setButtonEnable()

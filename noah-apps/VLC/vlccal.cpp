@@ -7,7 +7,9 @@
  * puts the variables' values into the text, alltreecal takes it apart into myallcaltree and calculates that from
  * the end. The buffers have fixed sizes and are not checked, as in the vendor program. */
 
+#include <iostream>
 #include "vlallbl.h"
+#include "vlcpub.h"
 #include "vlcdata.h"
 #include "vlcdefs.h"
 #include "vlcmainwindow.h"
@@ -53,11 +55,7 @@ struct zx {
 
 caltree myallcaltree;
 zx myzx;
-int errortype;    /* why runcx failed: 1 an exception, 5 a bad statement, 30/40 the condition of a 判断/循环, 31/41 its
-                   * end is missing */
-int errorbh;      /* the program */
-int errorhs;      /* and its line */
-int runbh;        /* the program that runs */
+extern int runbh;    /* vlcmodel.cpp */
 
 int stotree(int n);
 int allstotree(char* s);
@@ -67,6 +65,20 @@ int sto01();
 int nowzx(const QString& st);
 int jdpd(char* str);
 int pd(QString st);
+
+/* Nobody calls it here; the name is VLM's. Deletes every space. */
+void pantrim(char* s)
+{
+    int i = 0, j;
+    while (s[i] != 0) {
+        if (s[i] == ' ') {
+            for (j = i; s[j] != 0; j++)
+                s[j] = s[j + 1];
+        } else {
+            i++;
+        }
+    }
+}
 
 /* Does s start with head? */
 bool sheadhave(const char* s, const char* head)
@@ -309,6 +321,17 @@ int sto01()
         return 1;
     }
     return 0;
+}
+
+/* Nobody calls it; name ours, as in VLE. Renames an object's variables: the part before the '.' of every name. */
+void renamebl(const QString& oldname, const QString& newname)
+{
+    int i, k;
+    for (i = 1; i < myallbl.num; i++) {
+        k = myallbl.b[i].name.find(QChar('.'), 0, TRUE);
+        if (k != -1 && myallbl.b[i].name.left(k) == oldname)
+            myallbl.b[i].name.replace(0, k, newname);
+    }
 }
 
 /* Calculates the expression str; 0 if a function is not defined there. */

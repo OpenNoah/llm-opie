@@ -3,6 +3,7 @@
 
 #include "nmqwidget.h"
 #include "mytoolbar.h"
+#include "nk2pub.h"
 
 class NK2SkinButton;
 class QBoxLayout;
@@ -13,6 +14,7 @@ class NK2Widget : public NMQWidget
 public:
     NK2Widget(QWidget *parent = 0, const char *name = 0,
               unsigned long flags = 0, uint f = 0);
+
     ~NK2Widget();
 
 public slots:                  /* the vendor's six, in moc order */
@@ -31,6 +33,7 @@ public:
     /* NMTitleButtonsInterface overrides (NK2Dialog's set, byte-identical
      * vendor bodies except GetButtonImage/GetButtonIntervalWidth — see the
      * header notes). */
+
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
@@ -47,6 +50,10 @@ public:
     void resetCaption();
     void setCentralWidget(QWidget *);
     MyToolBar *customBar() const;
+    bool taskbarIsVisible();     /* uncalled; NK2Window and NK2Dialog have it too */
+    void setQuitOnEsc();                /* uncalled; name ours */
+    void setChildNo(QObject* o, int no); /* uncalled; name ours */
+    int exec(bool maximized);          /* uncalled; name ours */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
 protected:

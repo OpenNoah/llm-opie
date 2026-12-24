@@ -10,16 +10,34 @@
 
 class NK2SkinButton : public QPushButton
 {
+
     Q_OBJECT
 public:
+
     NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
                   const QPixmap& pm2, const QString& caption,
                   bool b = false, const char* name = 0);
+    /* Nobody calls it. */
+    NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
+                  const QPixmap& pm3, const QPixmap& pm2, const QString& caption,
+                  bool b, const char* name);
+    NK2SkinButton(QWidget* parent, const QIconSet& ic, const QString& caption,
+                  bool b, const char* name);
+    ~NK2SkinButton();
 
     enum E_STATE { ES_State0 = 0, ES_State1 = 1, ES_State2 = 2, ES_State3 = 3 };
 
-    void    setCaptionButton(bool);       /* [this+252] = b (tail-store) */
-    void    setMargin(int);               /* [this+248] = m (tail-store) */
+    void    setCaptionButton(bool);
+    void    setMargin(int);
+    /* uncalled; names ours */
+    void    setFlag253(bool);
+    void    setFlag254(bool);
+    int     margin() const;
+    void    setCtorFlag(bool);
+    bool    ctorFlag() const;
+    bool    isCaptionButton() const;
+    void    setTextColor(const QColor&);
+    QIconSet iconSet() const;
     void    initVar();                    /* setPixmap(pmNormal); margin=2;
                                              flag252/253/254 = 0 */
     void    setText(const QString&);      /* m_caption = s — the BASE
@@ -40,18 +58,18 @@ public:
                                              omitted] + if (captionButton)
                                              repaintTitleBar */
 
-    void    setIconSet(const QIconSet&);
-    void setIconSet(const QPixmap& normal, const QPixmap& pressed, const QPixmap& state2);
+    void    setIconSet(const QPixmap&, const QPixmap&, const QPixmap&);
+    void    setIconSet(const QIconSet&);  /* the three QIconSet::pixmap(Automatic, Mode) extractions: Normal → m_pmNormal (+176), Active →
+   * m_pmPressed (+192), Disabled → m_pmState2 (+208); then if (m_captionButton) emit
+   * repaintTitleBar */
+
     QPixmap* pixmap(E_STATE) const;
     QPixmap* pixmap() const;
 
     void    drawButton(QPainter*);
 
-protected slots:
-    /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
-     * setPixmap). Declared slots: the vendor keeps them as T symbols and
-     * in the dead secondary-vtable pair table; the connect surface may
-     * reach them by name. */
+protected slots:   /* vendor moc access 1 (both) */
+
     void    slotPressed();                /* QButton::setPixmap(m_pmPressed) */
     void    slotReleased();               /* QButton::setPixmap(m_pmNormal) */
 
@@ -60,6 +78,7 @@ signals:
                                              = activate_signal("repaintTitleBar()") */
 
 protected:
+
     QPixmap m_pmNormal;                   /* +176 */
     QPixmap m_pmPressed;                  /* +192 */
     QPixmap m_pmState2;                   /* +208 */

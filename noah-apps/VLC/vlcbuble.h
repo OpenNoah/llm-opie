@@ -25,6 +25,12 @@ public:
     void MoveParticle();
     void Draw_Particle(VLPainter& p);
     void ChangeLiquidface(int y);
+    void ChangeColor(uint back, uint color);
+    void Stop();
+    void Start();
+    bool MoveLiquidface(int dy);
+    void SetBackImage(int rx, int ry, int x, int y, const QImage& img);
+    void ChangeRect(const QRect& rect, int rx, int ry, int x, int y, const QImage& img);
 
 private:
     struct PARTICLE {
@@ -64,7 +70,7 @@ private:
     int       m_w22168[4];
     int       m_w22184;
     int       m_times;
-    int       m_w22192;
+    bool      m_bBackImage;     /* +22192 */
     int       m_fromx;
     int       m_fromy;
     int       m_count;

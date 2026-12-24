@@ -1,18 +1,22 @@
+/* Nobody calls it. */
+
 #include "nk2spinbox.h"
 #include "nk2skinbutton.h"
 #include <qlineedit.h>
 #include <qpushbutton.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
 
 void NK2SpinBox::initUI()
 {
+
     editor()->setAlignment(Qt::AlignCenter);
     upButton()->hide();
     downButton()->hide();
     m_btnLeft = new NK2SkinButton(this,
         nk2LoadPixmap("left"), nk2LoadPixmap("left_clk"),
         nk2LoadPixmap("left_gry"), QString(""), 1, 0);
+
     m_btnLeft->setFocusPolicy(QWidget::NoFocus);
     m_btnLeft->setMargin(0);
     m_btnRight = new NK2SkinButton(this,
@@ -29,6 +33,7 @@ void NK2SpinBox::initUI()
 
 void NK2SpinBox::updateDisplay()
 {
+
     QSpinBox::updateDisplay();
     m_btnLeft->setEnabled(downButton()->isEnabled());
     m_btnRight->setEnabled(upButton()->isEnabled());
@@ -36,6 +41,7 @@ void NK2SpinBox::updateDisplay()
 
 void NK2SpinBox::keyPressEvent(QKeyEvent* e)
 {
+
     if (!e) return;
     if (e->key() == Qt::Key_Enter)
         updateDisplay();
@@ -44,6 +50,7 @@ void NK2SpinBox::keyPressEvent(QKeyEvent* e)
 
 void NK2SpinBox::resizeEvent(QResizeEvent*)
 {
+
     const QRect& r = geometry();
     int w = r.width() - 1;      /* x2-x1 — the vendor's no-+1 quirk */
     int h = r.height();         /* y2-y1+1 */
@@ -54,21 +61,25 @@ void NK2SpinBox::resizeEvent(QResizeEvent*)
 
 void NK2SpinBox::focusOutEvent(QFocusEvent*)
 {
+
     updateDisplay();
 }
 
 void NK2SpinBox::textChanged()
 {
+
     updateDisplay();
 }
 
 void NK2SpinBox::enableFocus()
 {
+
     setFocus();
 }
 
 NK2SpinBox::~NK2SpinBox()
 {
+
     delete m_btnRight;
     m_btnRight = 0;
     delete m_btnLeft;

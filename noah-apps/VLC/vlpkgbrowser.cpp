@@ -1,5 +1,6 @@
 /* vlpkgbrowser.cpp: the browser for the installed lab packages. */
 #include "vlpkgbrowser.h"
+#include "vlcpub.h"
 
 #include <qnamespace.h>   /* qDebug */
 #include <qiconview.h>    /* QIconView */

@@ -1,5 +1,6 @@
 /* vlcmodel.cpp: the globals of the data model and the functions that keep them consistent. */
 
+#include <iostream>
 #include "vlcdefs.h"
 #include "vlcdata.h"
 #include "vlallbl.h"
@@ -47,6 +48,11 @@ QString tmp_start_dg_name, tmp_end_dg_name;
 int tmp_start_dg_dk, tmp_end_dg_dk;
 allbl myallbl;
 allcx myallcx;
+int errortype;    /* why runcx failed: 1 an exception, 5 a bad statement, 30/40 the condition of a 判断/循环, 31/41 its
+                   * end is missing */
+int errorbh;      /* the program */
+int errorhs;      /* and its line */
+int runbh;        /* the program that runs */
 
 int fcsname_to_index_in_myrq(int rq, const QString& name)
 {
@@ -261,6 +267,21 @@ void new_big_dg()
     big_dg_count = 0;
 }
 
+/* Nobody calls it; name ours. Adds to the container every equation all of whose reactants are in it. */
+void add_fcs_by_source(int rq)
+{
+    for (int i = 0; i < all_fcs_count; i++) {
+        int j;
+        for (j = 0; j < all_fcs[i]->source_count; j++)
+            if (ypname_to_index_in_myrq(rq, all_fcs[i]->a_source[j]) == -1)
+                break;
+        if (all_fcs[i]->source_count == j && fcsname_to_index_in_myrq(rq, all_fcs[i]->name) == -1) {
+            myrq[rq]->fcs[myrq[rq]->fcs_count] = *all_fcs[i];
+            myrq[rq]->fcs_count++;
+        }
+    }
+}
+
 void jisuan_zhiliang_tiji_in_myrq()
 {
     for (int i = 0; i < myrq_count; i++)
@@ -333,6 +354,25 @@ QString yp_chem_sign(const QString& name)
     if (i > 0)
         return name.left(i);
     return "";
+}
+
+/* Nobody calls it; name ours. The same for the equations whose reactants and products are all in it. */
+void add_fcs_by_source_target(int rq)
+{
+    for (int i = 0; i < all_fcs_count; i++) {
+        int j, k;
+        for (j = 0; j < all_fcs[i]->source_count; j++)
+            if (ypname_to_index_in_myrq(rq, all_fcs[i]->a_source[j]) == -1)
+                break;
+        for (k = 0; k < all_fcs[i]->target_count; k++)
+            if (ypname_to_index_in_myrq(rq, all_fcs[i]->a_target[k]) == -1)
+                break;
+        if (all_fcs[i]->source_count == j && all_fcs[i]->target_count == k
+            && fcsname_to_index_in_myrq(rq, all_fcs[i]->name) == -1) {
+            myrq[rq]->fcs[myrq[rq]->fcs_count] = *all_fcs[i];
+            myrq[rq]->fcs_count++;
+        }
+    }
 }
 
 /* Adds the products and reactants of equation `fcs` that container `rq` does not have yet, with

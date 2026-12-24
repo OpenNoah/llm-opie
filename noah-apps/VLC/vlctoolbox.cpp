@@ -11,8 +11,7 @@
 #include <stdlib.h>          /* getenv */
 
 /* s_titleRect is the drag strip, s_btnRect[0] the hide button, s_btnRect[1..6] the menus.
- * s_nk2PicDir is the copy every NK2 unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+ * s_nk2pubPath is the copy every NK2 unit gets, unused here. */
 static QRect s_titleRect(0, 0, 12, 16);
 static QRect s_btnRect[7] = {
     QRect(10, 1, 18, 15),

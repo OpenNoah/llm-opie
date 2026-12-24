@@ -1,6 +1,7 @@
 /* VLC (化学实验室, virtuallab suite) — VL framework file/recent/mount layer + the framework/path globals and the static-init wiring. */
 
 #include <qstringlist.h>
+#include "vlcpub.h"
 #include <qfile.h>
 #include <qtextstream.h>
 #include <qtextcodec.h>
@@ -16,7 +17,6 @@
 #define GBK_CAPTION     "\xbb\xaf\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
 #define GBK_FLASHHELP   "\xbb\xaf\xd1\xa7\xb0\xef\xd6\xfa.nwf"
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 QString gs_Recent = "recent.cfg";
 QString PACK_CONFIG_NAME = "package.cfg";

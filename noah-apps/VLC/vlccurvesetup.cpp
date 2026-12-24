@@ -11,7 +11,6 @@
 
 /* The unit's static initialiser: the NK2 picture directory every unit
  * gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLCCurveSetup::saveData()
 {

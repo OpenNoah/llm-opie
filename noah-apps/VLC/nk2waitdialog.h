@@ -25,7 +25,7 @@ protected:
     void paintEvent(QPaintEvent*);
 
 private:
-    QString m_text;      /* +228 — the display text (the ctor's param 1) */
+    QString m_text;
     int     m_step232;   /* +232 — procOneStep sets 3 (the step marker) */
     QTimer* m_timer50;   /* +236 — 50-ms one-shot → procOneStep */
     QTimer* m_timer180s; /* +240 — 180000-ms one-shot → stop */

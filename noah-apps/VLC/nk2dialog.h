@@ -1,6 +1,7 @@
 #ifndef NK2DIALOG_H
 #define NK2DIALOG_H
 
+#include "nk2pub.h"
 #include "nmqdialog.h"
 #include "mytoolbar.h"
 
@@ -28,7 +29,7 @@ public:
     virtual void setCaption(const QString &);
     virtual void hide();
 
-    int  exec();              /* vendor: tail-calls NMQDialog::exec(false) */
+    int  exec();
     int  exec(bool);
     void initUI();
     void resetCaption();
@@ -36,6 +37,9 @@ public:
     bool taskbarIsVisible();
     MyToolBar *customBar() const;   /* vendor: const, 12 B (return type unencoded) */
     int  buttonNo(WindowDecorationInterface::Button) const;
+
+    void setQuitOnEsc();                 /* nobody calls it; name ours */
+    void setChildNo(QObject* o, int no); /* nobody calls it; name ours */
 
 public slots:                  /* connect/singleShot targets (vendor moc) */
     void repaintTitleBar();

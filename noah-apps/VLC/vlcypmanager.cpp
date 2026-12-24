@@ -1,7 +1,9 @@
 /* vlcypmanager.cpp: VLCYpManager. See vlcypmanager.h. */
 
 #include "vlcypmanager.h"
+#include "vlcpub.h"
 #include "vlcdata.h"
+#include <qdir.h>
 #include "vldeps.h"
 #include <qcstring.h>
 #include <qobject.h>
@@ -11,6 +13,36 @@
 #include <string.h>
 
 extern QString DATA_PATH;
+
+/* Nine empty functions that nobody calls stand here in the vendor's binary. A constructor and a destructor give
+ * four of them (each is emitted twice); what the other five were cannot be seen, their names are ours. */
+VLCYpManager::VLCYpManager()
+{
+}
+
+VLCYpManager::~VLCYpManager()
+{
+}
+
+void VLCYpManager::emptyHook1()
+{
+}
+
+void VLCYpManager::emptyHook2()
+{
+}
+
+void VLCYpManager::emptyHook3()
+{
+}
+
+void VLCYpManager::emptyHook4()
+{
+}
+
+void VLCYpManager::emptyHook5()
+{
+}
 
 /* Finds a reagent by its symbol. */
 int VLCYpManager::search(const QString& symbol)
@@ -159,6 +191,21 @@ void VLCYpManager::relateFcs()
             }
         }
     }
+}
+
+/* Nobody calls it; name ours. A test of search over the sorted reagents. */
+void VLCYpManager::testSearch()
+{
+    for (int i = 0; i < all_yp_count; i++) {
+        if (search(all_yp[i]->symbol) != i) {
+            printf("Error: not search %d!!!!!!!!\n", i);
+            return;
+        }
+    }
+    if (search("[Cu(NH3)4](OH)2(\xc8\xdc") >= 0)   /* the vendor's name is cut: (溶 */
+        printf("Error: search %s!!!!!!!!\n", "asldjfasfd");
+    else
+        printf("test search OK!!!\n");
 }
 
 /* 扩展 for one to one, 离子 when a reagent has a charge, else 普通. */
@@ -449,4 +496,13 @@ void VLCYpManager::writeData(const QString& path)
         cfg.writeEntry("d_rongjiedu", str);
     }
     cfg.write(QString::null);
+}
+
+/* Nobody calls it; name ours. Sorts the reagents and writes the file anew. */
+void VLCYpManager::rewriteData()
+{
+    sort();
+    remove((DATA_PATH + "vlcyp.con").latin1());
+    writeData(DATA_PATH + "vlcyp.con");
+    printf("write ok!!!!!!!!!!!!!\n");
 }

@@ -1,9 +1,11 @@
 /* vlfilebrowser.cpp: the browser for the experiments in a lab package. */
 #include "vlfilebrowser.h"
-
+#include "vlcpub.h"
 #include <qheader.h>
 #include "vlinstructor.h"  /* the ITEM path opens the instructor */
+#include <qpopupmenu.h>
 #include <qnamespace.h>   /* qDebug */
+
 
 VLFileBrowser::VLFileBrowser(VLPackage* pkg, QWidget* parent,
                              const char* name)
@@ -67,7 +69,7 @@ void VLFileBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
     typedef void (VLFileBrowser::*Fn)();
-    static Fn fn[] = { &VLFileBrowser::procUp };
+    static Fn fn[] = { &VLFileBrowser::procUp, &VLFileBrowser::procEnter };     /* only the first is used */
     for (int i = 0; i < 1; i++) {
         if (sender() == m_upButton) {
             (this->*fn[i])();

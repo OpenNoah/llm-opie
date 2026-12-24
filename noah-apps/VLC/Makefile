@@ -45,7 +45,7 @@ DEPFLAGS  = -MMD -MP
 # Source files in the vendor's link order (the order of their code in the vendor's .text).
 # The VL* framework files keep VLE's split.
 NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
-            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
+            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar \
             vlkeyboardpanel vllineedit
 DLGGROUPS = vlcexeset vlcbuttonset vlcaddleechdom vlccaseattr vlcnoteedit vlcmeteedit vlcequationedit \
@@ -53,10 +53,10 @@ DLGGROUPS = vlcexeset vlcbuttonset vlcaddleechdom vlccaseattr vlcnoteedit vlcmet
             vlcequationamend vlcequationadd vlcequationamendmain vlcequationsearch vlmnumlineedit vlctable \
             vlcedittable vlcguifun vlctablabel vlcvariantwnd vlcvarianteditwnd vlcprogramwnd \
             vlcrelatedvarb vlcbaseattr vlccurvesetup vlcvarbcurve
-VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
-            vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
+VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel vlcolordialog \
+            vlnoteedit vlfile vlmainwnd vlpkgbrowser vldeps vlfilebrowser vlinstructor \
             ctextedit crichtext
-VLCGROUPS = main vlcmainwindow vlccanvasview vlcloadpixmap vlctoolbox vlckernel vlcdraw \
+VLCGROUPS = main vlcmainwindow vlcloadpixmap vlccanvasview vlctoolbox vlckernel vlcdraw \
             vlceffect vlccal vlcypmanager vlfree
 GROUPS    = $(NK2GROUPS) $(DLGGROUPS) $(VLGROUPS) $(VLCGROUPS)
 # After the moc units.
@@ -66,13 +66,13 @@ TAILGROUPS = vlcmodel
 # the application's units.
 MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget nk2multlineedit \
-            nk2skinlabel nk2tabbar mytoolbar vlkeyboardpanel vllineedit \
+            nk2skinlabel nk2tabbar nk2tabitem mytoolbar vlkeyboardpanel vllineedit \
             vlcexeset vlcbuttonset vlcaddleechdom vlccaseattr vlcnoteedit vlcmeteedit vlcequationedit \
             vlcaddleechdomitem vlcsetvalue vlcmeteamend vlcsearchequation vlcmatamend vlcsearchonname \
             vlcequationamend vlcequationamendmain vlcequationadd vlcequationsearch vlmnumlineedit vlctable \
             vlcedittable vlctablabel vlcvariantwnd vlcvarianteditwnd vlcprogramwnd \
             vlcrelatedvarb vlcbaseattr vlccurvesetup vlcvarbcurve vlcolorlabel \
-            colorpanelbutton vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser \
+            vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser \
             vlinstructor ctextedit vlcmainwindow vlccanvasview vlctoolbox
 
 # While the reconstruction is incomplete the link tolerates missing symbols

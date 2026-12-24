@@ -18,6 +18,7 @@ public:
     NK2TabButton(const QString& normal, const QString& clickedName,
                  const QString& gray, QWidget* parent = 0,
                  const char* name = 0);
+
     ~NK2TabButton();
 
     void drawButton(QPainter*);
@@ -31,46 +32,7 @@ private:
     QString m_str184;
 };
 
-/* ---- NK2TabItem ---- */
-
-struct NK2TabItemPriv
-{
-    QPixmap   pxClicked;
-    QPixmap   pxNormal;   /* +16 — setPixmap: nk2LoadPixmap(base)
-                           *       ('nk2tabitem') */
-    QWidget*  parent;
-    bool      active;
-    bool      pressed;
-    QString   text;
-    int       id;
-};
-
-class NK2TabItem : public QWidget
-{
-    Q_OBJECT
-public:
-    NK2TabItem(const QString& text, int id, const QString& base,
-               const QString& clickedName, QWidget* parent = 0,
-               const char* name = 0, unsigned flags = 0);
-    ~NK2TabItem();
-
-    void setActive(bool);
-    void setPixmapData(const QPixmap& p1, const QPixmap& p2);
-    void setPixmap(const QString& base, const QString& clickedName);
-
-    void init_param(const QString& text, int id, QWidget* parent);
-
-signals:
-    void clicked(int);
-
-protected:
-    void paintEvent(QPaintEvent*);
-    void mousePressEvent(QMouseEvent*);
-    void mouseReleaseEvent(QMouseEvent*);
-
-private:
-    NK2TabItemPriv* m_priv;   /* the vendor +156 */
-};
+#include "nk2tabitem.h"
 
 /* ---- NK2TabBar ---- */
 
@@ -79,30 +41,51 @@ class NK2TabBar : public QWidget
     Q_OBJECT
 public:
     NK2TabBar(bool, bool, QWidget* parent = 0, const char* name = 0);
+
     ~NK2TabBar();
 
     void appendItem(QString& text);
+
     void insertItem(NK2TabItem* item);
+
     void setCurrentItem(int item);
+
     int  count();
+
+    /* uncalled, names ours */
+    bool flag160() const;
+    bool flag161() const;
+    void setFlag160(bool);
+    void setFlag161(bool);
+    void setSpacing(int);
+    void setVisibleCount(int);
+    void showLast();
 
 public slots:
     void reNew();
+
     void leftbtnClicked();
+
     void rightbtnClicked();
+
     void initUI();
+
     void selectionChanged(int);
 
 signals:
-    void isSelected(NK2TabItem*);   /* vendor signal (moc table; no emitter in VLC) */
+    void isSelected(NK2TabItem*);
     void selected(int);
+        /* initUI connects it to VLInstructor::procSelectTab(int) ("2selected(int)" →
+         * "1procSelectTab(int)" ) */
 
 public:
     void leftKeyPress();
+
     void rightKeyPress();
 
 protected:
     void keyPressEvent(QKeyEvent*);
+
     void focusInEvent(QFocusEvent*);
 
 private:
@@ -125,6 +108,7 @@ private:
     QScrollView*  m_scroll204; /* +204 — the "scroll" container (C1) */
     int  m_count208;  /* +208 — the insert counter (= count()) */
     NK2TabItem* m_x212;
+
     QPoint m_pt216;   /* +216 = (-1, 0) — the left-button position */
     QPoint m_pt224;   /* +224 = (31, 0) — the scroll-view position */
     QPoint m_pt232;   /* +232 = (291, 0) on both ctor paths: where

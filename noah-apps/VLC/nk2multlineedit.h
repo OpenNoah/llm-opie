@@ -8,6 +8,7 @@ class NK2MultiLineEdit : public QMultiLineEdit
 {
     Q_OBJECT
 public:
+
     NK2MultiLineEdit(QWidget* parent = 0, const char* name = 0);
     ~NK2MultiLineEdit();
 

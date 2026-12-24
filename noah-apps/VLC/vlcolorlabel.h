@@ -3,13 +3,17 @@
 
 #include <qlabel.h>
 #include <qcolor.h>
+#include "nk2pub.h"
 
 class vlColorLabel : public QLabel
 {
     Q_OBJECT
 public:
     vlColorLabel(QColor color, QWidget *parent = 0, char *name = 0);
+    vlColorLabel(QWidget *parent = 0, char *name = 0);
     ~vlColorLabel();
+
+    void setColor(QColor color);
 
     QColor getColor();
 
@@ -24,7 +28,7 @@ signals:
     void retrnColor(QColor);
 
 private:
-    QColor m_color;   /* +228 — the ONLY own member (new(236) = 228+8 ✓) */
+    QColor m_color;
 };
 
 #endif /* VLCOLORLABEL_H */

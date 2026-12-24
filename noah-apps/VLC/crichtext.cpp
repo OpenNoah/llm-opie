@@ -2257,7 +2257,7 @@ CRichText::~CRichText()
     delete m_flow120;
 }
 
-/* The functions of Qt's qrichtext.cpp that nothing in VLC references:
+/* The functions of Qt's qrichtext.cpp that nothing in VLP references:
  * they have no symbol in the vendor binary, but their code is there
  * (gaps between the exported functions). */
 void CRichText::dump()
@@ -3168,7 +3168,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
 
 bool CRichText::space_;
 
-/* Qt 2.3's QRichText::append (qrichtext.cpp:505). Uncalled in VLC. */
+/* Nobody calls it. Qt's QRichText::append. */
 void CRichText::append(const QString& txt, const QMimeSourceFactory* factory,
                        const QStyleSheet* sheet)
 {

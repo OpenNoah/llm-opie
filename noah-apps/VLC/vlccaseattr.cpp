@@ -1,37 +1,47 @@
 /* vlccaseattr.cpp: vlcCaseAttr. See vlccaseattr.h. */
 
-#include "vlccaseattr.h"
-#include "mytoolbar.h"
-#include "nk2messagebox.h"
-#include "nk2skinbutton.h"
-#include "vlallbl.h"
-#include "vlcaddleechdom.h"
-#include "vlcdata.h"
-#include "vlcdefs.h"
-#include "vlcequationadd.h"
-#include "vlcequationamend.h"
-#include "vlcguifun.h"
-#include "vlcmatamend.h"
-#include "vlcolorlabel.h"
-#include "vlcsearchequation.h"
-#include "vlcsetvalue.h"
-#include "vlctable.h"
-#include "vldeps.h"
-#include <qcheckbox.h>
-#include <qgroupbox.h>
-#include <qheader.h>
-#include <qlabel.h>
-#include <qmessagebox.h>
-#include <qmultilineedit.h>
-#include <qpainter.h>
+#include <iostream>
+#include <qlist.h>
 #include <qpushbutton.h>
-#include <qslider.h>
-#include <qtabwidget.h>
-#include <qvbox.h>
+#include "nk2messagebox.h"
+#include <qtextcodec.h>
 #include <stdlib.h>
+#include "vlcdata.h"
+#include "vlcguifun.h"
+#include <qvbox.h>
+#include <stdio.h>
+#include <qiconset.h>
+#include <qcursor.h>
+#include "nk2skinbutton.h"
+#include <qspinbox.h>
+#include "vlctable.h"
+#include <qcheckbox.h>
+#include "vlcaddleechdom.h"
+#include "vlccaseattr.h"
+#include <qapplication.h>
+#include <qmessagebox.h>
+#include <qheader.h>
+#include "vlcequationamend.h"
+#include "vlcdefs.h"
+#include "vlcmatamend.h"
+#include <qmap.h>
+#include "vlcsearchequation.h"
+#include <qtabwidget.h>
+#include "vlallbl.h"
+#include <qregexp.h>
+#include <qslider.h>
+#include "vlcequationadd.h"
+#include <qgroupbox.h>
+#include <qpainter.h>
+#include <qtimer.h>
+#include <qimage.h>
+#include "mytoolbar.h"
+#include "vlcolorlabel.h"
+#include <qpopupmenu.h>
+#include "vldeps.h"
+#include "vlcsetvalue.h"
 
 /* The unit's static initialiser: the NK2 picture directory every unit gets, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 static const char* s_btnIcons[] = { "edit", "add", "delete", "clean" };
 static const char* s_btnTips[] = {
@@ -59,6 +69,7 @@ static const char* s_noteIcons[] = { "bicon1", "bicon2", "bicon3", "bicon4", "bi
 
 allbl tmp_myallbl;           /* the variables and the container the dialogs work on */
 RONGQI tmp_myrq;
+FANGCHENGSHI tmp_fcs;        /* not used */
 
 void vlcCaseAttr::valueChangeFun(int value)
 {
