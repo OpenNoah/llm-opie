@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+worldtime
+needed.*
+imports.*
+exports.*
