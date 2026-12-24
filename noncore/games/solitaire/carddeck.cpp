@@ -33,7 +33,11 @@ CardDeck::~CardDeck()
 {
     for (int i = 0; i < getNumberOfCards(); i++)
 	delete cards[i];
+#ifdef __mips__
     delete cards;
+#else
+    delete [] cards;
+#endif
 }
 
 

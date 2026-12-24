@@ -22,6 +22,7 @@
 
 // np1501: a program of its own (was OPIE_EXPORT_APP( OApplicationFactory<KAstTopLevel> ))
 #include <qpe/qpeapplication.h>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qtextcodec.h>
 #include "libpassword.h"
 
@@ -33,6 +34,8 @@ int main(int argc, char **argv)
         return 0;
     KAstTopLevel game;
     app.setMainWidget(&game);
+    NOAH_STAGE(320, 240)
+    NOAH_VIEW_SCALED(&game)
     game.show();
     return app.exec();
 }

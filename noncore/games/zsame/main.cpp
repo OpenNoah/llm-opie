@@ -2,6 +2,7 @@
 #include "ZSameWidget.h"
 
 #include <qpe/qpeapplication.h>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qtextcodec.h>
 #include "libpassword.h"
 
@@ -13,6 +14,8 @@ int main(int argc, char **argv)
         return 0;
     ZSameWidget game(0, 0, 0);
     app.setMainWidget(&game);
+    NOAH_STAGE(320, 240)
+    NOAH_VIEW_SCALED(&game)
     game.show();
     return app.exec();
 }

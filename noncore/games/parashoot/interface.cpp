@@ -104,6 +104,7 @@ ParaShoot::ParaShoot(QWidget* parent, const char* name, WFlags f) :
     title->show();
 
 #ifndef __mips__
+    lastcannonkey = 0;
     soundReady = 1;      // vendor bug: not set if another program is playing; here the game is silent then
 #endif
     soundFree = 1;

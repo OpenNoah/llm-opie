@@ -97,6 +97,9 @@ StoneWidget::StoneWidget( QWidget *parent, int x, int y )
     // emit s_sizechanged();
     startTimer( 100 );
     history.setAutoDelete(true);
+#ifndef __mips__
+    modified = false;           // not set: a new game may ask whether to give up the untouched one
+#endif
 }
 
 StoneWidget::~StoneWidget() {
