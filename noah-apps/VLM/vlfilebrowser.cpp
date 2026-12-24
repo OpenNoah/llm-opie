@@ -152,7 +152,7 @@ void VLFileBrowser::procTitleButtonClicked()
      * that (2026-12-18). The vendor branches to a shared epilogue where
      * ours duplicates it (block layout only). */
     typedef void (VLFileBrowser::*Fn)();
-    static Fn fn[] = { &VLFileBrowser::procUp };
+    static Fn fn[] = { &VLFileBrowser::procUp, &VLFileBrowser::procEnter };     /* only the first is used */
     for (int i = 0; i < 1; i++) {
         if (sender() == m_upButton) {
             (this->*fn[i])();

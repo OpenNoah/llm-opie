@@ -1,5 +1,5 @@
-#ifndef VLPOLORLABEL_H
-#define VLPOLORLABEL_H
+#ifndef VLCOLORLABEL_H
+#define VLCOLORLABEL_H
 
 #include <qlabel.h>
 #include <qcolor.h>
@@ -31,4 +31,4 @@ private:
     QColor m_color;
 };
 
-#endif /* VLPOLORLABEL_H */
+#endif /* VLCOLORLABEL_H */
