@@ -34,6 +34,9 @@ private:
     void saveProperty();
     QDateTime countDateTime(int region);
 
+#ifdef NOAH_HOST_PORT
+    void useUtc();
+#endif
     int m_identity;             // the city whose list is open
     int m_localDiff;            // tenths of an hour, the user's own time zone
     int m_region[3];

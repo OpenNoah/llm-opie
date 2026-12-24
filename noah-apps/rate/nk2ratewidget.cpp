@@ -11,6 +11,7 @@
 #include "myskinbutton.h"
 #include "nk2rateset.h"
 #include "nk2ratewidget.h"
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 
 const char *pExcMoenyStr[28] = {
     "美元", "人民币", "港币", "日圆", "欧元", "英镑", "瑞士法郎", "新加坡元", "瑞典克朗",
@@ -400,7 +401,7 @@ void NK2RateDisplay::loadDefaultExchangeRate()
 void NK2RateDisplay::loadExchangeRate()
 {
     if (QFile::exists("/Settings/rateExchange.conf")) {
-        FILE *file = fopen("/Settings/rateExchange.conf", "rb");
+        FILE *file = fopen(NOAH_PATH_C("/Settings/rateExchange.conf"), "rb");
         if (file) {
             double value = 0;
             for (int i = 0; i < 27; i++) {
@@ -424,13 +425,13 @@ bool NK2RateDisplay::saveDefaultExchangeRateFile()
     FILE *file;
     m_saved = true;
     if (!QFile::exists("/Settings/rateExchange.conf")) {
-        file = fopen("/Settings/rateExchange.conf", "ab");
+        file = fopen(NOAH_PATH_C("/Settings/rateExchange.conf"), "ab");
 #ifndef __mips__
         if (file)                   // the vendor closes the null pointer
 #endif
         fclose(file);
     }
-    file = fopen("/Settings/rateExchange.conf", "r+b");
+    file = fopen(NOAH_PATH_C("/Settings/rateExchange.conf"), "r+b");
 #ifndef __mips__
     if (!file) {                    // the vendor uses the null pointer
         for (int i = 0; i < 27; i++)
@@ -453,13 +454,13 @@ bool NK2RateDisplay::saveExchangeRate()
     FILE *file;
     m_saved = true;
     if (!QFile::exists("/Settings/rateExchange.conf")) {
-        file = fopen("/Settings/rateExchange.conf", "ab");
+        file = fopen(NOAH_PATH_C("/Settings/rateExchange.conf"), "ab");
 #ifndef __mips__
         if (file)                   // the vendor closes the null pointer
 #endif
         fclose(file);
     }
-    file = fopen("/Settings/rateExchange.conf", "r+b");
+    file = fopen(NOAH_PATH_C("/Settings/rateExchange.conf"), "r+b");
 #ifndef __mips__
     if (!file) {                    // the vendor uses the null pointer
         m_saved = false;

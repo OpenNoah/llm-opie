@@ -1,5 +1,6 @@
 // The window of 世界时间 (worldtime). Reconstructed from the vendor's binary.
 // The three cities are kept in /Settings/worldtime/citynum.ini: three ints of a QDataStream.
+#include <time.h>
 #include <unistd.h>
 #include <qdatastream.h>
 #include <qdir.h>
@@ -61,6 +62,9 @@ void WorldTimeWidget::initProperty()
     int diff = cfg.readNumEntry("timeDiff", 28800);
     m_localDiff = diff / 360;
     m_dateTime = QDateTime::currentDateTime();
+#ifdef NOAH_HOST_PORT
+    useUtc();
+#endif
     QFile file(FILEPATH + "citynum.ini");
     if (file.exists()) {
         if (file.open(IO_ReadOnly)) {
@@ -81,6 +85,18 @@ void WorldTimeWidget::initProperty()
         m_region[2] = 10;
     }
 }
+
+#ifdef NOAH_HOST_PORT
+// The computer's clock has its own time zone, not the one of the device's settings.
+void WorldTimeWidget::useUtc()
+{
+    time_t now = time(0);
+    const struct tm *t = gmtime(&now);
+    m_dateTime = QDateTime(QDate(t->tm_year + 1900, t->tm_mon + 1, t->tm_mday),
+                           QTime(t->tm_hour, t->tm_min, t->tm_sec));
+    m_localDiff = 0;
+}
+#endif
 
 void WorldTimeWidget::closeEvent(QCloseEvent *e)
 {
@@ -122,6 +138,9 @@ void WorldTimeWidget::timerEvent(QTimerEvent *e)
         cfg.setGroup("myZoneSetting");
         int diff = cfg.readNumEntry("timeDiff", 28800);
         m_localDiff = diff / 360;
+#ifdef NOAH_HOST_PORT
+        useUtc();
+#endif
         m_first->setDateTimeLab(countDateTime(m_region[0]));
         m_second->setDateTimeLab(countDateTime(m_region[1]));
         m_third->setDateTimeLab(countDateTime(m_region[2]));
