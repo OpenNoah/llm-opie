@@ -139,11 +139,19 @@ void VLMProgramWnd::procMathSelected(int i)
 void VLMProgramWnd::saveData()
 {
     int n = m_edit->numLines();
+#ifdef NOAH_HOST_PORT
+    if (n > 500)
+        n = 500;
+#endif
     for (int i = 0; i < n; i++) {
         myallcx.c[m_prog].line[i] = m_edit->textLine(i);
         /* program 0 also runs from its GBK copy */
         if (m_prog == 0)
+#ifdef NOAH_HOST_PORT
+            qstrncpy(maincx[i], QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[m_prog].line[i]), VL_LINE_BYTES);
+#else
             strcpy(maincx[i], QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[m_prog].line[i]));
+#endif
     }
     myallcx.c[m_prog].n = n;
 }

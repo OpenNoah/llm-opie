@@ -16,6 +16,9 @@
 #define VLALLBL_H
 
 #include <qstring.h>
+#ifdef NOAH_HOST_PORT
+#include "../vlhostcheck.h"
+#endif
 
 /* one program variable — 68 B */
 struct bl {
@@ -47,7 +50,11 @@ public:
     void clear();
 
     int num;            /* +0 */
+#ifdef NOAH_HOST_PORT
+    VlSafeArray<bl, 10000> b;
+#else
     bl  b[10000];       /* +4 */
+#endif
 };
 
 /* one program — 2016 B */

@@ -582,7 +582,9 @@ void VLEMainWindow::procOpen()
             strcpy(m_path, QTextCodec::codecForName("GBK")->fromUnicode(path).data());
             openFromFile();
             addRecentItemToList(QString(path), QString(""), QString(""));
+#ifndef NOAH_HOST_PORT          /* openFromFile has set it */
             m_btn[4]->setEnabled(false);
+#endif
         }
     }
     m_canvas->run();

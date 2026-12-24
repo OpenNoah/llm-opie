@@ -1883,8 +1883,18 @@ void VLOCanvasView::initUI()
  * triggers: its 触发按钮 text is a comma separated list of display names;
  * a named button that triggers others is followed recursively (the cast
  * assumes every named utensil is a button). */
+#ifdef NOAH_HOST_PORT
+/* Buttons that start each other would never end: each is followed once. */
+static QList<VLOUtensil> s_followed;
+#endif
+
 void VLOCanvasView::findDHUtensil(VLOUtensil* u)
 {
+#ifdef NOAH_HOST_PORT
+    if (u->getType() != UT_BUTTON || s_followed.findRef(u) != -1)
+        return;
+    s_followed.append(u);
+#endif
     QString ts = ((VLOAnimationButton*)u)->getTSButton();
     int cnt = ts.contains(",", true);
     if (cnt == 0) {
@@ -1959,6 +1969,9 @@ void VLOCanvasView::findDHUtensil(VLOUtensil* u)
  * line) or a rotation (utensil, angles), and starts the step timer. */
 void VLOCanvasView::animationPlay()
 {
+#ifdef NOAH_HOST_PORT
+    s_followed.clear();
+#endif
     QString ts = ((VLOAnimationButton*)g_pSelectedOne)->getTSButton();
     if (ts.isEmpty())
         g_utensilDHList.append(g_pSelectedOne);

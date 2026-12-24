@@ -65,7 +65,11 @@ extern int ding_zi_no;
 extern DING_ZI ding_zi[20];
 extern int hua_lun_no;
 extern HUA_LUN hua_lun[20];
+#ifdef NOAH_HOST_PORT
+extern VlSafePtrArray<SUB_STRUCT, 1000> sub_struct;
+#else
 extern SUB_STRUCT* sub_struct[1000];
+#endif
 extern int sub_struct_count;
 extern int deng_shi_mian[6];
 extern int dian_li_xian[6];
@@ -89,53 +93,53 @@ extern GRAPH_SET graph_set;
 extern FUN_GRAPH fun_graph[10];
 extern ZHU_SHI zhu_shi[100];
 extern int zhu_shi_no;
-extern ZZ_ROW ZZ[20];
-/* 20 names. Loops that end at an empty name only read one more when all are used: off MIPS there is one. */
-#ifdef __mips__
-#define VLM_NAMES 20
+/* Up to 20 of each kind; many loops end at the first empty one and read
+ * behind a full table. */
+#ifdef NOAH_HOST_PORT
+#define VLM_TABLE 21
 #else
-#define VLM_NAMES 21
+#define VLM_TABLE 20
 #endif
-
-extern QString ZZ_name[VLM_NAMES];
+extern ZZ_ROW ZZ[VLM_TABLE];
+extern QString ZZ_name[VLM_TABLE];
 extern int zz_no;
-extern MMM_ROW MMM[20];
-extern QString MMM_name[VLM_NAMES];
+extern MMM_ROW MMM[VLM_TABLE];
+extern QString MMM_name[VLM_TABLE];
 extern int MMM_no;
-extern EE_ROW EE[20];
-extern QString EE_name[VLM_NAMES];
+extern EE_ROW EE[VLM_TABLE];
+extern QString EE_name[VLM_TABLE];
 extern int ee_no;
-extern EA_ROW EA[20];
-extern QString EA_name[VLM_NAMES];
+extern EA_ROW EA[VLM_TABLE];
+extern QString EA_name[VLM_TABLE];
 extern int ea_no;
-extern BA_ROW BA[20];
-extern QString BA_name[VLM_NAMES];
+extern BA_ROW BA[VLM_TABLE];
+extern QString BA_name[VLM_TABLE];
 extern int ba_no;
-extern TH_ROW TH[20];
-extern QString TH_name[VLM_NAMES];
+extern TH_ROW TH[VLM_TABLE];
+extern QString TH_name[VLM_TABLE];
 extern int th_no;
-extern E_TH_ROW E_TH[20];
-extern QString E_TH_name[VLM_NAMES];
+extern E_TH_ROW E_TH[VLM_TABLE];
+extern QString E_TH_name[VLM_TABLE];
 extern int e_th_no;
-extern TB_ROW TB[20];
-extern QString TB_name[VLM_NAMES];
+extern TB_ROW TB[VLM_TABLE];
+extern QString TB_name[VLM_TABLE];
 extern int tb_no;
-extern CT_ROW CT[20];
-extern QString CT_name[VLM_NAMES];
+extern CT_ROW CT[VLM_TABLE];
+extern QString CT_name[VLM_TABLE];
 extern int ct_no;
-extern SH_ROW SH[20];
-extern QString SH_name[VLM_NAMES];
+extern SH_ROW SH[VLM_TABLE];
+extern QString SH_name[VLM_TABLE];
 extern int sh_no;
-extern SH_DING sh_ding[20];
-extern E_SH_ROW E_SH[20];
-extern QString E_SH_name[VLM_NAMES];
+extern SH_DING sh_ding[VLM_TABLE];
+extern E_SH_ROW E_SH[VLM_TABLE];
+extern QString E_SH_name[VLM_TABLE];
 extern int e_sh_no;
-extern E_SH_HUA_LUN e_sh_hua_lun[20];
-extern GAN_ROW GAN[20];
-extern QString GAN_name[VLM_NAMES];
+extern E_SH_HUA_LUN e_sh_hua_lun[VLM_TABLE];
+extern GAN_ROW GAN[VLM_TABLE];
+extern QString GAN_name[VLM_TABLE];
 extern int gan_no;
-extern E_GAN_ROW E_GAN[20];
-extern QString E_GAN_name[VLM_NAMES];
+extern E_GAN_ROW E_GAN[VLM_TABLE];
+extern QString E_GAN_name[VLM_TABLE];
 extern int e_gan_no;
 extern char FORCE_Z;
 extern char EARTH_G;
@@ -261,6 +265,11 @@ extern int errorbh;                    /* runcx's failing program and line */
 extern int errorhs;                    /*   (vlmcal.cpp) */
 extern int errortype;                  /* 100: the program wants the experiment saved */
 extern QString g_strFlashData;         /* vlmflashdata.cpp */
-extern char maincx[500][100];          /* program 0's lines, GBK (vlmcal.cpp) */
+#ifdef NOAH_HOST_PORT
+#define VL_LINE_BYTES 500      /* as LINE_BUF in vlhostcheck.h */
+#else
+#define VL_LINE_BYTES 100
+#endif
+extern char maincx[500][VL_LINE_BYTES];        /* program 0's lines, GBK (vlmcal.cpp) */
 
 #endif /* VLMKERNEL_H */

@@ -148,8 +148,13 @@ void VLOAnimationButton::readDataFromStringList(QStringList& list, int& n)
     m_iSpeedtoMove = list[n++].toInt();
     m_rotateQiJian = list[n++];
     m_iRotateWay = list[n++].toInt();
+#ifdef NOAH_HOST_PORT
+    m_dRotateStartAngle = list[n++].toDouble();
+    m_dRotateEndAngle = list[n++].toDouble();
+#else
     m_dRotateStartAngle = list[n++].toInt();
     m_dRotateEndAngle = list[n++].toInt();
+#endif
     m_iSpeedtoRotate = list[n++].toInt();
     m_tsButton = list[n++];
 }

@@ -1057,8 +1057,13 @@ int runcx(int p)
                     return 0;
                 }
 #endif
+#ifdef NOAH_HOST_PORT           /* also an indented one */
+                while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
+                                      myallcx.c[p].line[i].stripWhiteSpace()).data(), head)
+#else
                 while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
                                       myallcx.c[p].line[i]).data(), head)
+#endif
                        && i >= 1)
                     i--;
                 continue;

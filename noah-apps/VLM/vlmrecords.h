@@ -19,6 +19,9 @@
 #include <qstring.h>
 #include <qstringlist.h>
 #include <qobject.h>
+#ifdef NOAH_HOST_PORT
+#include "../vlhostcheck.h"
+#endif
 
 /* s_obj[50]: the placed objects (488 B). The alignment holes (+4, +124,
  * +345, +413, +477) are left to the compiler, not named: the implicit
@@ -561,10 +564,11 @@ struct allbl {
     }
 
     int num;
-#ifndef __mips__
-    bl  none;       /* b[-1], for the name of a variable that is not there */
-#endif
+#ifdef NOAH_HOST_PORT
+    VlSafeArray<bl, 10000> b;
+#else
     bl  b[10000];
+#endif
 };
 struct cx {                    /* 2016 B */
     int     n;

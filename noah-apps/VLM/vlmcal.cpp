@@ -36,6 +36,12 @@
 #include "vlmmainwindow.h"
 #include "vldeps.h"            /* g_pMainWindow */
 #include "vlmath.h"
+#ifdef NOAH_HOST_PORT
+#define VL_INTERPRETER
+#include "../vlhostcheck.h"
+#else
+#define LINE_BUF 100
+#endif
 
 /* The TU's own copy of the shared file-scope picture directory
  * (0x72a68c, unused here). Its init runs first in the TU's static init. */
@@ -68,7 +74,7 @@ struct zx {
     QString rhs;        /* +16 */
 };
 
-char maincx[500][100];  /* @0x6deb70 — program 0's lines, GBK */
+char maincx[500][VL_LINE_BYTES];  /* @0x6deb70 — program 0's lines, GBK */
 int errortype;          /* @0x6eaec0 — runcx's error code */
 int errorbh;            /* the failing program */
 int errorhs;            /* the failing line */
@@ -104,6 +110,9 @@ bool sheadhave(const char* s, const char* head)
 {
     /* @0x615128 (160 B): does s start with head? Copies strlen(head)
      * chars of s into a 20-byte buffer (unchecked) and compares. */
+#ifdef NOAH_HOST_PORT           /* s can be shorter than head */
+    return s && strncmp(s, head, strlen(head)) == 0;
+#endif
     char buf[20];
     int n = strlen(head), i;
     for (i = 0; i < n; i++)
@@ -244,8 +253,8 @@ int stotree(int n)
     if (sheadhave(s, "clock")) {
         k = 6; op = 0xc9;
     } else if (sheadhave(s, "geta")) {
-#ifndef __mips__
-        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+#ifdef NOAH_HOST_PORT
+        if (!callOk(s, 5) || !strchr(s, ','))
             return 0;
 #endif
         myallcaltree.level++;
@@ -314,8 +323,8 @@ int stotree(int n)
     } else if (sheadhave(s, "sqrt")) {
         k = 5; op = 0x9c;
     } else if (sheadhave(s, "pow")) {
-#ifndef __mips__
-        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+#ifdef NOAH_HOST_PORT
+        if (!callOk(s, 4) || !strchr(s, ','))
             return 0;
 #endif
         myallcaltree.level++;
@@ -348,6 +357,10 @@ int stotree(int n)
     } else {
         return 0;
     }
+#ifdef NOAH_HOST_PORT
+    if (op != 200 && !callOk(s, k))
+        return 0;
+#endif
 #ifndef __mips__
     if (k >= (int)strlen(s))
         return 0;
@@ -383,8 +396,17 @@ int allstotree(char* s)
 #endif
     myallcaltree.level = 1;
     myallcaltree.num++;
-    for (i = 0; i < myallcaltree.num; i++)
+    for (i = 0; i < myallcaltree.num; i++) {
+#ifdef NOAH_HOST_PORT
+        /* room for all the parts of this node */
+        int parts = 4;
+        for (const char* q = myallcaltree.node[i].text; *q; q++)
+            parts += strchr("+-*/", *q) != 0;
+        if (myallcaltree.num + parts > 500)
+            return -1;
+#endif
         stotree(i);
+    }
     return 0;
 }
 
@@ -406,6 +428,13 @@ int alltreecal(const char* str, double* result)
     int parent = 0;
     int i, j, k, lv, op;
 
+#ifdef NOAH_HOST_PORT
+    if (!exprOk(str))
+        return 0;
+    strcpy(s, str);
+    if (allstotree(s) != 0)
+        return 0;
+#else
 #ifdef __mips__
     strcpy(s, str);
 #else
@@ -413,6 +442,7 @@ int alltreecal(const char* str, double* result)
     s[sizeof(s) - 1] = 0;
 #endif
     allstotree(s);
+#endif
     try {
         i = myallcaltree.num - 1;
         while (i > 0) {
@@ -552,6 +582,11 @@ int pancal(const char* str, double* result)
     char s[1000];
     char rest[1000];
     int i, j, k;
+#ifdef NOAH_HOST_PORT
+    if (!exprOk(str))
+        return 0;
+#define sheadhave funcAt
+#endif
 #ifdef __mips__
     strcpy(s, str);
 #else
@@ -607,6 +642,10 @@ int pancal(const char* str, double* result)
                 k = myallbl.nametoindex(name);
                 if (k != -1) {
                     val = myallbl.b[k].value;
+#ifdef NOAH_HOST_PORT
+                    if (val.length() > 40)
+                        return 0;
+#endif
                     try {
                         if (fabs(val.toDouble()) < 1e-08)
                             val = "0.0";
@@ -623,9 +662,19 @@ int pancal(const char* str, double* result)
                 s[i] = 0;
                 strcat(s, nm);
                 strcat(s, rest);
+#ifdef NOAH_HOST_PORT
+                /* go on behind the value: "inf" can hold a variable's name,
+                 * for ever; and a part of an unknown name is no variable */
+                if (strlen(s) >= TEXT_MAX)
+                    return 0;
+                i += (int)strlen(nm) - 1;
+#endif
             }
         }
     }
+#ifdef NOAH_HOST_PORT
+#undef sheadhave
+#endif
     return alltreecal(s, result);
 }
 
@@ -635,12 +684,16 @@ int jdpd(char* str)
      * chars) or >, <, = (one char; '=' means |a - b| < 0.01). Returns
      * 1 or 0, and -1 when a side fails to evaluate. With no operator
      * the result is 0. */
-    char s[100];
-    char l[100];
-    char r[100];
+    char s[LINE_BUF];
+    char l[LINE_BUF];
+    char r[LINE_BUF];
     double a, b;
     int len, depth, i, j, op, ra, rb;
 
+#ifdef NOAH_HOST_PORT
+    if (!exprOk(str))
+        return -1;
+#endif
 #ifdef __mips__
     strcpy(s, str);
 #else
@@ -698,6 +751,10 @@ int jdpd(char* str)
             break;
         }
     }
+#ifdef NOAH_HOST_PORT
+    if (op == 0)
+        return -1;
+#endif
     ra = pancal(l, &a);
     if (ra == -1)
         return 0;
@@ -730,9 +787,13 @@ int pd(const char* str)
      * single comparison (jdpd). Otherwise the parts are evaluated
      * recursively and combined left to right with no precedence.
      * Returns -1 if any part fails. */
-    char s[100];
-    char t[100];
+    char s[LINE_BUF];
+    char t[LINE_BUF];
     int len, depth, i, j, res, r, flag;
+#ifdef NOAH_HOST_PORT
+    if (!exprOk(str))
+        return -1;
+#endif
 #ifdef __mips__
     strcpy(s, str);
 #else
@@ -861,25 +922,49 @@ int runcx(int p)
      * Vendor quirk kept: 判断 hands its condition to pd with the closing
      * ')' still on it (循环 cuts it off); atof stops at it, so a plain
      * comparison still works. */
-    char lbl[100];
-    char cond[100];
-    char tmp[100];
-    char head[100];
+    char lbl[LINE_BUF];
+    char cond[LINE_BUF];
+    char tmp[LINE_BUF];
+    char head[LINE_BUF];
+#ifdef NOAH_HOST_PORT
+    static char lines[500][LINE_BUF];
+#else
     char lines[500][100];
+#endif
     int i, k, r;
 
     errortype = 0;
     if (myallcx.c[p].n < 1)
         return 1;
+#ifdef NOAH_HOST_PORT
+    if (myallcx.c[p].n > 500)
+        myallcx.c[p].n = 500;
+#endif
     QCString cs;
     runbh = p;
+#ifdef NOAH_HOST_PORT
+    const time_t start = time(0);
+#endif
     try {
         if (p == 0) {
+#ifdef NOAH_HOST_PORT
+            memcpy(lines, maincx, sizeof lines[0] * myallcx.c[p].n);
+#else
             memcpy(lines, maincx, sizeof lines);
+#endif
         } else {
             for (i = 0; i < myallcx.c[p].n; i++) {
-                memset(lines[i], 0, 100);
+                memset(lines[i], 0, sizeof lines[i]);
                 cs = QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[p].line[i]);
+#ifdef NOAH_HOST_PORT
+                if (cs.length() >= TEXT_MAX) {
+                    errortype = 5;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+                if (cs.data())
+#endif
                 strcpy(lines[i], cs.data());
             }
         }
@@ -887,6 +972,14 @@ int runcx(int p)
         while (i < myallcx.c[p].n) {
             pantrim(lines[i]);
             if (sheadhave(lines[i], "\xc5\xd0\xb6\xcf")) {                 /* 判断 */
+#ifdef NOAH_HOST_PORT
+                if (!headOk(lines[i])) {
+                    errortype = 30;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 for (k = 0; lines[i][k] != ':'; k++)
                     lbl[k] = lines[i][k];
                 lbl[k] = 0;
@@ -929,6 +1022,14 @@ int runcx(int p)
                     }
                 }
             } else if (sheadhave(lines[i], "\xd1\xad\xbb\xb7")) {          /* 循环 */
+#ifdef NOAH_HOST_PORT
+                if (!headOk(lines[i])) {
+                    errortype = 40;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 for (k = 0; lines[i][k] != ':'; k++)
                     lbl[k] = lines[i][k];
                 lbl[k] = 0;
@@ -975,6 +1076,15 @@ int runcx(int p)
                 /* nothing */
             } else if (sheadhave(lines[i], "\xbd\xe1\xca\xf8\xd1\xad\xbb\xb7")) {   /* 结束循环 */
                 strcpy(head, lines[i] + 4);
+#ifdef NOAH_HOST_PORT
+                /* a loop without an end */
+                if (time(0) - start > 2) {
+                    errortype = 41;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 while (!sheadhave(lines[i], head) && i > 0)
                     i--;
                 continue;

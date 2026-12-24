@@ -22,6 +22,8 @@
 #include <string.h>          /* strcpy */
 #include <time.h>
 #include <qtextcodec.h>
+#include <qregexp.h>
+#include <qstringlist.h>
 #include "vlmath.h"
 #include "vlmpositionsetwnd.h"
 
@@ -1344,13 +1346,21 @@ void Draw_obj()
                 if (s_obj[i].d8 <= 0.0)
                     s_obj[i].d8 = 26.0;
                 if (s_obj[i].d16 <= 0.0)
+#ifdef NOAH_HOST_PORT
+                    s_obj[i].d16 = 15.0;
+#else
                     s_obj[i].d8 = 15.0;       /* vendor: d8, not d16 */
+#endif
                 bitmap[i] = DrawBevel((int)s_obj[i].d8, (int)s_obj[i].d16, s_obj[i].i76);
             } else {
                 if (s_obj[i].d8 <= 0.0)
                     s_obj[i].d8 = 40.0;
                 if (s_obj[i].d16 <= 0.0)
+#ifdef NOAH_HOST_PORT
+                    s_obj[i].d16 = 2.0;
+#else
                     s_obj[i].d8 = 2.0;        /* vendor: d8, not d16 */
+#endif
                 bitmap[i] = DrawBoard((int)s_obj[i].d8, (int)s_obj[i].d16);
             }
         }
@@ -2191,6 +2201,10 @@ void Draw_E_TH(int)
         if (!(E_TH_name[i] != ""))
             break;
         int k = sub_struct_name_to_index(E_TH_name[i]);
+#ifdef NOAH_HOST_PORT
+        if (sub_struct[k]->i20 > 98)    /* the room in axis and zig */
+            sub_struct[k]->i20 = 98;
+#endif
         if (sub_struct[k]->i8 == 0 || sub_struct[k]->i16 == 0)
             continue;
         setLineStyle(pen, sub_struct[k]->i16);
@@ -2269,6 +2283,10 @@ void Draw_TH(int)
         if (!(TH_name[i] != ""))
             break;
         int k = sub_struct_name_to_index(TH_name[i]);
+#ifdef NOAH_HOST_PORT
+        if (sub_struct[k]->i20 > 98)    /* the room in axis and zig */
+            sub_struct[k]->i20 = 98;
+#endif
         if (sub_struct[k]->i8 == 0)
             continue;
         if (sub_struct[k]->i16 != 0) {
@@ -2551,8 +2569,13 @@ void Draw_EA()
             setFieldLineStyle(pen, sub_struct[k]->i12);
             s_painter->setPen(pen);
             s_painter->setBrush(brush);
+#ifdef NOAH_HOST_PORT
+            s_painter->Rectangle((int)SX(EA[i][0]), (int)SY(EA[i][3]),
+                                 (int)SX(EA[i][2]), (int)SY(EA[i][1]));
+#else
             s_painter->Rectangle((int)SX(EA[PHY_NO][0]), (int)SY(EA[PHY_NO][3]),
                                  (int)SX(EA[PHY_NO][2]), (int)SY(EA[PHY_NO][1]));
+#endif
         }
         if (adjust_key == 3 && i == PHY_NO) {
             pen.setColor(QColor(gn_FocusColor, 0xffffffff));
@@ -3974,8 +3997,29 @@ int read_obj_bl(QString s)
  * used. The value is rounded to text_out_bit digits; anything unknown is
  * 0. (vendor: the text is cut in its GBK bytes, but the length compared
  * with is the QString's, so the tail of a Chinese name is lost.) */
+#ifdef NOAH_HOST_PORT
+/* The Chinese kinds are compared as Unicode: a QString made of the GBK bytes
+ * equals neither the name of an object nor, for libqte, the bytes. */
+#define GBK_KIND(s) QTextCodec::codecForName("GBK")->toUnicode(s)
+static bool s_textObj;          /* did the last text name an object's property? */
+#else
+#define GBK_KIND(s) s
+#endif
+
 double text_obj_bl(QString s)
 {
+#ifdef NOAH_HOST_PORT
+    s_textObj = false;
+    s.replace(QRegExp(QString(QChar(0xff0c))), ",");
+    QStringList parts = QStringList::split(QChar(','), s, true);
+    if (parts.count() != 3)
+        return 0;
+    QString kind = parts[0].stripWhiteSpace();
+    QString name = parts[1].stripWhiteSpace();
+    QString prop = parts[2].stripWhiteSpace();
+    int k;
+    double v;
+#else
     QString kind, name, prop;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(s);
     char num[50];
@@ -4029,8 +4073,9 @@ double text_obj_bl(QString s)
     kind = a;
     name = b;
     prop = c;
+#endif
     v = 0;
-    if (kind == "\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3") {           /* 运动对象 */
+    if (kind == GBK_KIND("\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3")) {           /* 运动对象 */
         k = obj_name_to_index(1, name);
         if (k == -1)
             return 0;
@@ -4086,7 +4131,7 @@ double text_obj_bl(QString s)
             v = xy_to_rad(s_obj[k].d272, s_obj[k].d280) * 57.29577951308232;
         else
             return 0;
-    } else if (kind == "\xb8\xa8\xd6\xfa\xb5\xe3") {              /* 辅助点 */
+    } else if (kind == GBK_KIND("\xb8\xa8\xd6\xfa\xb5\xe3")) {              /* 辅助点 */
         k = obj_name_to_index(2, name);
         if (k == -1)
             return 0;
@@ -4097,10 +4142,15 @@ double text_obj_bl(QString s)
         else
             return 0;
     }
+#ifdef NOAH_HOST_PORT
+    s_textObj = true;
+    return v;
+#else
     QString t;
     gcvt(v, abs(text_out_bit), num);
     t = num;
     return t.toDouble();
+#endif
 }
 
 /* A text with its {name} variable references replaced by the values, in
@@ -4112,6 +4162,45 @@ double text_obj_bl(QString s)
  * has its result dropped. The values are looked up by name again for
  * each use, and the text is not NUL-terminated when it reaches 1000
  * bytes.) */
+#ifdef NOAH_HOST_PORT
+/* The host's: references with an unknown name stay as they are and do not keep
+ * the others from being replaced; {运动对象,name,property} works; any length. */
+QString str_bl_to_str(QString s)
+{
+    QString r;
+    int from = 0;
+    for (;;) {
+        int a = s.find('{', from);
+        int b = a < 0 ? -1 : s.find('}', a);
+        if (b < 0)
+            return r + s.mid(from);
+        QString name = s.mid(a + 1, b - a - 1);
+        int k = myallbl.nametoindex(name);
+        r += s.mid(from, a - from);
+        from = b + 1;
+        bool known = k != -1;
+        double v;
+        if (known) {
+            v = myallbl.b[k].value.toDouble();
+        } else {
+            v = text_obj_bl(name);
+            known = s_textObj;
+        }
+        if (!known) {
+            r += "{" + name + "}";
+        } else if (text_out_bit == 0) {
+            r += k != -1 ? myallbl.b[k].value : QString::number(v, 'g', 6);
+        } else {
+            char num[400];
+            if (text_out_bit > 0)
+                gcvt(v, text_out_bit, num);
+            else
+                xiaoshu_bit(v, text_out_bit, num);
+            r += num;
+        }
+    }
+}
+#else
 QString str_bl_to_str(QString s)
 {
     QString name;
@@ -4163,6 +4252,7 @@ QString str_bl_to_str(QString s)
     name = QTextCodec::codecForName("GBK")->toUnicode(src);
     return name;
 }
+#endif
 
 /* The fixed points: a small disc each, the line from its last place while
  * the experiment runs (i52), and its text (s100, with the variables in it
@@ -4220,7 +4310,9 @@ void Draw_gu_ding_dian()
         font.setPointSize(gu_ding_dian[i].i76);
         p->setFont(font);
         QCString s = QTextCodec::codecForName("GBK")->fromUnicode(gu_ding_dian[i].s100);
+#ifndef NOAH_HOST_PORT
         strcpy(buf, s);
+#endif
         t = str_bl_to_str(gu_ding_dian[i].s100);
         if (t != "") {
             int w = p->fontMetrics().width(t, -1);
@@ -5279,7 +5371,11 @@ void draw_flash(VLMPainter* pd)
                     p->moveTo((int)(x + len * cs), (int)(y - len * sn));
                     p->lineTo((int)(x + len * cs - 14.0 * cos(vang + 0.22)),
                               (int)(y - len * sn + 14.0 * sin(vang + 0.22)));
+#ifdef NOAH_HOST_PORT
+                    p->moveTo((int)(x + len * cs), (int)(y - len * sn));
+#else
                     p->moveTo((int)(x + len * cs), (int)(s_obj[i].i352 - len * sn));
+#endif
                     p->lineTo((int)(x + len * cs - 14.0 * cos(vang - 0.22)),
                               (int)(y - len * sn + 14.0 * sin(vang - 0.22)));
                 }
@@ -5300,7 +5396,11 @@ void draw_flash(VLMPainter* pd)
                 double cs = cos(aang);
                 if (s_obj[i].c446 == 1) {
                     p->moveTo(x, y);
+#ifdef NOAH_HOST_PORT
+                    p->lineTo((int)(x + len * cs + 0.5), (int)(y - len * sn + 0.5));
+#else
                     p->lineTo((int)(x + len * cs + 0.5), (int)(s_obj[i].i352 - len * sn + 0.5));
+#endif
                     p->moveTo((int)(x + len * cs), (int)(y - len * sn));
                     p->lineTo((int)(x + len * cs - 14.0 * cos(aang + 0.22)),
                               (int)(y - len * sn + 14.0 * sin(aang + 0.22)));
@@ -5327,7 +5427,11 @@ void draw_flash(VLMPainter* pd)
         gcvt(s_obj[i].d152, abs(text_out_bit), buf);
         t = buf;
         s = "x = " + t;
+#ifdef NOAH_HOST_PORT
+        gcvt(s_obj[i].d160, abs(text_out_bit), buf);
+#else
         gcvt(s_obj[i].d160, text_out_bit, buf);
+#endif
         t = buf;
         s = s + "   y = " + t;
         g_strFlashData += s;
@@ -5335,7 +5439,11 @@ void draw_flash(VLMPainter* pd)
         gcvt(vx, abs(text_out_bit), buf);
         t = buf;
         s = "vx = " + t;
+#ifdef NOAH_HOST_PORT
+        gcvt(vy, abs(text_out_bit), buf);
+#else
         gcvt(vy, text_out_bit, buf);
+#endif
         t = buf;
         s = s + "   vy = " + t;
         g_strFlashData += s;
@@ -5343,7 +5451,11 @@ void draw_flash(VLMPainter* pd)
         gcvt(ax, abs(text_out_bit), buf);
         t = buf;
         s = "ax = " + t;
+#ifdef NOAH_HOST_PORT
+        gcvt(ay, abs(text_out_bit), buf);
+#else
         gcvt(ay, text_out_bit, buf);
+#endif
         t = buf;
         s = s + "   ay = " + t;
         g_strFlashData += s;
@@ -5405,7 +5517,11 @@ void draw_flash(VLMPainter* pd)
                 s = "|v| = " + t;
             }
             if (s_obj[i].c438 == 1) {
+#ifdef NOAH_HOST_PORT
+                gcvt(vang * 57.29577951308232, abs(text_out_bit), buf);
+#else
                 gcvt(vang * 57.29577951308232, text_out_bit, buf);
+#endif
                 t = buf;
                 s = s + QTextCodec::codecForName("GBK")->toUnicode("   v_\xa6\xc8 = ") + t
                     + QTextCodec::codecForName("GBK")->toUnicode("\xa1\xe3");
@@ -5422,7 +5538,11 @@ void draw_flash(VLMPainter* pd)
                 s = "ax = " + t;
             }
             if (s_obj[i].c441 == 1) {
+#ifdef NOAH_HOST_PORT
+                gcvt(ay, abs(text_out_bit), buf);
+#else
                 gcvt(ay, text_out_bit, buf);
+#endif
                 t = buf;
                 s = s + "   ay = " + t;
             }
@@ -5438,7 +5558,11 @@ void draw_flash(VLMPainter* pd)
                 s = "|a| = " + t;
             }
             if (s_obj[i].c442 == 1) {
+#ifdef NOAH_HOST_PORT
+                gcvt(aang * 57.29577951308232, abs(text_out_bit), buf);
+#else
                 gcvt(aang * 57.29577951308232, text_out_bit, buf);
+#endif
                 t = buf;
                 s = s + QTextCodec::codecForName("GBK")->toUnicode("   a_\xa6\xc8 = ") + t
                     + QTextCodec::codecForName("GBK")->toUnicode("\xa1\xe3");

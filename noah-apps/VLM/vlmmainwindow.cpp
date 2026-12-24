@@ -1966,8 +1966,13 @@ void VLMMainWindow::load(const char* path)
             read_qstring_from_array(data, &pos, myallcx.c[i].line[k]);
     }
     /* the main program's lines, for the interpreter */
+#ifdef NOAH_HOST_PORT
+    for (i = 0; i < myallcx.c[0].n && i < 500; i++)
+        qstrncpy(maincx[i], QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[0].line[i]).data(), VL_LINE_BYTES);
+#else
     for (i = 0; i < myallcx.c[0].n; i++)
         strcpy(maincx[i], QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[0].line[i]).data());
+#endif
 
     read_qstring_from_array(data, &pos, graph_set.s0);
     if (ver == 5.0f) {

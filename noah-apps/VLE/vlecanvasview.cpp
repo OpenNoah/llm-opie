@@ -2143,6 +2143,9 @@ void VLECanvasView::find_dianxian_xy(int n, int end)
      * vendor build that is the wire record's address and the last
      * scan's index. */
     int i, x, y;
+#ifdef NOAH_HOST_PORT
+    x = y = -1000;              /* no such terminal: nowhere */
+#endif
     if (end == 1) {
         FDX_SCAN(dianxian[n].w8, done1)
     done1:
@@ -3172,7 +3175,11 @@ int VLECanvasView::createBianZhuQi()
             break;
     /* never true: the scan stops at 500 (vendor bug; the last wires
      * then land at dianxian[500] and up) */
+#ifdef NOAH_HOST_PORT
+    if (k > 500 - 3) {          /* it needs up to three */
+#else
     if (k > 500) {
+#endif
         NK2MessageBox::warning(this, QString(""), tr(GBK_DAOXIAN_QUANYONG),
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
@@ -3664,7 +3671,11 @@ int VLECanvasView::createPuTongFuTeBiao()
         if (dianxian[j].mode == 0)
             break;
     /* never true, see createBianZhuQi */
+#ifdef NOAH_HOST_PORT
+    if (j >= 500) {
+#else
     if (j > 500) {
+#endif
         NK2MessageBox::warning(this, QString(""), tr(GBK_DAOXIAN_QUANYONG),
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
@@ -3720,7 +3731,11 @@ int VLECanvasView::createPuTongAnPeiBiao()
         if (dianxian[j].mode == 0)
             break;
     /* never true, see createBianZhuQi */
+#ifdef NOAH_HOST_PORT
+    if (j >= 500) {
+#else
     if (j > 500) {
+#endif
         NK2MessageBox::warning(this, QString(""), tr(GBK_DAOXIAN_QUANYONG),
             QString::null, QString::null, QString::null, 0, -1);
         return 0;

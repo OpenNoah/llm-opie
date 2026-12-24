@@ -131,6 +131,10 @@ void VLEProgramWnd::procMathSelected(int i)
 void VLEProgramWnd::saveData()
 {
     int n = m_edit->numLines();
+#ifdef NOAH_HOST_PORT
+    if (n > 500)
+        n = 500;
+#endif
     for (int i = 0; i < n; i++)
         myallcx.c[m_prog].line[i] = m_edit->textLine(i);
     myallcx.c[m_prog].n = n;

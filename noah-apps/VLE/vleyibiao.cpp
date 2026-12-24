@@ -197,7 +197,11 @@ void vleYiBiao::clieckOk()
                 m_edit[0]->setFocus();
                 return;
             }
+#ifdef NOAH_HOST_PORT
+            changeBlName(fact_two_obj[just_obj_no].name, name);
+#else
             changeBlName(fact_3_15vbiao[just_obj_no].name, name);
+#endif
             fact_two_obj[just_obj_no].name = name;
             fact_two_obj[just_obj_no].d232 = r;
             fact_two_obj[just_obj_no].d256 = pow(10.0, m_combo->currentItem() + 1.0) * 0.001;
@@ -205,6 +209,10 @@ void vleYiBiao::clieckOk()
         }
         case YB_WEIANBIAO: {
             int id = m_group.id(m_group.selected());
+#ifdef NOAH_HOST_PORT
+            if (id < 0)
+                id = 0;
+#endif
             double r = 22.523;
             if (id < 2) {
                 r = m_edit[id]->text().toDouble(&ok);

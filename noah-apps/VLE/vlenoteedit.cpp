@@ -60,9 +60,17 @@ void vleNoteEdit::saveData()
     }
     QPainter p(this);
     zhu_shi_s[just_obj_no].lines.clear();
+#ifdef NOAH_HOST_PORT
+    int w = 0;          /* the widest line */
+#else
     int w;
+#endif
     for (i = 0; i < n; i++) {
+#ifdef NOAH_HOST_PORT
+        w = QMAX(w, p.fontMetrics().width(m_edit->textLine(i)));
+#else
         w = p.fontMetrics().width(m_edit->textLine(i));
+#endif
         zhu_shi_s[just_obj_no].lines.append(m_edit->textLine(i));
     }
     zhu_shi_s[just_obj_no].w28 = YI_FONT_HEIGHT;

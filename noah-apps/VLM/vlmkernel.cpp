@@ -82,7 +82,11 @@ int ding_zi_no;                          /* 0x72aaf8 */
 DING_ZI ding_zi[20];                     /* 0x72ab00 */
 int hua_lun_no;                          /* 0x72ad80 */
 HUA_LUN hua_lun[20];                     /* 0x72ad88 */
+#ifdef NOAH_HOST_PORT
+VlSafePtrArray<SUB_STRUCT, 1000> sub_struct;
+#else
 SUB_STRUCT* sub_struct[1000];            /* 0x72b0a8 */
+#endif
 int sub_struct_count;                    /* 0x72c048 */
 int deng_shi_mian[6];                    /* 0x72c04c */
 int dian_li_xian[6];                     /* 0x72c064 */
@@ -105,46 +109,46 @@ GRAPH_SET graph_set;                     /* 0x753e50 */
 FUN_GRAPH fun_graph[10];                 /* 0x753e98 */
 ZHU_SHI zhu_shi[100];                    /* 0x754b68 */
 int zhu_shi_no;                          /* 0x756148 */
-ZZ_ROW ZZ[20];                           /* 0x756150 */
-QString ZZ_name[VLM_NAMES];                     /* 0x7565b0 */
+ZZ_ROW ZZ[VLM_TABLE];                           /* 0x756150 */
+QString ZZ_name[VLM_TABLE];                     /* 0x7565b0 */
 int zz_no;                               /* 0x756600 */
-MMM_ROW MMM[20];                         /* 0x756608 */
-QString MMM_name[VLM_NAMES];                    /* 0x7567e8 */
+MMM_ROW MMM[VLM_TABLE];                         /* 0x756608 */
+QString MMM_name[VLM_TABLE];                    /* 0x7567e8 */
 int MMM_no;                              /* 0x756838 */
-EE_ROW EE[20];                           /* 0x756840 */
-QString EE_name[VLM_NAMES];                     /* 0x756a20 */
+EE_ROW EE[VLM_TABLE];                           /* 0x756840 */
+QString EE_name[VLM_TABLE];                     /* 0x756a20 */
 int ee_no;                               /* 0x756a70 */
-EA_ROW EA[20];                           /* 0x756a78 */
-QString EA_name[VLM_NAMES];                     /* 0x756e38 */
+EA_ROW EA[VLM_TABLE];                           /* 0x756a78 */
+QString EA_name[VLM_TABLE];                     /* 0x756e38 */
 int ea_no;                               /* 0x756e88 */
-BA_ROW BA[20];                           /* 0x756e90 */
-QString BA_name[VLM_NAMES];                     /* 0x757250 */
+BA_ROW BA[VLM_TABLE];                           /* 0x756e90 */
+QString BA_name[VLM_TABLE];                     /* 0x757250 */
 int ba_no;                               /* 0x7572a0 */
-TH_ROW TH[20];                           /* 0x7572a8 */
-QString TH_name[VLM_NAMES];                     /* 0x757668 */
+TH_ROW TH[VLM_TABLE];                           /* 0x7572a8 */
+QString TH_name[VLM_TABLE];                     /* 0x757668 */
 int th_no;                               /* 0x7576b8 */
-E_TH_ROW E_TH[20];                       /* 0x7576c0 */
-QString E_TH_name[VLM_NAMES];                   /* 0x7579e0 */
+E_TH_ROW E_TH[VLM_TABLE];                       /* 0x7576c0 */
+QString E_TH_name[VLM_TABLE];                   /* 0x7579e0 */
 int e_th_no;                             /* 0x757a30 */
-TB_ROW TB[20];                           /* 0x757a38 */
-QString TB_name[VLM_NAMES];                     /* 0x758118 */
+TB_ROW TB[VLM_TABLE];                           /* 0x757a38 */
+QString TB_name[VLM_TABLE];                     /* 0x758118 */
 int tb_no;                               /* 0x758168 */
-CT_ROW CT[20];                           /* 0x758170 */
-QString CT_name[VLM_NAMES];                     /* 0x7585d0 */
+CT_ROW CT[VLM_TABLE];                           /* 0x758170 */
+QString CT_name[VLM_TABLE];                     /* 0x7585d0 */
 int ct_no;                               /* 0x758620 */
-SH_ROW SH[20];                           /* 0x758628 */
-QString SH_name[VLM_NAMES];                     /* 0x7589e8 */
+SH_ROW SH[VLM_TABLE];                           /* 0x758628 */
+QString SH_name[VLM_TABLE];                     /* 0x7589e8 */
 int sh_no;                               /* 0x758a38 */
-SH_DING sh_ding[20];                     /* 0x758a40 */
-E_SH_ROW E_SH[20];                       /* 0x761be0 */
-QString E_SH_name[VLM_NAMES];                   /* 0x761f00 */
+SH_DING sh_ding[VLM_TABLE];                     /* 0x758a40 */
+E_SH_ROW E_SH[VLM_TABLE];                       /* 0x761be0 */
+QString E_SH_name[VLM_TABLE];                   /* 0x761f00 */
 int e_sh_no;                             /* 0x761f50 */
-E_SH_HUA_LUN e_sh_hua_lun[20];           /* 0x761f58 */
-GAN_ROW GAN[20];                         /* 0x7628b8 */
-QString GAN_name[VLM_NAMES];                    /* 0x762c78 */
+E_SH_HUA_LUN e_sh_hua_lun[VLM_TABLE];           /* 0x761f58 */
+GAN_ROW GAN[VLM_TABLE];                         /* 0x7628b8 */
+QString GAN_name[VLM_TABLE];                    /* 0x762c78 */
 int gan_no;                              /* 0x762cc8 */
-E_GAN_ROW E_GAN[20];                     /* 0x762cd0 */
-QString E_GAN_name[VLM_NAMES];                  /* 0x762ff0 */
+E_GAN_ROW E_GAN[VLM_TABLE];                     /* 0x762cd0 */
+QString E_GAN_name[VLM_TABLE];                  /* 0x762ff0 */
 int e_gan_no;                            /* 0x763040 */
 char FORCE_Z;                            /* 0x763044 */
 char EARTH_G;                            /* 0x763045 */
@@ -2325,8 +2329,13 @@ int Tb_fun_in_position(int n)
             use_tb = tb_have;
             return 0;
         }
+#ifdef NOAH_HOST_PORT
+        double s = sin(a);
+        double c = cos(a);
+#else
         double s = sin(TB[tb_adj_n][4]);
         double c = cos(TB[tb_adj_n][4]);
+#endif
         double v = c * s_obj[n].d168 + s * s_obj[n].d176;
         s_obj[n].d168 = c * v;
         s_obj[n].d176 = s * v;
@@ -2616,6 +2625,10 @@ int force_z(int n)
                 && vy0 * (vy0 + ay * S_movin) < -LITTLE_D) {
                 s_obj[n].d208 = 0;
                 s_obj[n].d176 = 0;
+#ifdef NOAH_HOST_PORT
+                s_obj[n].d200 = 0;
+                s_obj[n].d168 = 0;
+#endif
                 v_stopped = 1;
             }
         }
@@ -2896,6 +2909,9 @@ void deal_bl_du_liang_data(QString name)
         if (du_liang[i].s64 == name) {
             du_liang[i].i0 = 0;
             deal_du_liang_data();
+#ifdef NOAH_HOST_PORT
+            i--;        /* the next one has moved here */
+#endif
         }
     }
 }
