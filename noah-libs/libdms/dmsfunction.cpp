@@ -781,8 +781,8 @@ void DMSFunction::ComputePoint()
             for (int i = 0; i < m_368; i++) {
                 double px = graph.point[i].x;
                 double py = graph.point[i].y;
-                int x = px > 400 ? 400 : px < -400 ? -400 : (int)px;
-                int y = py > 400 ? 400 : py < -400 ? -400 : (int)py;
+                int x = px > 400 ? 400 : px < -400 ? -400 : dmsInt(px);
+                int y = py > 400 ? 400 : py < -400 ? -400 : dmsInt(py);
                 points.setPoint(i, x, y);
             }
             m_360 = points;

@@ -11,6 +11,7 @@
 #include "dmsglobals.h"
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
+#include "dmshostinit.h"
 
 #ifndef __mips__
 // Three points on one line have no center: the vendor deletes it and then saves through the null pointer. Here a hidden
@@ -73,10 +74,10 @@ void DMSCircle::ComputePoint()
     }
     move(m_368, m_376);
     double size = m_384 * 2;
-    if (size - (int)size >= 0.55)
+    if (size - dmsInt(size) >= 0.55)
         size += 0.5;
     if (size < 1000)
-        setSize((int)size, (int)size);
+        setSize(dmsPix(size), dmsPix(size));
 }
 
 void DMSCircle::compute()
@@ -98,7 +99,7 @@ void DMSCircle::compute()
         else
             exp = FormExpession0();
         setExpression(exp);
-        setFormulaPos((int)(m_368 - m_384 + 16), (int)(m_376 + m_384));
+        setFormulaPos(dmsInt(m_368 - m_384 + 16), dmsInt(m_376 + m_384));
     }
     setModified(false);
 }
@@ -181,9 +182,9 @@ void DMSCircle::drawShape(QPainter &p)
         if (m_384 > 400)
             return;
         if (a1 == 0 && a2 == 16 * 360)
-            painter.drawEllipse((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h);
+            painter.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
         else
-            painter.drawPie((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+            painter.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
     }
     QBrush brush(dmsBrush());
     RasterOp rop = p.rasterOp();
@@ -196,9 +197,9 @@ void DMSCircle::drawShape(QPainter &p)
     if (m_384 > 400)
         return;
     if (a1 == 0 && a2 == 16 * 360)
-        p.drawEllipse((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h);
+        p.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
     else
-        p.drawPie((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+        p.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
     p.setRasterOp(rop);
 }
 

@@ -138,13 +138,13 @@ void DMSZLine::compute()
         }
         m_480.resize(list.count() + 2);
         for (int i = 0; i < (int)list.count(); i++)
-            m_480.setPoint(i + 1, (int)XtoScreenX(list.at(i)->x), (int)YtoScreenY(list.at(i)->y));
-        m_480.setPoint(list.count() + 1, (int)m_416, (int)m_424);
-        m_480.setPoint(0, (int)m_432, (int)m_440);
+            m_480.setPoint(i + 1, dmsPix(XtoScreenX(list.at(i)->x)), dmsPix(YtoScreenY(list.at(i)->y)));
+        m_480.setPoint(list.count() + 1, dmsPix(m_416), dmsPix(m_424));
+        m_480.setPoint(0, dmsPix(m_432), dmsPix(m_440));
     } else if (list.count() == 4) {
         m_480.resize(4);
         for (int i = 0; i < (int)list.count(); i++)
-            m_480.setPoint(i, (int)XtoScreenX(list.at(i)->x), (int)YtoScreenY(list.at(i)->y));
+            m_480.setPoint(i, dmsPix(XtoScreenX(list.at(i)->x)), dmsPix(YtoScreenY(list.at(i)->y)));
     } else {
         m_480.resize(0);
     }

@@ -105,7 +105,7 @@ QPointArray DMSConicBase::myBezier(QPointArray &in)
                    - x0 * pow(t, 3) + 3 * x1 * pow(t, 3) - 3 * x2 * pow(t, 3) + x3 * pow(t, 3);
         double y = y0 - 3 * y0 * t + 3 * y0 * pow(t, 2) + 3 * y1 * t - 6 * y1 * pow(t, 2) + 3 * y2 * pow(t, 2)
                    - y0 * pow(t, 3) + 3 * y1 * pow(t, 3) - 3 * y2 * pow(t, 3) + y3 * pow(t, 3);
-        out.setPoint(i, (int)x, (int)y);
+        out.setPoint(i, dmsPix(x), dmsPix(y));
     }
     out.setPoint(19, x3, y3);
     return out;
@@ -181,8 +181,8 @@ void DMSConicBase::aliasedDrawshape(QPainter &p, QPointArray &points)
             }
             for (int x = from; x <= to; x++) {
                 double part = modf(y, &whole);
-                AlphaBlendPixel(p, x, (int)whole, r, g, b, 1 - part);
-                AlphaBlendPixel(p, x, (int)whole + 1, r, g, b, part);
+                AlphaBlendPixel(p, x, dmsInt(whole), r, g, b, 1 - part);
+                AlphaBlendPixel(p, x, dmsInt(whole) + 1, r, g, b, part);
                 y += step;
             }
         } else {
@@ -204,8 +204,8 @@ void DMSConicBase::aliasedDrawshape(QPainter &p, QPointArray &points)
             }
             for (int y = from; y <= to; y++) {
                 double part = modf(x, &whole);
-                AlphaBlendPixel(p, (int)whole, y, r, g, b, 1 - part);
-                AlphaBlendPixel(p, (int)whole + 1, y, r, g, b, part);
+                AlphaBlendPixel(p, dmsInt(whole), y, r, g, b, 1 - part);
+                AlphaBlendPixel(p, dmsInt(whole) + 1, y, r, g, b, part);
                 x += step;
             }
         }
@@ -240,7 +240,7 @@ void DMSConicBase::myBezier(tag_CDMSPOINT *in, tag_CDMSPOINT *out, int index)
 
 int DMSConicBase::fround(double value)
 {
-    int i = (int)value;
+    int i = dmsInt(value);
     if (value - i >= 0.5)
         i++;
     return i;

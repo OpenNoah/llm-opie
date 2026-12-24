@@ -208,7 +208,7 @@ void DMSNP::ConvertToQPA(QList<DMSPoint> list)
     QPointArray points(list.count());
     int i = 0;
     for (DMSPoint *point = list.first(); point; point = list.next()) {
-        points.setPoint(i, (int)point->x(), (int)point->y());
+        points.setPoint(i, dmsPix(point->x()), dmsPix(point->y()));
         i++;
     }
     m_360 = points;

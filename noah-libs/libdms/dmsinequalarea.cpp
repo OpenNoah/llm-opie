@@ -27,6 +27,7 @@
 #include "dmstext.h"
 #include "dmstypes.h"
 #include "dmszline.h"
+#include "dmshostinit.h"
 
 void DMSInequalArea::drawregion()
 {
@@ -241,7 +242,7 @@ void DMSInequalArea::drawShape(QPainter &painter)
             p2.x = 0;
             p2.y = 0;
             Line_two(line, &p1, &p2);
-            painter.drawLine((int)p1.x, (int)p1.y, (int)p2.x, (int)p2.y);
+            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
             qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
         }
         if (m_516) {
@@ -266,7 +267,7 @@ void DMSInequalArea::drawShape(QPainter &painter)
             p2.x = 0;
             p2.y = 0;
             Line_two(line, &p1, &p2);
-            painter.drawLine((int)p1.x, (int)p1.y, (int)p2.x, (int)p2.y);
+            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
             qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
         }
     }
@@ -553,7 +554,7 @@ void DMSInequalArea::ComputePoint()
             if (n == (int)m_388.count()) {
                 x = XtoScreenX(x);
                 y = YtoScreenY(y);
-                m_420.append(new QPoint((int)x, (int)y));
+                m_420.append(new QPoint(dmsPix(x), dmsPix(y)));
             }
         }
         int n = m_420.count();
@@ -571,8 +572,8 @@ void DMSInequalArea::ComputePoint()
             QPointArray array(n + 1);
             int x, y;
             for (int i = 0; i < n; i++) {
-                x = (int)XtoScreenX(points[i].x);
-                y = (int)YtoScreenY(points[i].y);
+                x = dmsPix(XtoScreenX(points[i].x));
+                y = dmsPix(YtoScreenY(points[i].y));
                 if (x > 10000)
                     x = 10000;
                 if (y > 10000)

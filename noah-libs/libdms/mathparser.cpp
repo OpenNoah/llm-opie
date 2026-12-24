@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mathparser.h"
+#include "dmshostinit.h"
 
 
 //#define MY_DEBUG 1
@@ -175,8 +176,8 @@ double CMathParser::mypow( double x, double y )
     double r;
     if (x < 0) {
 	if (Divided == 1 && AfterDivide == 2) {
-	    int n = (int) Denominator * 10000;
-	    int m = (int) Numerator * 10000;
+	    int n = dmsInt(Denominator) * 10000;
+	    int m = dmsInt(Numerator) * 10000;
 	    int d = maxCmd( n, m );
 	    n = n / d;
 	    if (n % 2 != 0) {
@@ -722,9 +723,9 @@ static double _floor_( double x )
     } else
 	floorskipPointIndex++;
     if (floorskipPointIndex < 20) {
-	if (floorskipPoint[floorskipPointIndex] != (int) r)
+	if (floorskipPoint[floorskipPointIndex] != dmsInt(r))
 	    functionskipPointLabel = 1;
-	floorskipPoint[floorskipPointIndex] = (int) r;
+	floorskipPoint[floorskipPointIndex] = dmsInt(r);
     }
     return r;
 }
@@ -743,7 +744,7 @@ static char* _round_( int paramcnt, double *args, CStrMap *strparams, double *re
     if (paramcnt == 1)
 	sharpness = 0;
     else if (paramcnt == 2)
-	sharpness = (int) args[1];
+	sharpness = dmsInt(args[1]);
     else
 	return eInvPrmCnt;
 
@@ -773,9 +774,9 @@ static char* _round_( int paramcnt, double *args, CStrMap *strparams, double *re
     } else
 	roundskipPointIndex++;
     if (roundskipPointIndex < 20) {
-	if (roundskipPoint[roundskipPointIndex] != (int) x)
+	if (roundskipPoint[roundskipPointIndex] != dmsInt(x))
 	    functionskipPointLabel = 1;
-	roundskipPoint[roundskipPointIndex] = (int) x;
+	roundskipPoint[roundskipPointIndex] = dmsInt(x);
     }
 
     return NULL;

@@ -243,7 +243,7 @@ int DMSDialog::getNumValue()
         str = m_288->text();
         value = str.toDouble(&ok);
     }
-    return (int)value;
+    return dmsInt(value);
 }
 
 double DMSDialog::getRightValue()

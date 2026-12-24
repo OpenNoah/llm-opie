@@ -52,7 +52,7 @@ void DMSLine::draw(QPainter &p)
 {
     p.setPen(dmsPen());
     p.setBrush(dmsBrush());
-    p.drawLine((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+    p.drawLine(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
     if (AntiSawTooth)
         aliasedDrawshape(p);
     if (dmsTrace() && m_pTracePixmap) {
@@ -61,7 +61,7 @@ void DMSLine::draw(QPainter &p)
         QPen pen(m_100);
         pen.setWidth(1);
         painter.setPen(pen);
-        painter.drawLine((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+        painter.drawLine(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
 }
@@ -100,7 +100,7 @@ void DMSLine::compute()
             break;
         }
         setExpression(exp);
-        setFormulaPos((int)((m_416 + m_432) / 2 + 16), (int)((m_424 + m_440) / 2));
+        setFormulaPos(dmsInt((m_416 + m_432) / 2 + 16), dmsInt((m_424 + m_440) / 2));
     }
     setModified(false);
     if (dmsNameShown()) {
@@ -111,7 +111,7 @@ void DMSLine::compute()
         }
     }
     if (m_416 != m_432 || m_424 != m_440) {
-        setPoints((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+        setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
         DMSBaseAttribute::compute();
     }
 }
@@ -506,10 +506,10 @@ static inline void drawAlphaPoint(QPainter &p, int x, int y, double alpha, int r
 // The line with smoothed edges (Wu's algorithm). Switched on in the settings.
 void DMSLine::aliasedDrawshape(QPainter &p)
 {
-    int x1 = (int)m_416;
-    int y1 = (int)m_424;
-    int x2 = (int)m_432;
-    int y2 = (int)m_440;
+    int x1 = dmsPix(m_416);
+    int y1 = dmsPix(m_424);
+    int x2 = dmsPix(m_432);
+    int y2 = dmsPix(m_440);
     int dx = abs(x2 - x1);
     int dy = abs(y2 - y1);
     double whole;
@@ -535,8 +535,8 @@ void DMSLine::aliasedDrawshape(QPainter &p)
         }
         for (int x = from; x <= to; x++) {
             double part = modf(y, &whole);
-            drawAlphaPoint(p, x, (int)whole, 1 - part, r, g, b);
-            drawAlphaPoint(p, x, (int)whole + 1, part, r, g, b);
+            drawAlphaPoint(p, x, dmsInt(whole), 1 - part, r, g, b);
+            drawAlphaPoint(p, x, dmsInt(whole) + 1, part, r, g, b);
             y += step;
         }
     } else {
@@ -558,8 +558,8 @@ void DMSLine::aliasedDrawshape(QPainter &p)
         }
         for (int y = from; y <= to; y++) {
             double part = modf(x, &whole);
-            drawAlphaPoint(p, (int)whole, y, 1 - part, r, g, b);
-            drawAlphaPoint(p, (int)whole + 1, y, part, r, g, b);
+            drawAlphaPoint(p, dmsInt(whole), y, 1 - part, r, g, b);
+            drawAlphaPoint(p, dmsInt(whole) + 1, y, part, r, g, b);
             x += step;
         }
     }

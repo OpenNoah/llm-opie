@@ -133,8 +133,8 @@ void DMSRadiusFan::ComputePoint()
     p2.y = ScreenYtoY(y2);
     double a1, a2;
     if (RayLineArcWithXAxis(p1, center, p2, &a1, &a2) == 1) {
-        m_448 = (int)ArcToAngle(a1 - 2 * M_PI);
-        m_452 = (int)ArcToAngle(a2);
+        m_448 = dmsInt(ArcToAngle(a1 - 2 * M_PI));
+        m_452 = dmsInt(ArcToAngle(a2));
         if (a2 > a1) {
             m_452 = m_452 - m_448 + 360;
             setAngles(m_448 * 16, m_452 * 16);
@@ -196,8 +196,8 @@ void DMSRadiusFan::getMirrorLineArc(double &start, double &extent)
     p2.y = ScreenYtoY(y2);
     double a1, a2;
     if (RayLineArcWithXAxis(p2, center, p1, &a1, &a2) == 1) {
-        start = (int)ArcToAngle(a1 - 2 * M_PI);
-        extent = (int)ArcToAngle(a2);
+        start = dmsInt(ArcToAngle(a1 - 2 * M_PI));
+        extent = dmsInt(ArcToAngle(a2));
         if (a2 > a1)
             extent = extent - start + 2 * M_PI;
         else

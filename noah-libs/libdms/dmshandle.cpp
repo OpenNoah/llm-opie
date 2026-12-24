@@ -663,18 +663,18 @@ int DMSHandle::load(QDataStream &s)
     if (version > 2) {
         double number = 0;
         s >> number;
-        m_552 = (int)number;
+        m_552 = dmsInt(number);
         DmsSysX = number;
         s >> number;
-        m_556 = (int)number;
+        m_556 = dmsInt(number);
         DmsSysY = number;
         s >> number;
         m_560 = number;
         DmsZoom = number;
         s >> number;
-        m_544 = (int)number;
+        m_544 = dmsInt(number);
         s >> number;
-        m_548 = (int)number;
+        m_548 = dmsInt(number);
         s >> number;
         DmsZoomX = number;
         s >> number;
@@ -1796,7 +1796,7 @@ void DMSHandle::addTrace(QPoint pt)
         point1->drawMoveCartoon();
         if (m_pCanvas)
             m_pCanvas->update();
-        if ((int)x != (int)point2->m_368 || (int)y != (int)point2->m_376) {
+        if (dmsInt(x) != dmsInt(point2->m_368) || dmsInt(y) != dmsInt(point2->m_376)) {
             trace = new DMSTrace(m_52);
             trace->setRelatePoint(point1, point2);
             qDebug("--------point 2 ----- ");
@@ -1810,7 +1810,7 @@ void DMSHandle::addTrace(QPoint pt)
             point2->drawMoveCartoon();
             if (m_pCanvas)
                 m_pCanvas->update();
-            if ((int)x != (int)point1->m_368 || (int)y != (int)point1->m_376) {
+            if (dmsInt(x) != dmsInt(point1->m_368) || dmsInt(y) != dmsInt(point1->m_376)) {
                 trace = new DMSTrace(m_52);
                 trace->setRelatePoint(point2, point1);
                 qDebug("--------point 1 ----- ");
@@ -2313,9 +2313,14 @@ void DMSHandle::addLineConstAngle(QPoint pt)
 DMSPoint *DMSHandle::addUnMovePoint(int, QPoint pt, bool on)
 {
     DMSPoint *point = new DMSUnMovePoint(m_52);
-    if (pt.x() == 0 && pt.y() == 0)
+    if (pt.x() == 0 && pt.y() == 0) {
+#ifdef __mips__
         point->setXY(rand() % 300, rand() % 200, true);
-    else
+#else
+        int x = rand() % 300;       // the device takes the left argument first, x86 the right one
+        point->setXY(x, rand() % 200, true);
+#endif
+    } else
         point->setXY(pt.x(), pt.y(), true);
     point->setDmsHide(false);
     point->m_412 = 0;
@@ -2328,9 +2333,14 @@ DMSPoint *DMSHandle::addUnMovePoint(int, QPoint pt, bool on)
 DMSPoint *DMSHandle::addUnMovePoint(QPoint pt, bool on)
 {
     DMSPoint *point = new DMSUnMovePoint(m_52);
-    if (pt.x() == 0 && pt.y() == 0)
+    if (pt.x() == 0 && pt.y() == 0) {
+#ifdef __mips__
         point->setXY(rand() % 300, rand() % 200, true);
-    else
+#else
+        int x = rand() % 300;       // the device takes the left argument first, x86 the right one
+        point->setXY(x, rand() % 200, true);
+#endif
+    } else
         point->setXY(pt.x(), pt.y(), true);
     point->setDmsHide(false);
     point->m_412 = 0;
@@ -2421,7 +2431,7 @@ void DMSHandle::MakePointByFunctionLine(DMSFunction *function, DMSLine *line)
         object->AddChild(point);
         m_pDMSObjectList->addToList(object);
         object->Watch(function, line, 31, 5);
-        if (m_52 && (int)x >= 0 && (int)y >= 0 && (int)x < m_52->width() && (int)y < m_52->height())
+        if (m_52 && dmsInt(x) >= 0 && dmsInt(y) >= 0 && dmsInt(x) < m_52->width() && dmsInt(y) < m_52->height())
             m_52->update();
         else
             QMessageBox::information(0, QObject::tr("提示"), QObject::tr("两线交点在画布之外。\n现在您无法看到。"));
@@ -2451,7 +2461,7 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
-            if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+            if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                 index = 1;
             else
                 index = 0;
@@ -2501,7 +2511,7 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
                 double y0 = YtoScreenY(p[index].y);
                 double x1 = XtoScreenX(p[i].x);
                 double y1 = YtoScreenY(p[i].y);
-                if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                     index = i;
             }
             list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -2546,7 +2556,7 @@ void DMSHandle::MakePointByCircleFunction(DMSCircle *circle, DMSFunction *functi
                     double y0 = YtoScreenY(p[0].y);
                     double x1 = XtoScreenX(p[1].x);
                     double y1 = YtoScreenY(p[1].y);
-                    if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                    if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                         index = 1;
                     else
                         index = 0;
@@ -2595,7 +2605,7 @@ void DMSHandle::MakePointByCircleFunction(DMSCircle *circle, DMSFunction *functi
                     double y0 = YtoScreenY(p[index].y);
                     double x1 = XtoScreenX(p[i].x);
                     double y1 = YtoScreenY(p[i].y);
-                    if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                    if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                         index = i;
                 }
                 list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -2642,7 +2652,7 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
             m_pDMSObjectList->addToList(object);
             object->Watch(first, second, 33, 5);
             object->m_600 = ((first->getFunctionStruct() - 1) << 1) | (second->getFunctionStruct() - 1);
-            if (m_52 && (int)x >= 0 && (int)y >= 0 && (int)x < m_52->width() && (int)y < m_52->height())
+            if (m_52 && dmsInt(x) >= 0 && dmsInt(y) >= 0 && dmsInt(x) < m_52->width() && dmsInt(y) < m_52->height())
                 m_52->update();
             else
                 QMessageBox::information(0, QObject::tr("提示"), QObject::tr("两线交点在画布之外。\n现在您无法看到。"));
@@ -2669,7 +2679,7 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
-            if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+            if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                 index = 1;
             else
                 index = 0;
@@ -2711,7 +2721,7 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
-            if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+            if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                 index = 1;
             else
                 index = 0;
@@ -2761,7 +2771,7 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
                 double y0 = YtoScreenY(p[index].y);
                 double x1 = XtoScreenX(p[i].x);
                 double y1 = YtoScreenY(p[i].y);
-                if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                     index = i;
             }
             list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -2812,7 +2822,7 @@ void DMSHandle::MakePointByLineFunction(DMSLine *line, DMSFunction *function, bo
             m_pDMSObjectList->addToList(object);
             object->Watch(line, function, 13, 5);
             object->m_600 = function->getFunctionStruct() - 1;
-            if (m_52 && (int)x >= 0 && (int)y >= 0 && (int)x < m_52->width() && (int)y < m_52->height())
+            if (m_52 && dmsInt(x) >= 0 && dmsInt(y) >= 0 && dmsInt(x) < m_52->width() && dmsInt(y) < m_52->height())
                 m_52->update();
             else
                 QMessageBox::information(0, QObject::tr("提示"), QObject::tr("两线交点在画布之外。\n现在您无法看到。"));
@@ -2848,7 +2858,7 @@ void DMSHandle::MakePointByLineFunction(DMSLine *line, DMSFunction *function, bo
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
-            if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+            if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                 index = 1;
             else
                 index = 0;
@@ -2897,7 +2907,7 @@ void DMSHandle::MakePointByLineFunction(DMSLine *line, DMSFunction *function, bo
                 m_pDMSObjectList->addToList(object);
                 object->Watch(line, function, 13, 5);
                 object->m_600 = function->getFunctionStruct() - 1;
-                if (m_52 && (int)x >= 0 && (int)y >= 0 && (int)x < m_52->width() && (int)y < m_52->height())
+                if (m_52 && dmsInt(x) >= 0 && dmsInt(y) >= 0 && dmsInt(x) < m_52->width() && dmsInt(y) < m_52->height())
                     m_52->update();
                 else
                     QMessageBox::information(0, QObject::tr("提示"), QObject::tr("两线交点在画布之外。\n现在您无法看到。"));
@@ -2933,7 +2943,7 @@ void DMSHandle::MakePointByLineLine(DMSLine *first, DMSLine *second)
         object->AddChild(point);
         m_pDMSObjectList->addToList(object);
         object->Watch(first, second, 11, 5);
-        if (m_52 && (int)x >= 0 && (int)y >= 0 && (int)x < m_52->width() && (int)y < m_52->height())
+        if (m_52 && dmsInt(x) >= 0 && dmsInt(y) >= 0 && dmsInt(x) < m_52->width() && dmsInt(y) < m_52->height())
             m_52->update();
         else
             QMessageBox::information(0, QObject::tr("提示"), QObject::tr("两线交点在画布之外。\n现在您无法看到。"));
@@ -2983,7 +2993,7 @@ void DMSHandle::MakePointByLineCircle(DMSLine *line, DMSCircle *circle, bool all
                 double y0 = YtoScreenY(p[0].y);
                 double x1 = XtoScreenX(p[1].x);
                 double y1 = YtoScreenY(p[1].y);
-                if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                     index = 1;
                 else
                     index = 0;
@@ -3050,7 +3060,7 @@ void DMSHandle::MakePointByCircleCircle(DMSCircle *first, DMSCircle *second, boo
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
-            if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+            if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                 index = 1;
             else
                 index = 0;
@@ -3094,7 +3104,7 @@ void DMSHandle::MakePointByCircleConic(DMSCircle *circle, DMSBaseAttribute *coni
                 double y0 = YtoScreenY(p[index].y);
                 double x1 = XtoScreenX(p[i].x);
                 double y1 = YtoScreenY(p[i].y);
-                if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                     index = i;
             }
             list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -3138,7 +3148,7 @@ void DMSHandle::MakePointByConicConic(DMSBaseAttribute *first, DMSBaseAttribute 
                 double y0 = YtoScreenY(p[index].y);
                 double x1 = XtoScreenX(p[i].x);
                 double y1 = YtoScreenY(p[i].y);
-                if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+                if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
                     index = i;
             }
             list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -3191,7 +3201,7 @@ void DMSHandle::MakePointByLineConic(DMSLine *line, DMSBaseAttribute *conic, boo
         double y0 = YtoScreenY(p[0].y);
         double x1 = XtoScreenX(p[1].x);
         double y1 = YtoScreenY(p[1].y);
-        if (QPoint((int)x0 - pt.x(), (int)y0 - pt.y()).manhattanLength() > QPoint((int)x1 - pt.x(), (int)y1 - pt.y()).manhattanLength())
+        if (QPoint(dmsPix(x0) - pt.x(), dmsPix(y0) - pt.y()).manhattanLength() > QPoint(dmsPix(x1) - pt.x(), dmsPix(y1) - pt.y()).manhattanLength())
             index = 1;
         else
             index = 0;
@@ -3291,7 +3301,7 @@ void DMSHandle::ShowIntersectPoint(QPoint pt)
                 return;
             } else if (!all) {
                 DMSPoint *point = objects.at(i)->m_364.at(0);
-                if (QPoint((int)point->m_368 - pt.x(), (int)point->m_376 - pt.y()).manhattanLength() < 10) {
+                if (QPoint(dmsPix(point->m_368) - pt.x(), dmsPix(point->m_376) - pt.y()).manhattanLength() < 10) {
                     point->AnimateFocus(2, 200);
                     m_436 = 0;
                     m_432 = 0;
@@ -4433,7 +4443,7 @@ void DMSHandle::addFiveConic(QPoint pt, double x, double y)
 
 void DMSHandle::DrawItemByStruct(tag_CDMSPOINT point)
 {
-    selectpoint(QPoint((int)point.x, (int)point.y));
+    selectpoint(QPoint(dmsPix(point.x), dmsPix(point.y)));
 }
 
 void DMSHandle::addregion(QPoint pt)
@@ -5071,7 +5081,7 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
         if (!m_511)
             return;
         m_48->setVisible(true);
-        m_48->setSize(pt.x() - (int)m_48->x(), pt.y() - (int)m_48->y());
+        m_48->setSize(pt.x() - dmsInt(m_48->x()), pt.y() - dmsInt(m_48->y()));
         doSelectionByRect();
         break;
     case 2060:
@@ -5086,8 +5096,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                     return;
                 DMSTranslate::TranslateItem(ItemToBase(m_472, 0), 0, ItemToBase(m_472, 0), GetMyIndex(m_472) * 1010 + 3, pt.x() - m_64 - m_472->x(), pt.y() - m_68 - m_472->y());
                 if ((m_472->rtti() & 0xff00) != 0x400) {
-                    m_64 = pt.x() - (int)m_472->x();
-                    m_68 = pt.y() - (int)m_472->y();
+                    m_64 = pt.x() - dmsInt(m_472->x());
+                    m_68 = pt.y() - dmsInt(m_472->y());
                 }
             } else if ((m_472->rtti() & 0xff00) == 0xa00) {
                 m_448 = m_472;
@@ -5105,8 +5115,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                 image->setY(pt.y() - m_68);
             } else if (m_472->rtti() == 0xc97) {
                 DMSTranslate::TranslateItem((DMSLine *)m_472, 0, (DMSLine *)m_472, 20203, pt.x() - m_64 - m_472->x(), pt.y() - m_68 - m_472->y());
-                m_64 = pt.x() - (int)m_472->x();
-                m_68 = pt.y() - (int)m_472->y();
+                m_64 = pt.x() - dmsInt(m_472->x());
+                m_68 = pt.y() - dmsInt(m_472->y());
             } else if (m_472->rtti() == 0xb03) {
                 ((DMSExpressionText *)m_472)->move(pt.x() - m_64, pt.y() - m_68);
             } else if (m_472->rtti() == 0xb04) {
@@ -5117,8 +5127,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
             if (!CheckItemMoveable(m_456))
                 return;
             DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, pt.x() - m_64 - m_456->x(), pt.y() - m_68 - m_456->y());
-            m_64 = pt.x() - (int)m_456->x();
-            m_68 = pt.y() - (int)m_456->y();
+            m_64 = pt.x() - dmsInt(m_456->x());
+            m_68 = pt.y() - dmsInt(m_456->y());
         } else {
             return;
         }
@@ -5158,8 +5168,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                 m_pDMSObjectList->addToList(m_84);
             }
             DMSTranslate::TranslateItem(m_84, 0, m_84, 10103, pt.x() - m_64 - ((DMSPoint *)m_84)->x(), pt.y() - m_68 - ((DMSPoint *)m_84)->y());
-            m_64 = pt.x() - (int)((DMSPoint *)m_84)->x();
-            m_68 = pt.y() - (int)((DMSPoint *)m_84)->y();
+            m_64 = pt.x() - dmsInt(((DMSPoint *)m_84)->x());
+            m_68 = pt.y() - dmsInt(((DMSPoint *)m_84)->y());
         } else if ((m_472->rtti() & 0xff00) == 0x500) {
             if (!m_96) {
                 m_96 = ((DMSLine *)m_472)->getCopy();
@@ -5176,8 +5186,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                     m_pDMSObjectList->addToList((DMSLine *)m_96);
             }
             DMSTranslate::TranslateItem((DMSLine *)m_96, 0, (DMSLine *)m_96, 20203, pt.x() - m_64 - m_96->x(), pt.y() - m_68 - m_96->y());
-            m_64 = pt.x() - (int)m_96->x();
-            m_68 = pt.y() - (int)m_96->y();
+            m_64 = pt.x() - dmsInt(m_96->x());
+            m_68 = pt.y() - dmsInt(m_96->y());
         } else if (m_472->rtti() == 0x740) {
             if (!m_456) {
                 m_456 = ((DMSRegion *)m_472)->getCopy();
@@ -5189,8 +5199,8 @@ void DMSHandle::DmsMouseMoveEvent(QPoint pt)
                     m_pDMSObjectList->addToList(m_456);
             }
             DMSTranslate::TranslateItem(m_456, 0, m_456, 70703, pt.x() - m_64 - m_456->x(), pt.y() - m_68 - m_456->y());
-            m_64 = pt.x() - (int)m_456->x();
-            m_68 = pt.y() - (int)m_456->y();
+            m_64 = pt.x() - dmsInt(m_456->x());
+            m_68 = pt.y() - dmsInt(m_456->y());
         }
         break;
     default:
@@ -5297,6 +5307,10 @@ QString fillMultiplicationSymbol(QString text)
 // a coordinate as text with Pointnumber decimals
 QString PointSavePos(double value)
 {
+#ifndef __mips__
+    if (value != value)
+        value = fabs(value);        // "nan" as on the device; an undefined result has a sign on x86
+#endif
     if (value > 1e+100)
         value += 0.0;
     QString exponent;
@@ -5399,15 +5413,15 @@ int ReplaceVariables(QString &result, QString text, QString &display)
     int from = 0;
     for (int i = 0; i < 3; i++) {
         s = inverse[i];
-        pos = result.find(s, from);
-        while (pos >= 0) {
+        while ((pos = result.find(s, from)) >= 0) {
             uint end = pos + 4;
             int depth = 0;
             // the vendor's loop has no end when the brackets do not match
             for (;; end++) {
-                if (result.at(end) == '(') {
+                ushort c = result.at(end).unicode();
+                if (c == '(') {
                     depth++;
-                } else if (result.at(end) == ')') {
+                } else if (c == ')') {
                     depth--;
                     if (depth == 0)
                         break;
@@ -5415,7 +5429,6 @@ int ReplaceVariables(QString &result, QString text, QString &display)
             }
             result = result.insert(end + 1, "*(180/PI)");
             from = end + 9;
-            pos = result.find(s, from);
         }
     }
     QString normal[3] = { "sin", "cos", "tan" };
@@ -5423,9 +5436,8 @@ int ReplaceVariables(QString &result, QString text, QString &display)
     from = 0;
     for (int i = 0; i < 3; i++) {
         s = normal[i];
-        pos = result.find(s, from);
-        while (pos >= 0) {
-            if (pos != 0 && result.at(pos - 1) == 'a') {
+        while ((pos = result.find(s, from)) >= 0) {
+            if (pos != 0 && result.at(pos - 1).unicode() == 'a') {
                 // the vendor's: what follows an asin is not looked at any more
                 from = pos + 3;
                 break;
@@ -5434,9 +5446,10 @@ int ReplaceVariables(QString &result, QString text, QString &display)
             int depth = 0;
             uint end;
             for (end = start;; end++) {
-                if (result.at(end) == '(') {
+                ushort c = result.at(end).unicode();
+                if (c == '(') {
                     depth++;
-                } else if (result.at(end) == ')') {
+                } else if (c == ')') {
                     depth--;
                     if (depth <= 0)
                         break;
@@ -5449,7 +5462,6 @@ int ReplaceVariables(QString &result, QString text, QString &display)
                 result = result.insert(start, "(");
                 from = end + 11;
             }
-            pos = result.find(s, from);
         }
     }
     return 1;
@@ -6543,9 +6555,14 @@ DMSPoint *DMSHandle::MakeUnMovePoint(QPoint pt, DMSPoint *root)
             return CopyList.at(i);
     }
     DMSUnMovePoint *point = new DMSUnMovePoint(m_52);
-    if (pt.x() == 0 && pt.y() == 0)
+    if (pt.x() == 0 && pt.y() == 0) {
+#ifdef __mips__
         point->setXY(rand() % 300, rand() % 200, true);
-    else
+#else
+        int x = rand() % 300;       // the device takes the left argument first, x86 the right one
+        point->setXY(x, rand() % 200, true);
+#endif
+    } else
         point->setXY(pt.x(), pt.y(), true);
     point->setDmsHide(false);
     point->m_412 = 0;
@@ -7087,8 +7104,8 @@ void DMSHandle::DmsMousePressEvent(QPoint pt)
             if (((*it)->rtti() & 0xff00) == 0x300) {
                 if (((DMSPoint *)*it)->m_412 == 1) {
                     m_472 = *it;
-                    m_64 = pt.x() - (int)m_472->x();
-                    m_68 = pt.y() - (int)m_472->y();
+                    m_64 = pt.x() - dmsInt(m_472->x());
+                    m_68 = pt.y() - dmsInt(m_472->y());
                     m_84 = (DMSPoint *)*it;
                     m_84->m_40 = m_84->dmsPen();
                     ((DMSPoint *)m_84)->SetFocus(true);
@@ -8171,8 +8188,8 @@ void DMSHandle::DmsMousePressEvent(QPoint pt)
         if (!m_472)
             m_472 = onregion(pt);
         if (m_472) {
-            m_64 = pt.x() - (int)m_472->x();
-            m_68 = pt.y() - (int)m_472->y();
+            m_64 = pt.x() - dmsInt(m_472->x());
+            m_68 = pt.y() - dmsInt(m_472->y());
         }
         break;
     case 2060:
@@ -8181,8 +8198,8 @@ void DMSHandle::DmsMousePressEvent(QPoint pt)
         RecoverState();
         if (doSelectionByPick(pt, false)) {
             QCanvasItem *item = m_372.at(0);
-            m_64 = pt.x() - (int)item->x();
-            m_68 = pt.y() - (int)item->y();
+            m_64 = pt.x() - dmsInt(item->x());
+            m_68 = pt.y() - dmsInt(item->y());
             m_472 = item;
             if (item->rtti() == 0x740) {
                 m_460 = m_456 = (DMSRegion *)m_472;
@@ -8199,15 +8216,15 @@ void DMSHandle::DmsMousePressEvent(QPoint pt)
             for (QCanvasItemList::Iterator it = items.begin(); it != items.end(); ++it) {
                 if (((*it)->rtti() & 0xff00) == 0xa00 || ((*it)->rtti() & 0xff00) == 0xb00 || (*it)->rtti() == 0xc97 || (*it)->rtti() == 0xb03 || (*it)->rtti() == 0xb04) {
                     m_472 = *it;
-                    m_64 = pt.x() - (int)m_472->x();
-                    m_68 = pt.y() - (int)m_472->y();
+                    m_64 = pt.x() - dmsInt(m_472->x());
+                    m_68 = pt.y() - dmsInt(m_472->y());
                     if (m_52)
                         m_52->update();
                     return;
                 }
             }
-            m_472 = 0;
         }
+        m_472 = 0;
         break;
     case 2566:
         addMoveObject(pt, pt.x(), pt.y());

@@ -83,10 +83,10 @@ void DMSThreeArc::drawShape(QPainter &p)
     p.setPen(dmsPen());
     if (m_408) {
         for (int i = 1; i < m_464; i++)
-            p.drawLine((int)m_468[i - 1].x, (int)m_468[i - 1].y, (int)m_468[i].x, (int)m_468[i].y);
+            p.drawLine(dmsPix(m_468[i - 1].x), dmsPix(m_468[i - 1].y), dmsPix(m_468[i].x), dmsPix(m_468[i].y));
     } else {            // three points on one line
-        p.drawLine((int)m_468[0].x, (int)m_468[0].y, (int)m_468[1].x, (int)m_468[1].y);
-        p.drawLine((int)m_468[1].x, (int)m_468[1].y, (int)m_468[2].x, (int)m_468[2].y);
+        p.drawLine(dmsPix(m_468[0].x), dmsPix(m_468[0].y), dmsPix(m_468[1].x), dmsPix(m_468[1].y));
+        p.drawLine(dmsPix(m_468[1].x), dmsPix(m_468[1].y), dmsPix(m_468[2].x), dmsPix(m_468[2].y));
     }
 }
 
@@ -141,21 +141,21 @@ void DMSThreeArc::ComputePoint()
     RayLineArcWithXAxis(q1, center, q3, &a1, &a2);
     tag_CDMSANGLEVALUE angle = TreePointAngle(q1, q2, q3);
     if (angle.angle <= M_PI) {
-        m_368 = (int)ArcToAngle(a2);
+        m_368 = dmsInt(ArcToAngle(a2));
         if (a2 < a1)
-            m_372 = (int)ArcToAngle(a1 - a2);
+            m_372 = dmsInt(ArcToAngle(a1 - a2));
         else
-            m_372 = (int)ArcToAngle(a1 - a2 + 2 * M_PI);
+            m_372 = dmsInt(ArcToAngle(a1 - a2 + 2 * M_PI));
         start = q3;
         m_468[0] = q3;
         m_468[m_464 - 1] = q1;
         angle = TreePointAngle(q3, center, q1);
     } else {
-        m_368 = (int)ArcToAngle(a1);
+        m_368 = dmsInt(ArcToAngle(a1));
         if (a2 > a1)
-            m_372 = (int)ArcToAngle(a2 - a1);
+            m_372 = dmsInt(ArcToAngle(a2 - a1));
         else
-            m_372 = (int)ArcToAngle(a2 - a1 + 2 * M_PI);
+            m_372 = dmsInt(ArcToAngle(a2 - a1 + 2 * M_PI));
         start = q1;
         m_468[0] = q1;
         m_468[m_464 - 1] = q3;

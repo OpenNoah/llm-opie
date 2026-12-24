@@ -134,8 +134,8 @@ void DMSRegion::DMSPointConvertToQPA(QList<DMSPoint> list)
     QPointArray points(m_416);
     int i = 0;
     for (DMSPoint *point = list.first(); point; point = list.next()) {
-        int x = (int)point->m_368;
-        int y = (int)point->m_376;
+        int x = dmsPix(point->m_368);
+        int y = dmsPix(point->m_376);
         if (x > 100000)
             x = 100000;
         if (y > 100000)

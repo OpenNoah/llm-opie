@@ -8,6 +8,7 @@
 
 #include "dmsgeometry.h"
 #include "ptree.h"
+#include "dmshostinit.h"
 
 int PTree::MAX = 4;
 int PTree::Colornum = 360;
@@ -41,10 +42,10 @@ void PTree::reset(tag_CDMSPOINT a, tag_CDMSPOINT b)
     tag_CDMSPOINT r;
     r = GetRotatePoint(b, a, 90);
     QPoint p, q;
-    p.setX((int)r.x);
-    p.setY((int)r.y);
-    q.setX((int)a.x);
-    q.setY((int)a.y);
+    p.setX(dmsPix(r.x));
+    p.setY(dmsPix(r.y));
+    q.setX(dmsPix(a.x));
+    q.setY(dmsPix(a.y));
     FixMe(p, q);
 }
 
@@ -86,14 +87,14 @@ void PTree::FixMe(QPoint a, QPoint b)
     points.setPoint(1, a);
     points.setPoint(2, b);
     r = GetRotatePoint(q, p, 90);
-    points.setPoint(0, (int)r.x, (int)r.y);
+    points.setPoint(0, dmsPix(r.x), dmsPix(r.y));
     s = GetRotatePoint(p, q, 270);
-    points.setPoint(3, (int)s.x, (int)s.y);
+    points.setPoint(3, dmsPix(s.x), dmsPix(s.y));
     setPoints(points);
     QPoint m((points[0].x() + points[2].x()) / 2, (points[0].y() + points[2].y()) / 2);
     int w = std::max(m.x(), 0);
     int h = std::max(m.y(), 0);
-    int i = (int)min(Colornum - 1.0, atan((double)h / (double)w) * 180 / M_PI * Colornum / 360);
+    int i = dmsInt(min(Colornum - 1.0, atan((double)h / (double)w) * 180 / M_PI * Colornum / 360));
     i = i % (Colornum / 4);
     int n = Colornum / 12;
     int red = i - (int)max(0.0, i - n);
@@ -114,7 +115,7 @@ QPoint PTree::getTopPoint()
     q.x = points[3].x();
     q.y = points[3].y();
     r = GetRotatePoint(q, p, angle);
-    return QPoint((int)(p.x + k * (r.x - p.x)), (int)(p.y + k * (r.y - p.y)));
+    return QPoint(dmsPix(p.x + k * (r.x - p.x)), dmsPix(p.y + k * (r.y - p.y)));
 }
 
 void PTree::ShowMe()

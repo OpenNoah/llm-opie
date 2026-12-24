@@ -16,6 +16,7 @@
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
+#include "dmshostinit.h"
 
 QColor DISSELECTEDCOLOR(Qt::black);
 std::vector<PointeAttribute *> *DMSPoint::m_pPointList;
@@ -64,14 +65,14 @@ void DMSPoint::setXY(double x, double y, bool store)
         double dx = x;
         double dy = y;
         ScreenXYtoXY(&dx, &dy);
-        if (fabs(dx - (int)dx) >= 0.5)
-            dx = (int)dx + dx / fabs(dx);
+        if (fabs(dx - dmsInt(dx)) >= 0.5)
+            dx = dmsInt(dx) + dx / fabs(dx);
         else
-            dx = (int)dx;
-        if (fabs(dy - (int)dy) >= 0.5)
-            dy = (int)dy + dy / fabs(dy);
+            dx = dmsInt(dx);
+        if (fabs(dy - dmsInt(dy)) >= 0.5)
+            dy = dmsInt(dy) + dy / fabs(dy);
         else
-            dy = (int)dy;
+            dy = dmsInt(dy);
         XYtoScreenXY(&dx, &dy);
         x = dx;
         y = dy;
@@ -80,11 +81,11 @@ void DMSPoint::setXY(double x, double y, bool store)
     }
     m_368 = x;
     m_376 = y;
-    QCanvasEllipse::move((int)(m_84 / 2 + x), (int)(y + m_84 / 2));
+    QCanvasEllipse::move(dmsInt(m_84 / 2 + x), dmsInt(y + m_84 / 2));
     if (m_132) {
         if (m_440.count() > 2000)
             m_440.clear();
-        m_440.append(QPoint((int)m_368, (int)m_376));
+        m_440.append(QPoint(dmsPix(m_368), dmsPix(m_376)));
     }
     if (store) {
         m_392 = ScreenXtoX(m_368);
@@ -119,16 +120,16 @@ void DMSPoint::draw(QPainter &p)
         trace.setBrush(dmsPen().color());
         switch (m_228) {
         case 0:
-            trace.drawEllipse((int)(QCanvasEllipse::x() - 1 + 0.5), (int)(QCanvasEllipse::y() - 1 + 0.5), 2, 2);
+            trace.drawEllipse(dmsPix(QCanvasEllipse::x() - 1 + 0.5), dmsPix(QCanvasEllipse::y() - 1 + 0.5), 2, 2);
             break;
         case 1:
-            trace.drawLine((int)m_424, (int)m_432, (int)m_368, (int)m_376);
+            trace.drawLine(dmsPix(m_424), dmsPix(m_432), dmsPix(m_368), dmsPix(m_376));
             m_440.clear();
             break;
         case 2:
             break;
         default:
-            trace.drawEllipse((int)(QCanvasEllipse::x() - 1 + 0.5), (int)(QCanvasEllipse::y() - 1 + 0.5), 2, 2);
+            trace.drawEllipse(dmsPix(QCanvasEllipse::x() - 1 + 0.5), dmsPix(QCanvasEllipse::y() - 1 + 0.5), 2, 2);
             m_440.clear();
             break;
         }
@@ -141,7 +142,7 @@ void DMSPoint::draw(QPainter &p)
         color = s_colorConstrainPoint;
     else if (m_412 == 0)
         color = s_colorMPoint;
-    draw(p, (int)m_368, (int)m_376, getCurrrntPoint(size), color);
+    draw(p, dmsPix(m_368), dmsPix(m_376), getCurrrntPoint(size), color);
 }
 
 void DMSPoint::draw(QPainter &p, int x, int y, PointeAttribute *shape, QColor color)
@@ -236,7 +237,7 @@ void DMSPoint::ComputePoint()
             break;
         }
         }
-        setFormulaPos((int)(m_368 + 16), (int)m_376);
+        setFormulaPos(dmsInt(m_368 + 16), dmsInt(m_376));
     }
     if (m_116) {
         QCanvasItem *name = m_128;

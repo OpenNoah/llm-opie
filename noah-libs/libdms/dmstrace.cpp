@@ -7,6 +7,7 @@
 #include "dmsonpoint.h"
 #include "dmspoint.h"
 #include "dmstrace.h"
+#include "dmshostinit.h"
 
 DMSTrace::DMSTrace(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)
@@ -28,7 +29,7 @@ void DMSTrace::ComputePoint()
         m_360->drawMoveCartoon();
         if (m_pCanvas)
             m_pCanvas->update();
-        m_368.setPoint(i, (int)m_364->m_368, (int)m_364->m_376);
+        m_368.setPoint(i, dmsPix(m_364->m_368), dmsPix(m_364->m_376));
     }
     setPoints(m_368);
     m_360->m_48 = interval;

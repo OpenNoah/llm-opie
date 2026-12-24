@@ -20,12 +20,12 @@
 
 int DMSStatPalettedlg::getPhysicsX(double d)
 {
-    return (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
+    return dmsInt(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
 }
 
 int DMSStatPalettedlg::getPhysicsY(double d)
 {
-    return (int)(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
+    return dmsInt(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
 }
 
 void DMSStatPalettedlg::coordinateToPels(QPainter *painter, double x, double y)
@@ -197,23 +197,23 @@ void DMSStatPalettedlg::paintEvent(QPaintEvent *)
             painter.drawLine(m_216.m_0 - m_216.m_12, m_216.m_16 - 25,
                              m_216.m_0 - m_216.m_12, m_216.m_16 - 5);
             painter.setPen(QPen(QColor(255, 128, 0), 2));
-            painter.drawLine((int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_80 - m_216.m_72)), m_216.m_16 - 25,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_80 - m_216.m_72)), m_216.m_16 - 5);
+            painter.drawLine(dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_80 - m_216.m_72)), m_216.m_16 - 25,
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_80 - m_216.m_72)), m_216.m_16 - 5);
             painter.setPen(QPen(QColor(128, 0, 255), 2));
-            painter.drawLine((int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 25,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 5);
+            painter.drawLine(dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 25,
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 5);
             painter.setPen(QPen(QColor(255, 0, 255), 2));
-            painter.drawLine((int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 25,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 5);
+            painter.drawLine(dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 25,
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 5);
             painter.setPen(QPen(Qt::blue, 1));
             painter.drawLine(m_216.m_12, m_216.m_16 - 15,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 15);
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 15);
             painter.drawLine(m_216.m_0 - m_216.m_12, m_216.m_16 - 15,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 15);
-            painter.drawLine((int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 25,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 25);
-            painter.drawLine((int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 5,
-                             (int)(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 5);
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 15);
+            painter.drawLine(dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 25,
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 25);
+            painter.drawLine(dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_88 - m_216.m_72)), m_216.m_16 - 5,
+                             dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 * 2) / (m_216.m_64 - m_216.m_72) * (m_216.m_96 - m_216.m_72)), m_216.m_16 - 5);
         } else {
             QString str;
             str = str.setNum(m_216.m_72 - 1);

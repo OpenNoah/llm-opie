@@ -366,16 +366,16 @@ void DMSFiveConic::ComputePoint()
             break;
         case 0:
             exp = FormExpression(c);
-            setFormulaPos((int)((m_360.at(1)->m_368 + m_360.at(0)->m_368) / 2),
-                          (int)((m_360.at(1)->m_376 + m_360.at(0)->m_376) / 2));
+            setFormulaPos(dmsInt((m_360.at(1)->m_368 + m_360.at(0)->m_368) / 2),
+                          dmsInt((m_360.at(1)->m_376 + m_360.at(0)->m_376) / 2));
             break;
         default:
             exp = FormExpression(c);
             break;
         }
         setExpression(exp);
-        setFormulaPos((int)((m_360.at(1)->m_368 + m_360.at(0)->m_368) / 2),
-                      (int)((m_360.at(1)->m_376 + m_360.at(0)->m_376) / 2));
+        setFormulaPos(dmsInt((m_360.at(1)->m_368 + m_360.at(0)->m_368) / 2),
+                      dmsInt((m_360.at(1)->m_376 + m_360.at(0)->m_376) / 2));
     }
 }
 
@@ -651,12 +651,12 @@ int adjustHyperla(tag_CDMSPOINT p, tag_CDMSPOINT *q, tag_CDMSPOINT *r)
     double y1 = q[1].y;
     double x = XtoScreenX(p.x);
     double y = YtoScreenY(p.y);
-    if (((int)x - (int)x1) * ((int)x0 - (int)x1) < 0 || ((int)y - (int)y1) * ((int)y0 - (int)y1) < 0) {
-        if ((int)x - (int)x1 > 0)
+    if ((dmsInt(x) - dmsInt(x1)) * (dmsInt(x0) - dmsInt(x1)) < 0 || (dmsInt(y) - dmsInt(y1)) * (dmsInt(y0) - dmsInt(y1)) < 0) {
+        if (dmsInt(x) - dmsInt(x1) > 0)
             r->x += 10;
         else
             r->x -= 10;
-        if ((int)y - (int)y1 > 0)
+        if (dmsInt(y) - dmsInt(y1) > 0)
             r->y -= 10;
         else
             r->y += 10;

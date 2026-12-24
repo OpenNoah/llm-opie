@@ -6,6 +6,7 @@
 #include "dmsbaseattribute.h"
 #include "dmstranslate.h"
 #include "dmstypes.h"
+#include "dmshostcanvas.h"
 #include <qcanvas.h>
 #include <qlist.h>
 

@@ -354,9 +354,9 @@ void DMSFunctionConic::ComputePoint()
     }
     case CONIC_SINGLE_POINT:
         m_364 = QPointArray(3);
-        m_364.setPoint(0, (int)m_408[0].x, (int)m_408[0].y);
-        m_364.setPoint(1, (int)m_408[0].x + 1, (int)m_408[0].y);
-        m_364.setPoint(2, (int)m_408[0].x, (int)m_408[0].y + 1);
+        m_364.setPoint(0, dmsPix(m_408[0].x), dmsPix(m_408[0].y));
+        m_364.setPoint(1, dmsPix(m_408[0].x) + 1, dmsPix(m_408[0].y));
+        m_364.setPoint(2, dmsPix(m_408[0].x), dmsPix(m_408[0].y) + 1);
         DMSPolygon::RoundPointList(m_364);
         setPoints(m_364);
         m_1880->setExist(false);

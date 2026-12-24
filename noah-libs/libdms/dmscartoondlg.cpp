@@ -464,13 +464,13 @@ void DMSCartoonDlg::initStepCombox()
             m_164->setEnabled(false);
         }
     } else if (m_204->getThisPointer()->rtti() == 773) {
-        int n = (int)((DMSONPoint *)m_204)->getObjectMaxLenght();
+        int n = dmsInt(((DMSONPoint *)m_204)->getObjectMaxLenght());
         if (n > 15)
             n = 15;
         for (int i = 1; i <= n; i++)
             m_164->insertItem(QString::number(i));
     } else if (m_204->getThisPointer()->rtti() == 3220) {
-        int n = (int)((DMSPointLink *)m_204)->getObjectMaxLenght();
+        int n = dmsInt(((DMSPointLink *)m_204)->getObjectMaxLenght());
         if (n > 15)
             n = 15;
         for (int i = 1; i <= n; i++)

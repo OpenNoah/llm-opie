@@ -162,10 +162,10 @@ double _ConvertDegreeToArg(double degree)
 {
     int n;
     if (degree < 0) {
-        n = -degree / 360;
+        n = dmsInt(-degree / 360);
         return degree + (n * 360 + 360);
     } else {
-        n = degree / 360;
+        n = dmsInt(degree / 360);
         return degree - n * 360;
     }
 }

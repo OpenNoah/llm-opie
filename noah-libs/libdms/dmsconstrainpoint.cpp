@@ -12,6 +12,7 @@
 #include "dmsthreepointangle.h"
 #include "dmstriangle.h"
 #include "dmsunmovepoint.h"
+#include "dmshostinit.h"
 
 static int s_lastCycle = -1;    // m_528 at the last call of isMoveCycleChange()
 static int s_turns;             // counts the changes of direction of all points
@@ -102,18 +103,18 @@ void DMSConstrainPoint::drawMoveCartoon()
     switch (m_488) {
     case 2055:
     case 2056: {
-        int x = (int)m_368;
+        int x = dmsInt(m_368);
         if (m_160 == 0) {
             x -= m_48;
             if (x < m_520) {
-                x = (int)m_520;
+                x = dmsInt(m_520);
                 m_160 = 1;
                 s_turns++;
             }
         } else {
             x += m_48;
             if (x > m_512) {
-                x = (int)m_512;
+                x = dmsInt(m_512);
                 m_160 = 0;
                 s_turns++;
             }

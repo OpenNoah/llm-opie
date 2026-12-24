@@ -178,7 +178,7 @@ void DMSPntIterate::compute()
             if (m_368.at(i))
                 m_368.at(i)->setXY(XtoScreenX(x), YtoScreenY(y), true);
         } else {
-            p.drawRect((int)XtoScreenX(x) - 2, (int)YtoScreenY(y) - 2, 4, 4);
+            p.drawRect(dmsPix(XtoScreenX(x)) - 2, dmsPix(YtoScreenY(y)) - 2, 4, 4);
         }
         qDebug("i=%d,x=%f,y=%f", i, varX->getvariablevalue(), varY->getvariablevalue());
     }

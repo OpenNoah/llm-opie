@@ -129,7 +129,7 @@ void DMSThreePointsBow::ComputePoint()
     for (i = 0; i < m_360; i++) {
         m_372[i].x = XtoScreenX(m_372[i].x);
         m_372[i].y = YtoScreenY(m_372[i].y);
-        m_364.setPoint(i, (int)m_372[i].x, (int)m_372[i].y);
+        m_364.setPoint(i, dmsPix(m_372[i].x), dmsPix(m_372[i].y));
     }
     setPoints(m_364);
     free(circle);

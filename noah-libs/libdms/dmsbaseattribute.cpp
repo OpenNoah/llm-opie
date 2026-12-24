@@ -99,6 +99,7 @@
 #include "dmsvectoraddminus.h"
 #include "dmsvectorop.h"
 #include "dmszline.h"
+#include "dmshostinit.h"
 
 int DMSBaseAttribute::iAdjustID = 5000;
 int DMSBaseAttribute::objectId;
@@ -202,7 +203,7 @@ void DMSBaseAttribute::compute()
 #else
         for (int i = 0; i < m_248.count() && i < 3; i++)
 #endif
-            rgb[i] = (int)m_248.at(i)->m_384 % 255;
+            rgb[i] = dmsInt(m_248.at(i)->m_384) % 255;
         m_92.setRgb(rgb[0], rgb[1], rgb[2]);
         setDmsColor(m_92);
     }

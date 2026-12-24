@@ -2,6 +2,7 @@
 #define BUFFONTHROWINGPIN_H
 
 #include "nmqdialog.h"
+#include "dmshostcanvas.h"
 #include <qlist.h>
 
 class QCanvas;

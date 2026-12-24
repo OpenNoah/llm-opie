@@ -8,6 +8,7 @@
 #include <qcanvas.h>
 #include <qpoint.h>
 #include "dmsgeotypes.h"
+#include "dmshostcanvas.h"
 
 class DMSPoint;
 class QCanvasItem;

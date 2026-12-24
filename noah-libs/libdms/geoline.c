@@ -1042,7 +1042,7 @@ int _PointOnLine(tag_CDMSPOINT p, Tag_CDMSLine line)
         if (fabs(y2 * x1 - x1 * p.y + x2 * p.y - y1 * x2
                  + y1 * p.x - y2 * p.x) < 1e-9) {
             if (line.type == 1 || line.type == 3) {
-                if (abs(x1 - x2) < 1e-9) {
+                if (abs(dmsInt(x1 - x2)) < 1e-9) {
                     if (y1 < p.y && p.y < y2)
                         return 1;
                 } else {

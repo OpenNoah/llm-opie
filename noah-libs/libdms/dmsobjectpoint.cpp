@@ -399,7 +399,7 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
 {
     switch (m_572) {
     case 1: {
-        QPoint pos((int)target->m_368, (int)target->m_376);
+        QPoint pos(dmsPix(target->m_368), dmsPix(target->m_376));
         double t = 0;
         double place = 0;
         tag_CDMSPOINT foot, p;
@@ -522,7 +522,7 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
     case 4: {
         DMSFan *fan = (DMSFan *)m_540.at(0);
         DMSPoint *center = fan->getCenter();
-        QPoint pos((int)target->m_368, (int)target->m_376);
+        QPoint pos(dmsPix(target->m_368), dmsPix(target->m_376));
         double angle;
         if (center->x() == target->m_368) {
             if (center->y() < target->m_376)
@@ -733,7 +733,7 @@ void DMSObjectPoint::ComputePoint()
             QPointArray points(m_540.count());
             for (int i = 0; (uint)i < m_540.count(); i++) {
                 DMSPoint *p = (DMSPoint *)m_540.at(i);
-                points.setPoint(i, (int)p->m_368, (int)p->m_376);
+                points.setPoint(i, dmsPix(p->m_368), dmsPix(p->m_376));
             }
             m_600 = points;
         }

@@ -14,6 +14,7 @@
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmstrianglewithcenter.h"
+#include "dmshostinit.h"
 
 DMSTriangleWithCenter::DMSTriangleWithCenter(QCanvas *canvas)
     : DMSPolygon(canvas)
@@ -239,9 +240,9 @@ void DMSTriangleWithCenter::ComputePoint()
         break;
     }
     QPointArray points(3);
-    points.setPoint(0, (int)m_444->m_368, (int)m_444->m_376);
-    points.setPoint(1, (int)m_448->m_368, (int)m_448->m_376);
-    points.setPoint(2, (int)m_452->m_368, (int)m_452->m_376);
+    points.setPoint(0, dmsPix(m_444->m_368), dmsPix(m_444->m_376));
+    points.setPoint(1, dmsPix(m_448->m_368), dmsPix(m_448->m_376));
+    points.setPoint(2, dmsPix(m_452->m_368), dmsPix(m_452->m_376));
     m_428 = points;
 }
 

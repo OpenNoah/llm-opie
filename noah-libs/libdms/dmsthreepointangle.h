@@ -7,6 +7,7 @@
 #include "dmsline.h"
 #include "dmspoint.h"
 #include "dmstypes.h"
+#include "dmshostcanvas.h"
 #include <qcanvas.h>
 #include <qlist.h>
 #include <qstring.h>

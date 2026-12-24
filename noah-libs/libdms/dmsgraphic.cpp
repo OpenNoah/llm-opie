@@ -205,7 +205,7 @@ void DMSGraphic::TeamData(double *data, int rows, int cols, double start, double
         if (m == 0) {
             out[0] += inc;
         } else if (m > 0) {
-            int k = (int)floor(m / step);
+            int k = dmsInt(floor(m / step));
             if (k <= teams - 1)
                 out[k] += inc;
         }
@@ -421,7 +421,7 @@ void DMSGraphic::RePaint()
         if (m_228 != 2) {
             int times = 0;
             double unit = getUnit(m_216[max], m_216[min], 10, times);
-            step = (int)unit * pow(10.0, times);
+            step = dmsInt(unit) * pow(10.0, times);
             if (step == 0)
                 step = 1.0;
             total = step * 10.0;
@@ -507,10 +507,10 @@ void DMSGraphic::RePaint()
                 case 1: {
                     double y = m_200.bottom() - (m_216[i * m_220 + j] - low) * m_200.height() / total;
                     double x = m_200.left() + m_200.width() / m_220 / 2 + j * m_200.width() / m_220;
-                    m_164->drawRect((int)x - 2, (int)y - 2, 4, 4);
+                    m_164->drawRect(dmsPix(x) - 2, dmsPix(y) - 2, 4, 4);
                     qDebug("sy=%f,length=%d", y, length);
                     if (j != 0)
-                        m_164->drawLine((int)lastX, (int)lastY, (int)x, (int)y);
+                        m_164->drawLine(dmsPix(lastX), dmsPix(lastY), dmsPix(x), dmsPix(y));
                     lastX = x;
                     lastY = y;
                     break;
@@ -522,7 +522,7 @@ void DMSGraphic::RePaint()
                         value -= low;
                     else if (bottom < -10)
                         base = step * (bottom + 10);
-                    length = (int)((value - base) * m_200.height() / total);
+                    length = dmsInt((value - base) * m_200.height() / total);
                     int top = m_200.top();
                     if (bottom > 0)
                         top = m_200.bottom() - (length < 0 ? -length : length);
@@ -555,10 +555,10 @@ void DMSGraphic::RePaint()
                         inc = part * 0.0625 * -M_PI / 180.0 / 100.0;
                     QPointArray points(102);
                     tag_CDMSPOINT arc[101];
-                    points.setPoint(0, (int)center.x, (int)center.y);
+                    points.setPoint(0, dmsPix(center.x), dmsPix(center.y));
                     for (int k = 0; k < 101; k++) {
                         arc[k] = AngleSpinFormPoint(start, center, inc * k);
-                        points.setPoint(k + 1, (int)arc[k].x, (int)arc[k].y);
+                        points.setPoint(k + 1, dmsPix(arc[k].x), dmsPix(arc[k].y));
                     }
                     m_164->setBrush(*m_168.at(j));
                     m_164->drawPolygon(points);
@@ -576,7 +576,7 @@ void DMSGraphic::RePaint()
                     m_164->setBrush(*m_168.at(0));
                     double y = m_200.bottom() - (m_216[j + m_220] - low) * m_200.height() / total;
                     double x = m_200.left() + (m_216[j] - m_40) * m_200.width() * 0.5;
-                    m_164->drawRect((int)x - 2, (int)y - 2, 4, 4);
+                    m_164->drawRect(dmsPix(x) - 2, dmsPix(y) - 2, 4, 4);
                     break;
                 }
                 }

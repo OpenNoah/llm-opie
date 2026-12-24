@@ -12,6 +12,7 @@
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmsvariables.h"
+#include "dmshostinit.h"
 
 DMSLengthSegment::DMSLengthSegment(QCanvas *canvas)
     : DMSLine(canvas)
@@ -146,7 +147,7 @@ void DMSLengthSegment::ComputePoint()
             m_440 = m_424 - sin(m_504) * m_480;
         }
         setOnEndPoint(m_432, m_440);
-        setPoints((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+        setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
     }
 }
 

@@ -65,7 +65,7 @@ void DMSThreeCircle::drawShape(QPainter &p)
     setCircleName();
     if (m_496 && m_384 < 500) {
         move(m_368, m_376);
-        setSize((int)m_384 * 2, (int)m_384 * 2);
+        setSize(dmsPix(m_384) * 2, dmsPix(m_384) * 2);
         int a1 = angleStart();
         int a2 = angleLength();
         int w = width();
@@ -89,16 +89,16 @@ void DMSThreeCircle::drawShape(QPainter &p)
             if (m_384 > 4000)
                 return;
             if (a1 == 0 && a2 == 16 * 360)
-                painter.drawEllipse((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h);
+                painter.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
             else
-                painter.drawPie((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+                painter.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
         }
         p.setPen(dmsPen());
         p.setBrush(dmsBrush());
         if (a1 == 0 && a2 == 16 * 360)
-            p.drawEllipse((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h);
+            p.drawEllipse(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h);
         else
-            p.drawPie((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+            p.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
         return;
     }
     double x1 = m_448->m_368;
@@ -122,21 +122,21 @@ void DMSThreeCircle::drawShape(QPainter &p)
     Tag_CDMSLine line = Coefficient(points);
     int left = 0, top = 0, right = 0, bottom = 0;
     if (fabs(x2 - x1) < 3) {
-        left = (int)x2;
-        right = (int)x2;
+        left = dmsPix(x2);
+        right = dmsPix(x2);
         bottom = (int)DmsHeigth;
     } else if (fabs(y2 - y1) < 3) {
-        top = (int)y2;
+        top = dmsPix(y2);
         right = (int)DmsWidth;
-        bottom = (int)y2;
+        bottom = dmsPix(y2);
     } else if (fabs(x2 - x1) <= fabs(y2 - y1)) {
         top = (int)DmsHeigth;
-        left = -(int)((line.b * top + line.c) / line.a);
-        right = -(int)(line.c / line.a);
+        left = -dmsPix((line.b * top + line.c) / line.a);
+        right = -dmsPix(line.c / line.a);
     } else if (fabs(x2 - x1) > fabs(y2 - y1)) {
         left = (int)DmsWidth;
-        top = -(int)((line.a * left + line.c) / line.b);
-        bottom = -(int)((line.a * right + line.c) / line.b);
+        top = -dmsPix((line.a * left + line.c) / line.b);
+        bottom = -dmsPix((line.a * right + line.c) / line.b);
     }
     p.setPen(dmsPen());
     p.drawLine(left, top, right, bottom);

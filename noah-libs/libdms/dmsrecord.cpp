@@ -54,6 +54,7 @@
 #include "mainwindow.h"
 #include "translatedlg.h"
 #include "windowdecorationinterface.h"
+#include "dmshostinit.h"
 
 // what the running step has already done, see execOperation
 static bool s_speak = true;
@@ -79,8 +80,8 @@ void DMSRecord::convertScreen(int &x, int &y)
         if (m_56 == 1) {
             double dx = (double)(x - 224) / m_60 * DmsZoomX + DmsSysX;
             double dy = DmsSysY - (double)(131 - y) / m_64 * DmsZoomY;
-            x = (int)dx;
-            y = (int)dy;
+            x = dmsInt(dx);
+            y = dmsInt(dy);
             printf("------01-----\n");
         }
     }

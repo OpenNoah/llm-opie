@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "dmsgeometry.h"
+#include "dmshostinit.h"
 
 /* The most frequent values (allocated), *count of them. */
 double *CalculatePlural(double *data, int n, int *count)
@@ -15,8 +16,6 @@ double *CalculatePlural(double *data, int n, int *count)
     double *value = (double *)malloc((n > 0 ? n : 1) * sizeof(double));
     int *times = (int *)malloc((n > 0 ? n : 1) * sizeof(int));
 #endif
-
-#include "dmshostinit.h"
     double *r;
     int i, j, k = 0, max = 1;
     for (i = 0; i < n; i++) {

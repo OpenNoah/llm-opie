@@ -17,6 +17,7 @@
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "global.h"
+#include "dmshostinit.h"
 
 BuffonThrowingPin::BuffonThrowingPin(QWidget *parent, const char *name)
     : NMQDialog(parent, name, true, 17, true)
@@ -94,11 +95,11 @@ void BuffonThrowingPin::initUI()
     connect(m_quitButton, SIGNAL(clicked()), this, SLOT(close()));
     for (int i = 0; i < 7; i++) {
         m_line = new QCanvasLine(m_canvas);
-        m_line->setPoints(0, (int)(i * m_distance), 250, (int)(i * m_distance));
+        m_line->setPoints(0, dmsPix(i * m_distance), 250, dmsPix(i * m_distance));
         m_line->show();
     }
     m_line = new QCanvasLine(m_canvas);
-    m_line->setPoints(0, (int)(7 * m_distance - 1), 250, (int)(7 * m_distance - 1));
+    m_line->setPoints(0, dmsPix(7 * m_distance - 1), 250, dmsPix(7 * m_distance - 1));
     m_line->show();
 }
 
@@ -253,7 +254,7 @@ void BuffonThrowingPin::throwingPin()
     if (m_pinCount <= 1000) {
         m_pin = new QCanvasLine(m_canvas);
         m_pins.append(m_pin);
-        m_pin->setPoints((int)x1, (int)y1, (int)x2, (int)y2);
+        m_pin->setPoints(dmsPix(x1), dmsPix(y1), dmsPix(x2), dmsPix(y2));
         if (m_crossed == 1) {
             m_pin->setPen(QPen(Qt::red));
             m_pin->show();

@@ -363,7 +363,7 @@ void DMSTranslate::TranslateItem(DMSBaseAttribute *from, DMSBaseAttribute *cente
             break;
         }
         case 4: {
-            int y = (int)floor(ScreenYtoY(((DMSLine *)center)->m_368->m_376));
+            int y = dmsInt(floor(ScreenYtoY(((DMSLine *)center)->m_368->m_376)));
             qDebug("re->getStartPoint()->getY()=%d", y);
             ((DMSFunctionConic *)to)->setFunctionConicStr(((DMSFunctionConic *)from)->m_1892);
             ((DMSFunctionConic *)to)->functionSymmetry(y == 0);
@@ -386,7 +386,7 @@ void DMSTranslate::TranslateItem(DMSBaseAttribute *from, DMSBaseAttribute *cente
             break;
         }
         case 4: {
-            int y = (int)floor(ScreenYtoY(((DMSLine *)center)->m_368->m_376));
+            int y = dmsInt(floor(ScreenYtoY(((DMSLine *)center)->m_368->m_376)));
             qDebug("re->getStartPoint()->getY()=%d", y);
             ((DMSFunction *)to)->setExpress(((DMSFunction *)from)->GetExpress());
             ((DMSFunction *)to)->functionSymmetry(y == 0);
@@ -569,7 +569,7 @@ void DMSTranslate::Rotate(DMSArc *from, double angle, DMSPoint *center, DMSArc *
     for (int i = 0; i < (int)images.count(); i++)
         FixItem(images.at(i), Rotate(points.at(i), angle, center));
     double start = from->m_368 + angle;
-    to->m_368 = (int)(start > 0 ? start : start + 360);
+    to->m_368 = dmsInt(start > 0 ? start : start + 360);
     to->m_372 = from->m_372;
     to->setAngles(to->m_368 * 16, to->m_372 * 16);
     to->m_400 = from->m_400;
@@ -584,7 +584,7 @@ void DMSTranslate::Rotate(DMSFan *from, double angle, DMSPoint *center, DMSFan *
     for (int i = 0; i < (int)images.count(); i++)
         FixItem(images.at(i), Rotate(points.at(i), angle, center));
     double start = from->m_448 + angle;
-    to->m_448 = (int)(start > 0 ? start : start + 360);
+    to->m_448 = dmsInt(start > 0 ? start : start + 360);
     to->m_452 = from->m_452;
     to->setAngles(to->m_448 * 16, to->m_452 * 16);
     to->setRadius(from->m_384);
@@ -1437,8 +1437,8 @@ void DMSTranslate::Move(DMSFunction *, Tag_CDMSLine)
 
 void DMSTranslate::Struct2QPoint(tag_CDMSPOINT *from, QPoint *to)
 {
-    to->setX((int)from->x);
-    to->setY((int)from->y);
+    to->setX(dmsInt(from->x));
+    to->setY(dmsInt(from->y));
 }
 
 void DMSTranslate::QPoint2Struct(QPoint *from, tag_CDMSPOINT *to)

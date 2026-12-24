@@ -6,6 +6,7 @@
 #include <qcanvas.h>
 
 #include "mathparser.h"
+#include "dmshostcanvas.h"
 
 class PTree;
 class QCanvasText;

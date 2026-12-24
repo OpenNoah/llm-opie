@@ -289,9 +289,9 @@ void DMSTriangle::ComputePoint()
         }
     }
     QPointArray points(3);
-    points.setPoint(0, (int)m_444->m_368, (int)m_444->m_376);
-    points.setPoint(1, (int)m_448->m_368, (int)m_448->m_376);
-    points.setPoint(2, (int)m_452->m_368, (int)m_452->m_376);
+    points.setPoint(0, dmsPix(m_444->m_368), dmsPix(m_444->m_376));
+    points.setPoint(1, dmsPix(m_448->m_368), dmsPix(m_448->m_376));
+    points.setPoint(2, dmsPix(m_452->m_368), dmsPix(m_452->m_376));
     m_428 = points;
     drawpolygon();
     if (m_448->dmsExist() && m_444->dmsExist() && m_452)

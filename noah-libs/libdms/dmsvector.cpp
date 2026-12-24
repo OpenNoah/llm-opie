@@ -29,7 +29,7 @@ void DMSVector::draw(QPainter &p)
     p.setPen(dmsPen());
     p.setBrush(QBrush(dmsColor(), SolidPattern));
     QPointArray points(3);
-    points.setPoint(0, (int)m_432, (int)m_440);
+    points.setPoint(0, dmsPix(m_432), dmsPix(m_440));
     points.setPoint(1, m_480, m_484);
     points.setPoint(2, m_488, m_492);
     // no arrow head on a very short vector
@@ -44,8 +44,8 @@ void DMSVector::draw(QPainter &p)
         pen.setColor(pen.color().light(150));
         pen.setWidth(1);
         painter.setPen(pen);
-        painter.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-        painter.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+        painter.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+        painter.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
 }
@@ -80,10 +80,10 @@ void DMSVector::ComputePoint()
     p2->x = 0;
     p2->y = 0;
     Linevector(line, p1, p2);
-    m_480 = (int)p1->x;
-    m_484 = (int)p1->y;
-    m_488 = (int)p2->x;
-    m_492 = (int)p2->y;
+    m_480 = dmsPix(p1->x);
+    m_484 = dmsPix(p1->y);
+    m_488 = dmsPix(p2->x);
+    m_492 = dmsPix(p2->y);
     delete p1;
     delete p2;
     if (dmsNameShown()) {

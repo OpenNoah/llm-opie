@@ -189,8 +189,8 @@ void DMS4P::DMSPointConvertToQPA(QList<DMSPoint> list)
         int x = 0;
         int y = 0;
         if (point) {
-            x = (int)point->x();
-            y = (int)point->y();
+            x = dmsPix(point->x());
+            y = dmsPix(point->y());
         }
         points.setPoint(i, x, y);
         point = list.next();

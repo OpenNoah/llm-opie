@@ -118,14 +118,14 @@ void DMSGroup::Iterate(int times)
         getFirstImage();
     int total = 0;
     for (int i = 0; i < times; i++)
-        total += (int)pow((double)maps, (double)(i + 1));
+        total += dmsInt(pow((double)maps, (double)(i + 1)));
     total++;
     while ((int)m_428.count() > total) {
         delete m_428.at(m_428.count() - 1);
         m_428.last();
         m_428.remove();
     }
-    int first = m_428.count() - (int)pow((double)maps, (double)m_624);
+    int first = m_428.count() - dmsInt(pow((double)maps, (double)m_624));
     for (int i = first; i < (int)m_428.count(); i++)
         from.append(m_428.at(i));
     for (int i = m_624; i < times; i++) {

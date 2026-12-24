@@ -29,6 +29,7 @@
 #include "mainwindow.h"
 #include "nmqdialog.h"
 #include "qpeapplication.h"
+#include "dmshostinit.h"
 
 void DMSAction::activate()
 {
@@ -96,7 +97,7 @@ void MyQLineEdit::changeText()
 {
     QString str = text();
     if (m_208 == 0)
-        m_204->m_24 = (int)(str.toDouble() * 1000);
+        m_204->m_24 = dmsInt(str.toDouble() * 1000);
     else if (m_208 == 1)
         m_204->m_28 = QString(QTextCodec::codecForName("GBK")->fromUnicode(str));
 }

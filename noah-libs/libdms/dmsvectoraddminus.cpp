@@ -66,8 +66,8 @@ void DMSVectorAddMinus::ComputePoint()
         m_524->setComputed();
         m_524->setDmsNameStr(allotName(NamePoint));
     }
-    int dx = (int)(m_504->m_368->m_368 - m_500->m_368->m_368);
-    int dy = (int)(m_504->m_368->m_376 - m_500->m_368->m_376);
+    int dx = dmsInt(m_504->m_368->m_368 - m_500->m_368->m_368);
+    int dy = dmsInt(m_504->m_368->m_376 - m_500->m_368->m_376);
     m_524->setXY(m_504->m_372->m_368 - dx, m_504->m_372->m_376 - dy, true);
     m_508->setEndPoint(m_524);
     if (m_500->m_368 == m_504->m_368)
@@ -93,8 +93,8 @@ void DMSVectorAddMinus::ComputePoint()
 void DMSVectorAddMinus::draw(QPainter &p)
 {
     p.setPen(dmsPen());
-    p.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-    p.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+    p.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+    p.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
     DMSLine::draw(p);
     if (dmsTrace() && m_pTracePixmap) {
         QPainter painter;
@@ -103,8 +103,8 @@ void DMSVectorAddMinus::draw(QPainter &p)
         pen.setColor(pen.color().light(150));
         pen.setWidth(1);
         painter.setPen(pen);
-        painter.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-        painter.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+        painter.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+        painter.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
 }

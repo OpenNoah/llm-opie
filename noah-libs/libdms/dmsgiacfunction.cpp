@@ -389,8 +389,8 @@ void IterateNet::compute()
             m_824[i] = m_824[i - 1];
             m_424[i] = m_824[i];
         }
-        p.drawLine((int)XtoScreenX(m_424[i - 1]), (int)YtoScreenY(m_824[i - 1]), (int)XtoScreenX(m_424[i]),
-                   (int)YtoScreenY(m_824[i]));
+        p.drawLine(dmsPix(XtoScreenX(m_424[i - 1])), dmsPix(YtoScreenY(m_824[i - 1])), dmsPix(XtoScreenX(m_424[i])),
+                   dmsPix(YtoScreenY(m_824[i])));
     }
 }
 

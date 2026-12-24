@@ -71,7 +71,7 @@ void DMSDiameterArc::ComputePoint()
     q2.y = ScreenYtoY(y2);
     double a1, a2;
     if (RayLineArcWithXAxis(q1, center, q2, &a1, &a2) == 1) {
-        m_368 = (int)ArcToAngle(a1) + 180;
+        m_368 = dmsInt(ArcToAngle(a1)) + 180;
         m_372 = 180;
         setAngles(m_368 * 16, m_372 * 16);
     }

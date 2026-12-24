@@ -164,35 +164,32 @@ void DMSFunctionIntegral::ComputePoint()
     free(m_408);        // the vendor never frees the heights before it computes them again
     m_408 = 0;
 #endif
-    if (m_472 != 2) {
-        if (ReplaceVariables(number, m_464, m_428)) {
-            qDebug("3333333333segmentTempStr=%s", number.latin1());
-            QString text = DMSGiacFunction::Simplif(number.latin1());
-            int bad;
-            qDebug("3333333333str1=%s", text.latin1());
-            m_400 = (int)FunctionValue(text.latin1(), &bad);
-            if (bad)
-                m_400 = 0;
-            if (m_400 > 10000.0)
-                m_400 = 10000;
-            if (m_400 > 0) {
-                if (!dmsExist())
-                    setExist(true);
-                m_480 = (m_384 - m_376) / m_400;
-            } else {
-                if (dmsExist()) {
-                    setExist(false);
-                qDebug("7777777777777777777777777str1=%s", text.latin1());
-                m_448->setText(QTextCodec::codecForName("GBK")->toUnicode("y") + "="
-                               + QTextCodec::codecForName("GBK")->toUnicode(m_432.latin1())
-                               + QTextCodec::codecForName("GBK")->toUnicode("近似积分值:")
-                               + QTextCodec::codecForName("GBK")->toUnicode("不存在"));
-                }
-                return;
+    if (m_472 != 2 && ReplaceVariables(number, m_464, m_428)) {
+        qDebug("3333333333segmentTempStr=%s", number.latin1());
+        QString text = DMSGiacFunction::Simplif(number.latin1());
+        int bad;
+        qDebug("3333333333str1=%s", text.latin1());
+        m_400 = dmsInt(FunctionValue(text.latin1(), &bad));
+        if (bad)
+            m_400 = 0;
+        if (m_400 > 10000.0)
+            m_400 = 10000;
+        if (m_400 > 0) {
+            if (!dmsExist())
+                setExist(true);
+            m_480 = (m_384 - m_376) / m_400;
+        } else {
+            if (dmsExist()) {
+                setExist(false);
+            qDebug("7777777777777777777777777str1=%s", text.latin1());
+            m_448->setText(QTextCodec::codecForName("GBK")->toUnicode("y") + "="
+                           + QTextCodec::codecForName("GBK")->toUnicode(m_432.latin1())
+                           + QTextCodec::codecForName("GBK")->toUnicode("近似积分值:")
+                           + QTextCodec::codecForName("GBK")->toUnicode("不存在"));
             }
+            return;
         }
-    }
-    if (m_472 == 2) {
+    } else if (m_472 == 2) {
         if (ScreenXtoX(0) > m_376)
             m_376 = ScreenXtoX(0);
         if (ScreenXtoX(gScreenWidth) < m_384)
@@ -210,7 +207,7 @@ void DMSFunctionIntegral::ComputePoint()
             if (m_404)
                 delete m_404;
             for (int i = 0; i < m_368; i++)
-                points.setPoint(i, (int)graph.point[i].x, (int)graph.point[i].y);
+                points.setPoint(i, dmsPix(graph.point[i].x), dmsPix(graph.point[i].y));
             m_360 = points;
             m_404 = graph.point;
             QString text = m_436 + ",x," + QString::number(m_376) + "," + QString::number(m_384);
@@ -322,11 +319,11 @@ void DMSFunctionIntegral::draw(QPainter &p)
 #endif
         for (int i = 0; i < m_400; i++) {
             if (m_408[i] > 0)
-                p.drawRect((int)XtoScreenX(i * m_480 + m_376), (int)YtoScreenY(m_408[i]), (int)(m_480 * DmsZoomX),
-                           (int)(m_408[i] * DmsZoomY) + 1);
+                p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), dmsPix(YtoScreenY(m_408[i])), dmsPix(m_480 * DmsZoomX),
+                           dmsPix(m_408[i] * DmsZoomY) + 1);
             else
-                p.drawRect((int)XtoScreenX(i * m_480 + m_376), (int)YtoScreenY(0), (int)(m_480 * DmsZoomX),
-                           (int)(-m_408[i] * DmsZoomY) + 1);
+                p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), (int)YtoScreenY(0), dmsPix(m_480 * DmsZoomX),
+                           dmsPix(-m_408[i] * DmsZoomY) + 1);
         }
         p.setBrush(brush);
     }

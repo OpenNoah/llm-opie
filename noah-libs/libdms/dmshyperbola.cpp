@@ -676,7 +676,7 @@ void DMSHyperbola::compute()
             setExpression(FormExpression(conic().a));
             break;
         }
-        setFormulaPos((int)(XtoScreenX(center.x) + 16), (int)YtoScreenY(center.y));
+        setFormulaPos(dmsInt(XtoScreenX(center.x) + 16), dmsInt(YtoScreenY(center.y)));
     }
     setModified(false);
 }

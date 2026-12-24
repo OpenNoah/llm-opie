@@ -9,6 +9,7 @@
 #include "dmsparallelvector.h"
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
+#include "dmshostinit.h"
 
 DMSParallelVector::DMSParallelVector(QCanvas *canvas)
     : DMSVector(canvas)
@@ -33,8 +34,8 @@ void DMSParallelVector::draw(QPainter &p)
 {
     p.setPen(dmsPen());
     p.setBrush(dmsBrush());
-    p.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-    p.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+    p.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+    p.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
     DMSLine::draw(p);
     if (dmsTrace() && m_pTracePixmap) {
         QPainter painter;
@@ -43,8 +44,8 @@ void DMSParallelVector::draw(QPainter &p)
         pen.setColor(pen.color().light(150));
         pen.setWidth(1);
         painter.setPen(pen);
-        painter.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-        painter.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+        painter.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+        painter.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
 }
@@ -94,10 +95,10 @@ void DMSParallelVector::ComputePoint()
     Parallelvector(p1, p2, p3, end, a1, a2);
     m_432 = end->x;
     m_440 = end->y;
-    m_480 = (int)a1->x;
-    m_484 = (int)a1->y;
-    m_488 = (int)a2->x;
-    m_492 = (int)a2->y;
+    m_480 = dmsPix(a1->x);
+    m_484 = dmsPix(a1->y);
+    m_488 = dmsPix(a2->x);
+    m_492 = dmsPix(a2->y);
     m_368->setXY(m_508->m_368, m_508->m_376, true);
     if (!m_372) {
         m_372 = new DMSPoint(canvas());

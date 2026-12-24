@@ -90,8 +90,8 @@ void DMSRadiusArc::ComputePoint()
     p2.y = ScreenYtoY(y2);
     double a1, a2;
     if (RayLineArcWithXAxis(p1, center, p2, &a1, &a2) == 1) {
-        m_368 = (int)ArcToAngle(a1 - 2 * M_PI);
-        m_372 = (int)ArcToAngle(a2);
+        m_368 = dmsInt(ArcToAngle(a1 - 2 * M_PI));
+        m_372 = dmsInt(ArcToAngle(a2));
         if (a2 > a1) {
             m_372 = m_372 - m_368 + 360;
             setAngles(m_368 * 16, m_372 * 16);
@@ -142,24 +142,24 @@ void DMSRadiusArc::drawShape(QPainter &p)
         bool on = true;
         for (i = 1; i < m_460; i++) {
             if (on) {
-                p.drawLine((int)m_464[i - 1].x, (int)m_464[i - 1].y, (int)m_464[i].x, (int)m_464[i].y);
-                if (fabs((int)m_464[i - 1].x - (int)m_464[last].x) > 1
-                    || fabs((int)m_464[i - 1].y - (int)m_464[last].y) > 1) {
+                p.drawLine(dmsPix(m_464[i - 1].x), dmsPix(m_464[i - 1].y), dmsPix(m_464[i].x), dmsPix(m_464[i].y));
+                if (fabs(dmsInt(m_464[i - 1].x) - dmsInt(m_464[last].x)) > 1
+                    || fabs(dmsInt(m_464[i - 1].y) - dmsInt(m_464[last].y)) > 1) {
                     on = false;
                     last = i;
                 }
             } else {
-                if (fabs((int)m_464[i - 1].x - (int)m_464[last].x) > 1
-                    || fabs((int)m_464[i - 1].y - (int)m_464[last].y) > 1) {
+                if (fabs(dmsInt(m_464[i - 1].x) - dmsInt(m_464[last].x)) > 1
+                    || fabs(dmsInt(m_464[i - 1].y) - dmsInt(m_464[last].y)) > 1) {
                     on = true;
                     last = i;
                 }
             }
         }
-        p.drawLine((int)m_464[m_460 - 2].x, (int)m_464[m_460 - 2].y, (int)m_464[m_460 - 1].x, (int)m_464[m_460 - 1].y);
+        p.drawLine(dmsPix(m_464[m_460 - 2].x), dmsPix(m_464[m_460 - 2].y), dmsPix(m_464[m_460 - 1].x), dmsPix(m_464[m_460 - 1].y));
     } else if (m_376 == 1) {
         for (i = 1; i < m_460; i++)
-            p.drawLine((int)m_464[i - 1].x, (int)m_464[i - 1].y, (int)m_464[i].x, (int)m_464[i].y);
+            p.drawLine(dmsPix(m_464[i - 1].x), dmsPix(m_464[i - 1].y), dmsPix(m_464[i].x), dmsPix(m_464[i].y));
     }
 }
 

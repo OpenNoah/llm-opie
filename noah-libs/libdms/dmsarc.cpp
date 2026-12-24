@@ -10,6 +10,7 @@
 #include "dmsglobals.h"
 #include "dmspoint.h"
 #include "dmstracepixmap.h"
+#include "dmshostinit.h"
 
 DMSArc::DMSArc(QCanvas *canvas)
     : QCanvasEllipse(canvas), DMSBaseAttribute(canvas), m_408(0), m_412(0), m_416(0)
@@ -47,7 +48,7 @@ void DMSArc::ComputePoint()
         m_392 = m_408->m_376;
     }
     move(m_384, m_392);
-    setSize((int)m_400 * 2, (int)m_400 * 2);
+    setSize(dmsPix(m_400) * 2, dmsPix(m_400) * 2);
 }
 
 void DMSArc::compute()
@@ -81,7 +82,7 @@ void DMSArc::compute()
             exp += QString("y^2");
         exp += "=" + QString::number(r * r, 'g', 2);
         setExpression(exp);
-        setFormulaPos((int)(m_384 + 16), (int)(m_392 + 16));
+        setFormulaPos(dmsInt(m_384 + 16), dmsInt(m_392 + 16));
     }
     setModified(false);
 }
@@ -111,7 +112,7 @@ void DMSArc::draw(QPainter &p)
         int a2 = angleLength();
         int w = width();
         int h = height();
-        painter.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+        painter.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
         painter.end();
     }
 }
@@ -124,7 +125,7 @@ void DMSArc::drawShape(QPainter &p)
     int a2 = angleLength();
     int w = width();
     int h = height();
-    p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, a1, a2);
+    p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
 }
 
 // blinks red and yellow

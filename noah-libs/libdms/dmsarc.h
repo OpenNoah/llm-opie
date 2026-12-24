@@ -4,6 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmshostcanvas.h"
 #include <qcanvas.h>
 #include <qlist.h>
 

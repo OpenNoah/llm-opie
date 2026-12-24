@@ -6,6 +6,7 @@
 #include "dmsglobals.h"
 #include "dmsmeasurementline.h"
 #include "dmspoint.h"
+#include "dmshostinit.h"
 
 DMSMeasurementLine::DMSMeasurementLine(QCanvas *canvas)
     : DMSLine(canvas)
@@ -56,7 +57,7 @@ void DMSMeasurementLine::showrule()
         m_416 = m_368->m_368;
         m_424 = m_368->m_376;
     }
-    setPoints((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+    setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
 }
 
 void DMSMeasurementLine::save(QDataStream &s)

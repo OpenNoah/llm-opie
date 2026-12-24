@@ -145,8 +145,8 @@ void DMSPolygon::compute()
 {
     if (m_424 > 2) {
         ComputePoint();
-        m_436->setPoints((int)m_392.at(0)->m_368, (int)m_392.at(0)->m_376, (int)m_392.at(m_424 - 1)->m_368,
-                         (int)m_392.at(m_424 - 1)->m_376);
+        m_436->setPoints(dmsPix(m_392.at(0)->m_368), dmsPix(m_392.at(0)->m_376), dmsPix(m_392.at(m_424 - 1)->m_368),
+                         dmsPix(m_392.at(m_424 - 1)->m_376));
     }
 }
 
@@ -156,7 +156,7 @@ void DMSPolygon::DMSPointConvertToQPA(QList<DMSPoint> list)
     QPointArray points(m_424);
     int i = 0;
     for (DMSPoint *point = list.first(); point; point = list.next()) {
-        points.setPoint(i, (int)point->x(), (int)point->y());
+        points.setPoint(i, dmsPix(point->x()), dmsPix(point->y()));
         i++;
     }
     m_428 = points;
@@ -235,8 +235,8 @@ void DMSPolygon::restore()
     if (m_424 >= 3) {
         m_436 = new QCanvasLine(canvas());
         m_436->setPen(QPen(Qt::darkMagenta, 1, Qt::DashDotDotLine));
-        m_436->setPoints((int)m_392.at(0)->m_368, (int)m_392.at(0)->m_376, (int)m_392.at(m_424 - 1)->m_368,
-                         (int)m_392.at(m_424 - 1)->m_376);
+        m_436->setPoints(dmsPix(m_392.at(0)->m_368), dmsPix(m_392.at(0)->m_376), dmsPix(m_392.at(m_424 - 1)->m_368),
+                         dmsPix(m_392.at(m_424 - 1)->m_376));
         for (int i = 0; i < m_424 - 1; i++) {
             DMSLine *line = new DMSLine(canvas());
             line->setDmsHide(true);

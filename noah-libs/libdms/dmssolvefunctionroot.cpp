@@ -196,8 +196,8 @@ void DMSSolveFunctionRoot::ComputePoint()
             for (int i = 0; i < m_368; i++) {
                 double px = graph.point[i].x;
                 double py = graph.point[i].y;
-                int x = px > 400 ? 400 : px < -400 ? -400 : (int)px;
-                int y = py > 400 ? 400 : py < -400 ? -400 : (int)py;
+                int x = px > 400 ? 400 : px < -400 ? -400 : dmsInt(px);
+                int y = py > 400 ? 400 : py < -400 ? -400 : dmsInt(py);
                 points.setPoint(i, x, y);
             }
             m_360 = points;
@@ -292,7 +292,7 @@ void DMSSolveFunctionRoot::draw(QPainter &p)
                 for (int i = 0; i < m_496; i++) {
                     double x = m_488[i].x;
                     double y = m_488[i].y;
-                    p.drawLine((int)XtoScreenX(x), (int)YtoScreenY(0), (int)XtoScreenX(x), (int)YtoScreenY(y));
+                    p.drawLine(dmsPix(XtoScreenX(x)), (int)YtoScreenY(0), dmsPix(XtoScreenX(x)), dmsPix(YtoScreenY(y)));
                     qDebug("-----i=%d, x=%f,y=%f---", i, x, y);
                 }
             }
@@ -303,7 +303,7 @@ void DMSSolveFunctionRoot::draw(QPainter &p)
                     double y0 = m_488[i - 1].y;
                     double x1 = m_488[i].x;
                     double y1 = m_488[i].y;
-                    p.drawLine((int)XtoScreenX(x0), (int)YtoScreenY(y0), (int)XtoScreenX(x1), (int)YtoScreenY(y1));
+                    p.drawLine(dmsPix(XtoScreenX(x0)), dmsPix(YtoScreenY(y0)), dmsPix(XtoScreenX(x1)), dmsPix(YtoScreenY(y1)));
                     printf("-----i=%d, sx=%f,sy=%f, ex=%f, ey=%f---\n", i, x0, y0, x1, y1);
                 }
             }

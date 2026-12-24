@@ -167,21 +167,21 @@ void DMSThreeFan::ComputePoint()
         RayLineArcWithXAxis(q1, center, q3, &a1, &a2);
         tag_CDMSANGLEVALUE angle = TreePointAngle(q1, q2, q3);
         if (angle.angle <= M_PI) {
-            m_448 = (int)ArcToAngle(a2);
+            m_448 = dmsInt(ArcToAngle(a2));
             if (a2 < a1)
-                m_452 = (int)ArcToAngle(a1 - a2);
+                m_452 = dmsInt(ArcToAngle(a1 - a2));
             else
-                m_452 = (int)ArcToAngle(a1 - a2 + 2 * M_PI);
+                m_452 = dmsInt(ArcToAngle(a1 - a2 + 2 * M_PI));
             start = q3;
             m_480[0] = q3;
             m_480[m_476 - 1] = q1;
             angle = TreePointAngle(q3, center, q1);
         } else {
-            m_448 = (int)ArcToAngle(a1);
+            m_448 = dmsInt(ArcToAngle(a1));
             if (a1 < a2)
-                m_452 = (int)ArcToAngle(a2 - a1);
+                m_452 = dmsInt(ArcToAngle(a2 - a1));
             else
-                m_452 = (int)ArcToAngle(a2 - a1 + 2 * M_PI);
+                m_452 = dmsInt(ArcToAngle(a2 - a1 + 2 * M_PI));
             start = q1;
             m_480[0] = q1;
             m_480[m_476 - 1] = q3;
@@ -211,14 +211,14 @@ void DMSThreeFan::drawShape(QPainter &p)
     p.setBrush(dmsBrush());
     if (m_408) {
         for (int i = 1; i < m_476; i++)
-            p.drawLine((int)m_480[i - 1].x, (int)m_480[i - 1].y, (int)m_480[i].x, (int)m_480[i].y);
-        p.drawLine((int)m_480[0].x, (int)m_480[0].y, (int)m_408->m_368, (int)m_408->m_376);
-        p.drawLine((int)m_480[m_476 - 1].x, (int)m_480[m_476 - 1].y, (int)m_408->m_368, (int)m_408->m_376);
+            p.drawLine(dmsPix(m_480[i - 1].x), dmsPix(m_480[i - 1].y), dmsPix(m_480[i].x), dmsPix(m_480[i].y));
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
+        p.drawLine(dmsPix(m_480[m_476 - 1].x), dmsPix(m_480[m_476 - 1].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
     } else {
-        p.drawLine((int)m_480[0].x, (int)m_480[0].y, (int)m_480[1].x, (int)m_480[1].y);
-        p.drawLine((int)m_480[1].x, (int)m_480[1].y, (int)m_480[2].x, (int)m_480[2].y);
-        p.drawLine((int)m_480[0].x, (int)m_480[0].y, (int)m_480[3].x, (int)m_480[3].y);
-        p.drawLine((int)m_480[2].x, (int)m_480[2].y, (int)m_480[4].x, (int)m_480[4].y);
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[1].x), dmsPix(m_480[1].y));
+        p.drawLine(dmsPix(m_480[1].x), dmsPix(m_480[1].y), dmsPix(m_480[2].x), dmsPix(m_480[2].y));
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[3].x), dmsPix(m_480[3].y));
+        p.drawLine(dmsPix(m_480[2].x), dmsPix(m_480[2].y), dmsPix(m_480[4].x), dmsPix(m_480[4].y));
     }
 }
 

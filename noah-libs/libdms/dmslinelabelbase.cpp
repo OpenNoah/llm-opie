@@ -51,10 +51,10 @@ void DMSLineLabelBase::compute()
         m_360 = M_PI / 2;
     else
         m_360 = atan(a / l.b);
-    m_368 = (int)(cos(m_360 + M_PI / 3) * 8);
-    m_372 = (int)(sin(m_360 + M_PI / 3) * 8);
-    m_376 = (int)(m_356->m_416 + (m_356->m_432 - m_356->m_416) * 0.25);
-    m_380 = (int)(m_356->m_424 + (m_356->m_440 - m_356->m_424) * 0.25);
+    m_368 = dmsInt(cos(m_360 + M_PI / 3) * 8);
+    m_372 = dmsInt(sin(m_360 + M_PI / 3) * 8);
+    m_376 = dmsPix(m_356->m_416 + (m_356->m_432 - m_356->m_416) * 0.25);
+    m_380 = dmsPix(m_356->m_424 + (m_356->m_440 - m_356->m_424) * 0.25);
     setModified(false);
 }
 

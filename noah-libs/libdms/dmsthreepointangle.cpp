@@ -91,21 +91,21 @@ void DMSAngle::drawShape(QPainter &p)
         int w = width();
         int h = height();
         if (m_368->type == 0) {
-            p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
         } else if (m_368->type == 3) {
-            p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
         } else if (m_368->type == 1) {
             p.setPen(QPen(Qt::blue, 1, SolidLine));
-            p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
             w += 4;
             h += 4;
-            p.drawPie((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
         } else if (m_368->type == 4) {
             p.setPen(QPen(Qt::blue, 1, SolidLine));
-            p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
             w += 4;
             h += 4;
-            p.drawArc((int)(x() - w / 2.0 + 0.5), (int)(y() - h / 2.0 + 0.5), w, h, (int)(m_376 * 16), (int)(m_384 * 16));
+            p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, dmsPix(m_376 * 16), dmsPix(m_384 * 16));
         } else if (m_368->type == 2) {
             drawRightArcMark(p);
         }
@@ -122,13 +122,13 @@ void DMSAngle::drawRightArcMark(QPainter &p)
     double cy = m_368->line1.y2;
     double cx = m_368->line1.x2;
     int radius = m_372;
-    int x2 = (int)(cx + radius * cos(start + angle));
-    int y2 = (int)(cy - radius * sin(start + angle));
+    int x2 = dmsPix(cx + radius * cos(start + angle));
+    int y2 = dmsPix(cy - radius * sin(start + angle));
     double length = 2 * radius * cos(angle / 2);
-    int x = (int)(cx + length * cos(start + angle / 2));
-    int y = (int)(cy - length * sin(start + angle / 2));
-    int x1 = (int)(cx + radius * cos(start));
-    int y1 = (int)(cy - radius * sin(start));
+    int x = dmsPix(cx + length * cos(start + angle / 2));
+    int y = dmsPix(cy - length * sin(start + angle / 2));
+    int x1 = dmsPix(cx + radius * cos(start));
+    int y1 = dmsPix(cy - radius * sin(start));
     p.drawLine(x, y, x1, y1);
     p.drawLine(x, y, x2, y2);
 }
@@ -346,7 +346,7 @@ void DMSThreePointAngle::ComputePoint()
         radius = length1 / 5;
     else
         radius = length2 / 5;
-    m_372 = (int)radius;
+    m_372 = dmsPix(radius);
     if (!m_412 && !findLine(m_400, m_404)) {
         m_412 = new DMSLine(canvas());
         m_412->setStartPoint(m_400);
@@ -620,7 +620,7 @@ void DMSBisectorAngle::ComputePoint()
             m_448.at(i)->setExist(false);
         return;
     }
-    m_372 = (int)radius;
+    m_372 = dmsPix(radius);
     Tag_CDMSLine lines[m_412];
     AngularNBisector(p1, p2, p3, lines, m_412 + 1);
     for (int i = 0; i < m_412; i++)
@@ -934,7 +934,7 @@ void DMSTwoPointConstAngle::ComputePoint()
         radius = length1 / 5;
     else
         radius = length2 / 5;
-    m_372 = (int)radius;
+    m_372 = dmsPix(radius);
     if (!m_408 && !findLine(m_400, m_404)) {
         m_408 = new DMSLine(canvas());
         m_408->setStartPoint(m_400);
@@ -1219,7 +1219,7 @@ void DMSLineConstAngle::ComputePoint()
         radius = length1 / 5;
     else
         radius = length2 / 5;
-    m_372 = (int)radius;
+    m_372 = dmsPix(radius);
     if (!m_408) {
         m_408 = new DMSLine(canvas());
         m_408->setStartPoint(m_404);

@@ -155,7 +155,7 @@ void DMSCircleGugan::ComputePoint()
                 angle = m_488;
             else if (angle > m_496)
                 angle = m_496;
-            m_464 = m_488 + m_504 * (int)((angle - m_488) / m_504);
+            m_464 = m_488 + m_504 * dmsInt((angle - m_488) / m_504);
             p3 = AngleSpinFormPoint(p1, p2, angle);
             ((DMSPoint *)m_408)->setXY(XtoScreenX(p3.x), YtoScreenY(p3.y), true);
             m_440 = m_408->m_368;
@@ -179,8 +179,8 @@ void DMSCircleGugan::ComputePoint()
             m_448 = m_408->m_376;
         }
     } else {
-        int dx = (int)(m_404->m_368 - m_424);
-        int dy = (int)(m_404->m_376 - m_432);
+        int dx = dmsInt(m_404->m_368 - m_424);
+        int dy = dmsInt(m_404->m_376 - m_432);
         m_400->setXY(dx + m_400->m_368, dy + m_400->m_376, true);
         ((DMSPoint *)m_408)->setXY(dx + m_408->m_368, dy + m_408->m_376, true);
         m_424 = m_404->m_368;
@@ -454,7 +454,7 @@ void DMSIntervalStepGugan::ComputePoint()
                 if (m_576 == m_372->m_368)
                     m_496 = m_520;
                 else
-                    m_496 = m_512 + m_528 * (int)((m_480->m_368 - m_544) / m_488 * (m_520 - m_512) / m_528);
+                    m_496 = m_512 + m_528 * dmsInt((m_480->m_368 - m_544) / m_488 * (m_520 - m_512) / m_528);
                 ((DMSPoint *)m_480)->setXY(m_576, m_584, true);
             }
         } else {
@@ -552,8 +552,8 @@ void DMSIntervalStepGugan::load(QDataStream &s)
             double dx, dy;
             s >> dx;
             s >> dy;
-            x = (int)dx;
-            y = (int)dy;
+            x = dmsPix(dx);
+            y = dmsPix(dy);
         }
     }
     DMSBaseAttribute::load(s);

@@ -8,7 +8,10 @@
  * -1; 0 there. HOST_COPY(), HOST_APPEND(): strcpy() and strcat() that stop at the size of the array and take a null
  * pointer for "". HOST_DELETE: the vendor frees some arrays of numbers with delete. HOST_NEW_ZERO after new double[n]:
  * elements that are used without being set are 0. HOST_NOT_ZERO(n): before a division.
- * HOST_LIMIT(n, max): numbers that fit into an array, the vendor writes behind it. Include after the system headers. */
+ * HOST_LIMIT(n, max): numbers that fit into an array, the vendor writes behind it. dmsInt(), dmsPix(): dmshostint.h.
+ * Include after the system headers. */
+
+#include "dmshostint.h"
 
 #ifdef __mips__
 #define HOST_ZERO

@@ -5,6 +5,7 @@
 #include "dmsglobals.h"
 #include "dmsimagedata.h"
 #include "dmstracepixmap.h"
+#include "dmshostinit.h"
 
 DMSImageData::DMSImageData(QCanvas *canvas, int kind)
 {
@@ -27,7 +28,7 @@ void DMSImageData::DrawImage()
     p.setPen(Qt::NoPen);
     p.setBrush(Qt::red);
     for (int i = 0; i < (int)m_36.count(); i++)
-        p.drawRect((int)m_36.at(i)->x - 2, (int)m_36.at(i)->y - 2, 4, 4);
+        p.drawRect(dmsPix(m_36.at(i)->x) - 2, dmsPix(m_36.at(i)->y) - 2, 4, 4);
 }
 
 void DMSImageData::drawLine(int from, int to)
@@ -37,5 +38,5 @@ void DMSImageData::drawLine(int from, int to)
     QPainter p(m_pTracePixmap->getPixmap());
     p.setPen(QPen(Qt::darkGreen, 2));
     p.setBrush(Qt::red);
-    p.drawLine((int)m_36.at(from)->x, (int)m_36.at(from)->y, (int)m_36.at(to)->x, (int)m_36.at(to)->y);
+    p.drawLine(dmsPix(m_36.at(from)->x), dmsPix(m_36.at(from)->y), dmsPix(m_36.at(to)->x), dmsPix(m_36.at(to)->y));
 }

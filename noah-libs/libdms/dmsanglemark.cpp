@@ -60,8 +60,8 @@ void DMSAngleMark::ComputePoint()
         return;
     }
     setExist(true);
-    int px = (int)m_404->m_368;
-    int py = (int)m_404->m_376;
+    int px = dmsPix(m_404->m_368);
+    int py = dmsPix(m_404->m_376);
     if (px <= 0 || py <= 0 || px >= DmsWidth || py > DmsHeigth) {
         m_393 = false;
         return;
@@ -99,7 +99,7 @@ void DMSAngleMark::ComputePoint()
     if (radius > 15)
         m_372 = 15;
     else
-        m_372 = (int)radius;
+        m_372 = dmsPix(radius);
 }
 
 void DMSAngleMark::save(QDataStream &s)

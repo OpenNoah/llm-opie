@@ -9,6 +9,7 @@
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmstwoline.h"
+#include "dmshostinit.h"
 
 DMSTwoLine::DMSTwoLine(QCanvas *canvas)
     : DMSLine(canvas)
@@ -43,9 +44,9 @@ void DMSTwoLine::compute()
              + (m_480->m_368->m_376 - m_480->m_372->m_376) * (m_480->m_368->m_376 - m_480->m_372->m_376)) <= 1e-5)
         return;
     ComputePoint();
-    if ((int)m_416 == (int)m_432 && (int)m_424 == (int)m_440)
+    if (dmsInt(m_416) == dmsInt(m_432) && dmsInt(m_424) == dmsInt(m_440))
         return;
-    setPoints((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+    setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
     if (dmsNameShown()) {
         QCanvasItem *name = dmsNameItem();
         if (name) {
@@ -70,7 +71,7 @@ void DMSTwoLine::compute()
             break;
         }
         setExpression(exp);
-        setFormulaPos((int)((m_416 + m_432) / 2 + 16), (int)((m_424 + m_440) / 2));
+        setFormulaPos(dmsInt((m_416 + m_432) / 2 + 16), dmsInt((m_424 + m_440) / 2));
     }
     setModified(false);
 }

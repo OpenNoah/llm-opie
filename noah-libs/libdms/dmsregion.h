@@ -5,6 +5,7 @@
 
 #include "dmsbaseattribute.h"
 #include "dmspoint.h"
+#include "dmshostcanvas.h"
 #include <qpointarray.h>
 #include <qcanvas.h>
 #include <qlist.h>

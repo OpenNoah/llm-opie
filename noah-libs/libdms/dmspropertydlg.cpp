@@ -657,7 +657,7 @@ void DMSPropertyDlg::PlaceBtnClicked()
         if (dialog->exec(false) == 1) {
             double x = dialog->m_248;
             double y = dialog->m_256;
-            ((DMSPoint *)*m_216)->setXY((int)XtoScreenX(x), (int)YtoScreenY(y), true);
+            ((DMSPoint *)*m_216)->setXY(dmsInt(XtoScreenX(x)), dmsInt(YtoScreenY(y)), true);
         }
         delete dialog;
     }

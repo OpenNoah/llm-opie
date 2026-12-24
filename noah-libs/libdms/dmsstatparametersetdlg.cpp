@@ -3112,7 +3112,7 @@ void DMSStatParametersetdlg::ComputeBinomial()
 #endif
     }
     result.m_0.replace(QRegExp("undefined"), "0.0");
-    QString times(QString::number((long)m_212.m_20.toDouble()));
+    QString times(QString::number((long)dmsInt(m_212.m_20.toDouble())));
     QString text = "试验次数n为: <b><font color=#0000FF>" + times + "</font></b><br><br>次数k为: <b><font color=#0000FF>" + xs
         + "</font></b><br><br>概率P为: <b><font color=#0000FF>" + m_212.m_16 + "</font></b><br><br>二项分布的结果为: <b><font color=#FF0000>"
         + result.m_0 + "</font></b>";

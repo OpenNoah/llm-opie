@@ -159,14 +159,14 @@ void DMSVectorOP::ComputePoint()
             m_536->setPen(QPen(Qt::darkYellow));
             m_536->setPen(QPen(Qt::DashDotDotLine));
         }
-        m_536->setPoints((int)m_504->m_368, (int)m_504->m_376, (int)m_512->m_368, (int)m_512->m_376);
+        m_536->setPoints(dmsPix(m_504->m_368), dmsPix(m_504->m_376), dmsPix(m_512->m_368), dmsPix(m_512->m_376));
         m_536->setVisible(true);
         if (!m_540) {
             m_540 = new QCanvasLine(canvas());
             m_540->setPen(QPen(Qt::darkYellow));
             m_540->setPen(QPen(Qt::DashDotDotLine));
         }
-        m_540->setPoints((int)m_508->m_368, (int)m_508->m_376, (int)m_512->m_368, (int)m_512->m_376);
+        m_540->setPoints(dmsPix(m_508->m_368), dmsPix(m_508->m_376), dmsPix(m_512->m_368), dmsPix(m_512->m_376));
         m_540->setVisible(true);
     }
     if (m_368) {
@@ -194,10 +194,10 @@ void DMSVectorOP::ComputePoint()
     b->x = 0;
     b->y = 0;
     Linevector(line, a, b);
-    m_480 = (int)a->x;
-    m_484 = (int)a->y;
-    m_488 = (int)b->x;
-    m_492 = (int)b->y;
+    m_480 = dmsPix(a->x);
+    m_484 = dmsPix(a->y);
+    m_488 = dmsPix(b->x);
+    m_492 = dmsPix(b->y);
     delete a;
     delete b;
     if (m_528 == 0x216 || m_528 == 0x221) {
@@ -282,9 +282,9 @@ void DMSVectorOP::draw(QPainter &p)
 {
     p.setPen(dmsPen());
     p.setBrush(dmsBrush());
-    p.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-    p.drawLine(m_488, m_492, (int)m_432, (int)m_440);
-    p.drawLine((int)m_416, (int)m_424, (int)m_432, (int)m_440);
+    p.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+    p.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
+    p.drawLine(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
     if (dmsTrace() && m_pTracePixmap) {
         QPainter painter;
         painter.begin(m_pTracePixmap->getTracePainter());
@@ -292,8 +292,8 @@ void DMSVectorOP::draw(QPainter &p)
         pen.setColor(pen.color().light(150));
         pen.setWidth(1);
         painter.setPen(pen);
-        painter.drawLine(m_480, m_484, (int)m_432, (int)m_440);
-        painter.drawLine(m_488, m_492, (int)m_432, (int)m_440);
+        painter.drawLine(m_480, m_484, dmsPix(m_432), dmsPix(m_440));
+        painter.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
 }

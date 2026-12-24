@@ -227,7 +227,7 @@ void DMSParameterPoint::draw(QPainter &p)
     if (m_448) {
         p.setPen(Qt::red);
         p.setBrush(Qt::red);
-        p.drawEllipse((int)(m_368 - 2.5 + 0.5), (int)(m_376 - 2.5 + 0.5), 5, 5);
+        p.drawEllipse(dmsPix(m_368 - 2.5 + 0.5), dmsPix(m_376 - 2.5 + 0.5), 5, 5);
     } else {
         DMSPoint::draw(p);
     }

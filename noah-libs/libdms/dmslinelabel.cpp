@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "dmslinelabel.h"
+#include "dmshostinit.h"
 
 DMSLineLabel::DMSLineLabel(QCanvas *canvas)
     : DMSLineLabelBase(canvas)
@@ -24,8 +25,8 @@ void DMSLineLabel::compute()
     if (!m_356)
         return;
     DMSLineLabelBase::compute();
-    int x = (int)(cos(m_360) * 3);
-    int y = (int)(sin(m_360) * 3);
+    int x = dmsInt(cos(m_360) * 3);
+    int y = dmsInt(sin(m_360) * 3);
     int x1 = m_376 - x;
     int y1 = m_380 + y;
     int x2 = m_376 + x;

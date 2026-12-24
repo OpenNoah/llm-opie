@@ -19,6 +19,7 @@
 #include "dmsinput.h"
 #include "dmssetrootndlg.h"
 #include "nmqdialog.h"
+#include "dmshostinit.h"
 
 static QString s_smallSteps[20] = {
     "0.01", "0.02", "0.03", "0.04", "0.05", "0.06", "0.08", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.8", "1.0", "1.2", "1.5", "1.6", "1.8", "2.0"
@@ -286,7 +287,7 @@ void DMSCircleGuganFrm::SetShowMode(int n)
 
 void DMSCircleGuganFrm::SetStepCurrentItem(double d)
 {
-    int step = (int)d;
+    int step = dmsInt(d);
     if (step > (m_248 - m_244) / 2)
         step = (m_248 - m_244) / 2;
     m_296 = step;
@@ -599,9 +600,9 @@ void DMSGuganFrm::SetRoom(double min, double max, double value)
         m_240 = 2;
         qDebug("MaxSize");
     }
-    m_244 = (int)((min + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
-    m_248 = (int)((max + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
-    m_252 = (int)((value + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    m_244 = dmsInt((min + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    m_248 = dmsInt((max + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    m_252 = dmsInt((value + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
     if (m_240 < 2) {
         InitRoom(m_240 != 0);
     } else {
@@ -793,9 +794,9 @@ void DMSCircleGuganFrm::InitRoom(bool ok)
 
 void DMSCircleGuganFrm::SetRoom(double min, double max, double value)
 {
-    m_248 = (int)max;
-    m_244 = (int)min;
-    m_252 = (int)value;
+    m_248 = dmsInt(max);
+    m_244 = dmsInt(min);
+    m_252 = dmsInt(value);
     if (m_248 < m_244) {
         int t = m_248;
         m_248 = m_244;
@@ -1006,8 +1007,8 @@ void DMSGuganFrm::setStepIndex(double d2)
     double d;
     if (m_192->currentItem() < 2) {
         d = d2;
-        m_220->setCurrentItem((int)d);
-        SetStepClicked((int)d);
+        m_220->setCurrentItem(dmsInt(d));
+        SetStepClicked(dmsInt(d));
         return;
     }
     m_220->clear();
@@ -1020,7 +1021,7 @@ void DMSGuganSetDlg::setStepIndex(double d)
         m_216->setStepIndex(d);
         return;
     }
-    m_220->m_212->setCurrentItem((int)d);
+    m_220->m_212->setCurrentItem(dmsInt(d));
 }
 
 void DMSGuganFrm::SetCurValClicked(int index)
@@ -1051,8 +1052,8 @@ void DMSGuganFrm::setCurValIndex(double d2)
     double d;
     if (m_192->currentItem() < 2) {
         d = d2;
-        m_228->setCurrentItem((int)d);
-        SetCurValClicked((int)d);
+        m_228->setCurrentItem(dmsInt(d));
+        SetCurValClicked(dmsInt(d));
         return;
     }
     m_228->clear();
@@ -1065,7 +1066,7 @@ void DMSGuganSetDlg::setCurValIndex(double d)
         m_216->setCurValIndex(d);
         return;
     }
-    m_220->m_220->setCurrentItem((int)d);
+    m_220->m_220->setCurrentItem(dmsInt(d));
 }
 
 void DMSGuganFrm::SetRoom2Clicked(int index)
@@ -1107,8 +1108,8 @@ void DMSGuganFrm::setMaxIndex(double d2)
     double d;
     if (m_192->currentItem() < 2) {
         d = d2;
-        m_212->setCurrentItem((int)d);
-        SetRoom2Clicked((int)d);
+        m_212->setCurrentItem(dmsInt(d));
+        SetRoom2Clicked(dmsInt(d));
         return;
     }
     m_212->clear();
@@ -1121,7 +1122,7 @@ void DMSGuganSetDlg::setMaxIndex(double d)
         m_216->setMaxIndex(d);
         return;
     }
-    m_220->m_204->setCurrentItem((int)d);
+    m_220->m_204->setCurrentItem(dmsInt(d));
 }
 
 void DMSGuganFrm::SetRoomClicked(int index)
@@ -1163,8 +1164,8 @@ void DMSGuganFrm::setMinIndex(double d2)
     double d;
     if (m_192->currentItem() < 2) {
         d = d2;
-        m_204->setCurrentItem((int)d);
-        SetRoomClicked((int)d);
+        m_204->setCurrentItem(dmsInt(d));
+        SetRoomClicked(dmsInt(d));
         return;
     }
     m_204->clear();
@@ -1177,7 +1178,7 @@ void DMSGuganSetDlg::setMinIndex(double d)
         m_216->setMinIndex(d);
         return;
     }
-    m_220->m_196->setCurrentItem((int)d);
+    m_220->m_196->setCurrentItem(dmsInt(d));
 }
 
 void DMSGuganFrm::SetZoomClicked(int index)
