@@ -21,14 +21,13 @@
 // np1501: a program of its own (was OPIE_EXPORT_APP( OApplicationFactory<KJezzball> ))
 #include <qpe/qpeapplication.h>
 #include <qtextcodec.h>
-
-extern "C" int judgePassword(int, int);     // libpassword: 0 if the user may not play
+#include "libpassword.h"
 
 int main(int argc, char **argv)
 {
     QPEApplication app(argc, argv);
     app.setDefaultCodec(QTextCodec::codecForName("gbk"));
-    if (!judgePassword(1, 0))
+    if (!judgePassword(GamePassword, 0))
         return 0;
     KJezzball game(0, 0, 0);
     app.setMainWidget(&game);

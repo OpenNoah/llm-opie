@@ -2,15 +2,14 @@
 
 #include <qtextcodec.h>
 #include <qpe/qpeapplication.h>
-
-extern "C" int judgePassword(int, int);     // libpassword: 0 if the user may not play
+#include "libpassword.h"
 
 int main(int argc, char **argv)
 {
     QPEApplication app(argc, argv);
     QTextCodec *codec = app.defaultCodec();
     app.setDefaultCodec(QTextCodec::codecForName("gb2312"));
-    if (!judgePassword(1, 0))
+    if (!judgePassword(GamePassword, 0))
         return 0;
     app.setDefaultCodec(codec);
     MyMainWindow *w = new MyMainWindow;

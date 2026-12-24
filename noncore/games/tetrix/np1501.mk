@@ -5,6 +5,6 @@ APP    = elsfk
 GROUPS = main gtetrix qtetrix qtetrixb tpiece ohighscoredlg
 MOCGROUPS = qtetrix qtetrixb ohighscoredlg
 RPATH  = /home/1500/source/np1500_sdk/qt-2.3.10/lib
-APPINC = -I$(ROOT)/noah-libs/libmadplayer
+APPINC = -I$(ROOT)/noah-libs/libmadplayer -I$(ROOT)/noah-libs/libpassword
 LIBS   = -lqpe -lopiecore2 -lfreetype -lmadplayer -lpthread -lpassword -lqte -lstdc++ -lm -lgcc_s -lc
 include $(ROOT)/noah-apps/app.mk

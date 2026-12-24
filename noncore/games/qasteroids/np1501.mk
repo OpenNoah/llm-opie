@@ -6,6 +6,6 @@ GROUPS = ledmeter toplevel view main helpwidget
 MOCGROUPS = ledmeter toplevel view helpwidget
 RPATH  = /home/1500/source/np1500_sdk/qt-2.3.10/lib
 VPATH  = ../helpwidget
-APPINC = -I../helpwidget -I$(ROOT)/noah-libs/librecorder
+APPINC = -I../helpwidget -I$(ROOT)/noah-libs/librecorder -I$(ROOT)/noah-libs/libpassword
 LIBS   = -lqpe -lopiecore2 -lfreetype -lrecorder -lpthread -lpassword -lqte -lstdc++ -lm -lgcc_s -lc
 include $(ROOT)/noah-apps/app.mk
