@@ -126,6 +126,9 @@ short CBoard::UpdateNewMove(short from, short dest)
 	m_hdp_interface++;
 
 	UpdateNewMoveForFollowOpeningBook(from, dest);
+#ifdef NOAH_HOST_PORT
+	m_redo = 0;		// the moves taken back before do not belong to this game
+#endif
 	return p == KING;
 }
 

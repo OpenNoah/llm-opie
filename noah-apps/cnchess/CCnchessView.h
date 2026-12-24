@@ -26,6 +26,10 @@ public slots:
     void stopMP3();
 
 protected:
+#ifdef NOAH_HOST_PORT
+    void timerEvent(QTimerEvent *e);    // the computer's move
+    int m_turnTimer;
+#endif
     void drawContents(QPainter *p, int cx, int cy, int cw, int ch);
     void contentsMousePressEvent(QMouseEvent *e);
 

@@ -30,7 +30,24 @@ CCnchessView::CCnchessView(QWidget *parent, const char *name, WFlags f)
     graphic.InitGraphic();
     m_pieceSelecting = NOMOVE;
     m_thinking = false;
+#ifdef NOAH_HOST_PORT
+    m_turnTimer = 0;
+#endif
 }
+
+#ifdef NOAH_HOST_PORT
+/* The host needs no thread for the computer's move, and Qt none that draws. */
+void CCnchessView::timerEvent(QTimerEvent *e)
+{
+    if (e->timerId() != m_turnTimer) {
+        QScrollView::timerEvent(e);
+        return;
+    }
+    killTimer(m_turnTimer);
+    m_turnTimer = 0;
+    computerTurn(this);
+}
+#endif
 
 CCnchessView::~CCnchessView()
 {
@@ -88,6 +105,13 @@ void CCnchessView::contentsMousePressEvent(QMouseEvent *e)
             }
             m_Board.m_gameState = COMPUTERTHINKING;
             emit stopRedTime();
+#ifdef NOAH_HOST_PORT
+            if (!m_turnTimer) {
+                m_thinking = true;
+                m_turnTimer = startTimer(400);  // the sound of the move before
+            }
+            return;
+#endif
             if (!m_thinking) {
                 pthread_t thread;
                 pthread_attr_t attr;

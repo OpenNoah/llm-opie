@@ -59,6 +59,10 @@ void MyMainWindow::fileNew()
     blackLabel->setText("00:00");
     m_Board.InitData();
     m_cnchessview->updateContents(m_cnchessview->rect());
+#ifdef NOAH_HOST_PORT           // after a finished game the clock stood still
+    stopTime();
+    connect(timer, SIGNAL(timeout()), this, SLOT(showRedTime()));
+#endif
     timer->start(1000, false);
 }
 

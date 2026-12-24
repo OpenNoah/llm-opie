@@ -42,6 +42,19 @@ QValueList<QString>	CBoard::m_openingBook
 
 void CBoard::UpdateNewMoveForFollowOpeningBook(short from, short dest)
 {
+#ifdef NOAH_HOST_PORT
+	if (bStateBook) {
+		/* the moves before this one: after an undo the lines are longer */
+		uint k = (m_hdp_interface-1)*2;
+		for (int i=0; i<4; i++) {
+			if (k > m_symmetricLine[i].length())
+				continue;
+			m_symmetricLine[i].truncate(k);
+			m_symmetricLine[i] += QChar(SymmetricConvert(from, i));
+			m_symmetricLine[i] += QChar(SymmetricConvert(dest, i));
+		}
+	}
+#else
 	if (bStateBook)
 		if (m_hdp_interface*2<=m_symmetricLine[0].length()+2) {
 			/* Save 4 symmetrical forms */
@@ -53,6 +66,7 @@ void CBoard::UpdateNewMoveForFollowOpeningBook(short from, short dest)
 				m_symmetricLine[i] += (char)SymmetricConvert(dest, i);
 			}
 		}
+#endif
 }
 
 bool CBoard::Readbook()
@@ -70,6 +84,18 @@ bool CBoard::Readbook()
 	QTextStream ar(&f);
 
 	QString s, line;
+#ifdef NOAH_HOST_PORT	// a line has the fields of all moves, "H2E2 B9C7 ..."
+	while (!ar.atEnd()) {
+		s = ar.readLine();
+		line = "";
+		for (uint i=0; i+1<s.length() && s[i]!=';'; i++) {
+			int x = s[i].unicode()-'A', y = s[i+1].unicode()-'0';
+			if (x>=0 && x<SIZE_X && y>=0 && y<SIZE_Y) {
+				line += QChar((SIZE_Y-1-y)*SIZE_X + x);
+				i++;
+			}
+		}
+#else
 	while (s = ar.readLine()) {
 		line = "";
 		/* Convert string into position */
@@ -79,6 +105,7 @@ bool CBoard::Readbook()
 				line += char(QChar(s[i]).digitValue()-65 + (SIZE_X-QChar(s[i+1]).digitValue()+48)*SIZE_X);
 				i++;
 			}
+#endif
 
 		if (!line.isEmpty()) { 	/* save in single linked list */
 			m_openingBook.append(line);
@@ -123,8 +150,15 @@ MOVE CBoard::GetOpeningBook()
 			int p = m_openingBook.count();
 
 			while (p!=0) {
+#ifdef NOAH_HOST_PORT	// began behind the last line, and shorter lines fitted
+				p--;
+				line = m_openingBook[p];
+				if ((int)line.length() < m_hdp_interface*2+2)
+					continue;
+#else
 				line = m_openingBook[p];
 				p--;
+#endif
 				for(sk=0; sk<4; sk++) {
 					b = true;
 					for (k=0; k<m_hdp_interface*2 && b; k++)
@@ -137,6 +171,15 @@ MOVE CBoard::GetOpeningBook()
 		}
 
 	/* Convert new move into normal */
+#ifdef NOAH_HOST_PORT
+	if (b && (int)line.length() >= k+2) {
+		move.from = SymmetricConvert(line.at(k).unicode(), sk);
+		move.dest = SymmetricConvert(line.at(k+1).unicode(), sk);
+		if (!CheckLegalMove(move.from, move.dest))
+			move.from = NOMOVE;
+	}
+	return move;
+#endif
 	if (b) {
 		move.from = SymmetricConvert(line.at(k).digitValue(), sk);
 		move.dest = SymmetricConvert(line.at(k+1).digitValue(), sk);
