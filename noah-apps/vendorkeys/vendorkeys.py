@@ -5,8 +5,8 @@ a network's password.
 The texts are not in this repository. They are read from the firmware of the user's own device
 (FIRMWARE: the root of the unpacked file system, as in app.mk), found by their neighbours in .rodata and
 never printed. HEADER is generated; do not commit it.
-Today that is the About box of cnchess (it has an address), and the name and the password of the network that
-libipmsg makes.
+Today that is the About box of cnchess (it has an address), the name and the password of the network that
+libipmsg makes, and the networks of the factory in bin/test.
 
 For each value NAME the header has NAME and NAME_FOUND (1: from the firmware, 0: placeholder). A value that is
 not found gets its placeholder, and one line says so. HEADER is only written if it changes.
@@ -80,10 +80,43 @@ def text_array(wanted):
     return read
 
 
+def octal(value):
+    return '"' + ''.join('\\%03o' % c for c in value) + '"'
+
+
+def test_login(network, part):
+    """bin/test: the networks of the throughput tests (0 to 3) and the ad-hoc network (4); part 0: key, 1: name."""
+    def read(firmware):
+        found = re.findall(rb'key s:"([^"\0]+)" key on essid "([^"\0]+)"\0', rodata(firmware, BIN + 'test'))
+        if len(found) != 5 or len(set(f[0] for f in found[:4])) != 1:
+            raise ValueError('test: the network commands are not the expected ones')
+        return octal(found[network][part])
+    return read
+
+
+def test_set(line, network):
+    """bin/test: the networks of the two production lines; eight names of 12 characters, one after the other."""
+    def read(firmware):
+        data = rodata(firmware, BIN + 'test')
+        names = only(rb'Signal level=\0+((?:[^\0]{12}\0{4}){8})', data, 'test')
+        return octal(names[(line * 4 + network) * 16:][:12])
+    return read
+
+
 VALUES = [
     ('CNCHESS_ABOUT', 'text of the About box, in GBK (cnchess)', cnchess_about, '"cnchess"'),
     ('IPMSG_ESSGROUP', 'name of the network (libipmsg)', text_array(b'g_essgroup'), '"noah"'),
     ('IPMSG_ESSPASSWORD', 'its password (libipmsg)', text_array(b'g_esspassword'), '""'),
+    ('TEST_WIFI_KEY', 'key of the four access points (test)', test_login(0, 0), '"0000000000000"'),
+    ('TEST_WIFI_AP1', 'their names (test)', test_login(0, 1), '"test1"'),
+    ('TEST_WIFI_AP2', 'their names (test)', test_login(1, 1), '"test2"'),
+    ('TEST_WIFI_AP3', 'their names (test)', test_login(2, 1), '"test3"'),
+    ('TEST_WIFI_AP4', 'their names (test)', test_login(3, 1), '"test4"'),
+    ('TEST_ADHOC_KEY', 'key of the ad-hoc network (test)', test_login(4, 0), '"00000"'),
+    ('TEST_ADHOC_NAME', 'its name (test)', test_login(4, 1), '"adhoc"'),
+] + [
+    ('TEST_WIFI_SET%d_%d' % (line + 1, network + 1), 'network of a production line (test)', test_set(line, network),
+     '"line%d-%d"' % (line + 1, network + 1)) for line in range(2) for network in range(4)
 ]
 
 

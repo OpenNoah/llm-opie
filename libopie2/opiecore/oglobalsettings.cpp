@@ -160,12 +160,9 @@ OGlobalSettings::Debug OGlobalSettings::debugMode()
 {
     OConfig *c = OGlobal::config();
     OConfigGroupSaver cgs( c, "General" );
-    int debug = c->readNumEntry( "debugMode", ODEBUG_STDERR );
-    if ( (debug < (int) DebugNone) || (debug > (int) DebugSocket) )
-    {
-        debug = (int) DebugStdErr; // Default
-    }
-    return (Debug) debug;
+    // np1501 vendor: the setting is read, but the mode is always DebugFiles
+    c->readNumEntry( "debugMode", ODEBUG_STDERR );
+    return DebugFiles;
 }
 
 

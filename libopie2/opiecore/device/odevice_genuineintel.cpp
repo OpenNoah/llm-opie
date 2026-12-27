@@ -184,18 +184,16 @@ bool GenuineIntel::setDisplayBrightness ( int b )
     if ( b < 0 ) b = 0;
     int fd = open( "/dev/fb", O_RDWR );
     if ( fd < 0 ) return false;
-    int ret;
-    if ( b )
-    {
-        ioctl( fd, NP1000_IOC_SET_BRIGHTNESS, b );
-        ret = ioctl( fd, NP1000_IOC_SET_BRIGHTNESS2, b );
-    }
+    bool ok;
+    if ( b == 0 )
+        ok = ioctl( fd, NP1000_IOC_BLANK, 0 ) == 0;
     else
     {
-        ret = ioctl( fd, NP1000_IOC_BLANK, 0 );
+        ioctl( fd, NP1000_IOC_SET_BRIGHTNESS, b );
+        ok = ioctl( fd, NP1000_IOC_SET_BRIGHTNESS2, b ) == 0;
     }
     close( fd );
-    return ret == 0;
+    return ok;
 }
 
 /* vendor add: raw NP1000 brightness/contrast (0-255) via /dev/fb ioctls.

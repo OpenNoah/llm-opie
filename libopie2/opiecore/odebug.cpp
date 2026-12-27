@@ -148,6 +148,9 @@ void DebugBackend::debug(unsigned short level, unsigned int, const QString& data
     if ( oApp ) areaName = oApp->appName();
     else areaName = "<unknown>";
 
+    // np1501 vendor: always to stderr, and then to the place that is set
+    debugShel( areaName, data );
+
     switch( m_outp ) {
     case ODEBUG_IGNORE:
         return;
@@ -156,7 +159,7 @@ void DebugBackend::debug(unsigned short level, unsigned int, const QString& data
     case ODEBUG_MSGBOX:
         return debugMsgB( areaName, data );
     case ODEBUG_STDERR:
-        return debugShel( areaName,data );
+        return;                 // np1501 vendor: done above
     case ODEBUG_SYSLOG:
         return debugSysl( priority, data );
     case ODEBUG_SOCKET:
