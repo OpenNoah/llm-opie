@@ -2133,6 +2133,13 @@ void QRichTextFormatter::drawLabel( QPainter* p, QTextParagraph* par, int x, int
     p->setFont( font );
 }
 
+// grammar has an older revision: the line one pixel higher, and under links only
+#ifdef NK2_OLD_LINK_LINE
+#define LINK_LINE_UP 1
+#else
+#define LINK_LINE_UP 0
+#endif
+
 void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                              int cx, int cy, int cw, int ch,
                              QRegion& backgroundRegion,
@@ -2280,12 +2287,21 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     p->drawText(gx+currentx-ox, gy-oy+base, c, l );
                     // RE: vendor delta: links and underlined fonts get a line drawn
                     // under the text.
+#ifdef NK2_OLD_LINK_LINE
+                    if ( !fmt->anchorHref().isEmpty() ) {
+                        QFontMetrics fm( p->fontMetrics() );
+                        int w = fm.width( c );
+                        p->drawLine( gx+currentx-ox, gy-oy+base-LINK_LINE_UP,
+                                     gx+currentx-ox + w, gy-oy+base-LINK_LINE_UP );
+                    }
+#else
                     bool underline = !fmt->anchorHref().isEmpty() || fmt->font().underline();
                     if ( underline ) {
                         QFontMetrics fm( p->fontMetrics() );
                         p->drawLine( gx+currentx-ox, gy-oy+base,
                                      gx+currentx-ox + fm.width( c ), gy-oy+base );
                     }
+#endif
                 }
             }
             if ( only_partially_highlighted ) {
@@ -2301,8 +2317,8 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     // RE: vendor delta: the link underline (see above).
                     if ( !fmt->anchorHref().isEmpty() ) {
                         QFontMetrics fm( p->fontMetrics() );
-                        p->drawLine( gx+currentx-ox, gy-oy+base,
-                                     gx+currentx-ox + fm.width( c ), gy-oy+base );
+                        p->drawLine( gx+currentx-ox, gy-oy+base-LINK_LINE_UP,
+                                     gx+currentx-ox + fm.width( c ), gy-oy+base-LINK_LINE_UP );
                     }
                 }
                 p->setClipping( FALSE );
@@ -2317,7 +2333,8 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
             // RE: vendor delta: the link underline (see above).
             if ( !fmt->anchorHref().isEmpty() ) {
                 QFontMetrics fm( p->fontMetrics() );
-                p->drawLine( printX, printY, printX + fm.width( printString ), printY );
+                p->drawLine( printX, printY-LINK_LINE_UP,
+                             printX + fm.width( printString ), printY-LINK_LINE_UP );
             }
             printString = QString::null;
         }
@@ -2329,7 +2346,8 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
         // RE: vendor delta: the link underline (see above).
         if ( !fmt->anchorHref().isEmpty() ) {
             QFontMetrics fm( p->fontMetrics() );
-            p->drawLine( printX, printY, printX + fm.width( printString ), printY );
+            p->drawLine( printX, printY-LINK_LINE_UP,
+                         printX + fm.width( printString ), printY-LINK_LINE_UP );
         }
         printString = QString::null;
     }

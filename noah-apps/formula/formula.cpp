@@ -123,7 +123,7 @@ void NK2Formula::keyPressEvent(QKeyEvent *e)
     case Key_Escape:
         close();
         return;
-    case Key_Return:
+    case Key_Enter:
         dealFormulaProg(m_index);
         break;
     case Key_Left:

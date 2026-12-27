@@ -44,7 +44,7 @@ void HBBookSelector::initIconView()
         MLEARNItembtn *item = new MLEARNItembtn(name, i, m_path, QString::fromLatin1(subjectPics[i]),
                                                 QString::fromLatin1(subjectPicsClk[i]), this);
         m_items[i] = item;
-        m_grid->addWidget(item, i / 4, i % 4);
+        m_grid->addWidget(item, i >> 2, i % 4);
         connect(item, SIGNAL(clicked(int)), this, SLOT(procIconViewItemClicked(int)));
     }
     m_items[0]->setActive(TRUE);

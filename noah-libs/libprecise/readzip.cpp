@@ -63,7 +63,9 @@ CReadZip::~CReadZip()
 int CReadZip::getFolderList(const char *folder, std::vector<tagFolderItem> *items)
 {
     char path[258] = "";
-    if (m_error != 0 || !folder || strlen(folder) > 255 || !items)
+    if (m_error != 0)
+        return m_error;
+    if (!folder || strlen(folder) > 255 || !items)
         return 1;
     if (folder[0] == '/') {
         strcpy(path, folder);

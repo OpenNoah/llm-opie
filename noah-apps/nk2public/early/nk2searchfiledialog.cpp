@@ -203,8 +203,8 @@ void NK2SearchFileDialog::start(const QStringList &paths, const QString &ext)
         m_ext = ext;
         pthread_t thread = 0;
         pthread_create(&thread, 0, searchThread, this);
-        m_updateTimer = startTimer(100);
-        m_finishTimer = startTimer(200);
+        m_updateTimer = startTimer(60);
+        m_finishTimer = startTimer(100);
     }
 }
 

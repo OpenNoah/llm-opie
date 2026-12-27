@@ -778,7 +778,7 @@ end:
     return ret;
 nofile:
     printf("nh_fileTransfCtrl no find proc file\n");
-    ret = 0;
+    ret = 1;
     goto end;
 }
 

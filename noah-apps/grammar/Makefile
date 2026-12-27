@@ -22,7 +22,7 @@ MOCGROUPS = hbbookselector nk2messagebox nk2searchfiledialog nk2skinbutton nk2wi
             ycctestanswerending ycctestendinglookqustion ycctestafreshanswer nk2qtextbrowser nk2qtextview \
             wstextbrowser yccsearchshowmain yccerrorviewmain yccerrorviewanswer mylineedit mylistview mycombox \
             yccerrorviewlist
-APPINC    = -DNK2_NO_SETICONSET -I. -iquote $(NKPUBLIC) -I../nk2public/src -I../WikiHandPublic/src -I../../noah-libs/libNMGui -I../../noah-libs/libTTS -I../../noah-libs/libCaptureWord -I../../noah-libs/libDictQueryClient -I../../noah-libs/libdictDataParser -I../../noah-libs/libDictEngine -I../../noah-libs/libnmui
+APPINC    = -DNK2_NO_SETICONSET -DNK2_OLD_LINK_LINE -I. -iquote $(NKPUBLIC) -I../nk2public/src -I../WikiHandPublic/src -I../../noah-libs/libNMGui -I../../noah-libs/libTTS -I../../noah-libs/libCaptureWord -I../../noah-libs/libDictQueryClient -I../../noah-libs/libdictDataParser -I../../noah-libs/libDictEngine -I../../noah-libs/libnmui
 LIBS      = -lqpe -lpthread -lnmui -lfreetype -lNMGui -lTTS -lCaptureWord -lDictEngine -ldictDataParser -lmadplayer -lSysThread -lpcre -lspeakword -lDictQueryClient -lDictQueryServer -lNMCommonWidget -lrecorder -lqte -lstdc++ -lm -lgcc_s -lc
 include ../app.mk
 

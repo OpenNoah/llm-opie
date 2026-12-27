@@ -29,6 +29,8 @@ public slots:
     void freshPkg();
     void select();
     void cardMessage(const QCString &message, const QByteArray &data);
+
+private slots:
     void AddOnePackage(QString path);
     void itemSelect(QIconViewItem *item);
 
