@@ -20,6 +20,17 @@
 
 void NK2PlayWnd::play()
 {
+#ifdef _WIN32   // no fork()
+    const QCString start = QString::number(m_start).latin1();
+    const QCString end = QString::number(m_end).latin1();
+    const char *args[] = { "neplayer", m_file.latin1(), start, end, "0", 0 };
+    const int pid = noah_spawn("neplayer", (char *const *)args);
+    if (pid > 0)
+        waitpid(pid, 0, 0);
+    else
+        printf("Error: Open player failed\n");
+    return;
+#else
     if (fork() != 0) {
         wait(0);
         return;
@@ -28,6 +39,7 @@ void NK2PlayWnd::play()
                QString::number(m_end).latin1(), QString::number(0).latin1(), (char *)0) == -1)
         printf("Error: Open player failed\n");
     exit(1);
+#endif
 }
 
 void NK2PlayWnd::timerEvent(QTimerEvent *)

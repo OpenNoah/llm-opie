@@ -27,6 +27,7 @@
 #include <math.h>
 #include <qmenubar.h>
 #include <algorithm>
+#include <signal.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <pwd.h>

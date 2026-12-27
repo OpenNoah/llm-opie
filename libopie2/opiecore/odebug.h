@@ -383,6 +383,9 @@ class ondbgstream {
      * @return this stream
      */
     ondbgstream& operator<<(unsigned long) { return *this; }
+#ifdef _WIN64           /* size_t */
+    ondbgstream& operator<<(unsigned long long) { return *this; }
+#endif
     /**
      * Does nothing.
      * @return this stream

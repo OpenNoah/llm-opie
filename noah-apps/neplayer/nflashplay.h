@@ -6,6 +6,13 @@
 
 #include <qwidget.h>
 
+/* NM_WPARAM and NM_LPARAM (nmal.h): may hold a pointer */
+#ifdef _WIN64
+typedef unsigned long long NFP_PARAM;
+#else
+typedef unsigned long NFP_PARAM;
+#endif
+
 /* the vendor's type for a character: signed */
 typedef short WORD;
 

@@ -112,7 +112,13 @@ void MyPty::donePty()
     // This is code from the Qt DumbTerminal example
     int status = 0;
 
+#ifdef _WIN32   // a second close() could be another tab's
+    if (fd < 0) return;
+#endif
     ::close(fd);
+#ifdef _WIN32
+    fd = -1;
+#endif
 
     if (cpid) {
   kill(cpid, SIGHUP);
@@ -136,7 +142,7 @@ void MyPty::error()
 }
 
 
-#ifdef NOAH_HOST_PORT
+#if defined(NOAH_HOST_PORT) && !defined(_WIN32)
 /* In the shell's process: the environment of the user's own login instead
    of the device's, and the user's home. */
 static void hostEnvironment()
@@ -170,6 +176,10 @@ static void hostEnvironment()
 */
 int MyPty::run(const char* cmd, QStrList &, const char*, int)
 {
+#ifdef _WIN32   // a pseudo console; cmd is a Unix shell
+    cpid = noah_pty_run(fd, 0);
+    if (cpid < 0) cpid = 0;
+#else
       // This is code from the Qt DumbTerminal example
     cpid = fork();
 
@@ -219,6 +229,7 @@ int MyPty::run(const char* cmd, QStrList &, const char*, int)
   donePty();
   exit(-1);
     }
+#endif
 
     // parent - continue as a widget
     QSocketNotifier* sn_r = new QSocketNotifier(fd,QSocketNotifier::Read,this);
@@ -234,7 +245,10 @@ int MyPty::openPty()
     // This is code from the Qt DumbTerminal example
     int ptyfd = -1;
 
-#ifdef HAVE_OPENPTY
+#ifdef _WIN32
+    ttynam[0] = 0;
+    ptyfd = noah_pty_open();
+#elif defined(HAVE_OPENPTY)
     int ttyfd;
     if ( openpty(&ptyfd,&ttyfd,ttynam,0,0) )
   ptyfd = -1;
@@ -304,6 +318,9 @@ void MyPty::readPty()
 
   int len = ::read( fd, buf, 4096 );
 
+#ifdef _WIN32   // the shell has ended: no error here, as a terminal has on Linux
+  if (len == 0) len = -1;
+#endif
   if (len == -1)
      donePty();
 
