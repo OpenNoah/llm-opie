@@ -30,7 +30,11 @@
 #include "captureword.h"
 #include "dictquery.h"
 #include "txtview.h"
+#ifdef WIKIPEDIASEARCH
+#include "wsfavorites.h"
+#else
 #include "hbbookmark.h"
+#endif
 #include "wstextbrowser.h"
 
 static QString s_pageInfo(" P%1 of %2 Pages");
@@ -38,9 +42,15 @@ static QSize s_spinSize(52, 18);
 static QSize s_btnSize(24, 18);         // unused
 
 #include "wsformat.h"
+#include "wslink.h"
 
+#ifdef WIKIPEDIASEARCH
+static QString s_titleTips[5] = { "TTS", "save", "option", "link", "search" };
+static const char *s_titleIcons[5] = { "tts", "save", "option", "link", "search" };
+#else
 static QString s_titleTips[4] = { "TTS", "bookmark", "option", "search" };
 static const char *s_titleIcons[4] = { "tts", "bookmark", "option", "search" };
+#endif
 
 // The TTS thread's state: 1 reading, 2 stopped, 3 stop requested.
 static pthread_mutex_t s_ttsMutex;
@@ -183,7 +193,7 @@ void HBResult::windowClosed(HBResult *w)
 
 void HBResult::disableTitleButtons()
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < TITLE_BUTTONS; i++) {
         if (m_titleButtons[i])
             m_titleButtons[i]->setEnabled(false);
     }
@@ -191,7 +201,7 @@ void HBResult::disableTitleButtons()
 
 void HBResult::enableTitleButtons()
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < TITLE_BUTTONS; i++) {
         if (m_titleButtons[i])
             m_titleButtons[i]->setEnabled(true);
     }
@@ -340,6 +350,26 @@ void HBResult::setResultList(tagFileItemStruct *items, ulong count)
     m_count = m_results.count();
 }
 
+#ifdef WIKIPEDIASEARCH
+void HBResult::showWindow(const QString &keyword, tagFileItemStruct item, QWidget *parent,
+                          const char *name)
+{
+    if (s_pWinText) {
+        if (s_pWinText == s_pTopWindow) {
+            s_pWinText->change(item, keyword);
+            return;
+        }
+        windowClosed(s_pWinText);
+        if (s_pWinText) {
+            delete s_pWinText;
+            s_pWinText = 0;
+        }
+    }
+    puts("access showWindow NULL==s_pWinText || s_pTopWindow!=s_pWinText");
+    s_pWinText = new HBResult(EIT_CONTENT, item, keyword, parent, name);
+    hideShowWindow(s_pWinText);
+}
+#else
 void HBResult::showWindow(const QString &keyword, tagFileItemStruct item, QWidget *,
                           const char *)
 {
@@ -379,6 +409,7 @@ void HBResult::showWindow(const QString &keyword, tagFileItemStruct item, QWidge
     if (text)
         free(text);
 }
+#endif
 
 HBResult::HBResult(E_ResultType type, const QString &keyword, QWidget *parent, const char *)
     : NK2Window(parent, type == EIT_MENTION ? "mention" : "list", 1, 0), m_type(type),
@@ -413,7 +444,7 @@ HBResult::~HBResult()
             m_tts = 0;
         }
     }
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < TITLE_BUTTONS; i++) {
         if (m_titleButtons[i]) {
             delete m_titleButtons[i];
             m_titleButtons[i] = 0;
@@ -502,7 +533,7 @@ void HBResult::disposeString(QString &str)
     }
 }
 
-void HBResult::setContent(tagFileItemStruct item, const QString &keyword)
+void HBResult::change(tagFileItemStruct item, const QString &keyword)
 {
     setCaption(QString(""));
     disableTitleButtons();
@@ -673,7 +704,9 @@ void HBResult::showPage(ulong page)
     if (last >= m_results.count())
         last = m_results.count() - 1;
     char *content = 0;
+#ifndef WIKIPEDIASEARCH
     char *voice = 0;
+#endif
     QString title;
     char fileName[256] = "";
     QString text("");
@@ -722,6 +755,9 @@ void HBResult::showPage(ulong page)
                 text += title + "<br/>";
             }
         } else {
+#ifdef WIKIPEDIASEARCH
+            title = WSFormat::convTitle(fileName, titleKeys, item, 0);
+#else
             if (NK2_NOH_GetCoursewareName(item, &voice) != (ulong)-1 && voice) {
                 QString path = QTextCodec::codecForName("GBK")->toUnicode("/PoetryCW/%1")
                     .arg(QTextCodec::codecForName("GBK")->toUnicode(voice));
@@ -742,6 +778,7 @@ void HBResult::showPage(ulong page)
                 free(voice);
                 voice = 0;
             }
+#endif
             bool more = false;
             if (item.size > 0x2800) {
                 more = true;
@@ -951,7 +988,7 @@ void HBResult::procTitleButtonClicked()
         return;
     m_busy = true;
     int no = -1;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < TITLE_BUTTONS; i++) {
         if (sender() == m_titleButtons[i]) {
             no = i;
             break;
@@ -974,7 +1011,13 @@ void HBResult::procTitleButtonClicked()
         if (TV_SetOption() == 0)
             loadConfig();
         break;
+#ifdef WIKIPEDIASEARCH
     case 3:
+        stopTTS();
+        procBtnLinkClicked();
+        break;
+#endif
+    case TITLE_BUTTONS - 1:
         stopTTS();
         procBtnFindClicked();
         break;
@@ -985,7 +1028,7 @@ void HBResult::procTitleButtonClicked()
 void HBResult::initTitleWidgets()
 {
     if (m_type == EIT_CONTENT) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < TITLE_BUTTONS; i++) {
             m_titleButtons[i] = new NK2SkinButton(customBar(),
                     hbLoadPixmap(QString(s_titleIcons[i])),
                     hbLoadPixmap(QString(s_titleIcons[i]) + "_clk"),
@@ -995,7 +1038,7 @@ void HBResult::initTitleWidgets()
         }
         disableTitleButtons();
     } else {
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < TITLE_BUTTONS; i++)
             m_titleButtons[i] = 0;
     }
 }
@@ -1171,6 +1214,30 @@ void HBResult::showWindow(const tagBookInfoStruct &info, QWidget *parent, const 
     hideShowWindow(s_pWinList);
 }
 
+#ifdef WIKIPEDIASEARCH
+// Saves the entry to a favorite of the user's choice.
+void HBResult::procAddBookmark()
+{
+    QString name("");
+    QString msg("");
+    if (name.isEmpty()) {
+        msg = tr("It has saved to favorite:");
+        name = WSFavorites::selectName(this);
+    }
+    if (!name.isEmpty()) {
+        if (!WSFavorites::addLemma(name, m_item.offset))
+            msg = tr("The favorite full:");
+        if (name.length() > 8) {
+            msg.append(QString(" ")).append(name.left(8));
+            msg.append(QString("..."));
+        } else {
+            msg.append(QString(" ")).append(name);
+        }
+        NK2MessageBox::setCloseTime(2000);
+        NK2MessageBox::information(this, QString::null, msg);
+    }
+}
+#else
 void HBResult::procAddBookmark()
 {
     QString name = m_textView->getFirstLineOfCurPage();
@@ -1185,6 +1252,7 @@ void HBResult::procAddBookmark()
         NK2MessageBox::information(this, QString::null, tr("Add bookmark failed!"));
     m_textView->viewport()->update();
 }
+#endif
 
 void HBResult::showPageInfo(ulong page, ulong count)
 {
@@ -1227,7 +1295,7 @@ void HBResult::showWindow(E_ResultType type, const QString &keyword, QWidget *pa
     }
 }
 
-void HBResult::showMention()
+void HBResult::procBtnLinkClicked()
 {
     stopTTS();
     showWindow(EIT_MENTION, m_fileName, parentWidget(), "links");

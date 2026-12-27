@@ -1525,69 +1525,71 @@ unsigned long NK2_NOH_GetFileContent(tagFileItemStruct item, unsigned long page,
     unsigned long len = 0;
     unsigned long rest, pages;
     if (item.size == (nk2_ulong32)-1) {
-        if (!getKpSize(item.offset, &size, 0))
-            goto badParam;
-    } else {
-        size = item.size;
-    }
-    rest = size % NOH_PAGE_SIZE;
-    pages = size / NOH_PAGE_SIZE + (rest ? 1 : 0);
-    {
-        if (page >= pages) {
-            if (buf)
-                free(buf);
-badParam:
+        if (!getKpSize(item.offset, &size, 0)) {
             s_error = 7;
             return -1;
         }
-        bool last = page == pages - 1;
-        unsigned long pageLen = (last && rest) ? rest : NOH_PAGE_SIZE;
-        len = page * NOH_PAGE_SIZE + pageLen;
-        if (!s_zip->readFileAndDecrypt(item.offset, &len, &buf)) {
-            s_error = s_zip->m_error;
-            return -1;
-        }
-        char *p = buf + page * NOH_PAGE_SIZE;
-        if (page == 0) {
-            p = strstr(p, "<qb><![CDATA[");
-            int type = s_info.type;
-            if (type == NOH_DATA_WIKI) {
-                if (!p)
-                    goto failed;
-                p = strstr(p, "</h>");
-            }
-            if (!p) {
-failed:
-                if (buf)
-                    free(buf);
-                s_error = 4;
-                return -1;
-            }
-            if (type == NOH_DATA_WIKI)
-                p += strlen("</h>");
-            else
-                p += strlen("<qb><![CDATA[");
-        }
-        char *e = buf + len;
-        if (last) {
-            e = strstr(p, "]]> </qb>");
-            if (!e && !(e = strstr(p, "]]></qb>")))
-                e = p + pageLen;
-        }
-        long n = e - p;
-        *content = (char *)malloc(n + 1);
-        if (!*content) {
-            s_error = 6;
-            if (buf)
-                free(buf);
-            return -1;
-        }
-        memcpy(*content, p, n);
-        (*content)[n] = '\0';
+    } else {
+        size = item.size;
+    }
+    pages = size / NOH_PAGE_SIZE;
+    rest = size % NOH_PAGE_SIZE;
+    if (rest)
+        pages++;
+    if (page >= pages) {
         if (buf)
             free(buf);
-        return n;
+        s_error = 7;
+        return -1;
     }
+    bool last = pages - 1 == page;
+    if (!last || rest == 0)
+        rest = NOH_PAGE_SIZE;       // now: this page's length
+    len = page * NOH_PAGE_SIZE + rest;
+    if (!s_zip->readFileAndDecrypt(item.offset, &len, &buf)) {
+        s_error = s_zip->m_error;
+        return -1;
+    }
+    char *p = buf + page * NOH_PAGE_SIZE;
+    char *e = buf + len;
+    if (page == 0) {
+        p = strstr(p, "<qb><![CDATA[");
+        int type = s_info.type;
+        if (type == NOH_DATA_WIKI) {
+            if (!p)
+                goto failed;
+            p = strstr(p, "</h>");
+        }
+        if (!p) {
+failed:
+            if (buf)
+                free(buf);
+            s_error = 4;
+            return -1;
+        }
+        if (type == NOH_DATA_WIKI)
+            p += strlen("</h>");
+        else
+            p += strlen("<qb><![CDATA[");
+    }
+    if (last) {
+        e = strstr(p, "]]> </qb>");
+        if (!e && !(e = strstr(p, "]]></qb>")))
+            e = p + rest;
+    }
+    unsigned long n = e - p;
+    *content = (char *)malloc(n + 1);
+    if (!*content) {
+        s_error = 6;
+        if (buf)
+            free(buf);
+        return -1;
+    }
+    memcpy(*content, p, n);
+    (*content)[n] = '\0';
+    if (buf)
+        free(buf);
+    return n;
 }
 
 unsigned long NK2_NOH_GetFileAllContent(tagFileItemStruct item, char **content)

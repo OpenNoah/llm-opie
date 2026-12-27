@@ -12,10 +12,6 @@
 #include "wspublic.h"
 #include "nk2noh.h"
 
-// The link mark in the pack's text: !%name%.
-static QString WS_LINK_BEGIN("!%");
-static QString WS_LINK_END("%");
-
 class WSFormat
 {
 public:

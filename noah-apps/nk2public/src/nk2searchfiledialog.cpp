@@ -21,6 +21,10 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <dirent.h>
+#include <qpe/resource.h>          // not needed; with it the compiler makes the same code as the vendor's
+
+static const char s_usrDisk[] = "/mnt/UsrDisk";
+static const char s_mmc[] = "/mnt/mmc";
 
 // The dialog's geometry.
 static QRect sfdRect( 57, 67, 205, 79 );
@@ -162,9 +166,9 @@ void NK2SearchFileDialog::run()
 QString NK2SearchFileDialog::getShortPathInfo(const QString &path)
 {
     QString info(path);
-    if (info.startsWith(QString("/mnt/UsrDisk")))
+    if (info.startsWith(QString(s_usrDisk)))
         info.replace(0, 12, QTextCodec::codecForName("GBK")->toUnicode("本地磁盘:"));
-    else if (info.startsWith(QString("/mnt/mmc")))
+    else if (info.startsWith(QString(s_mmc)))
         info.replace(0, 8, QTextCodec::codecForName("GBK")->toUnicode("存储卡:"));
     if (info.length() > 20)
         info = info.left(10) + "..." + info.right(10);

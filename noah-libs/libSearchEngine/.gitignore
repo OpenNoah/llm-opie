@@ -1,0 +1,7 @@
+*.o
+*.d
+libSearchEngine.so*
+needed.*
+imports.*
+exports.*
+.paths-*

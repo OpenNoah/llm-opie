@@ -1,4 +1,5 @@
-// HBResult: HandBookcase's result windows. One class serves the search result list
+// HBResult: the result windows of HandBookcase and WikipediaSearch (which defines
+// WIKIPEDIASEARCH in its hbpublic.h). One class serves the search result list
 // (paged, ten items a page), the advanced search results, the text view of a book file
 // ("content": TTS, bookmark, txtview options and find in the title bar) and the list of
 // files that mention a lemma. At most three are shown at a time (top, middle and bottom
@@ -51,7 +52,8 @@ public:
     static void setTextPosition(ulong pos);
     static void windowClosed(HBResult *w);
     static void hideShowWindow(HBResult *w);
-    // Opens file item in txtview (the reader), with keyword highlighted.
+    // Opens file item in txtview (the reader), with keyword highlighted. WikipediaSearch:
+    // in a text window (EIT_CONTENT).
     static void showWindow(const QString &keyword, tagFileItemStruct item, QWidget *parent,
                            const char *name);
     static void showWindow(const tagBookInfoStruct &info, QWidget *parent = 0,
@@ -63,10 +65,10 @@ public:
 
     void setResultList(tagFileItemStruct *items, ulong count);
 
-    // Unreferenced in the vendor binary: shows another file in this window.
-    void setContent(tagFileItemStruct item, const QString &keyword);
-    // Unreferenced in the vendor binary: the files that mention this one.
-    void showMention();
+    // Shows another file in this window (unreferenced in HandBookcase).
+    void change(tagFileItemStruct item, const QString &keyword);
+    // The files that mention this one (unreferenced in HandBookcase).
+    void procBtnLinkClicked();
     // Unreferenced in the vendor binary and empty (name ours).
     void reserved();
 
@@ -117,7 +119,13 @@ public:
     void runTTS();      // the TTS thread's body
 
 private:
-    NK2SkinButton *m_titleButtons[4];   // TTS, bookmark, option, search (EIT_CONTENT)
+// an enum here, a macro there: that way both programs come out as the vendor's
+#ifdef WIKIPEDIASEARCH
+    enum { TITLE_BUTTONS = 5 };         // TTS, save, option, link, search (EIT_CONTENT)
+#else
+#define TITLE_BUTTONS 4         // TTS, bookmark, option, search (EIT_CONTENT)
+#endif
+    NK2SkinButton *m_titleButtons[TITLE_BUTTONS];
     WSTextBrowser *m_textView;
     E_ResultType m_type;
     QString m_keyword;

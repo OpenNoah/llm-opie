@@ -1,4 +1,5 @@
 #include "wsformat.h"
+#include "wslink.h"
 #include <qregexp.h>
 #include <qtextcodec.h>
 #include <qdir.h>
