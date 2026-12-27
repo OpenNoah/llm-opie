@@ -1,0 +1,8 @@
+*.o
+*.d
+libnoah_net_manager.so
+libnoah_net_manager_old.so
+needed.*
+imports.*
+exports.*
+.paths-*

@@ -1,0 +1,8 @@
+*.o
+*.d
+libimport_captureword.so
+needed.*
+imports.*
+exports.*
+.paths-*
+*.so.1

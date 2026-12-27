@@ -1,0 +1,7 @@
+*.o
+*.d
+libeaskimg.so
+needed.*
+imports.*
+exports.*
+.paths-*

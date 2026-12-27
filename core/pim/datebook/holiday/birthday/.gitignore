@@ -1,0 +1,7 @@
+*.o
+*.d
+moc_*.cpp
+libbirthdayplugin.so.1.0.0
+needed.*
+imports.*
+exports.*

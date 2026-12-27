@@ -1,0 +1,7 @@
+*.o
+*.d
+libvideostudy.so
+needed.*
+imports.*
+exports.*
+.paths-*
