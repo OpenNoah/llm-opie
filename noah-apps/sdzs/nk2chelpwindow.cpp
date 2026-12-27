@@ -1,0 +1,129 @@
+// NK2CHelpWindow (see nk2chelpwindow.h).
+
+#include "nk2chelpwindow.h"
+#include <qlabel.h>
+#include <qlayout.h>
+#include <qpixmap.h>
+#include <qtextcodec.h>
+#include <qpe/applnk.h>
+#include <qpe/global.h>
+#include <qpe/qpeapplication.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include "ekqmsgwindow.h"
+#include "readzip.h"
+
+QString nk2_qembed_findData(const char *name);
+
+#define HELP_FILM "/help.nwo"
+
+// Vendor: sprintf(), a long path runs over the buffer
+#ifdef __mips__
+#define HELP_COMMAND(buffer, ...) sprintf(buffer, __VA_ARGS__)
+#else
+#define HELP_COMMAND(buffer, ...) snprintf(buffer, sizeof(buffer), __VA_ARGS__)
+#endif
+
+NK2CHelpWindow::NK2CHelpWindow(const QString &path, QWidget *parent, const char *name)
+    : QDialog(parent, name, TRUE, WStyle_Customize)
+{
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+    resize(192, 56);
+    setGeometry((QApplication::desktop()->width() - width()) / 2,
+                (QApplication::desktop()->height() - height()) / 2, width(), height());
+    QHBoxLayout *layout = new QHBoxLayout(this);
+    m_label = new QLabel(tr("正在打开演示文件..."), this);
+    m_label->setAlignment(AlignCenter);
+    QPixmap background(nk2_qembed_findData("POPUP_BG.png"));
+    if (!background.isNull()) {
+        setBackgroundPixmap(background);
+        m_label->setBackgroundOrigin(ParentOrigin);
+        m_label->setBackgroundPixmap(background);
+    }
+    m_label->installEventFilter(this);
+    layout->addWidget(m_label);
+    m_path = path;
+    m_size = 0;
+    m_offset = 0;
+}
+
+void NK2CHelpWindow::showEvent(QShowEvent *e)
+{
+    int x = (QApplication::desktop()->width() - width()) / 2;
+    setGeometry(x, y(), width(), height());
+    QDialog::showEvent(e);
+    startTimer(0);
+}
+
+void NK2CHelpWindow::timerEvent(QTimerEvent *)
+{
+    killTimers();
+    play();
+    accept();
+}
+
+void NK2CHelpWindow::play()
+{
+    CReadZip zip(m_path.latin1());
+    if (zip.init()) {
+        
+        if (zip.search_file(HELP_FILM, &m_offset, &m_size) != 0) {
+            m_label->setText(tr("未发现演示文件"));
+            m_label->updateGeometry();
+            m_label->repaint(0, 0, m_label->width(), m_label->height());
+            for (int i = 0; i < 40; i++)
+                usleep(100);
+            return;
+        }
+    } else {
+        m_label->setText(tr("试题包存在问题"));
+        m_label->updateGeometry();
+        for (int i = 0; i < 20; i++) {
+            m_label->repaint(0, 0, m_label->width(), m_label->height());
+            usleep(100);
+        }
+        return;
+    }
+    QString command = QString("neplayer %1 %2 %3 %4")
+                              .arg(QTextCodec::codecForName("GBK")->toUnicode(m_path.latin1()))
+                              .arg(m_offset)
+                              .arg(m_size)
+                              .arg(0);
+        printf("execute: %s\n", command.latin1());
+        Global::execute(command);
+}
+
+void NK2CHelpWindow::help(const char *path, QWidget *parent, const char *)
+{
+    Global::hideInputMethod();
+    int offset, size;
+    CReadZip zip(path);
+    if (zip.init()) {
+        
+        if (zip.search_file(HELP_FILM, &offset, &size) != 0) {
+            EKQMsgWindow w(tr("未发现演示文件"), 2000, parent);
+            w.exec();
+            return;
+        }
+    } else {
+        puts("invalid package");
+        return;
+    }
+    AppLnk player(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
+        if (player.isValid()) {
+            Global::terminate(&player);
+            QString command = QString("%1######%2######%3######%4######%5")
+                                  .arg(player.exec())
+                                  .arg(QTextCodec::codecForName("gbk")->toUnicode(path))
+                                  .arg(offset)
+                                  .arg(size)
+                                  .arg(0);
+            Global::xxExecute(command);
+        } else {
+            char command[500];
+            memset(command, 0, sizeof(command));
+            HELP_COMMAND(command, "neplayer######%s######%d######%d######%d", path, offset, size, 0);
+            Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode(command));
+        }
+}

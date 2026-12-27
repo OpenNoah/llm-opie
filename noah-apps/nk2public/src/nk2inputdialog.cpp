@@ -170,7 +170,11 @@ NK2InputDialog::NK2InputDialog( const QString &label, QWidget* parent, const cha
     f.setPointSize( 16 );
     d->lineEdit->setFont( f );
     d->lineEdit->setFrame( FALSE );
+#ifndef NK2_EARLY
     d->lineEdit->setGeometry( 19, 43, 218, 23 );
+#else
+    d->lineEdit->setGeometry( 18, 32, 218, 25 );
+#endif
     d->spinBox = new QSpinBox( d->stack );
     d->comboBox = new QComboBox( FALSE, d->stack );
     d->editComboBox = new QComboBox( TRUE, d->stack );
@@ -188,7 +192,11 @@ NK2InputDialog::NK2InputDialog( const QString &label, QWidget* parent, const cha
 
     d->ok->setFixedSize( bs );
     cancel->setFixedSize( bs );
+#ifndef NK2_EARLY
     d->ok->move( 247, 43 );
+#else
+    d->ok->move( 246, 32 );
+#endif
     cancel->hide();
 
     hbox->addStretch( 1 );

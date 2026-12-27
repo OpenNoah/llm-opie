@@ -86,6 +86,7 @@ QString NK2SkinButton::text() const
     return m_text;
 }
 
+#ifndef NK2_EARLY                   // came later: sdzs has no such function
 void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
                                const QPixmap &disabled)
 {
@@ -95,6 +96,7 @@ void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
     if (m_captionButton)
         emit repaintTitleBar();
 }
+#endif
 
 void NK2SkinButton::click(QPoint p)
 {

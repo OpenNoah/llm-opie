@@ -643,10 +643,12 @@ NK2MessageBox::NK2MessageBox( const QString& caption,
     setCaption( caption );
     setText( text );
     setIcon( icon );
+#ifndef NK2_EARLY
     // RE: vendor delta: white text.
     QPalette pal( palette() );
     pal.setColor( QColorGroup::Foreground, white );
     setPalette( pal );
+#endif
 }
 
 
@@ -665,8 +667,6 @@ int NK2MessageBox::s_iCloseTime = 0;	// RE: vendor delta
 static QString * translatedTextAboutQt = 0;
 
 // (padding: keeps the CHECK_PTR line numbers of the vendor source)
-
-
 
 
 

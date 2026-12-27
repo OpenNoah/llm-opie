@@ -86,6 +86,7 @@ QString NK2SkinButton::text() const
     return m_text;
 }
 
+#ifndef NK2_NO_SETICONSET           // the program read has a copy without it
 void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
                                const QPixmap &disabled)
 {
@@ -95,6 +96,7 @@ void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
     if (m_captionButton)
         emit repaintTitleBar();
 }
+#endif
 
 void NK2SkinButton::click(QPoint p)
 {
