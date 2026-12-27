@@ -640,6 +640,40 @@ void noahNotSupported( QWidget *parent )
     shown = FALSE;
 }
 
+/* Lines of up to 32 columns, a Chinese character has two: a message box
+ * does not break plain text, and the screen has 320 pixels. */
+static QString lines( const QString &s )
+{
+    QString out;
+    int column = 0;
+    for ( int i = 0; i < (int)s.length(); i++ ) {
+        const bool wide = s[i].unicode() >= 0x2e80;
+        int n = wide ? 2 : 1;           /* a word stays in one piece */
+        if ( !wide && ( i == 0 || s[i] == ' ' || s[i - 1] == ' ' || s[i - 1].unicode() >= 0x2e80 ) )
+            for ( int k = i + 1; k < (int)s.length() && s[k] != ' ' && s[k].unicode() < 0x2e80; k++ )
+                n++;
+        const ushort u = s[i].unicode();        /* not these at the start of a line */
+        if ( column + n > 32 && u != 0x3002 && u != 0xff0c && u != 0x3001 && u != 0xff1b && u != 0xff09 ) {
+            out += '\n';
+            column = 0;
+        }
+        if ( column == 0 && s[i] == ' ' )
+            continue;
+        out += s[i];
+        column += wide ? 2 : 1;
+    }
+    return out;
+}
+
+void noahLeftOut( QWidget *parent, const QString &does, const QString &why )
+{
+    qDebug( "left out of this port: %s", does.utf8().data() );
+    QMessageBox::warning( parent, QString::fromUtf8( "功能已移除" ),
+        lines( QString::fromUtf8( "原机作用：" ) + does ) + "\n\n" +
+        lines( QString::fromUtf8( "移除原因：" ) + why ),
+        QString::fromUtf8( "确定" ) );
+}
+
 extern "C" void noahCNotSupported()
 {
     noahNotSupported();

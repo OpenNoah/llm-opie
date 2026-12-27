@@ -16,6 +16,9 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_PORT
+    void closeEvent(QCloseEvent *e);
+#endif
 
 protected slots:
     void respondButton(int id);

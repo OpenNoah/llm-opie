@@ -11,11 +11,56 @@
 #include <qtextbrowser.h>
 #include <qapplication.h>
 #include <opie2/odebug.h>
+#ifndef NOAH_HOST_PORT
 #include "vendorkeys.h"
+#endif
 #include "deletepointer.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 using namespace Opie::Core;
 
+#ifdef NOAH_HOST_PORT
+// Ports: none of the shell commands, a message for each button.
+void WiFiDlg::respondButton(int id)
+{
+    static const struct {
+        const char *does;
+        const char *why;
+    } tests[14] = {
+        { "接通无线模块的电源（写 /proc/jz/gpio）。",
+          "电脑没有这种电源开关。" },
+        { "卸载并重新加载 Marvell 8686 无线网卡的内核驱动（rmmod、insmod），设置地区代码。",
+          "它会更换系统内核的模块，可能使电脑死机。" },
+        { "搜索无线网络，检查工厂四个测试热点的信号强度。",
+          "它需要原机的无线网卡，而且工厂的热点不在这里。" },
+        { "让无线模块进入深度睡眠，再按一次唤醒。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "连接工厂的测试热点 1，取得地址，并启动测速程序 endpoint。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "连接工厂的测试热点 2，取得地址，并启动测速程序 endpoint。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "连接工厂的测试热点 3，取得地址，并启动测速程序 endpoint。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "连接工厂的测试热点 4，取得地址，并启动测速程序 endpoint。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "打开或关闭无线网卡的省电模式。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "把无线网卡改为 Ad-Hoc 模式，连接参考机，用 ping 和 iperf 测速。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+        { "停用无线网卡，卸载驱动并切断电源。",
+          "它会中断您电脑的网络连接。" },
+        { "搜索第一组生产线热点，检查信号强度。",
+          "它需要原机的无线网卡，而且工厂的热点不在这里。" },
+        { "搜索第二组生产线热点，检查信号强度。",
+          "它需要原机的无线网卡，而且工厂的热点不在这里。" },
+        { "把本机设为 Ad-Hoc 参考机：固定地址，并启动 iperf 服务器。",
+          "它会修改您电脑的网络设置，甚至中断网络连接。" },
+    };
+
+    if (id >= 0 && id < 14)
+        noahLeftOut(this, tr(tests[id].does), tr(tests[id].why));
+}
+#else
 #define APPEND(text) m_text = m_text + tr(text)
 
 // One of the four access points for the throughput test
@@ -410,6 +455,8 @@ int WiFiDlg::read_Adhoc_Info()
     return 2;
 }
 
+#endif
+
 WiFiDlg::WiFiDlg(QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, name, modal, f, hasTaskBar)
 {
@@ -528,6 +575,7 @@ WiFiDlg::~WiFiDlg()
     DELETE(m_layout);
 }
 
+#ifndef NOAH_HOST_PORT
 // The result of iperf: 3 Mbits/sec and more is good. vendor: looks at the digit before the point only.
 int WiFiDlg::read_Adhoc_throughput(int *found)
 {
@@ -614,6 +662,8 @@ int WiFiDlg::read_Ip_Info()
     fclose(fp);
     return 2;
 }
+
+#endif
 
 // RE: nothing calls it, the name is not known.
 void WiFiDlg::unused()

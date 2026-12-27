@@ -53,8 +53,11 @@ QString noahUnpackBase( const QString &base );
  * launcher entry's command) on @file.  FALSE if there is no native
  * build of the program. */
 bool noahLaunch( const QString &exec, const QString &file );
-/* The popup for what host builds do not do. */
 class QWidget;
+/* A message in place of something dangerous that is not compiled in: what it
+ * @does on the device and @why it is not done here. */
+void noahLeftOut( QWidget *parent, const QString &does, const QString &why );
+/* The popup for what host builds do not do. */
 void noahNotSupported( QWidget *parent = 0 );   /* 0: the active window */
 /* Whether the program of command @exec has a native build; if not, the
  * popup says so. */

@@ -155,6 +155,11 @@ KeyTstDlg::KeyTstDlg(QWidget *parent, const char *name, bool modal, WFlags f)
     m_layout->addWidget(m_quit);
 
     showMaximized();
+#ifdef NOAH_HOST_PORT                   // all of the menu's window, which may be larger
+    if (parent)
+        setGeometry(parent->topLevelWidget()->frameGeometry());
+    m_letters->setAlignment(AlignCenter);
+#endif
 }
 
 KeyTstDlg::~KeyTstDlg()
@@ -330,6 +335,9 @@ void KeyTstDlg::keyPressEvent(QKeyEvent *e)
     case Key_M:
         m_keyM->toggle();
         break;
+#ifdef NOAH_HOST_PORT                   // the PC keyboard's own
+    case Key_Period:
+#endif
     case Key_Apostrophe:
         m_keyDot->toggle();
         break;

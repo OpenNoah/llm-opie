@@ -32,13 +32,15 @@ void MyButton::drawButton(QPainter *p)
     else
         p->fillRect(0, 0, w, h, QBrush(QColor(61, 180, 243)));
 
-#ifndef __mips__
+#ifdef NOAH_HOST_PORT
     if (!pixmap())
         return;
-#endif
+    QPixmap picture(*pixmap());
+#else
     QPixmap picture(*pixmap());         // vendor: used before the test
     if (!pixmap())
         return;
+#endif
     int pw = picture.width();
     int ph = picture.height();
     int x = 0;

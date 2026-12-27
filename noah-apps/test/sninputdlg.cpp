@@ -14,12 +14,15 @@
 #include <qpe/global.h>
 #include "sninput.h"
 #include "deletepointer.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
+#ifndef NOAH_HOST_PORT
 // libserialnum.so
 extern "C" {
 int getserialnum(char *serial);
 int setserialnum(const char *serial);
 }
+#endif
 
 static const unsigned int s_crcTable[256] = {
     0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f,
@@ -134,6 +137,7 @@ void SnInputDlg::keyPressEvent(QKeyEvent *e)
             accept();
             return;
         }
+#ifndef NOAH_HOST_PORT                  // never here: only a saved number ends the editing
         int result = CheckKeyFile();
         QString text;
         switch (result) {
@@ -157,6 +161,7 @@ void SnInputDlg::keyPressEvent(QKeyEvent *e)
         QTimer::singleShot(1500, &box, SLOT(reject()));
         box.exec();
         accept();
+#endif
     } else {
         m_keys[0] = m_keys[1];
         m_keys[1] = m_keys[2];
@@ -186,8 +191,13 @@ void SnInputDlg::saveSn()
         m_serial = m_input->text();
         const char *serial = m_serial.latin1();
         printf("save serialNum is %s\n", serial);
+#ifdef NOAH_HOST_PORT
+        noahLeftOut(this, tr("把序列号写入原机的闪存。"),
+                    tr("它会直接写入存储设备，而且这个版本没有序列号。输入的号码校验正确，但没有保存。"));
+#else
         setserialnum(serial);
         changeState();
+#endif
     }
     accept();
 }
@@ -204,9 +214,11 @@ SnInputDlg::~SnInputDlg()
 
 void SnInputDlg::initSn()
 {
+#ifndef NOAH_HOST_PORT                  // ports have none: the default is shown
     char *serial = new char[20];
     getserialnum(serial);
     m_serial = serial;
+#endif
 
     int length = 0;
     QRegExp digits(QString::fromLatin1("[0-9]*"));
@@ -214,9 +226,12 @@ void SnInputDlg::initSn()
     printf("num length is %d\n", length);
     if (length != s_length || !CheckSN(m_serial))
         m_serial = s_default + "1";
+#ifndef NOAH_HOST_PORT
     delete serial;                                          // vendor: delete [] is missing
+#endif
 }
 
+#ifndef NOAH_HOST_PORT
 // extsn.bin has 512 bytes: 16 not looked at, the old number, 4 not looked at, the new number, 36 not looked at,
 // two sums, 24 bytes that follow from the two numbers and the sums.
 // 0: no file, 1: cannot be read, 2: not valid for this device, 3: the new number is set
@@ -325,6 +340,8 @@ int SnInputDlg::CheckKeyFile()
     return 3;
 }
 
+#endif
+
 bool SnInputDlg::CheckSN(QString serial)
 {
     QString check = serial.left(10);
@@ -341,6 +358,7 @@ bool SnInputDlg::CheckSN(QString serial)
     return true;
 }
 
+#ifndef NOAH_HOST_PORT
 // The first line of a list of all files with this name.
 QString SnInputDlg::searchFile()
 {
@@ -362,6 +380,8 @@ QString SnInputDlg::searchFile()
         line = "";
     return line;
 }
+
+#endif
 
 void SnInputDlg::changeState()
 {

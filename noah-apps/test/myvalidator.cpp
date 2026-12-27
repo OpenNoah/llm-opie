@@ -2,6 +2,10 @@
 #include "myvalidator.h"
 #include <qregexp.h>
 #include <opie2/odebug.h>
+#ifdef NOAH_HOST_PORT                   // without libopiecore2
+#undef onp1000debug
+#define onp1000debug Opie::Core::ondDebug()
+#endif
 
 using namespace Opie::Core;
 

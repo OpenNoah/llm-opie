@@ -11,7 +11,11 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_PORT
+    void mouseReleaseEvent(QMouseEvent *e);
+#else
     void mousePressEvent(QMouseEvent *e);
+#endif
 
 private:
     int m_point;

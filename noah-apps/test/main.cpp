@@ -14,6 +14,8 @@ int main(int argc, char **argv)
     QPEApplication::grabKeyboard();
     app.exec();
     QPEApplication::ungrabKeyboard();
+#ifndef NOAH_HOST_PORT              // ports: a message instead, MainWidget::closeEvent()
     system("reboot");           // RE: always, when the test is left
+#endif
     return 0;
 }

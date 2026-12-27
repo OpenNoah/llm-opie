@@ -2,7 +2,16 @@
 #include "sdcarddlg.h"
 #include <qlabel.h>
 #include <qlayout.h>
+#ifdef NOAH_HOST_PORT
+#include <qdir.h>
+// as the port's file manager: a card is there when /mnt/mmc has something in it
+static int readSdcState()
+{
+    return QDir("/mnt/mmc").count() > 2;
+}
+#else
 #include "../../noah-libs/libnp1000_test_lib/np1x00_test_lib.h"
+#endif
 #include "deletepointer.h"
 
 SdcardDlg::SdcardDlg(QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar)

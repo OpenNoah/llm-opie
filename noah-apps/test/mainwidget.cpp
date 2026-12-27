@@ -4,6 +4,10 @@
 #include <qbuttongroup.h>
 #include <qlayout.h>
 #include <opie2/odebug.h>
+#ifdef NOAH_HOST_PORT                   // without libopiecore2
+#undef onp1000debug
+#define onp1000debug Opie::Core::ondDebug()
+#endif
 #include "electricdlg.h"
 #include "frequencydlg.h"
 #include "editiondlg.h"
@@ -15,6 +19,7 @@
 #include "keytstdlg.h"
 #include "checksumdlg.h"
 #include "deletepointer.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 using namespace Opie::Core;
 
@@ -37,7 +42,9 @@ MainWidget::MainWidget(QWidget *parent, const char *name, WFlags f, bool hasTask
     m_lcd = new QPushButton(tr("LCD测试"), m_group);
     m_wifi = new QPushButton(tr("WiFi测试"), m_group);
     m_sn = new QPushButton(tr("序列号输入"), m_group);
+#ifndef NOAH_HOST_PORT                  // shown in ports: it writes nothing there
     m_sn->hide();       // RE: the serial number test cannot be reached from here
+#endif
 
     m_electric->setMinimumWidth(100);
     m_frequency->setMinimumWidth(100);
@@ -92,13 +99,23 @@ void MainWidget::respondButton(int id)
 {
     switch (id) {
     case 0: {
+#ifdef NOAH_HOST_PORT
+        noahLeftOut(this, tr("每秒读取一次电池电压和充电器状态。"),
+                    tr("它读取原机的电源驱动 /dev/jz-pw 和 /proc/jz/udc，本机没有。"));
+#else
         ElectricDlg dlg(this, 0, TRUE, 0, true);
         dlg.exec(false);
+#endif
         break;
     }
     case 1: {
+#ifdef NOAH_HOST_PORT
+        noahLeftOut(this, tr("显示原机处理器的主频。"),
+                    tr("它读取原机内核才有的 /proc/jz 文件，本机没有。"));
+#else
         FrequencyDlg dlg(this, 0, TRUE, 0, true);
         dlg.exec(false);
+#endif
         break;
     }
     case 2: {
@@ -107,8 +124,13 @@ void MainWidget::respondButton(int id)
         break;
     }
     case 3: {
+#ifdef NOAH_HOST_PORT
+        noahLeftOut(this, tr("读取闪存各分区，与保存的校验值比较。"),
+                    tr("它通过 /dev/mem 直接操作闪存控制器，在本机上可能损坏系统。"));
+#else
         CheckSumDlg dlg(this, 0, TRUE, 0, true);
         dlg.exec(false);
+#endif
         break;
     }
     case 4: {
@@ -155,3 +177,12 @@ void MainWidget::keyPressEvent(QKeyEvent *e)
     else
         QWidget::keyPressEvent(e);
 }
+
+#ifdef NOAH_HOST_PORT
+void MainWidget::closeEvent(QCloseEvent *e)
+{
+    noahLeftOut(this, tr("退出测试程序时，总是重新启动机器（reboot）。"),
+                tr("会重新启动您的电脑，未保存的内容将丢失。现在只退出程序。"));
+    NMQWidget::closeEvent(e);
+}
+#endif
