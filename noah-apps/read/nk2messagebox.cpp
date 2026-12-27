@@ -1232,7 +1232,7 @@ bool NK2MessageBox::query( const QString &caption,
   \sa warning(), critical()
 */
 
-// (padding: keeps the CHECK_PTR line numbers of the vendor source)
+#line 1304 "src/nk2messagebox.cpp"
 
 
 
