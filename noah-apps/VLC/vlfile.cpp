@@ -78,16 +78,24 @@ void cleanMountNode()
     sprintf(buf, "umount %s*", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
 #endif
+#ifdef NOAH_HOST_ROOTFS
+    noahRemoveAll(gs_isonode);
+#else
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
+#endif
     losetuploop();
 }
 
 void createMountRoot()
 {
     char buf[500];      /* as in cleanMountNode */
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(gs_isonode);
+#else
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 void readRecentFromFile()
@@ -113,9 +121,13 @@ public:
     {
         cleanMountNode();
         saveRecentToFile();
+#ifdef NOAH_HOST_ROOTFS
+        noahRemoveAll(VLC_TEMP_DIR);
+#else
         char buf[500];
         sprintf(buf, "rm -rf %s*", VLC_TEMP_DIR.latin1());
         system(NOAH_SHELL_C( buf ));
+#endif
     }
 };
 

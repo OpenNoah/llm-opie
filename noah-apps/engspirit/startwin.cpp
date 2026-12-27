@@ -33,6 +33,7 @@
 #include "newcreate.h"
 #include "qtextformat.h"
 #include "qpetsoundplayer.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 IsMp4OnIdle_t p_IsMp4OnIdle;
 DestroyMp4Media_t p_DestroyMp4Media;
@@ -185,16 +186,36 @@ void T_start_win::btn_start()
 {
     FILE *fp;
     if ((fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/noah_pet.reset" ), "r")) != NULL)
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/Settings/pe/petData");
+#else
         system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
+#endif
 
     if (pet_load() == 0) {
         game_property_list *w = new game_property_list();
         w->show();
     } else {
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/Settings/pe/petData");
+#else
         system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
+#endif
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/Settings/pe/homeData");
+#else
         system(NOAH_SHELL_C( "rm /Settings/pe/homeData" ));
+#endif
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/Settings/pe/resData");
+#else
         system(NOAH_SHELL_C( "rm /Settings/pe/resData" ));
+#endif
+#ifdef NOAH_HOST_ROOTFS
+        noahRemove("/Settings/pe/armsData");
+#else
         system(NOAH_SHELL_C( "rm /Settings/pe/armsData" ));
+#endif
         new_create_tip *w = new new_create_tip();
         w->show();
     }

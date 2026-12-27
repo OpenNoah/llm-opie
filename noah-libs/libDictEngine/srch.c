@@ -240,7 +240,9 @@ void SRCH_GiveUpSearch(void)
         return;
     }
     s_srchStop = 1;
+#ifndef NOAH_HOST_PORT          /* host builds start no find; this would end the user's */
     system(" killall -9 find ");
+#endif
     printf("=========SRCH_GiveUpSearch====%d==========\n", s_srchStop);
 }
 

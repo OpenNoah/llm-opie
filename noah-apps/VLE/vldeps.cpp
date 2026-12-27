@@ -196,11 +196,15 @@ void VLPackage::readPackageInfo()
                 fi.lastModified().time().msec());
         m_strMountDir = gs_isonode;         /* "/mnt/vleiso/" */
         m_strMountDir += QString(tsbuf);
+#ifdef NOAH_HOST_ROOTFS
+        noahMakeDirs(m_strMountDir);
+#else
         {
             char buf[500];
             sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
             system(NOAH_SHELL_C( buf ));
         }
+#endif
         mountISO();
         QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
         QFileInfo fi2(infoPath);

@@ -352,6 +352,7 @@ void DMVParseISO9660::loadConfigInfo()
     }
 }
 
+#ifndef NOAH_HOST_ROOTFS
 void DMVParseISO9660::umountAllLoop()
 {
     char cmd[500];
@@ -360,6 +361,7 @@ void DMVParseISO9660::umountAllLoop()
         system(cmd);
     }
 }
+#endif
 
 bool DMVParseISO9660::setDir(QString dir)
 {

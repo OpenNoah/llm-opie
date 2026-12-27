@@ -1,7 +1,7 @@
 /* noahfileops.h - file operations of vendor apps done with libc calls, for
  * host-native builds (noah-qws; compiled with -DNOAH_HOST_ROOTFS).
  *
- * The vendor's file manager runs /bin/rm, mv, cp and find through
+ * The vendor's programs run rm, mv, cp, mkdir and find through
  * system(); on a host those commands, with a file name in them that the
  * shell or the path translation reads differently, would work on the
  * host's own files.  These take device paths (as the vendor code has
@@ -18,7 +18,7 @@
 #include <qstringlist.h>
 #include <qcstring.h>
 
-/* rm -rf path */
+/* rm -rf path; refused for a top-level directory */
 int noahRemove( const QString &path );
 /* mv -f path dir */
 int noahMove( const QString &path, const QString &dir );
@@ -28,6 +28,14 @@ int noahCopy( const QString &path, const QString &target );
 int noahRename( const QString &from, const QString &to );
 /* mkdir(2), mode 0777 */
 int noahMakeDir( const QString &path );
+/* mkdir -p path */
+int noahMakeDirs( const QString &path );
+/* rm -rf prefix*: what is in prefix's directory and has a name that starts
+ * like the rest of it ("/tmp/vle/": all but the hidden files).  Refused for
+ * all of a top-level directory ("/tmp/"). */
+int noahRemoveAll( const QString &prefix );
+/* touch -r from to */
+int noahCopyTimes( const QString &from, const QString &to );
 /* find dir -name pattern: device paths, in find's order */
 QStringList noahFind( const QString &dir, const QString &pattern );
 

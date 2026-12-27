@@ -23,6 +23,7 @@
 #include <sys/time.h>       /* gettimeofday */
 #include <qdatetime.h>
 #include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 /* ------------------------------------------------------------------ */
 /* path/dir globals (VLM dynsym @0x6deaf0..0x6deb0c), built in definition
@@ -99,6 +100,12 @@ void showMainWindow(const char* path)
 /* ------------------------------------------------------------------ */
 void createDefautDir()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(VLM_DEFAULT_DIR);
+    noahMakeDirs(VLM_TEMP_DIR);
+    noahMakeDirs(CONFIG_PATH);
+    noahMakeDirs(VLM_PASTEPICTURE_DIR);
+#else
     /* The codec is looked up once per directory (three calls in the
      * vendor). */
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_DEFAULT_DIR);
@@ -115,6 +122,7 @@ void createDefautDir()
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLM_PASTEPICTURE_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
     system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 /* The three functions below are for debugging; nobody calls them and

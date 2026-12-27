@@ -51,6 +51,7 @@
 #include <sys/stat.h>
 #include <qpe/noahrootfs.h>
 #include "noahdirwatch.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 NMSaveFileView * NMSaveFileDialog::fileView = 0;
 
@@ -82,8 +83,12 @@ void NMSaveFileView::del()
 	if ( QMessageBox::warning( this, tr( "Delete" ), tr( "Are you sure?" ),
 				tr( "Yes" ), tr( "No" ) ) == 0 ) {
 		for ( QStringList::Iterator it = fl.begin(); it != fl.end(); ++it ) {
+#ifdef NOAH_HOST_ROOTFS
+			err = noahRemove( *it );
+#else
 			cmd = "/bin/rm -rf \"" + (*it) + "\"";
 			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 			if ( err != 0 ) {
 				QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ),
 					tr( "Ok" ) );
@@ -284,8 +289,12 @@ void NMSaveFileView::paste()
 
 		// Directories are copied recursively with cp.
 		if ( QFileInfo( (*it) ).isDir() ) {
+#ifdef NOAH_HOST_ROOTFS
+			err = noahCopy( *it, dest );
+#else
 			cmd = "/bin/cp -fpR \"" + (*it) + "\" " + "\"" + dest + "\"";
 			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 		} else if ( !copyFile( dest, (*it) ) ) {
 			err = -1;
 		} else {
@@ -694,15 +703,23 @@ QPixmap NMSaveFileItem::drawThumbnail( const QFileInfo & file )
 		thumb.convertFromImage( image.smoothScale( size, newHeight ) );
 
 		if ( !cachedFile.dir().exists() ) {
+#ifdef NOAH_HOST_ROOTFS
+			noahMakeDirs( cachedFile.dirPath() );
+#else
 			QString cmd = "/bin/mkdir -p \"" + cachedFile.dirPath() + "\"";
 			system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 		}
 
 		if ( thumb.save( cachedFile.filePath(), QPixmap::imageFormat( file.filePath() ), 70 ) ) {
 			// make thumbnail modify time the same as the image
+#ifdef NOAH_HOST_ROOTFS
+			noahCopyTimes( file.filePath(), cachedFile.filePath() );
+#else
 			QString cmd = "/bin/touch -r \"" + file.filePath() + "\" " +
 				"\"" + cachedFile.filePath() + "\"";
 			system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 		}
 
 		return thumb;
@@ -841,10 +858,15 @@ void NMSaveFileView::cut()
 	QStringList newflist;
 	newflist.clear();
 
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( cd );
+	noahMakeDir( cd );
+#else
 	cmd = "rm -rf " + cd;
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
 	cmd = "mkdir " + cd;
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 
 	// The names of the files to cut.
 	NMSaveFileItem * item;
@@ -868,8 +890,12 @@ void NMSaveFileView::cut()
 
 		newflist += dest;
 
+#ifdef NOAH_HOST_ROOTFS
+		err = noahMove( *it, cd );
+#else
 		cmd = "/bin/mv -f \"" + (*it) + "\" " + "\"" + dest + "\"";
 		err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 
 		if ( err != 0 ) {
 			QMessageBox::warning( this, tr( "Cut file" ), tr( "Cut failed!" ),
@@ -1033,7 +1059,11 @@ int NMSaveFileItem::launch()
 void NMSaveFileView::copy()
 {
 	// Cut files are not kept any longer than necessary.
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( "/tmp/qpemoving" );
+#else
 	system( NOAH_SHELL_C( "rm -rf /tmp/qpemoving" ) );
+#endif
 
 	NMSaveFileItem * i;
 
@@ -1137,8 +1167,12 @@ void NMSaveFileDialog::ButtonClicked( WindowDecorationInterface::Button button )
 
 void NMSaveFileDialog::cleanUp()
 {
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( "/tmp/filebrowserThumbnailCache" );
+#else
 	QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 }
 
 

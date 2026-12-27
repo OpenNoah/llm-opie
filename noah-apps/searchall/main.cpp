@@ -263,11 +263,15 @@ int KSInit()
         if (!parentDir.isReadable()) {
             parentDir.mkdir(parent);
             sync();
+#ifndef NOAH_NO_SYNC            /* the device's flash */
             system("cat /proc/jz/ssfdc");
+#endif
         }
         configDir.mkdir(config);
         sync();
+#ifndef NOAH_NO_SYNC            /* the device's flash */
         system("cat /proc/jz/ssfdc");
+#endif
     }
     config = config + "/" + "KS_config.conf";
     {

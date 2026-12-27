@@ -218,6 +218,8 @@ static bool outsideOf( const QCString &from, const QCString &to )
 
 int noahRemove( const QString &path )
 {
+    if ( QStringList::split( '/', path ).count() < 2 )
+        return EPERM;           /* "/tmp", "/mnt": never all of it */
     QCString p;
     const int rc = resolve( path, p );
     return rc ? rc : removeTree( p );
@@ -278,6 +280,69 @@ int noahMakeDir( const QString &path )
     if ( rc )
         return rc;
     return mkdir( p, 0777 ) == 0 ? 0 : errno;
+}
+
+int noahMakeDirs( const QString &path )
+{
+    const QStringList names = QStringList::split( '/', path );
+    if ( path[0] != '/' || names.isEmpty() )
+        return EPERM;
+    QString p;
+    for ( QStringList::ConstIterator it = names.begin(); it != names.end(); ++it ) {
+        p += "/" + *it;
+        const int rc = noahMakeDir( p );
+        if ( rc && rc != EEXIST )
+            return rc;
+    }
+    struct stat st;
+    if ( stat( QFile::encodeName( p ), &st ) != 0 )
+        return errno;
+    return S_ISDIR( st.st_mode ) ? 0 : ENOTDIR;
+}
+
+int noahRemoveAll( const QString &prefix )
+{
+    const int slash = prefix.findRev( '/' );
+    const QString dir = prefix.left( slash );
+    if ( slash < 1 || prefix[0] != '/' ||
+         ( slash == (int)prefix.length() - 1 && QStringList::split( '/', dir ).count() < 2 ) )
+        return EPERM;
+    const QCString start = prefix.mid( slash + 1 ).utf8();
+    QCString p;
+    int rc = resolve( dir, p );
+    if ( rc )
+        return rc;
+    struct stat st;
+    if ( lstat( p, &st ) != 0 )
+        return errno == ENOENT ? 0 : errno;
+    if ( !S_ISDIR( st.st_mode ) )
+        return ENOTDIR;
+    QStrList names;
+    rc = entries( p, names );
+    for ( const char *n = names.first(); n; n = names.next() ) {
+        if ( qstrncmp( n, start.data(), start.length() ) != 0 ||
+             ( start.isEmpty() && n[0] == '.' ) )
+            continue;
+        const int e = removeTree( join( p, n ) );
+        if ( !rc )
+            rc = e;
+    }
+    return rc;
+}
+
+int noahCopyTimes( const QString &from, const QString &to )
+{
+    QCString f, t;
+    struct stat st;
+    int rc = resolve( from, f );
+    if ( !rc )
+        rc = resolve( to, t );
+    if ( rc )
+        return rc;
+    if ( stat( f, &st ) != 0 )
+        return errno;
+    copyTimes( t, st );
+    return 0;
 }
 
 /* --- ISO 9660 images --- */

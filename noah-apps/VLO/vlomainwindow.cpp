@@ -45,6 +45,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>           /* sync */
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 extern QString VLO_DEFAULT_DIR;      /* vlfree.cpp, 0x5d7974 */
 extern QString VLO_TEMP_DIR;         /* 0x5d797c */
@@ -60,6 +61,11 @@ VLOMainWindow* g_pMainWindow;   /* 0x5d79a0 */
 
 void createDefautDir()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(VLO_DEFAULT_DIR);
+    noahMakeDirs(VLO_TEMP_DIR);
+    noahMakeDirs(CONFIG_PATH);
+#else
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLO_DEFAULT_DIR);
     char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
@@ -70,6 +76,7 @@ void createDefautDir()
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
     system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 /* The TU's static initialiser 0x53320C builds these. s_nk2pubPath (nk2pub.h) is

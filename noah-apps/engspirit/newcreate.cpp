@@ -60,6 +60,7 @@
 #include "room.h"
 #include "nsrfile.h"
 #include "newcreate.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 /* .bss 0x73ab90..0x73abb8, in definition order (g++ 4.1 lays out a TU's
  * globals in definition order; __ioinit at 0x73abb8). The object starts at
@@ -979,12 +980,28 @@ void new_create_tip::btn_down_click()
 
 void game_property_list::tip_ok()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove("/Settings/pe/petData");
+#else
     system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
+#endif
     NsrFile *nsr = get_nsrhandle();
     nsr->reset();
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove("/Settings/pe/homeData");
+#else
     system(NOAH_SHELL_C( "rm /Settings/pe/homeData" ));
+#endif
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove("/Settings/pe/resData");
+#else
     system(NOAH_SHELL_C( "rm /Settings/pe/resData" ));
+#endif
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove("/Settings/pe/armsData");
+#else
     system(NOAH_SHELL_C( "rm /Settings/pe/armsData" ));
+#endif
     new_create_tip *w = new new_create_tip();
     w->show();
     delete this;

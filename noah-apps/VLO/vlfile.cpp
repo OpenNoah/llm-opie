@@ -103,8 +103,12 @@ QStringList* getRecentList()          /* @0x4c26a0 — returns &s_recentList */
 void createMountRoot()                /* @0x4c281c */
 {
     char buf[500];      /* as in cleanMountNode */
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(gs_isonode);
+#else
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 /* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
@@ -128,8 +132,12 @@ void cleanMountNode()                 /* @0x4c2744 */
     sprintf(buf, "umount %s*", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
 #endif
+#ifdef NOAH_HOST_ROOTFS
+    noahRemoveAll(gs_isonode);
+#else
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
     system(NOAH_SHELL_C( buf ));
+#endif
     losetuploop();
 }
 
@@ -174,9 +182,13 @@ public:
     {
         cleanMountNode();
         saveRecentToFile();
+#ifdef NOAH_HOST_ROOTFS
+        noahRemoveAll(VLO_TEMP_DIR);
+#else
         char buf[500];  /* the vendor frame (552 B) fits 497..504 */
         sprintf(buf, "rm -rf %s*", VLO_TEMP_DIR.latin1());
         system(NOAH_SHELL_C( buf ));
+#endif
     }
 };
 

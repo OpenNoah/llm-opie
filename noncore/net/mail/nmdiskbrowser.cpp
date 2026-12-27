@@ -27,6 +27,7 @@
 #include <signal.h>
 #include <unistd.h>
 #include <errno.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 NMDiskView *NMDiskBrowser::fileView = 0;
 
@@ -521,8 +522,12 @@ void NMDiskBrowser::updateDirMenu()
 
 void NMDiskBrowser::cleanUp()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove( "/tmp/filebrowserThumbnailCache" );
+#else
     QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
     system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 }
 
 QString NMDiskBrowser::GetButtonImageSrc( WindowDecorationInterface::Button button, int state ) const

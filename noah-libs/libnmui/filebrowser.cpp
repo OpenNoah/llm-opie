@@ -42,6 +42,7 @@
 #include <sys/stat.h>
 #include <qpe/noahrootfs.h>
 #include "noahdirwatch.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 NMFileView * NMFileBrowser::fileView = 0;
 
@@ -426,8 +427,12 @@ void NMFileView::del()
 	if ( QMessageBox::warning( this, tr( "Delete" ), tr( "Are you sure?" ),
 				tr( "Yes" ), tr( "No" ) ) == 0 ) {
 		for ( QStringList::Iterator it = fl.begin(); it != fl.end(); ++it ) {
+#ifdef NOAH_HOST_ROOTFS
+			err = noahRemove( *it );
+#else
 			cmd = "/bin/rm -rf \"" + (*it) + "\"";
 			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 			if ( err != 0 ) {
 				QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ),
 					tr( "Ok" ) );
@@ -502,8 +507,12 @@ void NMFileView::paste()
 
 		// Directories are copied recursively with cp.
 		if ( QFileInfo( (*it) ).isDir() ) {
+#ifdef NOAH_HOST_ROOTFS
+			err = noahCopy( *it, dest );
+#else
 			cmd = "/bin/cp -fpR \"" + (*it) + "\" " + "\"" + dest + "\"";
 			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 		} else if ( !copyFile( dest, (*it) ) ) {
 			err = -1;
 		} else {
@@ -623,10 +632,15 @@ void NMFileView::cut()
 	QStringList newflist;
 	newflist.clear();
 
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( cd );
+	noahMakeDir( cd );
+#else
 	cmd = "rm -rf " + cd;
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
 	cmd = "mkdir " + cd;
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 
 	// The names of the files to cut.
 	NMFileItem * item;
@@ -650,8 +664,12 @@ void NMFileView::cut()
 
 		newflist += dest;
 
+#ifdef NOAH_HOST_ROOTFS
+		err = noahMove( *it, cd );
+#else
 		cmd = "/bin/mv -f \"" + (*it) + "\" " + "\"" + dest + "\"";
 		err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 
 		if ( err != 0 ) {
 			QMessageBox::warning( this, tr( "Cut file" ), tr( "Cut failed!" ),
@@ -738,7 +756,11 @@ NMFileItem::NMFileItem( QListView * parent, const QFileInfo & fi )
 void NMFileView::copy()
 {
 	// Cut files are not kept any longer than necessary.
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( "/tmp/qpemoving" );
+#else
 	system( NOAH_SHELL_C( "rm -rf /tmp/qpemoving" ) );
+#endif
 
 	NMFileItem * i;
 
@@ -1012,8 +1034,12 @@ NMFileBrowser::~NMFileBrowser()
 
 void NMFileBrowser::cleanUp()
 {
+#ifdef NOAH_HOST_ROOTFS
+	noahRemove( "/tmp/filebrowserThumbnailCache" );
+#else
 	QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
 	system( NOAH_SHELL_C( cmd.local8Bit() ) );
+#endif
 }
 
 

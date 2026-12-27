@@ -39,6 +39,7 @@
 
 #include <stdlib.h>
 #include "noahrootfs.h"
+#include "noahfileops.h"
 
 int AppLnk::lastId = 5000;
 
@@ -66,7 +67,11 @@ static bool prepareDirectories(const QString& lf)
     if ( !QFile::exists(lf) ) {
   // May need to create directories
   QFileInfo fi(lf);
+#ifdef NOAH_HOST_ROOTFS
+  if ( noahMakeDirs( fi.dirPath(TRUE) ) )
+#else
   if ( system(NOAH_SHELL_C( ("mkdir -p "+fi.dirPath(TRUE)) )) )
+#endif
       return FALSE;
     }
     return TRUE;

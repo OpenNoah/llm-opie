@@ -19,6 +19,7 @@
 #include "sysset.h"
 #include "startwin.h"
 #include "pecommon.h"
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 CaptureSysKey *Sg_co_key;
 
@@ -28,9 +29,13 @@ int main(int argc, char **argv)
     a.setDefaultCodec(QTextCodec::codecForName("gbk"));
 
     QCString dir("/mnt/UsrDisk/学习/宠物创世纪");
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(QTextCodec::codecForName("gbk")->toUnicode(dir));
+#else
     char cmd[500];
     sprintf(cmd, "test -d %s || mkdir -p %s", (const char *)dir, (const char *)dir);
     system(NOAH_SHELL_C( cmd ));
+#endif
 
     FILE *fp;
 

@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 #define GBK_DEFAULTDIR  "/mnt/UsrDisk/\xd1\xa7\xcf\xb0/\xc0\xed\xbb\xaf\xca\xb5\xd1\xe9\xca\xd2/" \
                         "\xbb\xaf\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2/"
@@ -56,6 +57,11 @@ void showMainWindow(const char* path)
 
 void createDefautDir()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahMakeDirs(VLC_DEFAULT_DIR);
+    noahMakeDirs(VLC_TEMP_DIR);
+    noahMakeDirs(CONFIG_PATH);
+#else
     /* The codec is looked up once per directory (three calls in the
      * vendor). */
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLC_DEFAULT_DIR);
@@ -68,4 +74,5 @@ void createDefautDir()
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
     system(NOAH_SHELL_C( buf ));
+#endif
 }

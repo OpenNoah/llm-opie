@@ -24,6 +24,7 @@
 #include "qpeapplication.h"
 #include "dmshostinit.h"
 #include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>   /* empty on the device */
 
 void createProcess(char *name, const char *arg);
 int detect_Process(char *name);
@@ -174,10 +175,16 @@ int DMS::istmpFile(const char *name)
 #endif
 }
 
+#endif
+
 void DMS::loadDMS()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahLaunch("dms", m_176);
+#else
     if (detect_Process("dms") != 1)
         createProcess("dms", m_176.latin1());
+#endif
     if (parent()) {
         QEvent e(QEvent::WindowActivate);
         QApplication::sendEvent(parent(), &e);
@@ -186,6 +193,7 @@ void DMS::loadDMS()
     m_169 = false;
 }
 
+#ifndef NOAH_HOST_ROOTFS
 int detect_Process(char *name)
 {
     char cmd[HOST_TEXT(128)];
@@ -235,11 +243,14 @@ void DMS::resizeEvent(QResizeEvent *e)
     QWidget::resizeEvent(e);
 }
 
+#endif
+
 void DMS::polish()
 {
     QWidget::polish();
 }
 
+#ifndef NOAH_HOST_ROOTFS
 void createProcess(char *name, const char *arg)
 {
     pid_t pid = fork();
