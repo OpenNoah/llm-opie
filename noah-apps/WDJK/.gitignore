@@ -1,0 +1,9 @@
+*.o
+*.d
+moc_*.cpp
+nk2pics_p.h
+WDJK
+needed.*
+imports.*
+exports.*
+.paths-*
