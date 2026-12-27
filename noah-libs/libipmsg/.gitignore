@@ -1,0 +1,7 @@
+*.o
+*.d
+libipmsg.so*
+needed.*
+imports.*
+exports.*
+.paths-*

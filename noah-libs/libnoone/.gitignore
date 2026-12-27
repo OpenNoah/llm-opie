@@ -1,0 +1,8 @@
+*.o
+*.d
+libnoone.so*
+needed.*
+imports.*
+exports.*
+.paths-*
+moc_*.cpp

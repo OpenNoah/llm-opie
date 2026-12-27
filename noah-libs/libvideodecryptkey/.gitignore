@@ -1,0 +1,7 @@
+*.o
+*.d
+libvideodecryptkey.so*
+needed.*
+imports.*
+exports.*
+.paths-*

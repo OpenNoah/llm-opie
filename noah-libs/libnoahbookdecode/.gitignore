@@ -1,0 +1,7 @@
+*.o
+*.d
+libnoahbookdecode.so*
+needed.*
+imports.*
+exports.*
+.paths-*

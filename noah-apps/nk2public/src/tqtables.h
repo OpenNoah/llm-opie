@@ -38,7 +38,8 @@ static const unsigned char tq_sbox[256] = {
 /* RE: unused; exactly 32 characters, so the array has no terminating zero. */
 static const char tq_alphabet[32] = "123456789ABCDEFGHIJKLMNOPQRSTUVW";
 
-/* The 32 characters of a registration code (buildRecode). */
-static const char tq_regalpha[] = "FABCYEHIJ7KL4M5NGOPDQSUVRWXZ3T69";
+/* The 32 characters of a registration code (buildRecode). Without the closing zero: in the vendor's
+   files the CRC table of tqkey.c starts four bytes earlier than with it. */
+static const char tq_regalpha[32] = "FABCYEHIJ7KL4M5NGOPDQSUVRWXZ3T69";
 
 #endif

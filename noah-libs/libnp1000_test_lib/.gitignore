@@ -1,0 +1,8 @@
+*.o
+*.d
+qtpalmtop/
+rootfs/
+needed.*
+imports.*
+exports.*
+.paths-*

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""vendorkeys.py FIRMWARE HEADER: writes HEADER with texts of the vendor's programs that name a person.
+"""vendorkeys.py FIRMWARE HEADER: writes HEADER with texts of the vendor's programs that name a person or are
+a network's password.
 
 The texts are not in this repository. They are read from the firmware of the user's own device
 (FIRMWARE: the root of the unpacked file system, as in app.mk), found by their neighbours in .rodata and
 never printed. HEADER is generated; do not commit it.
-Today that is only the About box of cnchess (it has an address).
+Today that is the About box of cnchess (it has an address), and the name and the password of the network that
+libipmsg makes.
 
 For each value NAME the header has NAME and NAME_FOUND (1: from the firmware, 0: placeholder). A value that is
 not found gets its placeholder, and one line says so. HEADER is only written if it changes.
@@ -15,6 +17,7 @@ import struct
 import sys
 
 BIN = 'mnt/ProgFS/QtPalmtop/bin/'
+LIB = 'mnt/ProgFS/QtPalmtop/lib/'
 
 
 def rodata(firmware, name):
@@ -34,6 +37,28 @@ def rodata(firmware, name):
     raise ValueError(name + ': no .rodata')
 
 
+def symbol(firmware, name, wanted):
+    """The bytes of a data symbol of a little endian ELF32 file."""
+    with open(os.path.join(firmware, name), 'rb') as f:
+        elf = f.read()
+    if elf[:6] != b'\x7fELF\x01\x01':
+        raise ValueError(name + ': not a little endian ELF32 file')
+    shoff, = struct.unpack_from('<I', elf, 32)
+    entsize, count = struct.unpack_from('<2H', elf, 46)
+    heads = [struct.unpack_from('<10I', elf, shoff + i * entsize) for i in range(count)]
+    for h in heads:
+        if h[1] != 11:                          # SHT_DYNSYM
+            continue
+        names = heads[h[6]][4]
+        for at in range(h[4], h[4] + h[5], 16):
+            text, value, size, _, _, section = struct.unpack_from('<3I2BH', elf, at)
+            start = names + text
+            if elf[start:elf.index(b'\0', start)] == wanted and 0 < section < count:
+                offset = heads[section][4] + value - heads[section][3]
+                return elf[offset:offset + size]
+    raise ValueError('%s: no %s' % (name, wanted.decode()))
+
+
 def only(pattern, data, what):
     found = re.findall(pattern, data, re.S)
     if len(found) != 1:
@@ -47,8 +72,18 @@ def cnchess_about(firmware):
     return '"' + ''.join('\\%03o' % c for c in value) + '"'
 
 
+def text_array(wanted):
+    """lib/libipmsg.so: a char array that holds a text."""
+    def read(firmware):
+        value = symbol(firmware, LIB + 'libipmsg.so', wanted).rstrip(b'\0')
+        return '"' + ''.join('\\%03o' % c for c in value) + '"'
+    return read
+
+
 VALUES = [
     ('CNCHESS_ABOUT', 'text of the About box, in GBK (cnchess)', cnchess_about, '"cnchess"'),
+    ('IPMSG_ESSGROUP', 'name of the network (libipmsg)', text_array(b'g_essgroup'), '"noah"'),
+    ('IPMSG_ESSPASSWORD', 'its password (libipmsg)', text_array(b'g_esspassword'), '""'),
 ]
 
 
