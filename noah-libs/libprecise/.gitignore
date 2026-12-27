@@ -1,0 +1,7 @@
+*.o
+*.d
+libprecise.so*
+needed.*
+imports.*
+exports.*
+.paths-*
