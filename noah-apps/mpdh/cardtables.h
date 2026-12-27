@@ -45,7 +45,7 @@ static const char *const cardKeys[CARD_KEYS] = {
 };
 
 // The icons of the fields in the editor.
-static QString cardIcons[CARD_FIELDS] = {
+static const QString cardIcons[CARD_FIELDS] = {
     "edtype.png", "edname.png", "edmobile.png", "edhometel.png", "edqq.png", "edemail.png",
     "boke.png", "MSN.png", "edbirthd.png", "edpicture.png", "edaddress.png", "edremark.png"
 };

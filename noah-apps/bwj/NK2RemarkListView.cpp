@@ -184,6 +184,13 @@ void NK2RemarkListView::NK2RemarkDelCurRec()
 // The record is deleted in a copy of the database, which also works on a full disk.
 void NK2RemarkListView::NK2PimDelRecForFull()
 {
+#ifndef __mips__
+    // vendor bug: a second deletion within a second finds an empty list
+    if (!currentItem()) {
+        m_deleting->hide();
+        return;
+    }
+#endif
     unsigned long id = currentItem()->text(2).toUInt();
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(REMARK_DB, REMARK_TABLE, id);

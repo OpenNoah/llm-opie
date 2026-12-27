@@ -1,72 +1,20 @@
-#include <qlabel.h>
-#include <qmessagebox.h>
-#include <stdlib.h>
+#include <qregexp.h>
+#include <qheader.h>
+#include <qpe/qpeapplication.h>
+#include <nk2pimdo.h>
+#include <qimage.h>
 #include <qpixmap.h>
 #include <qtimer.h>
-#include <qpe/qpeapplication.h>
+#include <string>               // not needed; with it the compiler makes the same code as the vendor's
 #include "NK2Card.h"
 #include <qdialog.h>            // not needed; with it the compiler makes the same code as the vendor's
-#include <string>               // not needed; with it the compiler makes the same code as the vendor's
 #include "NK2CardListView.h"
 #include <qfileinfo.h>
+#include <stdlib.h>
 #include "NK2CardEditor.h"
-#include <qregexp.h>
 #include "NK2CardScanRec.h"
-#include <qheader.h>
-#include <qimage.h>
-#include <nk2pimdo.h>
-
-// The field that belongs to each of cardNumbers.
-static const int numberFields[CARD_NUMBERS] = { 2, 3, 4, 5, 6, 7 };
-void NK2CardListView::DealWithScanRecKey(int key)
-{
-    switch (key) {
-    case NK2CardScanRec::New:
-        NK2CardNewRecord();
-        break;
-    case NK2CardScanRec::Amend:
-        NK2CardAmendCurRec();
-        break;
-    case NK2CardScanRec::Delete:
-        NK2CardDelCurRec();
-        break;
-    }
-}
-
-void NK2CardListView::NK2CardAmendCurRec()
-{
-    if (childCount() == 0)
-        return;
-    unsigned long id = currentItem()->text(3).toUInt();
-    QValueList<PimRecordCell> record = ReadRecordData(id);
-    NK2CardEditor dlg(record, parentWidget(), 0, TRUE);
-    dlg.showMaximized();
-    dlg.setCaption(tr("修改"));
-    dlg.exec(FALSE);
-    if (dlg.result() == QDialog::Accepted) {
-        QValueList<PimRecordCell> edited = dlg.get_PimRecord();
-        SaveCardRecord(id, edited);
-        emit DataBaseChaged();
-    }
-}
-
-void NK2CardListView::NK2CardNewRecord()
-{
-    QValueList<PimRecordCell> record = initRecordData();
-    NK2CardEditor dlg(record, parentWidget(), 0, TRUE);
-    dlg.showMaximized();
-    dlg.setCaption(tr("添加"));
-    dlg.exec(FALSE);
-    if (dlg.result() == QDialog::Accepted) {
-        QValueList<PimRecordCell> edited = dlg.get_PimRecord();
-        SaveCardRecord(-1, edited);
-        emit DataBaseChaged();
-    }
-}
-
-NK2CardListView::~NK2CardListView()
-{
-}
+#include <qlabel.h>
+#include <qmessagebox.h>
 
 NK2CardListView::NK2CardListView(QWidget *parent, const char *name)
     : QListView(parent, name)
@@ -91,6 +39,59 @@ NK2CardListView::NK2CardListView(QWidget *parent, const char *name)
     m_deleting->setFrameStyle(QFrame::WinPanel | QFrame::Raised);
     m_deleting->move(100, 60);
     m_deleting->hide();
+}
+
+// The record is deleted in a copy of the database, which also works on a full disk.
+void NK2CardListView::NK2PimDelRecForFull()
+{
+#ifndef __mips__
+    // vendor bug: a second deletion within a second finds an empty list
+    if (!currentItem()) {
+        m_deleting->hide();
+        return;
+    }
+#endif
+    unsigned long id = currentItem()->text(3).toUInt();
+    sqlite3_close(ptDBHandle);
+    NK2PimDelRecInRam(CARD_DB, CARD_TABLE, id);
+    sqlite3_open(CARD_DB, &ptDBHandle);
+    if (m_deleting)
+        m_deleting->hide();
+    emit DataBaseChaged();
+}
+
+void NK2CardListView::NK2CardDelCurRec()
+{
+    if (childCount() == 0)
+        return;
+    m_deleting->show();
+    QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));
+}
+
+void NK2CardListView::clickCardScanRecord()
+{
+    ToNK2CardScanRecord(currentItem());
+}
+
+// The field that belongs to each of cardNumbers.
+static const int numberFields[CARD_NUMBERS] = { 2, 3, 4, 5, 6, 7 };
+void NK2CardListView::DealWithScanRecKey(int key)
+{
+    switch (key) {
+    case NK2CardScanRec::New:
+        NK2CardNewRecord();
+        break;
+    case NK2CardScanRec::Amend:
+        NK2CardAmendCurRec();
+        break;
+    case NK2CardScanRec::Delete:
+        NK2CardDelCurRec();
+        break;
+    }
+}
+
+NK2CardListView::~NK2CardListView()
+{
 }
 
 QValueList<PimRecordCell> NK2CardListView::initRecordData()
@@ -136,9 +137,18 @@ void NK2CardListView::showOneRecordTitle(unsigned long id)
     item->setText(3, QString::number(id));
 }
 
-void NK2CardListView::clickCardScanRecord()
+void NK2CardListView::NK2CardNewRecord()
 {
-    ToNK2CardScanRecord(currentItem());
+    QValueList<PimRecordCell> record = initRecordData();
+    NK2CardEditor dlg(record, parentWidget(), 0, TRUE);
+    dlg.showMaximized();
+    dlg.setCaption(tr("添加"));
+    dlg.exec(FALSE);
+    if (dlg.result() == QDialog::Accepted) {
+        QValueList<PimRecordCell> edited = dlg.get_PimRecord();
+        SaveCardRecord(-1, edited);
+        emit DataBaseChaged();
+    }
 }
 
 void NK2CardListView::NK2CardListShow(const QValueList<int> &list)
@@ -152,23 +162,33 @@ void NK2CardListView::NK2CardListShow(const QValueList<int> &list)
     setCurrentItem(firstChild());
 }
 
-void NK2CardListView::NK2CardDelCurRec()
+// The twelve columns of a record.
+QStringList NK2CardListView::getCurRecordData(unsigned long id)
 {
-    if (childCount() == 0)
-        return;
-    m_deleting->show();
-    QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));
-}
-
-void NK2CardListView::resizeEvent(QResizeEvent *e)
-{
-    if (!e)
-        return;
-    QListView::resizeEvent(e);
-    int w = width() - 164;
-    setColumnWidth(0, 72);
-    setColumnWidth(1, w);
-    setColumnWidth(2, 72);
+    QStringList list;
+    char **table;
+    int rows, columns;
+    char *sql = sqlite3_mprintf("SELECT * FROM %q WHERE OID=%u;", CARD_TABLE, (unsigned int)id);
+    int r = sqlite3_get_table(ptDBHandle, sql, &table, &rows, &columns, 0);
+#ifndef __mips__
+    // vendor bug: without such a record the table ends before these entries
+    if (r == SQLITE_OK && rows < 1) {
+        for (int i = 0; i < CARD_FIELDS; i++)
+            list.append("");
+    } else
+#endif
+    if (r == SQLITE_OK) {
+        for (int i = 0; i < CARD_FIELDS; i++)
+            list.append(QString::fromUtf8(table[columns + i]));
+    }
+    sqlite3_free(sql);
+    sqlite3_free_table(table);
+    QString date = list[8];
+    if (!date.isEmpty() || date.find('/') > 0) {
+        date.replace(QRegExp("/"), "-");
+        list[8] = date;
+    }
+    return list;
 }
 
 void NK2CardListView::ToNK2CardScanRecord(QListViewItem *item)
@@ -182,47 +202,6 @@ void NK2CardListView::ToNK2CardScanRecord(QListViewItem *item)
         connect(&dlg, SIGNAL(NK2CardScanRecKey(int)), this, SLOT(DealWithScanRecKey(int)));
         dlg.exec(FALSE);
     }
-}
-
-QValueList<PimRecordCell> NK2CardListView::ReadRecordData(unsigned long id)
-{
-    QValueList<PimRecordCell> record;
-    QStringList data = getCurRecordData(id);
-    QStringList kinds;
-    for (int i = 1; i < CARD_KINDS; i++)
-        kinds.append(qApp->translate(CARD_TABLE, cardKinds[i]));
-    record.append(PimRecordCell(PimCombo, cardIcons[0], data[0], kinds));
-    record.append(PimRecordCell(PimName, cardIcons[1], data[1]));
-    record.append(PimRecordCell(PimMobile, cardIcons[2], data[2]));
-    record.append(PimRecordCell(PimHomeTel, cardIcons[3], data[3]));
-    record.append(PimRecordCell(PimQQ, cardIcons[4], data[4]));
-    record.append(PimRecordCell(PimEmail, cardIcons[5], data[5]));
-    record.append(PimRecordCell(PimBlog, cardIcons[6], data[6]));
-    record.append(PimRecordCell(PimMSN, cardIcons[7], data[7]));
-    record.append(PimRecordCell(PimDate, cardIcons[8], data[8]));
-    record.append(PimRecordCell(PimPicture, cardIcons[9], data[9]));
-    record.append(PimRecordCell(PimAddress, cardIcons[10], data[10]));
-    record.append(PimRecordCell(PimRemark, cardIcons[11], data[11]));
-    return record;
-}
-
-// The record is deleted in a copy of the database, which also works on a full disk.
-void NK2CardListView::NK2PimDelRecForFull()
-{
-#ifndef __mips__
-    // vendor bug: a second deletion within a second finds an empty list
-    if (!currentItem()) {
-        m_deleting->hide();
-        return;
-    }
-#endif
-    unsigned long id = currentItem()->text(3).toUInt();
-    sqlite3_close(ptDBHandle);
-    NK2PimDelRecInRam(CARD_DB, CARD_TABLE, id);
-    sqlite3_open(CARD_DB, &ptDBHandle);
-    if (m_deleting)
-        m_deleting->hide();
-    emit DataBaseChaged();
 }
 
 // id < 0: a new record.
@@ -271,33 +250,43 @@ void NK2CardListView::SaveCardRecord(long id, QValueList<PimRecordCell> &record)
     }
 }
 
-// The twelve columns of a record.
-QStringList NK2CardListView::getCurRecordData(unsigned long id)
+void NK2CardListView::NK2CardAmendCurRec()
 {
-    QStringList list;
-    char **table;
-    int rows, columns;
-    char *sql = sqlite3_mprintf("SELECT * FROM %q WHERE OID=%u;", CARD_TABLE, (unsigned int)id);
-    int r = sqlite3_get_table(ptDBHandle, sql, &table, &rows, &columns, 0);
-#ifndef __mips__
-    // vendor bug: without such a record the table ends before these entries
-    if (r == SQLITE_OK && rows < 1) {
-        for (int i = 0; i < CARD_FIELDS; i++)
-            list.append("");
-    } else
-#endif
-    if (r == SQLITE_OK) {
-        for (int i = 0; i < CARD_FIELDS; i++)
-            list.append(QString::fromUtf8(table[columns + i]));
+    if (childCount() == 0)
+        return;
+    unsigned long id = currentItem()->text(3).toUInt();
+    QValueList<PimRecordCell> record = ReadRecordData(id);
+    NK2CardEditor dlg(record, parentWidget(), 0, TRUE);
+    dlg.showMaximized();
+    dlg.setCaption(tr("修改"));
+    dlg.exec(FALSE);
+    if (dlg.result() == QDialog::Accepted) {
+        QValueList<PimRecordCell> edited = dlg.get_PimRecord();
+        SaveCardRecord(id, edited);
+        emit DataBaseChaged();
     }
-    sqlite3_free(sql);
-    sqlite3_free_table(table);
-    QString date = list[8];
-    if (!date.isEmpty() || date.find('/') > 0) {
-        date.replace(QRegExp("/"), "-");
-        list[8] = date;
-    }
-    return list;
+}
+
+QValueList<PimRecordCell> NK2CardListView::ReadRecordData(unsigned long id)
+{
+    QValueList<PimRecordCell> record;
+    QStringList data = getCurRecordData(id);
+    QStringList kinds;
+    for (int i = 1; i < CARD_KINDS; i++)
+        kinds.append(qApp->translate(CARD_TABLE, cardKinds[i]));
+    record.append(PimRecordCell(PimCombo, cardIcons[0], data[0], kinds));
+    record.append(PimRecordCell(PimName, cardIcons[1], data[1]));
+    record.append(PimRecordCell(PimMobile, cardIcons[2], data[2]));
+    record.append(PimRecordCell(PimHomeTel, cardIcons[3], data[3]));
+    record.append(PimRecordCell(PimQQ, cardIcons[4], data[4]));
+    record.append(PimRecordCell(PimEmail, cardIcons[5], data[5]));
+    record.append(PimRecordCell(PimBlog, cardIcons[6], data[6]));
+    record.append(PimRecordCell(PimMSN, cardIcons[7], data[7]));
+    record.append(PimRecordCell(PimDate, cardIcons[8], data[8]));
+    record.append(PimRecordCell(PimPicture, cardIcons[9], data[9]));
+    record.append(PimRecordCell(PimAddress, cardIcons[10], data[10]));
+    record.append(PimRecordCell(PimRemark, cardIcons[11], data[11]));
+    return record;
 }
 
 void NK2CardListView::showDBErrorMessage(long error)
@@ -309,4 +298,15 @@ void NK2CardListView::showDBErrorMessage(long error)
         QTimer::singleShot(3000, &box, SLOT(close()));
         box.exec();
     }
+}
+
+void NK2CardListView::resizeEvent(QResizeEvent *e)
+{
+    if (!e)
+        return;
+    QListView::resizeEvent(e);
+    int w = width() - 164;
+    setColumnWidth(0, 72);
+    setColumnWidth(1, w);
+    setColumnWidth(2, 72);
 }

@@ -71,7 +71,6 @@ PELineEdit::PELineEdit(QWidget *parent, const char *name)
     : QLineEdit(parent, name)
 {
     m_hint = "";
-    setFrame(FALSE);
     m_focus = FALSE;
     setInvalidedContent(FALSE);
     connect(this, SIGNAL(textChanged(const QString &)), this, SLOT(tosetInvalidedContent()));

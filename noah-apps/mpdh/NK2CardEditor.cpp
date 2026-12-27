@@ -1,47 +1,36 @@
-#include <qscrollbar.h>
-#include <qimage.h>
-#include <qlabel.h>
-#include <qlayout.h>
-#include "NK2CardEditor.h"
-#include <stdio.h>              // not needed; with it the compiler makes the same code as the vendor's
-#include <qpe/qpeapplication.h>
-#include "pelineeditpic.h"
-#include "pelineeditdate.h"
-#include <qtimer.h>
-#include "pelineedit.h"
-#include "NK2Card.h"
-#include <stdlib.h>
-#include <qfont.h>
-#include "pecombobox.h"
 #include <qpixmap.h>
-#include "pescrollview.h"
-#include "NK2PimSelectPic.h"
+#include <qimage.h>
+#include <qscrollbar.h>
+#include <qlabel.h>
+#include <qpe/qpeapplication.h>
 #include <qmessagebox.h>
+#include <qlayout.h>
+#include "pecombobox.h"
+#include "pescrollview.h"
+#include <qtimer.h>
+#include "NK2CardEditor.h"
+#include "pelineedit.h"
+#include <qfont.h>
+#include <stdio.h>              // not needed; with it the compiler makes the same code as the vendor's
+#include <stdlib.h>
+#include "pelineeditdate.h"
+#include "pelineeditpic.h"
+#include "NK2Card.h"
+#include "NK2PimSelectPic.h"
 
-void NK2CardEditor::showNoName()
+void NK2CardEditor::to_SavePimRecord()
 {
-    QMessageBox box(tr("提示"), tr("姓名不能为空！"), QMessageBox::Information,
-                    QMessageBox::Yes | QMessageBox::Default, 0, 0, this);
-    box.setButtonText(QMessageBox::Yes, tr("确定"));
-    QTimer::singleShot(1000, &box, SLOT(close()));
-    box.exec();
-}
-
-#define ICON(name) (QString(getenv("OPIEDIR")) + "/pics/np1000/pimimages/titleicon/" + name)
-
-QImage NK2CardEditor::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    QImage image;
-    bool pressed = (state & 1) && (state & 2);
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        image = QImage(pressed ? ICON("save_clk.png") : ICON("save.png"));
-        break;
-    case WindowDecorationInterface::ExtraB:
-        image = QImage(pressed ? ICON("clear_clk.png") : ICON("clear.png"));
-        break;
+    if (!pimEdited()) {
+        close();
+        return;
     }
-    return image;
+    if (nameExist()) {
+        savePimRecord();
+        close();
+        setResult(Accepted);
+    } else {
+        showNoName();
+    }
 }
 
 NK2CardEditor::NK2CardEditor(const QValueList<PimRecordCell> &record, QWidget *parent, const char *name, bool modal,
@@ -62,6 +51,23 @@ NK2CardEditor::NK2CardEditor(const QValueList<PimRecordCell> &record, QWidget *p
     m_layout->addWidget(m_scroll);
     m_children = m_page->children();
     ((QWidget *)((QObjectList *)m_children)->at(2))->setFocus();
+}
+
+#define ICON(name) (QString(getenv("OPIEDIR")) + "/pics/np1000/pimimages/titleicon/" + name)
+
+QImage NK2CardEditor::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    QImage image;
+    bool pressed = (state & 1) && (state & 2);
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        image = QImage(pressed ? ICON("save_clk.png") : ICON("save.png"));
+        break;
+    case WindowDecorationInterface::ExtraB:
+        image = QImage(pressed ? ICON("clear_clk.png") : ICON("clear.png"));
+        break;
+    }
+    return image;
 }
 
 void NK2CardEditor::clearEditRecord()
@@ -100,6 +106,15 @@ void NK2CardEditor::clearEditRecord()
     }
 }
 
+void NK2CardEditor::to_ClearEditRecord()
+{
+    QMessageBox box(tr("提示"), tr("清空当前内容？"), QMessageBox::Information, QMessageBox::Yes, QMessageBox::No, 0, this);
+    box.setButtonText(QMessageBox::Yes, tr("是"));
+    box.setButtonText(QMessageBox::No, tr("否"));
+    if (box.exec() == QMessageBox::Yes)
+        clearEditRecord();
+}
+
 void NK2CardEditor::activated_Ph(int index)
 {
     if (index == 1) {
@@ -118,17 +133,134 @@ void NK2CardEditor::activated_Ph(int index)
     update();
 }
 
-NK2CardEditor::~NK2CardEditor()
+void NK2CardEditor::savePimRecord()
 {
+    m_cleared = FALSE;
+    m_children = m_page->children();
+    for (uint i = 0; i < m_count; i++) {
+        m_type = m_record[i].getType();
+        switch (m_type) {
+        case PimDate:
+            m_date = (PELineEditDate *)((QObjectList *)m_children)->at(2 * i + 2);
+            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_date->text());
+            m_date->setEdited(FALSE);
+            break;
+        case PimPicture:
+            m_picture = (PELineEditPic *)((QObjectList *)m_children)->at(2 * i + 2);
+            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_file);
+            m_picture->setEdited(FALSE);
+            break;
+        case PimCombo:
+            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
+            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_combo->currentText(), m_record[i].getList());
+            m_combo->setEdited(FALSE);
+            break;
+        default:
+            m_line = (PELineEdit *)((QObjectList *)m_children)->at(2 * i + 2);
+            if (m_line->edited())
+                m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_line->text());
+            m_line->setEdited(FALSE);
+            break;
+        }
+    }
 }
 
-void NK2CardEditor::to_ClearEditRecord()
+QString NK2CardEditor::GetButtonTip(WindowDecorationInterface::Button b)
 {
-    QMessageBox box(tr("提示"), tr("清空当前内容？"), QMessageBox::Information, QMessageBox::Yes, QMessageBox::No, 0, this);
-    box.setButtonText(QMessageBox::Yes, tr("是"));
-    box.setButtonText(QMessageBox::No, tr("否"));
-    if (box.exec() == QMessageBox::Yes)
-        clearEditRecord();
+    QString tip("");
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        tip = tr("保存");
+        break;
+    case WindowDecorationInterface::ExtraB:
+        tip = tr("清空");
+        break;
+    default:
+        tip = NMTitleButtonsInterface::GetButtonTip(b);
+        break;
+    }
+    return tip;
+}
+
+QValueList<PimRecordCell> NK2CardEditor::get_PimRecord() const
+{
+    return m_record;
+}
+
+bool NK2CardEditor::pimEdited()
+{
+    m_children = m_page->children();
+    for (uint i = 0; i < m_count; i++) {
+        m_type = m_record[i].getType();
+        switch (m_type) {
+        case PimDate:
+            m_date = (PELineEditDate *)((QObjectList *)m_children)->at(2 * i + 2);
+            if (m_date->edited())
+                return TRUE;
+            break;
+        case PimPicture:
+            m_picture = (PELineEditPic *)((QObjectList *)m_children)->at(2 * i + 2);
+            if (m_picture->edited())
+                return TRUE;
+            break;
+        case PimCombo:
+            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
+            if (m_combo->edited())
+                return TRUE;
+            break;
+        default:
+            m_line = (PELineEdit *)((QObjectList *)m_children)->at(2 * i + 2);
+            if (m_line->edited())
+                return TRUE;
+            break;
+        }
+    }
+    return m_cleared;
+}
+
+void NK2CardEditor::resizeEvent(QResizeEvent *e)
+{
+    if (!e)
+        return;
+    QDialog::resizeEvent(e);
+    m_page->setFixedWidth(m_scroll->width() - 15);
+}
+
+void NK2CardEditor::createEditChildWidget()
+{
+    m_scroll = new PEScrollView(this);
+    m_scroll->setResizePolicy(QScrollView::AutoOneFit);
+    m_scroll->setFrameStyle(QFrame::NoFrame);
+    m_scroll->setVScrollBarMode(QScrollView::AlwaysOn);
+    m_scroll->setHScrollBarMode(QScrollView::AlwaysOff);
+    m_page = new QWidget(m_scroll->viewport());
+    m_scroll->addChild(m_page);
+    addChildInContainer();
+    m_scroll->verticalScrollBar()->setLineStep(24);
+}
+
+// TRUE: there is a name.
+bool NK2CardEditor::nameExist()
+{
+    m_children = m_page->children();
+    m_line = (PELineEdit *)((QObjectList *)m_children)->at(4);
+    if (m_line->text().isEmpty())
+        return FALSE;
+    return m_line->invalidedContent() == FALSE;
+}
+
+void NK2CardEditor::picSelected(const QString &file)
+{
+    m_file = file;
+    m_picture->setEdited(TRUE);
+    update();
+}
+
+void NK2CardEditor::keyPressEvent(QKeyEvent *e)
+{
+    if (!e || e->key() == Key_Escape)
+        return;
+    QDialog::keyPressEvent(e);
 }
 
 // The keys that the edit widgets pass on: moves the focus and scrolls.
@@ -176,142 +308,29 @@ void NK2CardEditor::dealwithKeyPress(long key)
     }
 }
 
-QString NK2CardEditor::GetButtonTip(WindowDecorationInterface::Button b)
+NK2CardEditor::~NK2CardEditor()
 {
-    QString tip("");
+}
+
+void NK2CardEditor::ButtonClicked(WindowDecorationInterface::Button b)
+{
     switch (b) {
     case WindowDecorationInterface::ExtraA:
-        tip = tr("保存");
+        to_SavePimRecord();
         break;
     case WindowDecorationInterface::ExtraB:
-        tip = tr("清空");
-        break;
-    default:
-        tip = NMTitleButtonsInterface::GetButtonTip(b);
+        to_ClearEditRecord();
         break;
     }
-    return tip;
 }
 
-QValueList<PimRecordCell> NK2CardEditor::get_PimRecord() const
+void NK2CardEditor::showNoName()
 {
-    return m_record;
-}
-
-// TRUE: there is a name.
-bool NK2CardEditor::nameExist()
-{
-    m_children = m_page->children();
-    m_line = (PELineEdit *)((QObjectList *)m_children)->at(4);
-    if (m_line->text().isEmpty())
-        return FALSE;
-    return m_line->invalidedContent() == FALSE;
-}
-
-void NK2CardEditor::to_SavePimRecord()
-{
-    if (!pimEdited()) {
-        close();
-        return;
-    }
-    if (nameExist()) {
-        savePimRecord();
-        close();
-        setResult(Accepted);
-    } else {
-        showNoName();
-    }
-}
-
-void NK2CardEditor::picSelected(const QString &file)
-{
-    m_file = file;
-    m_picture->setEdited(TRUE);
-    update();
-}
-
-void NK2CardEditor::resizeEvent(QResizeEvent *e)
-{
-    if (!e)
-        return;
-    QDialog::resizeEvent(e);
-    m_page->setFixedWidth(m_scroll->width() - 15);
-}
-
-bool NK2CardEditor::pimEdited()
-{
-    m_children = m_page->children();
-    for (uint i = 0; i < m_count; i++) {
-        m_type = m_record[i].getType();
-        switch (m_type) {
-        case PimDate:
-            m_date = (PELineEditDate *)((QObjectList *)m_children)->at(2 * i + 2);
-            if (m_date->edited())
-                return TRUE;
-            break;
-        case PimPicture:
-            m_picture = (PELineEditPic *)((QObjectList *)m_children)->at(2 * i + 2);
-            if (m_picture->edited())
-                return TRUE;
-            break;
-        case PimCombo:
-            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
-            if (m_combo->edited())
-                return TRUE;
-            break;
-        default:
-            m_line = (PELineEdit *)((QObjectList *)m_children)->at(2 * i + 2);
-            if (m_line->edited())
-                return TRUE;
-            break;
-        }
-    }
-    return m_cleared;
-}
-
-void NK2CardEditor::createEditChildWidget()
-{
-    m_scroll = new PEScrollView(this);
-    m_scroll->setResizePolicy(QScrollView::AutoOneFit);
-    m_scroll->setFrameStyle(QFrame::NoFrame);
-    m_scroll->setVScrollBarMode(QScrollView::AlwaysOn);
-    m_scroll->setHScrollBarMode(QScrollView::AlwaysOff);
-    m_page = new QWidget(m_scroll->viewport());
-    m_scroll->addChild(m_page);
-    addChildInContainer();
-    m_scroll->verticalScrollBar()->setLineStep(24);
-}
-
-void NK2CardEditor::savePimRecord()
-{
-    m_cleared = FALSE;
-    m_children = m_page->children();
-    for (uint i = 0; i < m_count; i++) {
-        m_type = m_record[i].getType();
-        switch (m_type) {
-        case PimDate:
-            m_date = (PELineEditDate *)((QObjectList *)m_children)->at(2 * i + 2);
-            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_date->text());
-            m_date->setEdited(FALSE);
-            break;
-        case PimPicture:
-            m_picture = (PELineEditPic *)((QObjectList *)m_children)->at(2 * i + 2);
-            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_file);
-            m_picture->setEdited(FALSE);
-            break;
-        case PimCombo:
-            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
-            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_combo->currentText(), m_record[i].getList());
-            m_combo->setEdited(FALSE);
-            break;
-        default:
-            m_line = (PELineEdit *)((QObjectList *)m_children)->at(2 * i + 2);
-            if (m_line->edited())
-                m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_line->text());
-            m_line->setEdited(FALSE);
-            break;
-        }
-    }
+    QMessageBox box(tr("提示"), tr("姓名不能为空！"), QMessageBox::Information,
+                    QMessageBox::Yes | QMessageBox::Default, 0, 0, this);
+    box.setButtonText(QMessageBox::Yes, tr("确定"));
+    QTimer::singleShot(1000, &box, SLOT(close()));
+    box.exec();
 }
 
 void NK2CardEditor::closeEvent(QCloseEvent *e)
@@ -341,13 +360,6 @@ void NK2CardEditor::closeEvent(QCloseEvent *e)
         setResult(Rejected);
         break;
     }
-}
-
-void NK2CardEditor::keyPressEvent(QKeyEvent *e)
-{
-    if (!e || e->key() == Key_Escape)
-        return;
-    QDialog::keyPressEvent(e);
 }
 
 // An icon and an edit widget for every field. The picture comes before the blog on the
@@ -488,17 +500,5 @@ void NK2CardEditor::addChildInContainer()
             break;
         }
         }
-    }
-}
-
-void NK2CardEditor::ButtonClicked(WindowDecorationInterface::Button b)
-{
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        to_SavePimRecord();
-        break;
-    case WindowDecorationInterface::ExtraB:
-        to_ClearEditRecord();
-        break;
     }
 }

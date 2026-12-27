@@ -1,31 +1,26 @@
 #include <stdlib.h>
-#include <qdir.h>
 #include <qtimer.h>
-#include "petextview.h"         // not needed; with it the compiler makes the same code as the vendor's
-#include "NK2CardListView.h"
 #include <qimage.h>
-#include <qlayout.h>
 #include <qmessagebox.h>
-#include <qpe/qpeapplication.h>
-#include "NK2Card.h"
+#include <qlayout.h>
+#include "petextview.h"         // not needed; with it the compiler makes the same code as the vendor's
 #include "NK2CardFind.h"
-#include "mylistview.h"         // not needed; with it the compiler makes the same code as the vendor's
+#include <qdir.h>
+#include "NK2CardListView.h"
+#include "NK2Card.h"
 #include <qfile.h>
 #include "NK2CardSetup.h"
+#include <qpe/qpeapplication.h>
+#include "mylistview.h"         // not needed; with it the compiler makes the same code as the vendor's
 
-NK2Card::~NK2Card()
+void NK2Card::pim_ShowThirdLine()
 {
-    sqlite3_close(ptDBHandle);
-}
-
-void NK2Card::showDBErrorMessage(long error)
-{
-    QString text = getDBErrorMessage(error);
-    if (!text.isEmpty()) {
-        QMessageBox box(tr("提示"), text, QMessageBox::Information, QMessageBox::Default, 0, 0, this);
-        box.move(60, 60);
-        QTimer::singleShot(3000, &box, SLOT(close()));
-        box.exec();
+    b_DataBase = InitDataBase();
+#line 144 "NK2Card.cpp"       // the vendor's line number goes into the binary
+    ASSERT(b_DataBase);
+    if (b_DataBase) {
+        m_list = new NK2CardListView(this);
+        listAllRecord(i_SaveType);
     }
 }
 
@@ -38,14 +33,14 @@ void NK2Card::to_SaveSetup(int type, int setup)
     listAllRecord(i_SaveType);
 }
 
-void NK2Card::pim_ShowThirdLine()
+void NK2Card::showDBErrorMessage(long error)
 {
-    b_DataBase = InitDataBase();
-#line 144 "NK2Card.cpp"       // the vendor's line number goes into the binary
-    ASSERT(b_DataBase);
-    if (b_DataBase) {
-        m_list = new NK2CardListView(this);
-        listAllRecord(i_SaveType);
+    QString text = getDBErrorMessage(error);
+    if (!text.isEmpty()) {
+        QMessageBox box(tr("提示"), text, QMessageBox::Information, QMessageBox::Default, 0, 0, this);
+        box.move(60, 60);
+        QTimer::singleShot(3000, &box, SLOT(close()));
+        box.exec();
     }
 }
 
@@ -72,6 +67,32 @@ bool NK2Card::dataBaseisOK()
     return b_DataBase;
 }
 
+NK2Card::~NK2Card()
+{
+    sqlite3_close(ptDBHandle);
+}
+
+void NK2Card::ButtonClicked(WindowDecorationInterface::Button b)
+{
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        ToNK2CardSetup();
+        break;
+    case WindowDecorationInterface::ExtraB:
+        ToNK2CardFind();
+        break;
+    case WindowDecorationInterface::ExtraC:
+        to_CardDelRecord();
+        break;
+    case WindowDecorationInterface::ExtraD:
+        m_list->NK2CardAmendCurRec();
+        break;
+    case WindowDecorationInterface::ExtraE:
+        m_list->NK2CardNewRecord();
+        break;
+    }
+}
+
 sqlite3 *ptDBHandle;
 int i_SaveType;
 int i_SaveSetup;
@@ -93,11 +114,6 @@ NK2Card::NK2Card(QWidget *parent, const char *name, bool modal, WFlags f, bool h
     m_layout->addWidget(m_list);
     m_layout->setResizeMode(QLayout::FreeResize);
     creat_Connect();
-}
-
-void NK2Card::creat_Connect()
-{
-    connect(m_list, SIGNAL(DataBaseChaged()), this, SLOT(slots_DataBaseChaged()));
 }
 
 // Creates the missing directories of the path, opens the database and creates the table.
@@ -172,6 +188,43 @@ void NK2Card::getSetupData()
         i_SaveSetup = 0;
 }
 
+#define ICON(name) (QString(getenv("OPIEDIR")) + "/pics/np1000/pimimages/titleicon/" + name)
+
+QImage NK2Card::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    QImage image;
+    bool pressed = (state & 1) && (state & 2);
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        image = QImage(pressed ? ICON("setup_clk.png") : ICON("setup.png"));
+        break;
+    case WindowDecorationInterface::ExtraB:
+        image = QImage(pressed ? ICON("search_clk.png") : ICON("search.png"));
+        break;
+    case WindowDecorationInterface::ExtraC:
+        image = QImage(pressed ? ICON("delete_clk.png") : ICON("delete.png"));
+        break;
+    case WindowDecorationInterface::ExtraD:
+        image = QImage(pressed ? ICON("edit_clk.png") : ICON("edit.png"));
+        break;
+    case WindowDecorationInterface::ExtraE:
+        image = QImage(pressed ? ICON("add_clk.png") : ICON("add.png"));
+        break;
+    }
+    return image;
+}
+
+void NK2Card::ToNK2CardFind()
+{
+    if (m_list->childCount() == 0)
+        return;
+    NK2CardFind dlg(this, 0, TRUE);
+    dlg.showMaximized();
+    dlg.setCaption(tr("搜索"));
+    connect(&dlg, SIGNAL(DataBaseChaged()), this, SLOT(slots_DataBaseChaged()));
+    dlg.exec(FALSE);
+}
+
 void NK2Card::ToNK2CardSetup()
 {
     NK2CardSetup dlg(this, 0, TRUE);
@@ -180,27 +233,6 @@ void NK2Card::ToNK2CardSetup()
     dlg.setCaption(tr("名片设置"));
     connect(&dlg, SIGNAL(NK2CardSetupOK(int ,int )), this, SLOT(to_SaveSetup(int , int)));
     dlg.exec(FALSE);
-}
-
-void NK2Card::ButtonClicked(WindowDecorationInterface::Button b)
-{
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        ToNK2CardSetup();
-        break;
-    case WindowDecorationInterface::ExtraB:
-        ToNK2CardFind();
-        break;
-    case WindowDecorationInterface::ExtraC:
-        to_CardDelRecord();
-        break;
-    case WindowDecorationInterface::ExtraD:
-        m_list->NK2CardAmendCurRec();
-        break;
-    case WindowDecorationInterface::ExtraE:
-        m_list->NK2CardNewRecord();
-        break;
-    }
 }
 
 void NK2Card::saveSetupData()
@@ -263,15 +295,19 @@ QString NK2Card::getDBErrorMessage(long error)
     return text;
 }
 
-void NK2Card::ToNK2CardFind()
+int NK2Card::createDataBase()
 {
-    if (m_list->childCount() == 0)
-        return;
-    NK2CardFind dlg(this, 0, TRUE);
-    dlg.showMaximized();
-    dlg.setCaption(tr("搜索"));
-    connect(&dlg, SIGNAL(DataBaseChaged()), this, SLOT(slots_DataBaseChaged()));
-    dlg.exec(FALSE);
+    char *sql = sqlite3_mprintf("CREATE TABLE IF NOT EXISTS %q(%q,%q,%q,%q,%q,%q,%q,%q,%q,%q,%q,%q);", CARD_TABLE,
+                                COL_KIND, COL_NAME, COL_MOBILE, COL_HOMETEL, COL_QQ, COL_EMAIL, COL_BLOG, COL_MSN,
+                                COL_BIRTHDAY, COL_PICTURE, COL_ADDRESS, COL_REMARK);
+    int r = sqlite3_exec(ptDBHandle, sql, 0, 0, 0);
+    sqlite3_free(sql);
+    return r;
+}
+
+void NK2Card::creat_Connect()
+{
+    connect(m_list, SIGNAL(DataBaseChaged()), this, SLOT(slots_DataBaseChaged()));
 }
 
 void NK2Card::to_CardDelRecord()
@@ -309,40 +345,4 @@ QString NK2Card::GetButtonTip(WindowDecorationInterface::Button b)
         break;
     }
     return tip;
-}
-
-#define ICON(name) (QString(getenv("OPIEDIR")) + "/pics/np1000/pimimages/titleicon/" + name)
-
-QImage NK2Card::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    QImage image;
-    bool pressed = (state & 1) && (state & 2);
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        image = QImage(pressed ? ICON("setup_clk.png") : ICON("setup.png"));
-        break;
-    case WindowDecorationInterface::ExtraB:
-        image = QImage(pressed ? ICON("search_clk.png") : ICON("search.png"));
-        break;
-    case WindowDecorationInterface::ExtraC:
-        image = QImage(pressed ? ICON("delete_clk.png") : ICON("delete.png"));
-        break;
-    case WindowDecorationInterface::ExtraD:
-        image = QImage(pressed ? ICON("edit_clk.png") : ICON("edit.png"));
-        break;
-    case WindowDecorationInterface::ExtraE:
-        image = QImage(pressed ? ICON("add_clk.png") : ICON("add.png"));
-        break;
-    }
-    return image;
-}
-
-int NK2Card::createDataBase()
-{
-    char *sql = sqlite3_mprintf("CREATE TABLE IF NOT EXISTS %q(%q,%q,%q,%q,%q,%q,%q,%q,%q,%q,%q,%q);", CARD_TABLE,
-                                COL_KIND, COL_NAME, COL_MOBILE, COL_HOMETEL, COL_QQ, COL_EMAIL, COL_BLOG, COL_MSN,
-                                COL_BIRTHDAY, COL_PICTURE, COL_ADDRESS, COL_REMARK);
-    int r = sqlite3_exec(ptDBHandle, sql, 0, 0, 0);
-    sqlite3_free(sql);
-    return r;
 }

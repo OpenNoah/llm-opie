@@ -8,6 +8,7 @@
 
 #include <qstring.h>
 #include <nmqdialog.h>
+#include "ctpublic.h"
 
 class QLabel;
 class QLineEdit;
