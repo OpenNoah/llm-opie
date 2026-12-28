@@ -6,6 +6,7 @@
 #include <qobject.h>
 #include <qstring.h>
 
+#ifndef CHINESECALENDAR_NO_TABLES     // eboker has none of them
 // RE: vendor quirk: one copy in every file that includes this
 static const QString tianGan[10] = {
     "甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"
@@ -41,6 +42,7 @@ static const QString sectionalTermName[12] = {
     "小寒", "立春", "惊蛰", "清明", "立夏", "芒种",
     "小暑", "立秋", "白露", "寒露", "立冬", "大雪"
 };
+#endif
 
 class ChineseCalendar : public QObject
 {

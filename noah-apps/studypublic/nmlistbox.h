@@ -1,5 +1,6 @@
 // nmlistbox.h: a list box with a number for each entry, and an icon view entry that colours its text when current.
-// NEStudy and gameplatform have this copy; libNMCommonWidget has a later one (no GetItemFromID(), other signals order).
+// NEStudy has this copy; libNMCommonWidget has a later one (no GetItemFromID(), other signals order), libNeplayerCommonWidget
+// the one of flash and gameplatform (event() gives the result of QListBox).
 #ifndef STUDY_NMLISTBOX_H
 #define STUDY_NMLISTBOX_H
 

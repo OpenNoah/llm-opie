@@ -113,7 +113,6 @@ void NK2SkinButton::click(QPoint p)
 
 void NK2SkinButton::drawButton(QPainter *p)
 {
-    // RE: same behaviour, not instruction-identical: block order and registers.
     if (!p)
         return;
     const QPixmap *pm = pixmap();
@@ -123,25 +122,38 @@ void NK2SkinButton::drawButton(QPainter *p)
             s.setWidth(fontMetrics().width(m_text) + m_margin * 2);
             s.setHeight(fontMetrics().height() + m_margin * 2);
         } else {
-            s = QSize(pm->width() + m_margin * 2, pm->height() + m_margin * 2);
+            s = pm->size() + QSize(m_margin * 2, m_margin * 2);
         }
     }
-    if (width() != s.width() || height() != s.height())
+    if (size() != s) {
         setFixedSize(s);
+#ifdef NK2_SCALED
+        return;
+#endif
+    }
     if (parentWidget()) {
         QPixmap bg(s);
         bg.fill(parentWidget(), x(), y());
         p->drawPixmap(QPoint(0, 0), bg);
     }
+#ifdef NK2_SCALED                   // ebook: the picture fills the button
+    if (!(!pm || pm->isNull())) {
+        QImage image;
+        image = *pm;
+        image = image.smoothScale(s.width() - m_margin * 2, s.height() - m_margin * 2);
+        p->drawImage(m_margin, m_margin, image);
+    }
+#else
     if (!(!pm || pm->isNull()))
         p->drawPixmap(m_margin, m_margin, *pm, 0, 0, -1, -1);
+#endif
     if (!m_text.isEmpty()) {
         QRect r = rect();
-        uint down = isDown() ? 1 : 0;
+        r.setTop(isDown() ? 2 : 0);
         QPen pen = p->pen();
         if (!isEnabled())
             p->setPen(Qt::gray);
-        p->drawText(0, down * 2, r.width(), r.height() - down * 2, AlignCenter, m_text);
+        p->drawText(r.x(), r.y(), r.width(), r.height(), AlignCenter, m_text);
         if (m_underline)
             p->drawLine(0, r.bottom(), r.right(), r.bottom());
         p->setPen(pen);
@@ -175,9 +187,12 @@ void NK2SkinButton::initVar()
 {
     setPixmap(m_pmNormal);
     m_margin = 2;
+#ifndef NK2_SCALED
     QSize s(width(), height());
+#endif
     m_captionButton = FALSE;
     m_underline = FALSE;
+#ifndef NK2_SCALED
     if (m_pmNormal.isNull()) {
         s.setWidth(fontMetrics().width(m_text) + m_margin * 2);
         s.setHeight(fontMetrics().height() + m_margin * 2);
@@ -185,6 +200,7 @@ void NK2SkinButton::initVar()
         s = QSize(m_pmNormal.width() + m_margin * 2, m_pmNormal.height() + m_margin * 2);
     }
     setFixedSize(s);
+#endif
 }
 
 NK2SkinButton::NK2SkinButton(QWidget *parent, const QPixmap &normal, const QPixmap &pressed,
