@@ -1,0 +1,39 @@
+The vendor's changes in CLucene (libclucene.so.0)
+=================================================
+
+These are the files of CLucene that the vendor changed, not the whole library. They belong to the public release
+clucene-core-0.9.20 (clucene-core-0.9.20.tar.bz2, project "clucene" on SourceForge) and have the paths of that
+release. All other files are unchanged. The licence is that of CLucene (LGPL or Apache 2.0, see COPYING there).
+The changes were written again from the vendor's binary; "vendor:" marks them, "RE:" marks a fault of the vendor.
+
+  src/CLucene/analysis/standard/StandardTokenizer.*  one token for each Chinese, Japanese or Korean character;
+                                                     words of letters only, numbers of digits only
+  src/CLucene/queryParser/Lexer.*                    the same for queries; only words, numbers, CJK, * and ?
+  src/CLucene/analysis/Analyzers.cpp                 no English stop words
+  src/CLucene/index/IndexReader.cpp                  open(char*) frees the directory if it fails
+  src/CLucene/index/CompoundFile.cpp                 I/O errors on closing are passed on, not ignored
+  src/CLucene/store/FSDirectory.cpp                  the same
+  src/CLucene/queryParser/QueryParserBase.cpp        the same, for GetFieldQuery
+  src/CLucene/config/repl_tcslwr.cpp                 a null pointer is allowed
+
+An index and the searches in it must use the same tokenizer: the dictionaries of the device were made with this one,
+a public CLucene does not find Chinese text in them.
+
+To build:
+
+  tar xf clucene-core-0.9.20.tar.bz2
+  cp -r src clucene-core-0.9.20/
+  cd clucene-core-0.9.20
+
+  for the machine itself:   ./configure && make -C src
+
+  as the vendor:            python3 ../configure-cross.py configure
+                            ./configure --host=mipsel-linux --build=i686-pc-linux-gnu --prefix=/usr \
+                                CC=mipsel-linux-gcc CXX=mipsel-linux-g++ CFLAGS=-O2 CXXFLAGS=-O2
+                            make -C src
+
+configure-cross.py is needed because the public configure stops when it cannot run its test programs. Build inside
+the source tree: the paths in the library's texts are then the vendor's.
+
+Result with gcc 4.1.2: 2,543 of the 2,544 functions are identical (2,515 of 2,540 without these files). The last one,
+Lexer::ReadTerm_Star, keeps the constant 2 in a register and has the same effect.

@@ -131,7 +131,6 @@ void WSTextBrowser::viewportMouseReleaseEvent(QMouseEvent *e)
 
 bool WSTextBrowser::findString(const QtTriple &pos, const QString &str)
 {
-    // RE: same behaviour, not instruction-identical: block order and registers.
     if (str.isEmpty())
         return FALSE;
     QRichTextIterator it(richText());
@@ -141,29 +140,29 @@ bool WSTextBrowser::findString(const QtTriple &pos, const QString &str)
     QString key = str.lower();
     QString match("");
     QString s = it.text().mid(col);
-    uint column = 0;
+    int column = 0;
     bool matching = false;
     for (;;) {
         s = s.lower();
         int len = s.length();
         for (int i = 0; i < len; i++) {
             match += s.mid(i, 1);
-            if (!key.startsWith(match)) {
+            if (key.startsWith(match)) {
+                if (!matching) {
+                    matching = true;
+                    start = it.position();
+                    start.c = i + col;
+                }
+                if (match == key) {
+                    end = it.position();
+                    end.c = col + i + 1;
+                    selectText(start, end);
+                    m_findPos = end;
+                    return TRUE;
+                }
+            } else {
                 match = "";
                 matching = false;
-                continue;
-            }
-            if (!matching) {
-                matching = true;
-                start = it.position();
-                start.c = i + col;
-            }
-            if (match == key) {
-                end = it.position();
-                end.c = col + i + 1;
-                selectText(start, end);
-                m_findPos = end;
-                return TRUE;
             }
         }
         // (selectedText()'s column count, with s for its result string)
@@ -235,7 +234,6 @@ bool WSTextBrowser::findFirstString(const QString &str)
 
 void WSTextBrowser::viewportMousePressEvent(QMouseEvent *e)
 {
-    // RE: same behaviour, not instruction-identical: block order and registers.
     qDebug("WSTextBrowser::viewportMousePressEvent");
     if (!e)
         return;
@@ -250,34 +248,32 @@ void WSTextBrowser::viewportMousePressEvent(QMouseEvent *e)
     it.goTo(pos);
     QChar c = it.text()[it.position().c];
     char l = c.latin1();
-    if (!((l >= 'A' && l <= 'Z') || (l >= 'a' && l <= 'z')) && !IsChinese(&c))
-        return;
-    bool hasText = !it.text().isNull() && !it.text().stripWhiteSpace().isEmpty();
-    if (hasText) {
-        clearSelection();
+    if ((l >= 'A' && l <= 'Z') || (l >= 'a' && l <= 'z') || IsChinese(&c)) {
+        if (!it.text().isNull() && !it.text().stripWhiteSpace().isEmpty()) {
+            clearSelection();
 
-        // Select the word at pos: from the start of its text item to the item's last
-        // character or, for a letter or Chinese character that may not end a line, one
-        // character on.
-        QRichTextIterator from(richText());
-        QRichTextIterator to(richText());
-        from.goTo(pos);
-        to.goTo(pos);
-        from.goTo(QtTriple(from.position().a, from.position().b, 0));
-        if (from.text().length() < 2) {
-            to.right(TRUE);
-        } else {
-            QChar last = from.text()[(int)from.text().length() - 1];
-            char ll = last.latin1();
-            if ((((ll >= 'A' && ll <= 'Z') || (ll >= 'a' && ll <= 'z')) || IsChinese(&last)) &&
-                !isBreakable(&last))
+            // Select the word at pos: from the start of its text item to the item's last
+            // character or, for a letter or Chinese character that may not end a line, one
+            // character on.
+            QRichTextIterator from(richText());
+            QRichTextIterator to(richText());
+            from.goTo(pos);
+            to.goTo(pos);
+            from.goTo(QtTriple(from.position().a, from.position().b, 0));
+            if (from.text().length() < 2) {
                 to.right(TRUE);
-            else
-                to.goTo(QtTriple(from.position().a, from.position().b, from.text().length() - 1));
-        }
-        selectText(from.position(), to.position());
-    } else {
-        clearSelection();
+            } else {
+                QChar last = from.text()[(int)from.text().length() - 1];
+                char ll = last.latin1();
+                if (((ll >= 'A' && ll <= 'Z') || (ll >= 'a' && ll <= 'z') || IsChinese(&last)) &&
+                    !isBreakable(&last))
+                    to.right(TRUE);
+                else
+                    to.goTo(QtTriple(from.position().a, from.position().b, from.text().length() - 1));
+            }
+            selectText(from.position(), to.position());
+        } else
+            clearSelection();
     }
 }
 

@@ -5,8 +5,8 @@
 #include "yccanswererror.h"
 #include "qtimer.h"
 #include "qimage.h"
-#include "qdrawutil.h"
 #include "qrichtext_p.h"
+#include "qdrawutil.h"
 #include "yccpublic.h"
 #include "qpaintdevicemetrics.h"
 #include <stdio.h>

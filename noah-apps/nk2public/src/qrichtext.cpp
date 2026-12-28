@@ -2146,7 +2146,6 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                              const QColorGroup& cg, const QTextOptions& to )
 
 {
-    // RE: same behaviour, not instruction-identical: block order and registers.
     gotoLineStart( p );
     if ( pastEndOfLine() )
         return;
@@ -2295,11 +2294,11 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                                      gx+currentx-ox + w, gy-oy+base-LINK_LINE_UP );
                     }
 #else
-                    bool underline = !fmt->anchorHref().isEmpty() || fmt->font().underline();
-                    if ( underline ) {
+                    if ( !fmt->anchorHref().isEmpty() || fmt->font().underline() ) {
                         QFontMetrics fm( p->fontMetrics() );
+                        int w = fm.width( c );
                         p->drawLine( gx+currentx-ox, gy-oy+base,
-                                     gx+currentx-ox + fm.width( c ), gy-oy+base );
+                                     gx+currentx-ox + w, gy-oy+base );
                     }
 #endif
                 }
@@ -2317,8 +2316,9 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     // RE: vendor delta: the link underline (see above).
                     if ( !fmt->anchorHref().isEmpty() ) {
                         QFontMetrics fm( p->fontMetrics() );
+                        int w = fm.width( c );
                         p->drawLine( gx+currentx-ox, gy-oy+base-LINK_LINE_UP,
-                                     gx+currentx-ox + fm.width( c ), gy-oy+base-LINK_LINE_UP );
+                                     gx+currentx-ox + w, gy-oy+base-LINK_LINE_UP );
                     }
                 }
                 p->setClipping( FALSE );
@@ -2333,8 +2333,9 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
             // RE: vendor delta: the link underline (see above).
             if ( !fmt->anchorHref().isEmpty() ) {
                 QFontMetrics fm( p->fontMetrics() );
+                int w = fm.width( printString );
                 p->drawLine( printX, printY-LINK_LINE_UP,
-                             printX + fm.width( printString ), printY-LINK_LINE_UP );
+                             printX + w, printY-LINK_LINE_UP );
             }
             printString = QString::null;
         }
@@ -2346,8 +2347,9 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
         // RE: vendor delta: the link underline (see above).
         if ( !fmt->anchorHref().isEmpty() ) {
             QFontMetrics fm( p->fontMetrics() );
+            int w = fm.width( printString );
             p->drawLine( printX, printY-LINK_LINE_UP,
-                         printX + fm.width( printString ), printY-LINK_LINE_UP );
+                         printX + w, printY-LINK_LINE_UP );
         }
         printString = QString::null;
     }
