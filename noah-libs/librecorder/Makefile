@@ -9,7 +9,7 @@
 TC      ?= mipsel-linux-
 CFLAGS  ?= -O0 -fPIC -Wall -Wno-unused
 QTLIBDIR ?= ../../../qt-2.3.10/lib
-VENDOR  ?= librecorder.so.1.vendor
+VENDOR  ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/librecorder.so.1
 
 all: librecorder.so.1
 

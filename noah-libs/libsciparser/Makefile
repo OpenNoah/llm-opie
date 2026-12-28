@@ -9,7 +9,7 @@ TC       ?= mipsel-linux-
 QTDIR    ?= ../../../qt-2.3.10
 CC       = $(TC)gcc
 CFLAGS   ?= -O2 -fPIC -w
-VENDOR   ?= libsciparser.so.vendor
+VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libsciparser.so
 
 all: libsciparser.so
 

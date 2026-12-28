@@ -14,7 +14,7 @@ QTDIR    ?= ../../../qt-2.3.10
 MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
 INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
-VENDOR   ?= libnmturnon.so.1.vendor
+VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libnmturnon.so.1
 
 # The vendor's build tree: the library's RPATH names its Qt and Opie lib directories (no
 # __FILE__ or other build-tree strings in this library, so no vendor-path build mode).
