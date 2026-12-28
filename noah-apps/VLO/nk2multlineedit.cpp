@@ -12,9 +12,6 @@
  * member — sizeof(QMultiLineEdit) = 328 probed). */
 
 #include "nk2multlineedit.h"
-#include <iostream>     /* unused; the vendor TU includes it: its static
-                           initialiser @0x457b50 constructs only the
-                           ios_base::Init object (notes 16 §107) */
 
 void NK2MultiLineEdit::paintEvent(QPaintEvent* e)
 {

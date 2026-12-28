@@ -1,4 +1,5 @@
 #include "nk2skinlabel.h"
+#include <iostream>     // not used; its start-up object stands in this unit in the vendor's file
 #include <qpainter.h>
 #include <qimage.h>
 #include <qapplication.h>

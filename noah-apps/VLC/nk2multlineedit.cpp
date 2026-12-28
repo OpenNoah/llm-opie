@@ -1,6 +1,4 @@
 #include "nk2multlineedit.h"
-#include <iostream>     /* unused; the vendor TU includes it: its static initialiser constructs only the ios_base::Init
-      * object */
 
 void NK2MultiLineEdit::paintEvent(QPaintEvent* e)
 {
