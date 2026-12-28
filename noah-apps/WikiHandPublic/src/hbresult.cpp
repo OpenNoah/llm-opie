@@ -350,7 +350,7 @@ void HBResult::setResultList(tagFileItemStruct *items, ulong count)
     m_count = m_results.count();
 }
 
-#ifdef WIKIPEDIASEARCH
+#if defined(WIKIPEDIASEARCH) || defined(CHINESESEARCH)
 void HBResult::showWindow(const QString &keyword, tagFileItemStruct item, QWidget *parent,
                           const char *name)
 {

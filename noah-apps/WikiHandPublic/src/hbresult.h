@@ -41,7 +41,7 @@ public:
              const char *name = 0);
     HBResult(E_ResultType type, const tagBookInfoStruct &info, QWidget *parent = 0,
              const char *name = 0);
-    // Unreferenced in the vendor binary (a text window of item).
+    // A text window of item (unreferenced in HandBookcase).
     HBResult(E_ResultType type, tagFileItemStruct item, const QString &keyword,
              QWidget *parent = 0, const char *name = 0);
     ~HBResult();
@@ -52,8 +52,8 @@ public:
     static void setTextPosition(ulong pos);
     static void windowClosed(HBResult *w);
     static void hideShowWindow(HBResult *w);
-    // Opens file item in txtview (the reader), with keyword highlighted. WikipediaSearch:
-    // in a text window (EIT_CONTENT).
+    // Opens file item in txtview (the reader), with keyword highlighted. WikipediaSearch
+    // and ChineseSearch: in a text window (EIT_CONTENT).
     static void showWindow(const QString &keyword, tagFileItemStruct item, QWidget *parent,
                            const char *name);
     static void showWindow(const tagBookInfoStruct &info, QWidget *parent = 0,
