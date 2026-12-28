@@ -11,6 +11,9 @@
 #include "yccanswerending.h"
 #include "ycctestfilebrowse.h"
 
+#ifndef __mips__
+bool timeAsked;                     // that the time is over: once, in the window that is open
+#endif
 int costTime;                       // minutes since the start of the mock exam
 QTimer constTime;                   // one minute
 
@@ -81,9 +84,17 @@ void YccTestMain::paintEvent(QPaintEvent *e)
     QPainter p(this);
     p.setPen(colorGroup().foreground());
     int h = p.fontMetrics().height();
+#ifdef NOAH_HOST_PORT
+    // beside the boxes, wherever they are
+    QWidget *box[] = { m_nianJi, m_taoTi, m_time };
+    const char *text[] = { "年级选择:", "试卷选择:", "考试时间:" };
+    for (int i = 0; i < 3; i++)
+        p.drawText(box[i]->x() - 80, box[i]->y() + h, YCC_GBK(text[i]));
+#else
     p.drawText(60, h + 60, YCC_GBK("年级选择:"));
     p.drawText(60, h + 87, YCC_GBK("试卷选择:"));
     p.drawText(60, h + 114, YCC_GBK("考试时间:"));
+#endif
     QWidget::paintEvent(e);
 }
 
@@ -119,6 +130,9 @@ void YccTestMain::startButPressed()
 void YccTestMain::testStart()
 {
     costTime = 0;
+#ifndef __mips__
+    timeAsked = FALSE;
+#endif
     YccTestFileBrowse form(this, QString::null, FALSE, WType_TopLevel, FALSE);
     form.setName("testFileBrowse");
     connect(this, SIGNAL(timeOutSignals ()), &form, SLOT(refurbishTitle()));

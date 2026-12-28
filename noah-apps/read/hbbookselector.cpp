@@ -172,7 +172,11 @@ void HBBookSelector::refreshPackages()
     delete dlg;
     m_config.write(QString::null);
     if (m_iconView->count() == 0) {
+#ifdef NOAH_HOST_PORT
+        QString msg = YCC_GBK("没有数据包,请到\nwww.noahedu.com下载");
+#else
         QString msg = YCC_GBK("没有数据包,请到ww\nw.noahedu.com下载");   // RE: vendor: the line break in "www"
+#endif
         NK2MessageBox::setCloseTime(5000);
         NK2MessageBox::information(this, QString::null, msg);
         close();

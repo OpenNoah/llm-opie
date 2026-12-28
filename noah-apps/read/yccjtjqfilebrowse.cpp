@@ -116,9 +116,14 @@ void YccJtjqFileBrowse::checkToTTS()
     if (!param)
         return;
     memset(param, 0, sizeof(TTSParam));
+#ifdef NOAH_HOST_PORT
+    int ret = 0;                        // sounds are mixed
+    free(param);
+#else
     int ret = TTS_PlaySound(param, "...");
     free(param);
     TTS_PlayStop();
+#endif
     if (ret == 3) {
         YccTishiMassageBox box(this);
         box.autoTiShi("声音设备被占用!", 3000);

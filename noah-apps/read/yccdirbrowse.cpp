@@ -206,6 +206,15 @@ void YccDirBrowse::ButtonClicked(WindowDecorationInterface::Button b)
     }
 }
 
+#ifdef NOAH_HOST_RESIZE
+// The names get the room; the third column, the entry's number, stays out of sight.
+void YccDirBrowse::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    m_view->setColumnWidth(1, QMAX(width() - 40, 280));
+}
+#endif
+
 void YccDirBrowse::closeDialog()
 {
     close();

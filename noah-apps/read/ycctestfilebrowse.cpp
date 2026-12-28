@@ -12,24 +12,43 @@
 #include "yccanswermainform.h"
 #include "yccovermassagebox.h"
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+
+#ifndef __mips__
+extern bool timeAsked;
+#endif
 extern int costTime;
 extern QTimer constTime;
 
 YccTestFileBrowse::YccTestFileBrowse(QWidget *parent, QString title, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, title, modal, f, hasTaskBar)
 {
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 214);
+#endif
     QPixmap back, normal, pressed, disabled;
     windowCode = 1;
     m_return = FALSE;
     m_keep = FALSE;
     SetCustomButtons(2);
     m_view = new QTextView(this);
+#ifdef NOAH_HOST_RESIZE
+    m_view->resize(320, 194);
+#else
     m_view->setFixedSize(320, 194);
+#endif
     m_view->setHScrollBarMode(QScrollView::AlwaysOff);
     m_view->setTextFormat(RichText);
     m_bar = new QLabel(this);
+#ifdef NOAH_HOST_RESIZE
+    m_bar->setFixedHeight(20);
+#else
     m_bar->setFixedSize(320, 20);
+#endif
     YCC_LOAD(back, "task_bg.png");
     m_bar->setBackgroundPixmap(back);
     YCC_LOAD(normal, "PRE_PIECE_BTN_NOR.png");
@@ -153,7 +172,13 @@ void YccTestFileBrowse::answerButClk()
     form.setName("testAnswerMain");
     connect(&form, SIGNAL(oneTestOver (int)), this, SLOT(readAndShow(int)));
     connect(this, SIGNAL(timeOutSignals ()), &form, SLOT(changeCaption()));
+#ifndef __mips__
+    windowCode = 2;                     // vendor: always 1, so the end of the time was not said there
     form.exec(FALSE);
+    windowCode = 1;
+#else
+    form.exec(FALSE);
+#endif
     m_keep = form.isLookFile();
     if (form.getReturn())
         putinButClk();
@@ -176,9 +201,18 @@ void YccTestFileBrowse::refurbishTitle()
     setCaption(YCC_GBK(text));
     QApplication::postEvent(topData()->qwsManager, new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
     emit timeOutSignals();
+#ifdef NOAH_HOST_PORT
+    if (costTime == 40 && windowCode == 1 && !timeAsked) {
+        timeAsked = TRUE;
+#else
     if (costTime == 40 && windowCode == 1) {
+#endif
         YccOverMassageBox box("答题时间到!", 2, 0, "提示", FALSE, WType_TopLevel, FALSE);
+#ifdef NOAH_HOST_RESIZE
+        box.setGeometry(noahPopupRect(this, QRect(60, 60, 200, 120)));
+#else
         box.setGeometry(60, 60, 200, 120);
+#endif
         box.exec(FALSE);
         if (box.getReturn() == 1) {
             constTime.stop();

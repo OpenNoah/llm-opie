@@ -666,6 +666,10 @@ static QString * translatedTextAboutQt = 0;
 
 // (the vendor's file name and line numbers for CHECK_PTR)
 #line 687 "src/nk2messagebox.cpp"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+
 void NK2MessageBox::init( int button0, int button1, int button2 )
 {
     // RE: same behaviour, not instruction-identical: registers only.
@@ -799,7 +803,11 @@ void NK2MessageBox::init( int button0, int button1, int button2 )
     // RE: vendor delta: fixed geometry, the NK2 pop-up background, auto close.
     label->setBackgroundOrigin( ParentOrigin );
     mbd->iconLabel.setBackgroundOrigin( ParentOrigin );
+#ifdef NOAH_HOST_RESIZE
+    setGeometry( noahPopupRect( parentWidget(), mbRect ) );
+#else
     setGeometry( mbRect );
+#endif
     setBackgroundPixmap( QPixmap( YCC_PIC( "bg_popup_large.png" ) ) );
     if ( s_iCloseTime > 0 ) {
 	QTimer *timer = new QTimer( this );

@@ -8,12 +8,20 @@
 #include "yccdirbrowse.h"
 #include "ycctestmain.h"
 #include "yccanswerending.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define fopen(file, mode) fopen(NOAH_PATH_C(file), mode)
+#endif
 
 YccFileRead yccFR;
 YccTestIndex tId;
 
 RCMainWindow::RCMainWindow(QString file, QString title, QWidget *parent, const char *name)
+#ifdef NOAH_HOST_RESIZE
+    : QMainWindow(parent, name), m_stretch(this, QSize(320, 214))
+#else
     : QMainWindow(parent, name)
+#endif
 {
     fontSize = 16;
     m_current = 1;
@@ -24,6 +32,9 @@ RCMainWindow::RCMainWindow(QString file, QString title, QWidget *parent, const c
         return;
     if (!yccFR.createMainIndex() || !yccFR.readHuffmanCode()) {
         fclose(fpr);
+#ifndef __mips__
+        fpr = NULL;                     // vendor: closed again by the destructor
+#endif
         return;
     }
     setCaption(YCC_GBK(title));
@@ -43,6 +54,15 @@ RCMainWindow::RCMainWindow(QString file, QString title, QWidget *parent, const c
     QCopEnvelope("QPE/TaskBar", "showTaskBar()");
     showMaximized();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void RCMainWindow::resizeEvent(QResizeEvent *e)
+{
+    QMainWindow::resizeEvent(e);
+    if (m_mnks)                         // the last one made
+        m_stretch.apply();
+}
+#endif
 
 RCMainWindow::~RCMainWindow()
 {

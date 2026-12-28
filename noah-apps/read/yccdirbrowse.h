@@ -27,6 +27,9 @@ public slots:
 
 protected:
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     void init(unsigned int offset);     // shows the directory at offset

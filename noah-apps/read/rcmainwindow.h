@@ -7,6 +7,9 @@
 #include <qmainwindow.h>
 #include <qpixmap.h>
 #include <qstring.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 class yccButton;
 
@@ -32,8 +35,14 @@ public slots:
 
 protected:
     bool event(QEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
+#ifdef NOAH_HOST_RESIZE
+    NoahStretch m_stretch;
+#endif
     int m_current;                  // +160 the button with the highlighted picture, 1 to 3
     yccButton *m_jtjq;              // +164
     yccButton *m_zhxl;              // +168

@@ -15,13 +15,24 @@
 #include "yccanswerending.h"
 #include "ycclookfiledataform.h"
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+
+#ifndef __mips__
+extern bool timeAsked;
+#endif
 extern int costTime;                // minutes since the start of the mock exam
 extern QTimer constTime;
 
 YccAnswerMainForm::YccAnswerMainForm(QWidget *parent, bool keep, QString title, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, title, modal, f, hasTaskBar)
 {
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 214);
+#endif
     m_asked = FALSE;
     m_return = FALSE;
     m_lookFile = FALSE;
@@ -36,7 +47,11 @@ YccAnswerMainForm::YccAnswerMainForm(QWidget *parent, bool keep, QString title, 
     SetCustomButtons(4);
     changeTitle();
     m_view = new NMQTextView(this);
+#ifdef NOAH_HOST_RESIZE
+    m_view->resize(320, 194);
+#else
     m_view->setFixedSize(320, 194);
+#endif
     if (defaultType != YCC_MNKS)
         connect(m_view, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
                 this, SLOT(selectTextToTranslate(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)));
@@ -44,7 +59,11 @@ YccAnswerMainForm::YccAnswerMainForm(QWidget *parent, bool keep, QString title, 
     m_view->setTextFormat(RichText);
     YCC_LOAD(m_back, "task_bg.png");
     m_bar = new QLabel(this);
+#ifdef NOAH_HOST_RESIZE
+    m_bar->setFixedHeight(20);
+#else
     m_bar->setFixedSize(320, 20);
+#endif
     m_bar->setBackgroundPixmap(m_back);
     m_label = new QLabel(m_bar);
     m_label->setFont(font);
@@ -188,7 +207,11 @@ void YccAnswerMainForm::accpeAnswerAndGotoNext(int answer)
             if (defaultType == YCC_ZHXL && !m_asked) {
                 m_asked = TRUE;
                 YccOverMassageBox box("答题结束，是否提交？", 1, this, "提示", FALSE, WType_TopLevel, FALSE);
+#ifdef NOAH_HOST_RESIZE
+                box.setGeometry(noahPopupRect(this, QRect(60, 60, 200, 120)));
+#else
                 box.setGeometry(60, 60, 200, 120);
+#endif
                 box.exec(FALSE);
                 if (box.getReturn() == 1)
                     click_tijiao();
@@ -266,9 +289,18 @@ void YccAnswerMainForm::changeCaption()
     }
     setCaption(YCC_GBK(text));
     QApplication::postEvent(topData()->qwsManager, new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
+#ifdef NOAH_HOST_PORT
+    if (defaultType == YCC_MNKS && costTime == 40 && windowCode == 2 && !timeAsked) {
+        timeAsked = TRUE;
+#else
     if (defaultType == YCC_MNKS && costTime == 40 && windowCode == 2) {
+#endif
         YccOverMassageBox box("答题时间到!", 2, 0, "提示", FALSE, WType_TopLevel, FALSE);
+#ifdef NOAH_HOST_RESIZE
+        box.setGeometry(noahPopupRect(this, QRect(60, 60, 200, 120)));
+#else
         box.setGeometry(60, 60, 200, 120);
+#endif
         box.exec(FALSE);
         if (box.getReturn() == 1) {
             constTime.stop();

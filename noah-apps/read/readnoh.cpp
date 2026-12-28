@@ -6,6 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "yccfileread.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define fopen(file, mode) fopen(NOAH_PATH_C(file), mode)
+#endif
 
 void getInt(unsigned int *value, unsigned int *pos, unsigned int len, unsigned char *buf);
 int noahReadDiy(void *fp, unsigned long offset, unsigned long len, unsigned char *buf, unsigned long *got);
