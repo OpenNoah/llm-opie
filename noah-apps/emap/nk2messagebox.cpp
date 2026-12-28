@@ -45,6 +45,9 @@
 #include <qtextstream.h>
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #ifndef QT_NO_MESSAGEBOX
 
 #include "qlabel.h"
@@ -753,7 +756,11 @@ void NK2MessageBox::init( int button0, int button1, int button2 )
     // RE: vendor delta: fixed geometry, the NK2 pop-up background, auto close.
     label->setBackgroundOrigin( ParentOrigin );
     mbd->iconLabel.setBackgroundOrigin( ParentOrigin );
+#ifdef NOAH_HOST_RESIZE
+    setGeometry( noahPopupRect( parentWidget(), mbRect ) );
+#else
     setGeometry( mbRect );
+#endif
     setBackgroundPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/elemap/" + "bg_popup_large.png" ) );
     if ( s_iCloseTime > 0 ) {
 	QTimer *timer = new QTimer( this );

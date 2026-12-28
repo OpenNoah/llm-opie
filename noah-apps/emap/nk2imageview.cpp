@@ -6,6 +6,9 @@
 #include <qwmatrix.h>
 #include <qpe/qpeapplication.h>
 #include "oimagezoomer.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 NK2ImageView::NK2ImageView(QString &name, QWidget *parent, const char *wname, WFlags f)
     : NMQWidget(parent, wname, f | WRepaintNoErase), viewPos(0, 0)
@@ -23,8 +26,12 @@ NK2ImageView::NK2ImageView(QString &name, QWidget *parent, const char *wname, WF
     waiting->setText(tr("数据加载中，请稍候..."));
     qt_vendor_reserved = true;
     ready = false;
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
 #ifndef __mips__
     mouseX = mouseY = -1;               // np1501: not set by the vendor
+    zoomerShown = true;                 // nor this; the title button shows it
 #endif
 }
 
@@ -106,6 +113,10 @@ void NK2ImageView::ButtonClicked(WindowDecorationInterface::Button b)
 
 void NK2ImageView::changeViewPoint(int dx, int dy)
 {
+#ifndef __mips__
+    if (!zoomer)                        // np1501: no map yet
+        return;
+#endif
     int x = viewPos.x() + dx;
     if (x < 0)
         x = 0;
@@ -147,6 +158,10 @@ void NK2ImageView::keyPressEvent(QKeyEvent *e)
 void NK2ImageView::initUI()
 {
     image.load(fileName);
+#ifndef __mips__
+    if (image.isNull())                 // np1501: goes on with an empty map
+        return;
+#endif
     viewPos = QPoint(0, 0);
     if (image.width() >= width() && image.height() >= height())
         viewSize = size();
@@ -160,7 +175,11 @@ void NK2ImageView::initUI()
         viewSize.setWidth(width());
         viewSize.setHeight(image.height());
     }
+#ifdef NOAH_HOST_RESIZE         // a small map keeps its proportions
+    firstSize = size();
+#else
     firstSize = viewSize;
+#endif
     zoom = 10;
     lastZoom = 0;
 
@@ -168,7 +187,11 @@ void NK2ImageView::initUI()
     zoomer->setVisiblePoint(viewPos);
     zoomer->setViewPortSize(size());
     zoomer->setImageSize(image.size());
+#ifdef NOAH_HOST_RESIZE
+    zoomer->setGeometry(width() - 80, 0, 80, 80);
+#else
     zoomer->setGeometry(240, 0, 80, 80);
+#endif
     zoomer->setImage(image);
     zoomer->setZoomRate(zoom / 10.0);
     zoomer->show();
@@ -183,6 +206,13 @@ void NK2ImageView::processOneStepA()
 {
     timer.stop();
     initUI();
+#ifndef __mips__
+    if (image.isNull()) {
+        waiting->setText(tr("无法打开该地图。"));
+        first = false;
+        return;
+    }
+#endif
     waiting->hide();
     first = false;
     ready = true;
@@ -197,7 +227,11 @@ bool NK2ImageView::event(QEvent *e)
 #endif
         zoomer->hide();
     if (e->type() == QEvent::WindowActivate) {
+#ifdef NOAH_HOST_PORT
+        if (zoomer && zoomerShown && !zoomer->isVisible())
+#else
         if (zoomer && !zoomer->isVisible())
+#endif
             zoomer->show();
     }
     return NMQWidget::event(e);
@@ -205,6 +239,10 @@ bool NK2ImageView::event(QEvent *e)
 
 void NK2ImageView::scrollBy(int dx, int dy)
 {
+#ifndef __mips__
+    if (!zoomer)                        // np1501: no map yet
+        return;
+#endif
     int x = viewPos.x() + dx;
     if (x < 0)
         x = 0;
@@ -262,17 +300,42 @@ QString NK2ImageView::GetButtonTip(WindowDecorationInterface::Button b)
 /* Draw the part of the image as large as the widget. */
 void NK2ImageView::zoomerView(QPoint &pos, QSize &size)
 {
+#ifndef __mips__
+    if (!zoomer) {
+        erase();
+        return;
+    }
+#endif
     static QPixmap part;
     part.resize(size);
     bitBlt(&part, 0, 0, &image, pos.x(), pos.y(), size.width(), size.height());
+#ifdef NOAH_HOST_RESIZE
+    // vendor: a part smaller than the window (at the map's own size) fills it in both directions
+    const int w = QMIN(width(), QMAX((int)(size.width() * 10.0 / zoom + 0.5), 1));
+    const int h = QMIN(height(), QMAX((int)(size.height() * 10.0 / zoom + 0.5), 1));
+    double rx = (double)w / part.width();
+    double ry = (double)h / part.height();
+#else
     double rx = (double)width() / part.width();
     double ry = (double)height() / part.height();
+#endif
     static QWMatrix matrix;
     matrix.reset();
     matrix.scale(rx, ry);
     static QPixmap whole;
     whole = part.xForm(matrix);
+#ifdef NOAH_HOST_RESIZE
+    const int x = (width() - whole.width()) / 2, y = (height() - whole.height()) / 2;
+    if (x > 0 || y > 0) {
+        QPixmap back(width(), height());
+        back.fill(backgroundColor());
+        bitBlt(&back, x, y, &whole);
+        bitBlt(this, 0, 0, &back);
+    } else
+        bitBlt(this, x, y, &whole);
+#else
     bitBlt(this, 0, 0, &whole);
+#endif
 }
 
 QImage NK2ImageView::GetButtonImage(WindowDecorationInterface::Button b, int state) const
@@ -385,3 +448,19 @@ void NK2ImageView::paintEvent(QPaintEvent *)
     painted++;
     zoomerView(viewPos, viewSize);
 }
+
+#ifdef NOAH_HOST_RESIZE
+// A larger window shows more of the map.
+void NK2ImageView::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    waiting->move((width() - 160) / 2, (height() - 34) / 2);
+    if (!zoomer)
+        return;
+    firstSize = size();
+    zoomer->move(width() - zoomer->width(), 0);
+    zoomer->setViewPortSize(size());
+    lastZoom = 0;
+    zoomOutIn();
+}
+#endif

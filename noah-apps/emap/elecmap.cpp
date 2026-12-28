@@ -9,6 +9,9 @@
 #include <qpe/qcopenvelope_qws.h>
 #include "nk2imageview.h"
 #include "nk2messagebox.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 #define MAP_DIR "/mnt/UsrDisk/娱乐/电子地图/"
 
@@ -17,6 +20,9 @@ void NK2ElecMap::initFileList()
     QTextCodec *codec = QTextCodec::codecForName("GBK");
     QString path = codec->toUnicode(MAP_DIR);
     QString filter("*.jpg;*.bmp;*.png");
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(path);                 // where the maps go
+#endif
     QDir dir(path, QString::null, QDir::IgnoreCase, QDir::All);
     if (dir.isReadable()) {
         const QFileInfoList *files = dir.entryInfoList(filter, QDir::Files, QDir::Time);
@@ -30,7 +36,11 @@ void NK2ElecMap::initFileList()
                 QDate day = info->lastModified().date();
                 // np1501: daysInMonth() where day() is meant
                 QString date = QString::number(day.year()) + "-" + QString::number(day.month()) + "-"
+#ifdef NOAH_HOST_PORT
+                    + QString::number(day.day());
+#else
                     + QString::number(day.daysInMonth());
+#endif
                 item->setText(0, name);
                 item->setText(1, size);
                 item->setText(2, date);
@@ -116,7 +126,11 @@ void NK2ElecMap::showTipMessage()
 NK2ElecMap::NK2ElecMap(QWidget *parent, const char *name)
     : QMainWindow(parent, name)
 {
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 214);
+#endif
     setCaption(tr("电子地图"));
     clearWFlags(WStyle_Minimize);
     setFont(QFont("times", 16, QFont::Normal));
@@ -144,3 +158,12 @@ void MyListView::keyPressEvent(QKeyEvent *e)
         QListView::keyPressEvent(e);
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+void MyListView::resizeEvent(QResizeEvent *e)
+{
+    QListView::resizeEvent(e);
+    if (columns() > 0)                  // the names get the room
+        setColumnWidth(0, QMAX(width() - 154, 100));
+}
+#endif

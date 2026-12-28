@@ -20,6 +20,9 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 };
 
 class NK2ElecMap : public QMainWindow
