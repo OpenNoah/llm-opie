@@ -4,6 +4,10 @@
  * Reconstructed from the vendor binary.
  */
 #include <qheader.h>
+#ifdef NOAH_HOST_PORT
+#include <qapplication.h>
+#include <qpe/noahresize.h>
+#endif
 #include <qlabel.h>
 #include <qmessagebox.h>
 #include "BookmarkManageWnd.h"
@@ -124,8 +128,26 @@ int BookmarkManageWnd::InitConstructData()
         m_wait->hide();
     }
     SetCustomButtons(5);
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
     return 0;
 }
+
+#ifdef NOAH_HOST_RESIZE
+void BookmarkManageWnd::resizeEvent(QResizeEvent *e)
+{
+    AbstractWnd::resizeEvent(e);
+    if (!m_wait)
+        return;
+    const int dx = (width() - 320) / 2, dy = (height() - 214) / 2;
+    m_list->setGeometry(0, 0, width(), height());
+    m_list->setColumnWidth(2, width());
+    m_search->move(64 + dx, 79 + dy);
+    m_change->move(95 + dx, 85 + dy);
+    m_wait->move(95 + dx, 110 + dy);
+}
+#endif
 
 int BookmarkManageWnd::Activate()
 {
@@ -204,9 +226,13 @@ void BookmarkManageWnd::keyPressEvent(QKeyEvent *e)
         close();
         break;
     case Key_F6: {
+#ifdef NOAH_HOST_PORT
+        qApp->quit();
+#else
         WndController *controller = WndController::Instance();
         if (controller)
             delete controller;
+#endif
         break;
     }
     }

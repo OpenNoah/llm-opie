@@ -28,6 +28,9 @@ signals:
     void ButtonClicked(E_BUTTONTYPE type);
 
 protected:
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     void paintEvent(QPaintEvent *e);
     void DrawText();
 

@@ -27,6 +27,17 @@
 #define EB_GETDWORD(p) EB_MAKEDWORD(EB_MAKEWORD((p)[0], (p)[1]), EB_MAKEWORD((p)[2], (p)[3]))
 
 /* punctuation for vertical writing in GBK, and where the font has it */
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahrootfs.h>
+#define fopen(name, mode) fopen(NOAH_PATH_C(name), mode)
+#define access(name, mode) access(NOAH_PATH_C(name), mode)
+// The window: its size without the title, and the part for the text
+int ebWidth = 320, ebHeight = 214;
+#define EB_WIDTH read->w
+#else
+#define EB_WIDTH 304
+#endif
+
 unsigned char old_gb[92][2] = {
     { 0xa1, 0x7f }, { 0xa2, 0x7f }, { 0xa2, 0xab }, { 0xa2, 0xac }, { 0xa2, 0xad }, { 0xa2, 0xae },
     { 0xa2, 0xaf }, { 0xa3, 0x7f }, { 0xa4, 0xf4 }, { 0xa4, 0xf5 }, { 0xa4, 0xf6 }, { 0xa4, 0xf7 },
@@ -1073,6 +1084,12 @@ EB_STATUS EB_InitTextRead(T_TextRead *read)
 {
     QPainter *dc = 0;
 
+#ifdef NOAH_HOST_PORT
+    NM_DestroyLogFont(read->logFont);
+    read->logFont = 0;
+    read->w = read->fullScreen == 1 ? ebWidth : ebWidth - 16;
+    read->h = read->fullScreen == 1 ? ebHeight : ebHeight - 20;
+#else
     if (read->fullScreen == 1) {
         read->w = 320;
         read->h = 240;
@@ -1080,6 +1097,7 @@ EB_STATUS EB_InitTextRead(T_TextRead *read)
         read->w = 304;
         read->h = 194;
     }
+#endif
     if (read->memDC) {
         NM_DeleteMemDC(read->memDC);
         read->memDC = 0;
@@ -1094,6 +1112,10 @@ EB_STATUS EB_InitTextRead(T_TextRead *read)
         read->pageRows = 1;
     else
         read->pageRows = read->h / read->rowH;
+#ifndef __mips__
+    if (read->pageRows < 1)
+        read->pageRows = 1;
+#endif
     read->page = 1;
     read->pages = 1;
     return EB_SUCCESS;
@@ -1351,7 +1373,7 @@ EB_STATUS EB_SetColorforWordSelected(T_TextRead *read, int x, int y, int right, 
 
     rows = lastRow - row;
     height = (rows + 1) * read->rowH;
-    NM_FillBox(dc, 0, top, 304, height);
+    NM_FillBox(dc, 0, top, EB_WIDTH, height);
     p = EB_ROW(read, row);
     left = word - p;
     NM_TextOutLen(dc, 0, top, (const char *)p, left);
@@ -1374,7 +1396,7 @@ EB_STATUS EB_SetColorforWordSelected(T_TextRead *read, int x, int y, int right, 
     else
         n = read->rows[lastRow + 1] - read->rows[lastRow] - left;
     NM_TextOutLen(dc, width, y + rows * read->rowH, (const char *)end, n);
-    EB_BitBlt(dc, 0, top, 304, height, window, 0, top, 0);
+    EB_BitBlt(dc, 0, top, EB_WIDTH, height, window, 0, top, 0);
     return EB_SUCCESS;
 }
 
@@ -1668,6 +1690,21 @@ EB_STATUS EB_DrawScreen(T_TextRead *read)
             sprintf(name, "bg_0%d.png", (char)read->cfg.background);
         else
             sprintf(name, "bg_%d.png", (char)read->cfg.background);
+#ifdef NOAH_HOST_PORT
+        // over the whole window; the picture has the size of the screen, with the title
+        static QPixmap picture;
+        static QString shown;
+        const int h = read->fullScreen == 1 ? QMAX(ebHeight, 240) : ebHeight * 240 / 214;
+        const QString key = QString("%1 %2 %3").arg(name).arg(ebWidth).arg(h);
+        if (shown != key) {
+            QImage image(QString(EB_PICTURES) + name);
+            if (ebWidth != 320 || h != 240)
+                image = image.convertDepth(32).smoothScale(ebWidth, h);
+            picture.convertFromImage(image);
+            shown = key;
+        }
+        bitBlt(dc->device(), 0, 0, &picture, 0, 0, read->w, read->h);
+#else
         QPixmap screen(QSize(320, 240));
         QPainter p(&screen);
         p.translate(0, 0);
@@ -1675,6 +1712,7 @@ EB_STATUS EB_DrawScreen(T_TextRead *read)
         picture.convertFromImage(QImage(QString(EB_PICTURES) + name));
         p.drawPixmap(0, 0, picture);
         EB_BitBlt(&p, 0, 0, 320, 240, dc, 0, 0, 0);
+#endif
     }
     NM_SetBkMode(dc, 0);
     EB_DrawPage(read, dc);
@@ -2016,7 +2054,11 @@ EB_STATUS EB_DrawPage(T_TextRead *read, QPainter *dc)
     int y = 0;
     int i = 0;
     int first = 0;
+#ifdef NOAH_HOST_RESIZE
+    unsigned char line[EB_ROW_BYTES + 1];
+#else
     unsigned char line[80];
+#endif
     unsigned char *p = 0;
     rows = read->rows;
     buf = read->buf;

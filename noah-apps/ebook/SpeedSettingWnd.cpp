@@ -8,6 +8,7 @@
 #include <qpixmap.h>
 #include <qradiobutton.h>
 #include <qslider.h>
+#include <qapplication.h>
 #include "SpeedSettingWnd.h"
 #include "ReadOperationWnd.h"
 #include "WndController.h"

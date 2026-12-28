@@ -8,6 +8,7 @@
 #include <qlayout.h>
 #include <qpixmap.h>
 #include <qradiobutton.h>
+#include <qapplication.h>
 #include "ReadModeSettingWnd.h"
 #include "ReadOperationWnd.h"
 #include "WndController.h"

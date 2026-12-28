@@ -73,12 +73,23 @@ protected:
     int InitConstructData();
     int FreeConstructData();
     void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+    void timerEvent(QTimerEvent *e);
+    void noahResized();
+#endif
     void keyPressEvent(QKeyEvent *e);
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
     void mouseDoubleClickEvent(QMouseEvent *e);
     void closeEvent(QCloseEvent *e)
     {
+#ifdef NOAH_HOST_PORT             // the vendor hides the title then
+        if (m_read.fullScreen == 1) {
+            procFullScreen();
+            return;
+        }
+#endif
         if (m_read.fullScreen == 1)
             return;
         procBack();
@@ -142,6 +153,11 @@ private:
     int m_unused1350;
     int m_offset;                       /* of the first row before the settings */
     CBottomBar *m_bar;
+#ifdef NOAH_HOST_RESIZE
+    int m_rowsWidth;                    /* the window's when the rows were made */
+    int m_resizeTimer;
+    int m_newRows;
+#endif
 };
 
 #endif

@@ -32,8 +32,20 @@ void CBottomBar::btnPrevPageClicked()
 void CBottomBar::DrawText()
 {
     QPixmap back;
+#ifdef NOAH_HOST_RESIZE
+    back = QPixmap(QMAX(width(), 1), 20);
+    {
+        QPixmap line;
+        line.convertFromImage(QImage(QString(EB_PICTURES) + "status_bar.png"));
+        QPainter fill(&back);
+        for (int x = 0; x < width(); x += line.width())
+            fill.drawPixmap(x, 0, line);
+    }
+    QPainter p(&back);
+#else
     back.convertFromImage(QImage(QString(EB_PICTURES) + "status_bar.png"));
     QPainter p(&back);
+#endif
     p.setFont(QFont("times", 12));
     QColor color(colorGroup().foreground());
     p.setPen(QPen(color));
@@ -58,6 +70,18 @@ void CBottomBar::Clear()
     repaint();
 }
 
+#ifdef NOAH_HOST_RESIZE
+void CBottomBar::resizeEvent(QResizeEvent *e)
+{
+    QLabel::resizeEvent(e);
+    const int more = width() - 320;
+    m_start->move(117 + more, 0);
+    m_prev->move(160 + more, 0);
+    m_next->move(215 + more, 0);
+    m_end->move(270 + more, 0);
+}
+#endif
+
 void CBottomBar::paintEvent(QPaintEvent *)
 {
     DrawText();
@@ -74,7 +98,9 @@ CBottomBar::CBottomBar(QWidget *parent, int x, int y, int w, int h) : QLabel(par
     back.convertFromImage(QImage(QString(EB_PICTURES) + "status_bar.png"));
     setBackgroundPixmap(back);
     setAlignment(AlignBottom);
+#ifndef NOAH_HOST_RESIZE
     setGeometry(x, y, w, h);
+#endif
     m_start = new NK2SkinButton(this, QIconSet(), QObject::tr("StartPage"));
     m_start->setEnabled(FALSE);
     connect(m_start, SIGNAL(clicked()), this, SLOT(btnStartPageClicked()));
@@ -91,6 +117,9 @@ CBottomBar::CBottomBar(QWidget *parent, int x, int y, int w, int h) : QLabel(par
     m_prev->setGeometry(160, 0, 50, 20);
     m_next->setGeometry(215, 0, 50, 20);
     m_end->setGeometry(270, 0, 50, 20);
+#ifdef NOAH_HOST_RESIZE         // now that the buttons are there
+    setGeometry(x, y, w, h);
+#endif
     QString text;
     text.sprintf("%d", 1);
     text = QObject::tr("The") + text + QObject::tr("Page");

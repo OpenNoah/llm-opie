@@ -16,6 +16,11 @@
 #define EB_BOOKMARK_FILE "/Settings/EBBookmark.dat"
 #define EB_FILEINFO_FILE "/Settings/EBFileInfo.dat"
 
+#ifdef NOAH_HOST_RESIZE
+#define EB_ROW_BYTES 1024       /* wider windows have longer rows */
+#else
+#define EB_ROW_BYTES 80
+#endif
 #define EB_BOOKMARKS 10         /* of one book */
 
 typedef unsigned char EB_STATUS;

@@ -5,6 +5,10 @@
  */
 #include <qpe/qpeapplication.h>
 #include "SearchFileNameByKeyWnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#include "ebback.h"
+#endif
 #include "commonfuncs.h"
 SearchFileNameByKeyWnd::~SearchFileNameByKeyWnd()
 {
@@ -34,7 +38,11 @@ void SearchFileNameByKeyWnd::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     QPixmap back;
+#ifdef NOAH_HOST_RESIZE
+    back.convertFromImage(ebBack(QString(EB_PICTURES) + "search.png", width(), height()));
+#else
     back.convertFromImage(QImage(QString(EB_PICTURES) + "search.png"));
+#endif
     p.drawPixmap(0, 0, back);
     p.drawText(15, 34, QObject::tr("Input Key Words"));
 }
@@ -51,6 +59,9 @@ SearchFileNameByKeyWnd::SearchFileNameByKeyWnd(QWidget *parent, const char *name
     setWFlags(WRepaintNoErase);
     setWFlags(WResizeNoErase);
     setGeometry(0, 0, 320, 240);
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
     QFont font;
     font.setPointSize(16);
     setFont(font);

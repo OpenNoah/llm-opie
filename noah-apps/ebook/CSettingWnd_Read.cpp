@@ -13,7 +13,9 @@ CSettingWnd_Read::CSettingWnd_Read(QWidget *parent, T_ReadCfg &cfg) : QWidget(pa
     m_mode = cfg.mode;
     m_words = cfg.words;
     m_speed = cfg.speed;
+#ifndef NOAH_HOST_RESIZE
     setWFlags(WRepaintNoErase | WResizeNoErase);
+#endif
     showMaximized();
     btngReadMode = new QButtonGroup(QObject::tr("ReadMode"), this);
     btngReadMode->setGeometry(0, 0, 320, 75);

@@ -102,13 +102,18 @@ public:
     AbstractWnd(QWidget *parent = 0, const char *name = 0, WFlags f = 0, bool hasTaskBar = false)
         : NMQWidget(parent, name, f, hasTaskBar)
     {
+#ifndef NOAH_HOST_RESIZE
         setMaximumSize(320, 240);
+#endif
         setFocusPolicy(StrongFocus);
     }
     virtual ~AbstractWnd() {}
     virtual E_WndFlag Flag() { return WND_NONE; }
     virtual int Activate() { return 0; }
     virtual int Unactivate() { return 0; }
+#ifdef NOAH_HOST_RESIZE
+    void showMaximized();       // at the place and size of the window before
+#endif
 
 protected:
     virtual int InitConstructData() { return 0; }

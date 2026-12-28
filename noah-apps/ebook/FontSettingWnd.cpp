@@ -13,6 +13,7 @@
 #include <qpixmap.h>
 #include <qpushbutton.h>
 #include <qradiobutton.h>
+#include <qapplication.h>
 #include "FontSettingWnd.h"
 #include "ReadOperationWnd.h"
 #include "WndController.h"

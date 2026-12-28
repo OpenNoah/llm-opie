@@ -38,6 +38,9 @@ protected:
     void InitReadSetting();
     void InitFontSetting();
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     void paintEvent(QPaintEvent *e);
     void focusOutEvent(QFocusEvent *e);
 

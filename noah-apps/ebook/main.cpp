@@ -14,8 +14,27 @@
 #include "ReadOperationWnd.h"
 #include "WndController.h"
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
+#ifdef NOAH_HOST_PORT
+// The windows are deleted when their events are done, not in one of them
+static int ebRun(QPEApplication &app)
+{
+    int r = app.exec();
+    delete WndController::Instance();
+    return r;
+}
+#else
+#define ebRun(app) app.exec()
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#endif
     QPEApplication app(argc, argv);
     QTranslator nmui(qApp);
     if (nmui.load(QPEApplication::qpeDir() + QString("i18n/") + QTextCodec::locale() + "/libnmui.qm"))
@@ -29,7 +48,7 @@ int main(int argc, char **argv)
     app.installTranslator(&ebook);
     if (argc == 1) {
         WndController::Instance()->SetActiveWnd(WND_FILESELECT);
-        return app.exec();
+        return ebRun(app);
     }
     QString name = QString::fromLocal8Bit(argv[1]);
     name = name.stripWhiteSpace();
@@ -43,6 +62,10 @@ int main(int argc, char **argv)
     T_FileInfo info;
     char bookPath[256];
     char bookName[256];
+#ifndef __mips__
+    if (strlen(argv[1]) > 255)
+        return 1;
+#endif
     memset(&info, 0, sizeof(info));
     memset(bookPath, 0, sizeof(bookPath));
     memset(bookName, 0, sizeof(bookName));
@@ -59,7 +82,10 @@ int main(int argc, char **argv)
     strcpy(info.name, path.right(strlen(argv[1]) - i - 1).ascii());
     ReadOperationWnd *w = (ReadOperationWnd *)WndController::Instance()->GetWnd(WND_READ);
     w->TransferFileName(&info);
+#ifdef NOAH_HOST_PORT             // the list is a window of its own here
+    WndController::Instance()->GetWnd(WND_FILESELECT)->hide();
+#endif
     WndController::Instance()->SetActiveWndAndBackupSelf(WND_READ);
-    return app.exec();
+    return ebRun(app);
 }
 

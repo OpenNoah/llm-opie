@@ -51,6 +51,9 @@ protected:
     void ShowBookmark();
     QListViewItem *LocateListViewItem(T_Bookmark *bookmark);
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     void paintEvent(QPaintEvent *e);
     void closeEvent(QCloseEvent *e)
     {

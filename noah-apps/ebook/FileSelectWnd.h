@@ -66,6 +66,9 @@ protected:
     void Quit();
     void RepaintTitle();
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     void closeEvent(QCloseEvent *e)
     {
         procBack();

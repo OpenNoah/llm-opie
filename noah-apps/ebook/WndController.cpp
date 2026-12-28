@@ -7,11 +7,30 @@
 #include "WndController.h"
 #include "WndFactory.h"
 
+#ifdef NOAH_HOST_RESIZE
+extern bool noah_qws_rootless();        // libqte
+static QRect ebPlace;                   // of the window shown last
+
+void AbstractWnd::showMaximized()
+{
+    if (!noah_qws_rootless() || (ebPlace.isNull() && !isVisible())) {
+        NMQWidget::showMaximized();
+        return;
+    }
+    if (!isVisible())
+        setGeometry(ebPlace);
+    show();
+}
+#endif
+
 WndController *WndController::wndController = 0;
 int WndController::SetActiveWndAndBackupSelf(E_WndFlag flag)
 {
     if (flag >= WND_NONE)
         return 0;
+#ifndef __mips__
+    if (m_active < WND_NONE)
+#endif
     m_back->append(m_wnds->at(m_active));
     SetActiveWnd(flag);
     return 1;
@@ -20,7 +39,11 @@ int WndController::SetActiveWndAndBackupSelf(E_WndFlag flag)
 int WndController::returnWnd()
 {
     if (m_back->isEmpty())
+#ifdef __mips__
         return 0;
+#else
+        return qApp->quit(), 1;     // a book named on the command line: vendor calls a NULL window
+#endif
     AbstractWnd *w = m_back->getLast();
     m_back->removeLast();
     SetActiveWnd(w->Flag());
@@ -31,6 +54,10 @@ int WndController::SetActiveWnd(E_WndFlag flag)
 {
     if (flag >= WND_NONE)
         return 0;
+#ifdef NOAH_HOST_RESIZE
+    if (m_active < WND_NONE && m_wnds->at(m_active)->isVisible())
+        ebPlace = m_wnds->at(m_active)->geometry();
+#endif
     m_wnds->at(flag)->Activate();
     if (m_active < WND_NONE)
         m_wnds->at(m_active)->Unactivate();

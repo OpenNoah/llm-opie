@@ -6,6 +6,10 @@
 #include <qtextcodec.h>
 #include <qpe/qpeapplication.h>
 #include "InputBookmarkNameWnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#include "ebback.h"
+#endif
 #include "BookmarkManageWnd.h"
 #include "WndController.h"
 /* At most 60 characters; vendor: in GBK these can be 120 bytes, the name holds 60 */
@@ -63,7 +67,11 @@ void InputBookmarkNameWnd::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     QPixmap back;
+#ifdef NOAH_HOST_RESIZE
+    back.convertFromImage(ebBack(QString(EB_PICTURES) + "rename.png", width(), height()));
+#else
     back.convertFromImage(QImage(QString(EB_PICTURES) + "rename.png"));
+#endif
     p.drawPixmap(0, 0, back);
     p.drawText(15, 34, QObject::tr("Input bookmark name"));
 }
@@ -81,6 +89,9 @@ InputBookmarkNameWnd::InputBookmarkNameWnd(QWidget *parent, bool hasTaskBar) : A
     clearWFlags(WStyle_Minimize);
     setName("InputBookmarkNameWnd");
     setGeometry(0, 0, 320, 240);
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
     QFont font;
     font.setPointSize(16);
     setFont(font);
@@ -133,9 +144,13 @@ void InputBookmarkNameWnd::keyPressEvent(QKeyEvent *e)
         procOk();
         break;
     case Key_F6: {
+#ifdef NOAH_HOST_PORT
+        qApp->quit();
+#else
         WndController *controller = WndController::Instance();
         if (controller)
             delete controller;
+#endif
         break;
     }
     }

@@ -6,10 +6,14 @@
 #include <stdlib.h>
 #include <qbuttongroup.h>
 #include <qpushbutton.h>
+#include <qtimer.h>
 #include "CSettingWnd.h"
 #include "CImageButton.h"
 #include "CSettingWnd_Font.h"
 #include "CSettingWnd_Read.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 CSettingWnd::CSettingWnd(T_TextRead *read) : NMQWidget(0, 0, 0, FALSE), m_cfg(&read->cfg), m_ok(FALSE)
 {
@@ -41,11 +45,29 @@ CSettingWnd::CSettingWnd(T_TextRead *read) : NMQWidget(0, 0, 0, FALSE), m_cfg(&r
     clearWFlags(WStyle_Minimize);
     setName("CSettingWnd");
     setCaption(QObject::tr("Setting"));
+#ifdef NOAH_HOST_RESIZE
+    setWFlags(WDestructiveClose);
+    noahOwnLayout(this);
+#else
     setWFlags(WDestructiveClose | WResizeNoErase | WRepaintNoErase);
+#endif
     setWFlags(getWFlags() | WStyle_ContextHelp);
     showMaximized();
     setFocus();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void CSettingWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    const QPoint by = QPoint(QMAX(width() - 320, 0) / 2, QMAX(height() - 214, 0) / 2) - (m_group->pos() - QPoint(0, 20));
+    QWidget *const all[] = { m_group, m_btnOK, m_btnCancel, m_readPage->button, m_fontPage->button };
+    for (int i = 0; i < 5; i++)
+        all[i]->move(all[i]->pos() + by);
+    if (!by.isNull())
+        QTimer::singleShot(0, m_readPage->wnd, SLOT(repaint()));        // the pages move with their old pixels
+}
+#endif
 
 void CSettingWnd::InitReadSetting()
 {

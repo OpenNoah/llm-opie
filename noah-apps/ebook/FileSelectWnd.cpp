@@ -28,6 +28,15 @@
 #include "SearchFileNameByKeyWnd.h"
 #include "WndController.h"
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#define access(name, mode) access(NOAH_PATH_C(name), mode)
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
+
 /* "Entertainment/Noah library" in GBK */
 #define BOOK_DIR "\xd3\xe9\xc0\xd6/\xc5\xb5\xd1\xc7\xca\xe9\xd4\xb7/"
 #define FLASH_BOOKS "/mnt/UsrDisk/" BOOK_DIR
@@ -35,8 +44,10 @@
 #define TMP_FILE "/Settings/searchTmpFile"
 
 /* Vendor: the paths go to the shell as they are */
+#ifndef NOAH_HOST_PORT
 #define FIND_TXT "find %s -name '*.[Tt][Xx][Tt]' -type\tf >\t%s"
 #define FIND_NOH "find %s  -name\t'*.[Nn][Oo][Hh]' -type f >> %s"
+#endif
 
 inline void FileSelectWnd::ClearList()
 {
@@ -68,6 +79,9 @@ FileSelectWnd::~FileSelectWnd()
 
 int FileSelectWnd::InitConstructData()
 {
+#ifndef __mips__
+    m_busy = 0;
+#endif
     m_list = 0;
     m_files = 0;
     m_info = 0;
@@ -88,7 +102,11 @@ int FileSelectWnd::InitConstructData()
     }
     memset(m_files, 0, sizeof(T_FileInfo *));
     *m_files = 0;
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     setCaption(QObject::tr("Noah EBook"));
     setName("FileSelectWnd");
     setGeometry(0, 26, 320, 214);
@@ -126,6 +144,19 @@ int FileSelectWnd::FreeConstructData()
     return 0;
 }
 
+#ifdef NOAH_HOST_RESIZE
+void FileSelectWnd::resizeEvent(QResizeEvent *e)
+{
+    AbstractWnd::resizeEvent(e);
+    if (!m_list)
+        return;
+    m_list->setGeometry(0, 0, width(), height());
+    AdjustColumnWidth();
+    if (m_hint)
+        m_hint->move((width() - m_hint->width()) / 2, (height() - m_hint->height()) / 2);
+}
+#endif
+
 E_WndFlag FileSelectWnd::Flag()
 {
     return WND_FILESELECT;
@@ -158,6 +189,7 @@ int FileSelectWnd::Unactivate()
 /* Adds the files with key in their name. Not used: DealKeyWordsSearch() searches the list */
 void FileSelectWnd::SearchFileNameByKey(const char *key)
 {
+#ifndef NOAH_HOST_PORT           // nobody calls it
     char command[256];
     char name[256];
     char path[256];
@@ -239,6 +271,7 @@ void FileSelectWnd::SearchFileNameByKey(const char *key)
         QMessageBox::information(this, QObject::tr("Search File Information"), QObject::tr("Search File No"),
                                  QObject::tr("Comfirm"));
     }
+#endif
 }
 
 
@@ -319,6 +352,24 @@ void FileSelectWnd::SaveFiles(T_FileInfo *list)
 /* Adds the books in dir and below */
 void FileSelectWnd::SearchFiles(char *dir)
 {
+#ifdef NOAH_HOST_PORT
+    QTextCodec *gbk = QTextCodec::codecForName("gbk");
+    const QString from = gbk->toUnicode(dir);
+    QStringList found = noahFind(from, "*.[Tt][Xx][Tt]") + noahFind(from, "*.[Nn][Oo][Hh]");
+    for (QStringList::Iterator it = found.begin(); it != found.end(); ++it) {
+        qApp->processEvents();
+        if (!m_busy)
+            return;
+        QCString file = gbk->fromUnicode(*it);
+        const int slash = file.findRev('/');
+        if (file.length() > 250 || slash < 0 || QFileInfo(*it).isDir())
+            continue;                   // the names have 256 bytes everywhere
+        if (CreateFileInfo(file.left(slash + 1), file.mid(slash + 1), m_id)) {
+            m_id++;
+            m_count++;
+        }
+    }
+#else
     char command[513];
     char file[256];
     char path[256];
@@ -355,6 +406,7 @@ void FileSelectWnd::SearchFiles(char *dir)
         }
         f.close();
     }
+#endif
 }
 
 void FileSelectWnd::RemoveIteminListView()
@@ -399,7 +451,14 @@ UINT32 FileSelectWnd::GetTextWidth(const char *pcFileName)
 /* Wide enough for the longest name */
 void FileSelectWnd::AdjustColumnWidth()
 {
-    int max = 320;
+#ifdef NOAH_HOST_RESIZE
+    const int full = width();
+    const int rows = 10 * height() / 214;
+#else
+    const int full = 320;
+    const int rows = 10;
+#endif
+    int max = full;
     QListViewItem *item = m_list->firstChild();
     while (item) {
         char file[256];
@@ -412,11 +471,11 @@ void FileSelectWnd::AdjustColumnWidth()
             max = width;
         item = item->nextSibling();
     }
-    if (max == 320) {
-        if (m_list->childCount() < 10)
-            max = 316;
+    if (max == full) {
+        if (m_list->childCount() < rows)
+            max = full - 4;
         else
-            max = 300;
+            max = full - 20;
     }
     m_list->columnWidth(2);
     m_list->setColumnWidth(2, max);
@@ -520,7 +579,11 @@ void FileSelectWnd::endOpenFile()
                     file = item->getFilePath();
                     memset(selected, 0, sizeof(selected));
                     memset(selected, 0, sizeof(selected));
+#ifdef __mips__
                     strcpy(selected, QTextCodec::codecForName("gbk")->fromUnicode(file));
+#else
+                    qstrncpy(selected, QTextCodec::codecForName("gbk")->fromUnicode(file), sizeof(selected));
+#endif
                     if (QFileInfo(file).isFile()) {
                         char path[256];
                         char name[256];
@@ -545,6 +608,18 @@ void FileSelectWnd::endOpenFile()
                     } else {
                         QString last = file.right(3);
                         if (last != "/..") {
+#ifdef NOAH_HOST_PORT
+                            T_FileInfo *before = *m_files;
+                            SearchFiles(selected);
+                            for (T_FileInfo *i = *m_files; i != before; i = i->next) {      // the new ones
+                                title = QTextCodec::codecForName("gbk")->toUnicode(i->name);
+                                title = title.left(title.length() - 4);
+                                QListViewItem *item =
+                                    new QListViewItem(m_list, QString("%1").arg(i->id), QString::null, title, i->path);
+                                if (!first)
+                                    first = item;
+                            }
+#else
                             char command[256];
                             memset(command, 0, sizeof(command));
                             char tmp[] = TMP_FILE;
@@ -585,7 +660,9 @@ void FileSelectWnd::endOpenFile()
                                 }
                                 f.close();
                             }
+#endif
                         }
+#endif
                     }
                 }
                 item = (NMFileItem *)item->nextSibling();
@@ -763,7 +840,11 @@ inline void FileSelectWnd::Quit()
         delete m_search;
         m_search = 0;
     }
+#ifdef NOAH_HOST_PORT           // the windows go in main()
+    qApp->quit();
+#else
     delete WndController::Instance();
+#endif
 }
 
 void FileSelectWnd::ReturnMainProg()

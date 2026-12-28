@@ -18,13 +18,66 @@
 /* bytes of T_TextRead.rows for a file of len bytes */
 static inline int RowsSize(int len)
 {
+#ifdef __mips__
     int rows = len / 8;
     if (rows == 0)
         rows = 1;
+#else                                   // vendor: too few for many short lines
+    int rows = (len < 0x300000 ? len : 0x300000) + 1024;
+#endif
     return rows * 4;
 }
 
 #define MAX_ROWS 0x300000
+
+#ifdef NOAH_HOST_PORT
+#include <unistd.h>
+#include <qfile.h>
+#include <qpe/noahresize.h>
+
+extern int ebWidth, ebHeight;           // commonfuncs.cpp: of the window
+
+#define EB_WAIT() (qApp->processEvents(), usleep(5000))
+#define EB_SPEECH 16384                 // a page of a large window
+
+// Texts in UTF-8 (or UTF-16 with its mark) are common on a PC; the vendor's engine only reads GBK.
+static QCString ebToGbk(const QByteArray &from)
+{
+    const unsigned char *p = (const unsigned char *)from.data();
+    const int len = from.size();
+    QString text;
+    if (len >= 2 && ((p[0] == 0xff && p[1] == 0xfe) || (p[0] == 0xfe && p[1] == 0xff))) {
+        const int high = p[0] == 0xff;
+        QChar *c = new QChar[len / 2];
+        for (int i = 2; i + 1 < len; i += 2)
+            c[i / 2 - 1] = QChar((ushort)(p[i + high] << 8 | p[i + 1 - high]));
+        text = QString(c, len / 2 - 1);
+        delete[] c;
+    } else {
+        int i = 0;
+        bool wide = false;
+        while (i < len) {               // all of it has to be good UTF-8
+            const int n = p[i] < 0x80 ? 0 : p[i] >= 0xc2 && p[i] < 0xe0 ? 1 : (p[i] & 0xf0) == 0xe0 ? 2
+                          : p[i] >= 0xf0 && p[i] < 0xf5 ? 3 : -1;
+            if (n < 0 || i + n >= len)
+                return QCString();
+            for (int k = 1; k <= n; k++)
+                if ((p[i + k] & 0xc0) != 0x80)
+                    return QCString();
+            wide = wide || n;
+            i += n + 1;
+        }
+        if (!wide)
+            return QCString();
+        const int mark = len >= 3 && p[0] == 0xef && p[1] == 0xbb && p[2] == 0xbf ? 3 : 0;
+        text = QString::fromUtf8((const char *)p + mark, len - mark);
+    }
+    return QTextCodec::codecForName("gbk")->fromUnicode(text);
+}
+#else
+#define EB_WAIT() qApp->processEvents()
+#define EB_SPEECH 1024
+#endif
 
 /* Has the window manager draw the title and its buttons again */
 inline void ReadOperationWnd::RepaintTitle()
@@ -191,13 +244,70 @@ void ReadOperationWnd::keyPressEvent(QKeyEvent *e)
         procVoice();
         break;
     case Key_F6: {
+#ifdef NOAH_HOST_PORT           // the windows go in main()
+        m_stop = TRUE;
+        StopTTS();
+        qApp->quit();
+#else
         WndController *controller = WndController::Instance();
         if (controller)
             delete controller;
+#endif
         break;
     }
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+// The page for the window's size.  New rows for another width come a little later (timerEvent).
+void ReadOperationWnd::noahResized()
+{
+    ebWidth = width();
+    ebHeight = height();
+    m_scroll->setGeometry(ebWidth - 16, 0, 16, ebHeight - 20);
+    m_bar->setGeometry(0, ebHeight - 20, ebWidth, 20);
+    if (!m_read.dc || !m_read.memDC)
+        return;
+    EB_InitTextRead(&m_read);
+    m_rect.right = m_read.w - 1;
+    m_rect.bottom = m_read.h;
+    if (m_read.cfg.mode != EB_READ_CLOSE_CURTAIN)
+        m_read.last = m_read.first + m_read.pageRows - 1;
+    m_scroll->setPageStep(m_read.pageRows);
+    ShowTotalPage();
+    ShowCurrentPage();
+    if (m_rowsWidth != ebWidth) {
+        if (m_resizeTimer)
+            killTimer(m_resizeTimer);
+        m_resizeTimer = startTimer(150);
+    }
+}
+
+void ReadOperationWnd::resizeEvent(QResizeEvent *e)
+{
+    AbstractWnd::resizeEvent(e);
+    noahResized();
+    update();
+}
+
+void ReadOperationWnd::timerEvent(QTimerEvent *e)
+{
+    if (e->timerId() != m_resizeTimer) {
+        AbstractWnd::timerEvent(e);
+        return;
+    }
+    killTimer(m_resizeTimer);
+    m_resizeTimer = 0;
+    if (m_rowsWidth == ebWidth || !m_read.memDC || m_read.running == 1)
+        return;
+    if (!m_newRows)                 // else it is already on its way, for the same place
+        m_offset = m_read.rows[m_read.first];
+    m_newRows++;
+    ChangFontLoad();
+    m_newRows--;
+    update();
+}
+#endif
 
 E_WndFlag ReadOperationWnd::Flag()
 {
@@ -276,7 +386,7 @@ void ReadOperationWnd::procVoice()
 void ReadOperationWnd::PlayTTS()
 {
     TTSParam param;
-    char text[1024];
+    char text[EB_SPEECH];
 
     m_speaking = TRUE;
     memset(&param, 0, sizeof(param));
@@ -289,7 +399,7 @@ void ReadOperationWnd::PlayTTS()
     param.role = config.readNumEntry("Role", 19);
     memset(text, 0, sizeof(text));
     if (m_voiceMode) {
-        char page[1024];
+        char page[EB_SPEECH];
         memset(page, 0, sizeof(page));
         int last = m_read.first + m_read.pageRows;
         int from = m_read.rows[m_read.first];
@@ -298,10 +408,10 @@ void ReadOperationWnd::PlayTTS()
         int to = m_read.rows[last];
         unsigned char *p = m_read.buf + (from - m_read.bufPos);
         memset(page, 0, sizeof(page));
-        memmove(page, p, to - from);
+        memmove(page, p, QMIN(to - from, EB_SPEECH - 1));
         TTS_PlaySound(&param, page);
         while (TTS_GetCurrentState())
-            qApp->processEvents();
+            EB_WAIT();
         m_speaking = FALSE;
     } else {
         int skip = 0;
@@ -318,9 +428,16 @@ void ReadOperationWnd::PlayTTS()
             int to = m_read.rows[last];
             unsigned char *p = m_read.buf + (from - m_read.bufPos);
             memset(text, 0, sizeof(text));
-            memmove(text, p, to - from);
+            memmove(text, p, QMIN(to - from, EB_SPEECH - 1));
+#ifndef __mips__                // vendor: an empty page ends it with "sound device busy"
+            const bool empty = QString::fromLatin1(text).stripWhiteSpace().isEmpty();
+            if (!empty)
+#endif
             if (TTS_PlaySound(&param, text) == 0xffff)
                 return;
+#ifndef __mips__
+            if (!empty)
+#endif
             if (!TTS_GetCurrentState()) {
                 m_speaking = FALSE;
                 QMessageBox::information(0, QObject::tr("ErrorInfo"),
@@ -331,7 +448,7 @@ void ReadOperationWnd::PlayTTS()
                 return;
             }
             while (TTS_GetCurrentState()) {
-                qApp->processEvents();
+                EB_WAIT();
                 if (!m_speaking)
                     return;
             }
@@ -458,6 +575,9 @@ void ReadOperationWnd::ChangFontLoad()
 {
     if (EB_InitTextRead(&m_read))
         return;
+#ifdef NOAH_HOST_RESIZE
+    m_rowsWidth = ebWidth;
+#endif
     m_scroll->setPageStep(m_read.pageRows);
     m_read.end = 0;
     m_read.rowCount = 0;
@@ -491,6 +611,9 @@ void ReadOperationWnd::ChangeBookMark(UINT32 row)
 {
     if (EB_InitTextRead(&m_read))
         return;
+#ifdef NOAH_HOST_RESIZE
+    m_rowsWidth = ebWidth;
+#endif
     m_scroll->setPageStep(m_read.pageRows);
     m_read.end = 0;
     m_read.rowCount = 0;
@@ -509,8 +632,36 @@ void ReadOperationWnd::ChangeBookMark(UINT32 row)
 
 void ReadOperationWnd::LoadFile(char *name)
 {
+#ifndef NOAH_HOST_PORT
     if (m_map)
         _UnmapDict(m_map);
+#endif
+#ifdef NOAH_HOST_PORT
+    // The whole file with zeros behind it, not mapped: it can get shorter.  A .noh book is made
+    // readable here; the vendor's writes it as .wzz beside the book each time.
+    QByteArray file;
+    QFile f(QTextCodec::codecForName("gbk")->toUnicode(name));
+    if (f.open(IO_ReadOnly)) {
+        file = f.readAll();
+        f.close();
+    }
+    if (qstricmp(name + strlen(name) - 3, "noh") == 0 && file.size() > 1) {
+        const char key = file[0];
+        for (uint i = 1; i < file.size(); i++)
+            file[i - 1] = file[i] ^ key;
+        file.resize(file.size() - 1);
+    }
+    const QCString gbk = ebToGbk(file);
+    const char *from = gbk.isEmpty() ? file.data() : gbk.data();
+    const int size1 = gbk.isEmpty() ? file.size() : gbk.length();
+    free(m_map->data);
+    m_map->length = QMAX(size1, 1);
+    m_map->data = calloc(m_map->length + EB_ROW_BYTES, 1);
+    memcpy(m_map->data, from, size1);
+    EB_DestroyTextRead(&m_read);
+    m_read.buf = (unsigned char *)m_map->data;
+    m_read.len = m_map->length;
+#else
     int len = strlen(name);
     if (strncmp("noh", name + len - 3, 3) == 0) {
         if (EB_DecryptNohFile(name))
@@ -525,6 +676,7 @@ void ReadOperationWnd::LoadFile(char *name)
     EB_DestroyTextRead(&m_read);
     m_read.buf = (unsigned char *)m_map->data;
     m_read.len = m_map->length;
+#endif
     m_read.dc = NM_GetDC(this);
     m_read.offset = 0;
     int rows = m_read.len / 8;
@@ -532,7 +684,11 @@ void ReadOperationWnd::LoadFile(char *name)
         rows = 1024;
     if (rows > MAX_ROWS)
         rows = MAX_ROWS;
+#ifdef __mips__
     int size = rows * 4;
+#else
+    int size = RowsSize(m_read.len);
+#endif
     m_read.rows = (int *)Malloc(size);
     memset(m_read.rows, 0, size);
     RestoreBackCFG();
@@ -541,6 +697,9 @@ void ReadOperationWnd::LoadFile(char *name)
     m_read.cfg.backColor = colorGroup().background().pixel();
     m_read.first = 0;
     m_read.last = m_read.pageRows - 1;
+#ifdef NOAH_HOST_RESIZE
+    m_rowsWidth = ebWidth;
+#endif
     CheckBuffer(&m_read, 0x2000);
 }
 
@@ -564,7 +723,7 @@ void ReadOperationWnd::procTextTimeOut()
 /* Finds the rows of the next len bytes */
 void ReadOperationWnd::CheckBuffer(T_TextRead *read, int len)
 {
-    char text[81];
+    char text[EB_ROW_BYTES + 1];
     int fit;
 
     if (read->end)
@@ -589,12 +748,23 @@ void ReadOperationWnd::CheckBuffer(T_TextRead *read, int len)
         if (rows[row] >= from + read->bufLen)
             break;
         int n = from + read->bufLen - rows[row];
-        n = (unsigned int)n < 80 ? n : 80;
+        n = (unsigned int)n < EB_ROW_BYTES ? n : EB_ROW_BYTES;
         memmove(text, buf + rows[row], n);
         text[n] = 0;
-        int error = EB_TypeSet(read->memDC, read->w - 2, (unsigned char *)text, n, 0, &fit);
+#ifdef NOAH_HOST_RESIZE         // the rows stay the same in full screen
+        const int width = ebWidth - 18;
+#else
+        const int width = read->w - 2;
+#endif
+        int error = EB_TypeSet(read->memDC, width, (unsigned char *)text, n, 0, &fit);
         if (!fit)
-            error = EB_TypeSet(read->memDC, read->w - 2, (unsigned char *)text, n, 1, &fit);
+            error = EB_TypeSet(read->memDC, width, (unsigned char *)text, n, 1, &fit);
+#ifndef __mips__                // vendor: reads no further, again and again
+        if ((error || !fit) && (error != EB_CUT_CHAR || from + read->bufLen >= read->len)) {
+            fit = 1;
+            error = 0;
+        }
+#endif
         if (error)
             break;
         rows[row + 1] = rows[row] + (short)fit;
@@ -644,6 +814,12 @@ ReadOperationWnd::ReadOperationWnd(QWidget *parent) : AbstractWnd(parent)
     m_newFont = FALSE;
     m_stop = FALSE;
     m_play = FALSE;
+#ifdef NOAH_HOST_RESIZE
+    m_rowsWidth = 0;
+    m_resizeTimer = 0;
+    m_newRows = 0;
+    noahOwnLayout(this);
+#endif
     InitConstructData();
 }
 
@@ -714,6 +890,10 @@ void ReadOperationWnd::mouseReleaseEvent(QMouseEvent *e)
     m_endY = m_release.y() - 3;
     m_endX = m_release.x();
     int row = m_endY / m_read.rowH + m_read.first;
+#ifndef __mips__
+    if (row >= m_read.rowCount)
+        return;
+#endif
     char *end = EB_ScreenPoint2DispUnit((char *)m_read.buf + (m_read.rows[row] - m_read.bufPos), m_read.memDC, &m_rect,
                                         m_read.rowH, &m_endX, &m_endY);
     if (!end)
@@ -826,6 +1006,10 @@ void ReadOperationWnd::procPlay()
         read->running = 1;
         break;
     }
+#ifndef __mips__                 // vendor: EB_CheckBuf() writes the words of the rows to a NULL table
+    while (!read->end)
+        CheckBuffer(read, 0xa000);
+#endif
     EB_DrawScreen(read);
     if (!read->cfg.speed) {
         read->cfg.speed = 100;
@@ -848,7 +1032,11 @@ ReadOperationWnd::~ReadOperationWnd()
     StopTTS();
     TTS_Uninit();
     if (m_map) {
+#ifdef NOAH_HOST_PORT
+        free(m_map->data);
+#else
         _UnmapDict(m_map);
+#endif
         free(m_map);
         m_map = 0;
     }
@@ -884,6 +1072,10 @@ void ReadOperationWnd::mouseDoubleClickEvent(QMouseEvent *)
 
 void ReadOperationWnd::procFullScreen()
 {
+#ifdef NOAH_HOST_RESIZE
+    extern bool noah_qws_rootless();
+#define SetTitleVisible(on) SetTitleVisible((on) || noah_qws_rootless())        // a host window keeps its title
+#endif
     if (m_read.fullScreen == 1) {
         m_read.fullScreen = 0;
         m_read.h = 194;
@@ -907,6 +1099,9 @@ void ReadOperationWnd::procFullScreen()
         m_bar->hide();
         SetTitleVisible(FALSE);
         showMaximized();
+#ifdef NOAH_HOST_RESIZE
+        noahResized();
+#endif
         EB_DrawScreen(&m_read);
     } else {
         m_rect.left = 0;
@@ -918,9 +1113,13 @@ void ReadOperationWnd::procFullScreen()
         m_bar->show();
         SetTitleVisible(TRUE);
         showMaximized();
+#ifdef NOAH_HOST_RESIZE
+        noahResized();
+#endif
     }
 }
 
+#undef SetTitleVisible
 void ReadOperationWnd::procModeSet()
 {
     switch (GetReadProcess()) {
@@ -1030,7 +1229,11 @@ void ReadOperationWnd::mousePressEvent(QMouseEvent *e)
     if (m_startY < 0)
         return;
     int row = m_startY / m_read.rowH + m_read.first;
+#ifdef __mips__
     if (row < RowsSize(m_read.len))
+#else
+    if (row < m_read.rowCount)
+#endif
         m_start = EB_ScreenPoint2DispUnit((char *)m_read.buf + (m_read.rows[row] - m_read.bufPos), m_read.memDC, &m_rect,
                                           m_read.rowH, &m_startX, &m_startY);
 }
@@ -1242,10 +1445,17 @@ void ReadOperationWnd::SetFont(E_FontType size, INT32 color, INT32 background)
 bool ReadOperationWnd::IsRegionValid(const QPoint &p)
 {
     if (m_read.fullScreen == 1) {
+#ifdef NOAH_HOST_RESIZE
+        if (p.y() > 2 && p.y() <= m_read.h && p.x() < m_read.w)
+            return TRUE;
+    } else {
+        if (p.y() > 2 && p.y() <= m_read.h && p.x() < m_read.w)
+#else
         if (p.y() > 2 && p.y() <= 240 && p.x() < 320)
             return TRUE;
     } else {
         if (p.y() > 2 && p.y() <= 194 && p.x() < 304)
+#endif
             return TRUE;
     }
     return FALSE;
