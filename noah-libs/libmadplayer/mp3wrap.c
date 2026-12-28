@@ -426,6 +426,9 @@ int reclaim_mem_hight = 0x4400;	/* KB; the vendor's initial value */
 /* Free memory in MB, from the "Mem:" line of /proc/meminfo (free column >> 10). */
 unsigned int get_free_mem(void)
 {
+#ifdef NOAH_HOST_ROOTFS		/* no "Mem:" line in today's kernels; never short */
+  return 0x7fffffff;
+#endif
   FILE *f;
   char line[80];
   unsigned long total, used, free_b, shared, buffers, cached;

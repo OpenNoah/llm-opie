@@ -11,6 +11,7 @@ class ImageSetDialog;
 class ImageViewer;
 class NMFileBrowser;
 class PHOTOWaiting;
+class PhotoScreen;
 class QIconView;
 class QIconViewItem;
 class QScrollBar;
@@ -52,6 +53,9 @@ public slots:
 protected:
     bool eventFilter(QObject *, QEvent *);
     void closeEvent(QCloseEvent *);
+#ifdef NOAH_HOST_PORT
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     void selectItem(int index);
@@ -65,6 +69,15 @@ private:
     void EffectPlaySlider();
     void AddPageIcon();
 
+#ifdef NOAH_HOST_PORT
+    int columns() const;                // as many small pictures as fit
+    int perPage() const;
+    void setPages();
+    QPixmap thumbnail(const QString &path);
+    QMap<QString, QPixmap> thumbnails;
+    PhotoScreen *screen;
+    int shownPerPage;
+#endif
     bool viewing;                       // a picture is being opened
     int gradation;
     int effect;

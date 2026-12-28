@@ -19,6 +19,9 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent *);
+#ifdef NOAH_HOST_PORT
+    void resizeEvent(QResizeEvent *);
+#endif
     void mousePressEvent(QMouseEvent *);
     void mouseMoveEvent(QMouseEvent *);
     void mouseDoubleClickEvent(QMouseEvent *);

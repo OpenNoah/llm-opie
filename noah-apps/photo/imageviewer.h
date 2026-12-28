@@ -7,6 +7,7 @@
 
 class ImagePane;
 class MoveImage;
+class PhotoScreen;
 
 /* One picture, with buttons to zoom and turn it; from Opie's showimg */
 class ImageViewer : public NMQWidget
@@ -21,6 +22,9 @@ public:
     };
 
     void setOpenFilePath(QString &path, QString &key);
+#ifdef NOAH_HOST_PORT
+    bool hasPicture() const { return !original.isNull(); }
+#endif
 
     void ButtonClicked(WindowDecorationInterface::Button);
     QString GetButtonImageSrc(WindowDecorationInterface::Button, int state) const;
@@ -32,7 +36,11 @@ public slots:
     void fullScreen();
 
 protected:
+#ifdef NOAH_HOST_PORT
+    void resizeEvent(QResizeEvent *);
+#else
     bool event(QEvent *);
+#endif
     void keyPressEvent(QKeyEvent *);
 
 private:
@@ -52,6 +60,11 @@ private:
     QString analyzeImage(QString &path);
     static QImage rotate(QImage &img, RotateDirection r);
 
+#ifdef NOAH_HOST_PORT
+    void load(const QString &path);
+    void display();
+    PhotoScreen *screen;
+#endif
     ImagePane *imagePanel;
     QString filename;
     QString imageKey;

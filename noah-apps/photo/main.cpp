@@ -4,9 +4,16 @@
 #include "imageviewer.h"
 #include "photowidget.h"
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 /* photo [FILE] */
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#endif
     QPEApplication app(argc, argv);
     QTranslator nmui(qApp);
     if (nmui.load(QPEApplication::qpeDir() + QString("i18n/") + QTextCodec::locale() + "/libnmui.qm"))
