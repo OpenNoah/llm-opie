@@ -11,6 +11,9 @@
 #include <qtextcodec.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 static const QString s_picPath = QString(getenv("OPIEDIR")) + "/pics/np1000/AVTeach/";
 
@@ -20,17 +23,25 @@ NHPackParseBase::NHPackParseBase()
     strTmpDir = "";
     strTmpDir = GetOnlyOneDirName();
     printf("===>>strTmpDir=%s\n", strTmpDir.ascii());
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(strTmpDir);
+#else
     char s[128];
     const char *dir = strTmpDir.ascii();
     sprintf(s, "test -d %s || mkdir -p %s", dir, dir);
     system(s);
+#endif
 }
 
 NHPackParseBase::~NHPackParseBase()
 {
+#ifdef NOAH_HOST_PORT
+    noahRemove(strTmpDir);
+#else
     char s[128];
     sprintf(s, "rm -rf %s", strTmpDir.ascii());
     system(s);
+#endif
 }
 
 int NHPackParseBase::saveData2File(long, const char *)
@@ -41,6 +52,11 @@ int NHPackParseBase::saveData2File(long, const char *)
 QString NHPackParseBase::GetOnlyOneDirName()
 {
     QString dirName;
+#ifdef NOAH_HOST_PORT           // this process's own
+    static const QString base = noahUnpackBase("/tmp/AVTeachplayer/");
+    static int count;
+    return base + QString::number(++count);
+#endif
     for (;;) {
         QDateTime now = QDateTime::currentDateTime();
         QString s;

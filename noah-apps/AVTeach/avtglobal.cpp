@@ -16,6 +16,9 @@
 #include "avt.h"
 #include "avtglobal.h"
 #include "nk2pub.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 static const char SUB[] = "<sub>";
 static const char SUB_END[] = "</sub>";
@@ -29,7 +32,11 @@ QString CONFIG_PATH("/mnt/Settings/AVTeach/");
 QString PKG_CONFIG_NAME("pkgconfig.conf");
 QString DEFAULT_DIR = QTextCodec::codecForName("GBK")->toUnicode("/mnt/UsrDisk/视频/");
 QString DEFAULT_CARD_DIR = QTextCodec::codecForName("GBK")->toUnicode("/mnt/mmc/视频/");
+#ifdef NOAH_HOST_PORT
+QString TEMP_DIR = noahUnpackBase("/tmp/AVTeach/");     // this process's own; the start of the names
+#else
 QString TEMP_DIR("/tmp/AVTeach/");
+#endif
 
 static const char *gs_strSubjectNameCN[] = {
     "语文", "数学", "英语", "物理", "化学", "历史", "地理", "政治", "生物", "其它", 0
@@ -121,6 +128,13 @@ QString GetTempDir()
 
 void createDefautDir()
 {
+#ifdef NOAH_HOST_PORT
+    for (int i = 0; i < SUBJECTS; i++) {
+        noahMakeDirs(DEFAULT_DIR + QTextCodec::codecForName("GBK")->toUnicode(GetSubjectName_CN(i)));
+        noahMakeDirs(CONFIG_PATH + GetSubjectName_EN(i));
+    }
+    noahMakeDirs("/tmp/AVTeach");
+#else
     QCString name;
     char cmd[500];
     for (int i = 0; i < SUBJECTS; i++) {
@@ -140,6 +154,7 @@ void createDefautDir()
         sprintf(cmd, "test -d %s || mkdir -p %s", (const char *)name, (const char *)name);
         system(cmd);
     }
+#endif
 }
 
 /* The path as the user knows it: "本地磁盘\..." */
@@ -200,6 +215,10 @@ QString GetOnlyOneFileName()
 
 void RunNEPlayer(const char *fileName)
 {
+#ifdef NOAH_HOST_PORT
+    if (!noahLaunch("neplayer", QTextCodec::codecForName("GBK")->toUnicode(fileName)))
+        noahNotSupported();
+#else
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);
@@ -211,10 +230,14 @@ void RunNEPlayer(const char *fileName)
         sprintf(cmd, "neplayer######%s", fileName);
         Global::xxExecute(QTextCodec::codecForName("GBK")->toUnicode(cmd));
     }
+#endif
 }
 
 void RunBrowser(const char *url)
 {
+#ifdef NOAH_HOST_PORT
+    noahNotSupported();         // the web browser has no host build
+#else
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/nettrial/" + "01konqbrowser.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);
@@ -226,6 +249,7 @@ void RunBrowser(const char *url)
         sprintf(cmd, "konqueror######%s", url);
         Global::xxExecute(QTextCodec::codecForName("GBK")->toUnicode(cmd));
     }
+#endif
 }
 
 /* A text as a picture with room above or below it: Qt's rich text has no sub and sup */

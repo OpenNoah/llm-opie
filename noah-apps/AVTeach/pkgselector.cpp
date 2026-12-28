@@ -14,6 +14,9 @@
 #include "nk2skinbutton.h"
 #include "pkgselector.h"
 #include "vpackageparse.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static const char USR_DISK2[] = "/mnt/UsrDisk";
 static const char CARD2[] = "/mnt/mmc";
@@ -44,7 +47,11 @@ PKGSelector::~PKGSelector()
 void PKGSelector::initUI()
 {
     setName("AVT_PKGSelector");
+#ifdef NOAH_HOST_RESIZE         // the rest is below the screen
+    setFixedSize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     QFont f(font());
     f.setPointSize(16);
     setFont(f);
@@ -54,7 +61,20 @@ void PKGSelector::initUI()
     m_iconView->setFixedSize(320, 214);
     initIconView();
     setFocusProxy(m_iconView);
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_iconView, 0, 0, NoahPage::End, NoahPage::End);
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void PKGSelector::resizeEvent(QResizeEvent *e)
+{
+    if (e)
+        NK2Dialog::resizeEvent(e);
+    if (m_iconView->childCount())
+        m_iconView->setColumnWidth(0, width() - (m_iconView->verticalScrollBar()->isVisible() ? 20 : 4));
+}
+#endif
 
 void PKGSelector::initTitleWidgets()
 {
@@ -179,6 +199,12 @@ int PKGSelector::addPackageToView(const QString &fileName)
     PKGReader *reader = new PKGReader(fileName);
     PKGIconViewItem *item = new PKGIconViewItem(m_iconView, reader);
     m_iconView->ensureItemVisible(item);
+#ifdef NOAH_HOST_RESIZE
+    if (width() != 320) {
+        resizeEvent(0);
+        return 1;
+    }
+#endif
     if (m_iconView->verticalScrollBar()->isVisible())
         m_iconView->setColumnWidth(0, 300);
     else
@@ -300,7 +326,11 @@ void PKGSelector::procIconViewItemClicked(QListViewItem *item)
         NK2MessageBox::setCloseTime(2000);
     } else {
         CourseBrowser browser(((PKGIconViewItem *)item)->m_reader, this, "coursebrowser");
+#ifdef NOAH_HOST_PORT
+        noahShowPage(&browser);
+#else
         browser.showMaximized();
+#endif
         browser.exec();
     }
 }

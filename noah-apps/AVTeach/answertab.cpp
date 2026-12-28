@@ -25,7 +25,12 @@ AnswerTab::AnswerTab(tagDir *dir, QWidget *parent, const char *name)
         m_pages = new intptr_t[m_dir->count];
         memset(m_pages, 0, m_dir->count * sizeof(intptr_t));
     } else {
+#ifdef __mips__
         m_pages = new intptr_t(0);
+#else
+        m_pages = new intptr_t[1];
+        m_pages[0] = 0;
+#endif
     }
     m_box = new QVBox(box);
     if (m_dir) {
@@ -39,6 +44,9 @@ AnswerTab::AnswerTab(tagDir *dir, QWidget *parent, const char *name)
 // Vendor bug: m_pages is not deleted
 AnswerTab::~AnswerTab()
 {
+#ifndef __mips__
+    delete[] m_pages;
+#endif
 }
 
 void AnswerTab::procSelectTab(int no)

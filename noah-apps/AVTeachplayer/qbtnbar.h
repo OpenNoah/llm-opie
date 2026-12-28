@@ -31,6 +31,14 @@ public:
     void show();
     void hide();
     bool isHide() { return hidden; }
+#ifdef NOAH_HOST_RESIZE
+    void setPlace(const QRect &r)       // now, or when it is shown
+    {
+        place = r;
+        if (!hidden)
+            show();
+    }
+#endif
     using QLabel::setGeometry;
 
 private slots:

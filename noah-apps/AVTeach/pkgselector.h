@@ -41,6 +41,9 @@ public:
 
 protected:
     void showEvent(QShowEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 public slots:
     void procTitleButtonClicked();

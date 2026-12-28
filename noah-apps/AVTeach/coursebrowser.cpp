@@ -9,6 +9,9 @@
 #include "studywnd.h"
 #include "viewsheet.h"
 #include "xplist.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 // For debugging, not called
 void printDirTree(tagDir *dir, int level)
@@ -31,7 +34,11 @@ CourseBrowser::CourseBrowser(PKGReader *reader, QWidget *parent, const char *nam
         setCaption(m_reader->packageName());
     else
         setCaption(tr("视频学习"));
+#ifdef NOAH_HOST_RESIZE         // the rest is below the screen
+    setFixedSize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     m_list = new XPList(this);
     QFont f(font());
     f.setPointSize(16);
@@ -40,6 +47,9 @@ CourseBrowser::CourseBrowser(PKGReader *reader, QWidget *parent, const char *nam
     m_list->move(0, 0);
     m_list->setFixedSize(320, 214);
     m_online = avtLoadPixmap("online");
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_list, 0, 0, NoahPage::End, NoahPage::End);
+#endif
 }
 
 CourseBrowser::~CourseBrowser()
@@ -115,6 +125,10 @@ void CourseBrowser::CreateSubItemByDir(XPListItem *parent, T_Dir *dir)
 void CourseBrowser::procSelected(XPListItem *item)
 {
     StudyWnd wnd(item->m_dir, this, "StudyWnd");
+#ifdef NOAH_HOST_PORT
+    noahShowPage(&wnd);
+#else
     wnd.showMaximized();
+#endif
     wnd.exec();
 }

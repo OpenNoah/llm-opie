@@ -286,8 +286,12 @@ void AnswerSheet::procResultClicked()
     else if (m_question.explain.isEmpty())
             m_view->setText(tr("【答案】 %1").arg(m_question.answer));
     else
+#ifdef NOAH_HOST_PORT
+            m_view->setText(tr("【答案】 ") + m_question.answer + "<br/> " + tr("【解析】") + m_question.explain);
+#else
             // %1 twice: arg() fills in the first. Vendor bug: an answer that has a "%1" or "%0" takes the explanation
             m_view->setText(tr("【答案】 %1<br/> 【解析】%1").arg(m_question.answer).arg(m_question.explain));
+#endif
 }
 
 void AnswerSheet::procTestPointClicked()

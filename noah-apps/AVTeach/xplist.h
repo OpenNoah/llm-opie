@@ -55,6 +55,9 @@ protected:
     void resizeEvent(QResizeEvent *);
     void mousePressEvent(QMouseEvent *);
     void mouseReleaseEvent(QMouseEvent *);
+#ifdef NOAH_HOST_PORT
+    bool m_pressed;                     // m_current, a single item
+#endif
 
 private:
     QList<XPListItem> m_items;

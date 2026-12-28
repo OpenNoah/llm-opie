@@ -166,6 +166,16 @@ XPListItem *XPListItem::GetListItemByPos(QPoint &pos)
     return 0;
 }
 
+#ifdef NOAH_HOST_RESIZE
+// The pictures are as wide as the device's screen
+static QImage wide(const QImage &image, const QRect &r)
+{
+    return r.width() > 324 ? image.smoothScale(r.width(), image.height()) : image;
+}
+#else
+#define wide(image, rect) (image)
+#endif
+
 /* state: 1 clicked, 2 selected */
 static void drawTopItem(QPainter *p, int level, XPListItem *item, int state)
 {
@@ -179,7 +189,7 @@ static void drawTopItem(QPainter *p, int level, XPListItem *item, int state)
         image = *(width >= 305 ? s_itemFocus : s_miniFocus);
     else
         image = *(width >= 305 ? s_item : s_mini);
-    p->drawImage(0, y, image);
+    p->drawImage(0, y, wide(image, rect));
     QRect r(item->m_rect);
     r.setLeft(rect.left() + level * 20 + 10);
     drawText(p, item->m_text, r, Qt::AlignLeft | Qt::AlignVCenter);
@@ -204,7 +214,7 @@ static void drawTopItemOpen(QPainter *p, int level, XPListItem *item, int state)
         image = *(width >= 305 ? s_itemFocus : s_miniFocus);
     else
         image = *(width >= 305 ? s_item : s_mini);
-    p->drawImage(0, y, image);
+    p->drawImage(0, y, wide(image, rect));
     QRect r(item->m_rect);
     r.setLeft(rect.left() + level * 20 + 10);
     drawText(p, item->m_text, r, Qt::AlignLeft | Qt::AlignVCenter);
@@ -342,6 +352,9 @@ XPList::XPList(QWidget *parent)
     m_scrollBar->setValue(0);
     m_itemHeight = 39;
     m_current = 0;
+#ifdef NOAH_HOST_PORT
+    m_pressed = false;
+#endif
     m_scrollBar->hide();
     loadImages();
 }
@@ -427,6 +440,10 @@ void XPList::paintEvent(QPaintEvent *)
         procDoLayout();
     QPainter p;
     QPixmap pixmap(*s_background);
+#ifdef NOAH_HOST_RESIZE
+    if (width() > pixmap.width() || height() > pixmap.height())
+        pixmap.convertFromImage(pixmap.convertToImage().smoothScale(width(), height()));
+#endif
     p.begin(&pixmap);
     QFont f = font();
     p.setFont(f);
@@ -469,7 +486,11 @@ void XPList::mousePressEvent(QMouseEvent *e)
                 m_layout = true;
                 update();
             } else {
+#ifdef NOAH_HOST_PORT               // a window opened by the press would lose its first click
+                m_pressed = true;
+#else
                 emit clicked(m_current);
+#endif
             }
             return;
         }
@@ -480,4 +501,11 @@ void XPList::mousePressEvent(QMouseEvent *e)
 void XPList::mouseReleaseEvent(QMouseEvent *e)
 {
     QWidget::mouseReleaseEvent(e);
+#ifdef NOAH_HOST_PORT
+    if (m_pressed) {
+        m_pressed = false;
+        if (m_current)
+            emit clicked(m_current);
+    }
+#endif
 }

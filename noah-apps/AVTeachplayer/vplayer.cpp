@@ -12,6 +12,17 @@
 #include <unistd.h>
 #include "videodecryptkey.h"
 #include "videostudy.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+extern bool noah_qws_rootless();        // libqte
+#define system(command) ((void)0)       // "busybox usleep": nothing to wait for
+#define SEEK_TIME 100
+#define FILM_FLAGS (WType_TopLevel | (noah_qws_rootless() ? 0 : WStyle_Customize))
+#else
+#define SEEK_TIME 3000                  // no clicks until mplayer is there
+#define FILM_FLAGS (WStyle_Customize | WType_TopLevel)
+#endif
 
 struct SKININFO
 {
@@ -23,7 +34,10 @@ struct SKININFO
 SKININFO m_skininfo[1] = { { 0, "默认风格", "/pics/np1000/cinema/skin1/" } };
 
 VPlayer::VPlayer(T_PLAY_PARAMETER *p, QWidget *parent, const char *name, bool modal, WFlags f)
-    : NMQDialog(parent, name, modal, f | WStyle_Customize | WType_TopLevel), unusedPainter(this)
+    : NMQDialog(parent, name, modal, f | FILM_FLAGS)
+#ifndef NOAH_HOST_PORT
+      , unusedPainter(this)
+#endif
 {
     param = p;
     playMode = 4;
@@ -53,7 +67,17 @@ VPlayer::VPlayer(T_PLAY_PARAMETER *p, QWidget *parent, const char *name, bool mo
     waitLabel->hide();
     clearWFlags(WStyle_Minimize | WStyle_ContextHelp);
     setCaption(tr("视频播放"));
+#ifdef NOAH_HOST_PORT
+    noahOwnLayout(this);
+    noahMp4Fill(0);             // the film fills the window
+    if (noah_qws_rootless()) {
+        const QWidget *page = noahPageOf(parent);
+        resize(QMAX(640, page ? page->width() : 0), QMAX(480, page ? page->height() : 0));
+        new QObject(this, "noah-qws-whole");
+    }
+#else
     setFixedSize(320, 240);
+#endif
     skinPath = QPEApplication::qpeDir() + m_skininfo[0].path;
     setBackgroundColor(QColor(0, 0, 0));
     titleBar = new VTitleBar(this, "pVTitleBar");
@@ -74,6 +98,9 @@ VPlayer::VPlayer(T_PLAY_PARAMETER *p, QWidget *parent, const char *name, bool mo
     list->setGeometry(218, 80, 100, 120);
     list->hide();
     list->header()->hide();
+#ifdef NOAH_HOST_RESIZE
+    resizeEvent(0);
+#endif
     list->set_list(param->list);
     int max, current;
     list->getmaxnum(current, max);
@@ -135,6 +162,12 @@ void VPlayer::getKeyAndVLen()
     if (param && param->fileName) {
         length = GetVideoFileLength(param->fileName, param->offset);
         fileType = param->fileType;
+#ifdef NOAH_HOST_PORT
+        key.resize((fileType + 1) * 0x8000);
+        const int r = (fileType == 1 ? GetDecryptKey_ : GetDecryptKey)(param->fileName, param->offset,
+                                                                       (unsigned char *)key.data());
+        return r != -1;
+#else
         unsigned char *key = new unsigned char[(fileType + 1) * 0x8000];
         if (key) {
             keyFile = tmpnam(0);        // Vendor bug: a static buffer of the C library
@@ -165,6 +198,7 @@ void VPlayer::getKeyAndVLen()
             }
             delete key;
         }
+#endif
     }
 }
 
@@ -191,6 +225,9 @@ int VPlayer::testdsp()
 {
     filter = false;
     btnBar->removeEventFilter(this);
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+    return 1;
+#endif
     int f = open("/dev/dsp", O_WRONLY, 0);
     if (f < 0) {
         printf("ggt--- audio is busy\n");
@@ -244,9 +281,29 @@ bool VPlayer::eventFilter(QObject *o, QEvent *e)
 void VPlayer::paintEvent(QPaintEvent *e)
 {
     QWidget::paintEvent(e);
+#ifdef NOAH_HOST_PORT
+    if (state != MP4_STOP) {
+        QPainter(this).fillRect(rect(), black);
+        noahMp4Repaint();
+    }
+#else
     if (state == MP4_PAUSE && !picture.isNull())
         bitBlt(this, 0, 0, &picture, 0, 0, 320, 186);
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void VPlayer::resizeEvent(QResizeEvent *)
+{
+    if (!list)
+        return;
+    titleBar->move(width() - 24, 2);
+    btnBar->setPlace(QRect((width() - 320) / 2, height() - 54, 320, 54));
+    list->move(width() - 102, height() - 160);
+    waitLabel->move(width() / 2 - 40, height() / 2 - 10);
+    noahMp4Fill(0);
+}
+#endif
 
 void VPlayer::closeEvent(QCloseEvent *e)
 {
@@ -394,7 +451,7 @@ void VPlayer::run_btncmd()
         else {
             commandPlay(file);
             btnBar->setPlayState(state);
-            seekTimer = startTimer(3000);
+            seekTimer = startTimer(SEEK_TIME);
             waitLabel->show();
         }
             break;
@@ -477,7 +534,7 @@ bool VPlayer::commandPlay(T_LISTCON *f)
         total = 0;
         playTimer = startTimer(500);
         btnBar->setProBarVal(0);
-        seekTimer = startTimer(3000);
+        seekTimer = startTimer(SEEK_TIME);
     }
     printf("fname= %s\n", param->fileName);
     printf("dwOffset= %d\n", param->offset);
@@ -488,7 +545,12 @@ bool VPlayer::commandPlay(T_LISTCON *f)
     timeStart = timeString2Int(f->timeStart);
     if (timeStart < 0)
         return false;
+#ifdef NOAH_HOST_PORT
+    noahMp4PlayKeyed(param->fileName, GetVideoFileStartOffset(param->fileName, param->offset), length,
+                     (const unsigned char *)key.data(), key.size(), timeStart / 10);
+#else
     PlayMp4MediaFile(param->fileName, param->offset, length, 0, keyFile, timeStart / 10, fileType);
+#endif
     system("busybox usleep 600000");
     state = MP4_PLAY;
     return true;
@@ -524,7 +586,9 @@ void VPlayer::PauseMP4()
     }
     state = MP4_PAUSE;
     btnBar->setPlayState(MP4_PAUSE);
+#ifndef NOAH_HOST_PORT
     picture = QPixmap::grabWindow(winId(), 0, 0, 320, 186);
+#endif
 }
 
 int VPlayer::StopMP4(int redraw)
@@ -545,6 +609,9 @@ int VPlayer::StopMP4(int redraw)
             btnBar->update();
             if (!playNext) {
                 repaint();
+#ifdef NOAH_HOST_PORT
+                if (topData()->qwsManager)
+#endif
                 QApplication::postEvent(topData()->qwsManager, new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
                 btnBar->show();
                 titleBar->show();

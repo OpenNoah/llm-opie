@@ -50,6 +50,9 @@ protected:
     void keyPressEvent(QKeyEvent *);
     void paintEvent(QPaintEvent *);
     void closeEvent(QCloseEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     void getKeyAndVLen();
@@ -85,11 +88,16 @@ public:
     QLabel *waitLabel;
     bool filter;
     QPixmap picture;            // of the film, while it pauses
+#ifndef NOAH_HOST_PORT          // it would keep the window's first surface
     QPainter unusedPainter;
+#endif
     T_PLAY_PARAMETER *param;
     int length;
     char *keyFile;
     int fileType;
+#ifdef NOAH_HOST_PORT
+    QByteArray key;             // of the film: it goes into no file
+#endif
 };
 
 #endif

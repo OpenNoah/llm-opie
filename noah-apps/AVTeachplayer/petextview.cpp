@@ -14,6 +14,10 @@ PETextView::PETextView(const QString &text, const QString &pic, int picLines, in
     : QWidget(parent, name, f)
 {
     m_loaded = FALSE;
+#ifdef NOAH_HOST_RESIZE
+    m_extra = 0;
+    m_high = 0;
+#endif
     m_pixmap.resize(0, 0);
     m_picLines = picLines;
     m_picWidth = picWidth > 284 ? 284 : picWidth;
@@ -105,6 +109,10 @@ const QString &PETextView::processStr()
     int height = line * (m_metrics->height() + 1) + 24;
     if (height < 194)
         height = 194;
+#ifdef NOAH_HOST_RESIZE
+    m_view->setFixedSize(300 + m_extra, QMAX(height, m_high));
+    return m_text;
+#endif
     m_view->setFixedSize(300, height);
     return m_text;
 }
@@ -116,6 +124,11 @@ void PETextView::setText(const QString &text, const QString &pic, int picLines, 
     m_picLines = picLines;
     m_picWidth = picWidth > 284 ? 284 : picWidth;
     m_width = width > 284 ? 284 : width;
+#ifdef NOAH_HOST_RESIZE
+    m_given = text;
+    m_picWidth += m_extra;
+    m_width += m_extra;
+#endif
     m_picWidth -= m_metrics->width('\n');
     m_width -= m_metrics->width('\n');
     m_view->setText(processStr());
@@ -139,6 +152,19 @@ void PETextView::setText(const QString &text, const QString &pic, int picLines, 
         m_label->show();
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+void PETextView::resizeEvent(QResizeEvent *)
+{
+    const int extra = QMAX(0, width() - 320);
+    const int high = height() > 214 ? height() - 20 : 0;        // else a short text is in the middle
+    if (extra == m_extra && high == m_high)
+        return;
+    m_extra = extra;
+    m_high = high;
+    setText(QString(m_given), QString(m_picName), m_picLines, 210, 284);
+}
+#endif
 
 void PETextView::keyPressEvent(QKeyEvent *e)
 {

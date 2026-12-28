@@ -58,6 +58,12 @@ int AVT_Init(const char *fileName)
         s_lastError = AVT_E_PARAM;
         return s_lastError;
     }
+#ifndef __mips__
+    if (strlen(fileName) >= 256) {      /* Vendor bug: not checked */
+        s_lastError = AVT_E_OPEN;
+        return s_lastError;
+    }
+#endif
     memset(s_fileName, 0, 256);
     strcpy(s_fileName, fileName);
     s_package = (tagPackage *)malloc(sizeof(tagPackage));
@@ -114,7 +120,11 @@ int AVT_Init(const char *fileName)
 void AVT_Fini(void)
 {
     if (s_package) {
+#ifdef __mips__
         if (!s_package->root) {         /* Vendor bug: the condition is the wrong way round */
+#else
+        if (s_package->root) {
+#endif
             freeDirs(s_package->root);
             free(s_package->root);
             s_package->root = 0;
@@ -251,6 +261,10 @@ static int getDirs(tagDir *dir, tagDir **child)
             fread(name, 1, len, s_package->file);
             /* "name\ntype" */
             j = 0;
+#ifndef __mips__
+            if (len > 255)              /* Vendor bug: longer than the field */
+                len = 255;
+#endif
             while (name[j] != '\n' && name[j] != 0 && j < len) {
                 dirs[i].name[j] = name[j];
                 j++;
@@ -300,6 +314,13 @@ static char *unzipText(char *data, int len)
         text = (char *)malloc(size);
         memset(text, 0, size);
         n = Huffman_Unzip(data, len, text, size);
+#ifndef __mips__
+        if (n == size) {                /* Vendor bug: no end */
+            size++;
+            free(text);
+            continue;
+        }
+#endif
         if (n <= size)
             break;
         size = n + 1;
@@ -307,6 +328,13 @@ static char *unzipText(char *data, int len)
     }
     return text;
 }
+
+/* Vendor bug: the last code of a packed text is read beyond its end */
+#ifdef __mips__
+#define packedText(len) ((char *)malloc(len))
+#else
+#define packedText(len) ((char *)calloc((len) + 8, 1))
+#endif
 
 char *AVT_GetTextByAddr(int no)
 {
@@ -330,7 +358,7 @@ char *AVT_GetTextByAddr(int no)
         return 0;
     }
     fread(&len, 2, 1, s_package->file);
-    data = (char *)malloc(len);
+    data = packedText(len);
     fread(data, 1, len, s_package->file);
     text = unzipText(data, len);
     free(data);
@@ -408,7 +436,7 @@ tagRubric *AVT_GetRubricByAddr(int addr)
     if (rubric) {
         memset(rubric, 0, sizeof(tagRubric));
         fread(&len, 2, 1, s_package->file);
-        data = (char *)malloc(len);
+        data = packedText(len);
         fread(data, 1, len, s_package->file);
         text = unzipText(data, len);
         item = 0;

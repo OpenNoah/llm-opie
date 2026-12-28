@@ -14,6 +14,10 @@
 #include "studywnd.h"
 #include "viewsheet.h"
 #include "vlesson.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahpage.h>
+#endif
 
 extern const char *pAVTAPPName[];
 
@@ -27,15 +31,24 @@ StudyWnd::StudyWnd(tagDir *dir, QWidget *parent, const char *name)
 // Vendor bug: m_pages is not deleted
 StudyWnd::~StudyWnd()
 {
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(TEMP_DIR);
+    delete[] m_pages;
+#else
     char cmd[128];
     sprintf(cmd, "rm -f %s*", TEMP_DIR.ascii());
     system(cmd);
+#endif
 }
 
 void StudyWnd::initUI()
 {
     setName(pAVTAPPName[GetCurrentSubjectID()]);
+#ifdef NOAH_HOST_RESIZE         // the rest is below the screen
+    setFixedSize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     if (m_dir)
         setCaption(QTextCodec::codecForName("GBK")->toUnicode(m_dir->name));
     else
@@ -55,6 +68,11 @@ void StudyWnd::initUI()
     m_box = new QHBox(this);
     m_box->setFixedSize(320, 193);
     m_box->move(0, 21);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_tabBar, 0, 0, NoahPage::End, 21);
+    page->add(m_box, 0, 21, NoahPage::End, NoahPage::End);
+#endif
     initTabBar();
     if (m_tabBar->count() != 0)
         m_tabBar->setCurrentItem(0);

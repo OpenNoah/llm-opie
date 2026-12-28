@@ -12,6 +12,11 @@
 #include "vplayer.h"
 #include "vteacherintro.h"
 #include <qinputdialog.h>                // not needed
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+extern bool noah_qws_rootless();        // libqte
+#endif
 
 VLesson::VLesson(const char *file, QWidget *parent, const char *name, WFlags f)
     : NMQWidget(parent, name, f)
@@ -28,6 +33,12 @@ VLesson::VLesson(const char *file, QWidget *parent, const char *name, WFlags f)
     list.setAutoDelete(true);
     list.clear();
     creatUI();
+#ifdef NOAH_HOST_RESIZE
+    if (isTopLevel()) {
+        noahOwnLayout(this);
+        setMinimumSize(320, 160);
+    }
+#endif
 }
 
 VLesson::~VLesson()
@@ -67,7 +78,11 @@ VLesson::~VLesson()
         vbox = 0;
     }
     if (fileName) {
+#ifdef __mips__
         delete fileName;
+#else
+        delete[] fileName;                      // Vendor bug: delete
+#endif
         fileName = 0;
     }
     list.clear();
@@ -133,7 +148,36 @@ void VLesson::setUIContent()
     playList->setCurrentItem(playList->firstChild());
     playList->setSelected(playList->firstChild(), true);
     item = parse.getVPicStruct();
+#ifdef NOAH_HOST_RESIZE
+    picture = QImage(item.data);
+    if (!hasList)
+        playList->hide();
+    else
+        playList->show();
+    showPicture();
+}
+
+void VLesson::resizeEvent(QResizeEvent *)
+{
+    if (playList)
+        showPicture();
+}
+
+// The picture and the list in the vendor's proportions; below them the buttons
+void VLesson::showPicture()
+{
+    if (picture.isNull())
+        return;
+    QPixmap pixmap;
+    const int base = isTopLevel() ? 214 : 193;
+    const int high = height() < 100 ? 164 : 164 * height() / base, wide = width() < 200 ? 320 : width();
+    playList->setFixedSize(wide / 4, high);
+    picLabel->setFixedSize(hasList ? wide - wide / 4 : wide, high);
+    pixmap.convertFromImage(picture.smoothScale(picLabel->width(), high));
+#else
     QPixmap pixmap(item.data);
+#endif
+#ifndef NOAH_HOST_RESIZE
     if (!hasList) {
         playList->hide();
         picLabel->setFixedWidth(320);
@@ -143,8 +187,12 @@ void VLesson::setUIContent()
         picLabel->setFixedWidth(240);
         pixmap = pixmap.convertToImage().smoothScale(240, 164);
     }
+#endif
     int w = pixmap.width();
     int h = pixmap.height();
+#ifndef __mips__
+    delete playRect;
+#endif
     playRect = new QRect((w - 40) / 2, (h - 40) / 2, 40, 40);
     QPainter p(&pixmap);
     QPixmap icon(QString(getenv("OPIEDIR")) + "/pics/np1000.bak/AVTeach/vplayicon.png");
@@ -237,6 +285,9 @@ void VLesson::playCurVido()
             item = playList->firstChild();
         QString timeStart = playList->getItemTimeStart(item);
         player->initFirstPlay(timeStart);
+#ifdef NOAH_HOST_PORT
+        if (!noah_qws_rootless())
+#endif
         player->showMaximized();
         player->exec(false);
     }
@@ -257,7 +308,11 @@ void VLesson::toShowLeader()
     }
     text = parse->getLeaderHtmlStr();
     VInformLeader *dlg = new VInformLeader(text, this, 0, true);
+#ifdef NOAH_HOST_PORT
+    noahShowPage(dlg);
+#else
     dlg->showMaximized();
+#endif
     dlg->exec(false);
     delete dlg;
     delete parse;
@@ -276,7 +331,11 @@ void VLesson::toShowTeacher()
     }
     parse->outTeacherIntro(text, pic);
     VTeacherIntro *dlg = new VTeacherIntro(text, pic, this, 0, true);
+#ifdef NOAH_HOST_PORT
+    noahShowPage(dlg);
+#else
     dlg->showMaximized();
+#endif
     dlg->exec(false);
     delete dlg;
     delete parse;
@@ -284,7 +343,11 @@ void VLesson::toShowTeacher()
 
 bool VLesson::eventFilter(QObject *o, QEvent *e)
 {
+#ifdef NOAH_HOST_PORT           // a window opened by the press would lose its first click
+    if (o == picLabel && e->type() == QEvent::MouseButtonRelease && playRect) {
+#else
     if (o == picLabel && e->type() == QEvent::MouseButtonPress) {
+#endif
         int ix = ((QMouseEvent *)e)->x();
         int iy = ((QMouseEvent *)e)->y();
         int iIx = playRect->x();

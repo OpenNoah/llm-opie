@@ -3,6 +3,9 @@
 #include "avtglobal.h"
 #include "imagemsgwindow.h"
 #include "nk2pub.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 ImageMsgWindow::ImageMsgWindow(QString picture, int time, QWidget *parent)
     : QDialog(parent, 0, true, WStyle_Customize | WStyle_NoBorder)
@@ -26,6 +29,9 @@ void ImageMsgWindow::showEvent(QShowEvent *e)
 {
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#ifdef NOAH_HOST_RESIZE
+    move(noahPopupPos(0, (320 - width()) / 2, (240 - height()) / 2));
+#endif
     m_timer = startTimer(m_time);
     QDialog::showEvent(e);
 }

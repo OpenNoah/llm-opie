@@ -179,7 +179,11 @@ AVTNoteWidget::~AVTNoteWidget()
 void AVTNoteWidget::initUI()
 {
     view = new AVTTextView(this);
+#ifdef NOAH_HOST_RESIZE         // the text's margin depends on it
+    view->resize(320, view->height());
+#else
     view->setFixedWidth(320);
+#endif
     view->setTextFormat(Qt::RichText);
     view->setLineWidth(1);
     view->setPaper(QBrush(Qt::white));
@@ -321,6 +325,9 @@ QString AVTNoteWidget::text()
 
 void AVTNoteWidget::loadNotes(const QString &fileName, const QString &flag)
 {
+#ifdef NOAH_HOST_RESIZE         // the strokes are places in the text: its lines must not change
+    view->setFixedWidth(320);
+#endif
     driver->setDataFileName(fileName);
     driver->loadNoteList(flag);
     view->reshow(QRect());

@@ -27,9 +27,17 @@ public slots:
 
 protected:
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     const QString &processStr();
+#ifdef NOAH_HOST_RESIZE
+    int m_extra;                // wider than the device's window by this
+    int m_high;                 // the least height of the text, for a higher window
+    QString m_given;            // the text without the line ends of processStr()
+#endif
 
     int m_picLines;
     int m_picWidth;

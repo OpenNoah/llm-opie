@@ -1,4 +1,7 @@
 #include "vteacherintro.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 VTeacherIntro::VTeacherIntro(const QString &text, const QString &pic, QWidget *parent, const char *name,
                              bool modal, WFlags f)
@@ -11,6 +14,9 @@ VTeacherIntro::VTeacherIntro(const QString &text, const QString &pic, QWidget *p
     clearWFlags(WStyle_Minimize);
     setName("VTeacherIntro");
     setCaption(tr("教师简介"));
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);
+#endif
 }
 
 VTeacherIntro::~VTeacherIntro()

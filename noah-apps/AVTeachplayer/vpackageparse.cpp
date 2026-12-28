@@ -2,11 +2,12 @@
 #include <qtextcodec.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 
 VPackageParse::VPackageParse(const char *fileName)
     : file(0), valid(false), fileType(0), filmLength(0)
 {
-    file = fopen(fileName, "rb");
+    file = fopen(NOAH_PATH_C(fileName), "rb");
     if (!file) {
         valid = false;
         return;
@@ -77,7 +78,7 @@ int VPackageParse::getVFileID(FILE *f, QString &id)
 /* 0: the id is set, 1: not a film, -1: no file */
 int VPackageParse::getVFileID(const char *fileName, QString &id)
 {
-    FILE *f = fopen(fileName, "rb");
+    FILE *f = fopen(NOAH_PATH_C(fileName), "rb");
     if (!f) {
         printf("error: open file fail!\n");
         return -1;
@@ -94,7 +95,7 @@ int VPackageParse::getVFileID(const char *fileName, QString &id)
 /* 0: *.avx or *.avy, 1: neither, -1: no file */
 int VPackageParse::GetVFileType(const char *fileName)
 {
-    FILE *f = fopen(fileName, "rb");
+    FILE *f = fopen(NOAH_PATH_C(fileName), "rb");
     if (!f) {
         printf("error: NULL==fp\n");
         return -1;
@@ -226,7 +227,7 @@ int VPackageParse::saveData2File(long addr, const char *fileName)
 {
     if (file) {
         T_CONTENTITEM item = Addr2ImageData(addr);
-        FILE *f = fopen(fileName, "w+");
+        FILE *f = fopen(NOAH_PATH_C(fileName), "w+");
         if (!f) {
             printf("open %s error!\n", fileName);
             return DATA_PIC;

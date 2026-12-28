@@ -52,7 +52,12 @@ ViewSheet::ViewSheet(tagDir *dir, QWidget *parent, const char *name)
         m_pages = new intptr_t[m_dir->count];
         memset(m_pages, 0, m_dir->count * sizeof(intptr_t));
     } else {
+#ifdef __mips__
         m_pages = new intptr_t(0);
+#else
+        m_pages = new intptr_t[1];
+        m_pages[0] = 0;
+#endif
     }
     if (m_dir) {
         if (m_dir->count == 0)
@@ -65,6 +70,9 @@ ViewSheet::ViewSheet(tagDir *dir, QWidget *parent, const char *name)
 // Vendor bug: m_pages is not deleted
 ViewSheet::~ViewSheet()
 {
+#ifndef __mips__
+    delete[] m_pages;
+#endif
 }
 
 void ViewSheet::procSelectTab(int no)
@@ -92,7 +100,9 @@ void ViewSheet::procLoadData(T_Dir *dir, int no)
     if (!m_pages[no]) {
         AVTNoteWidget *widget = new AVTNoteWidget(m_box);
         m_pages[no] = (intptr_t)widget;
+#ifndef NOAH_HOST_RESIZE
         widget->setFixedWidth(320);
+#endif
         ((AVTNoteWidget *)m_pages[no])->view->setTextFormat(Qt::RichText);
         ((AVTNoteWidget *)m_pages[no])->view->setFrameStyle(QFrame::NoFrame);
         ((AVTNoteWidget *)m_pages[no])->view->setFrameShape(QFrame::NoFrame);

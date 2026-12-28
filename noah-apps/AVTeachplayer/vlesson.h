@@ -2,6 +2,9 @@
 #define VLESSON_H
 
 #include <qlabel.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#endif
 #include <qlayout.h>
 #include <qpushbutton.h>
 #include "nmqwidget.h"
@@ -28,6 +31,9 @@ protected:
     bool eventFilter(QObject *, QEvent *);
     void keyPressEvent(QKeyEvent *);
     void showEvent(QShowEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     void setUIContent();
@@ -45,6 +51,10 @@ private:
     bool hasList;
     int fileType;
     QRect *playRect;            // the button in the picture
+#ifdef NOAH_HOST_RESIZE
+    void showPicture();
+    QImage picture;             // as it is in the packet
+#endif
 };
 
 #endif

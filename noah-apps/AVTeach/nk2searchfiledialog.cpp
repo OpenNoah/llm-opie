@@ -19,6 +19,9 @@
 #include <qpe/qpeapplication.h> /* QPEApplication::setInputMethodHint (8at) */
 #include <qobjectlist.h>
 #include <qmessagebox.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 static QRect   s_nk2Rect( 57, 67, 205, 79 );
 
@@ -77,6 +80,16 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
 
     QDir d(dir, QString::null, 16, 7);
     m_info180 = getShortPathInfo(d.absPath());
+#ifdef NOAH_HOST_PORT
+    const QString pattern = m_ext192.find(";") == -1 ? m_ext192 : QString("*.av[x-y]");
+    const QStringList found = noahFind(dir, pattern);
+    for (uint i = 0; i < found.count() && m_state204 != 3; i++) {
+        m_info180 = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+        qApp->processEvents();
+    }
+    return;
+#endif
     QString line;
     QString names = "";
     QString ext = m_ext192;
