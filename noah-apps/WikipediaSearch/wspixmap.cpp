@@ -38,3 +38,8 @@ QIconSet wsLoadIconSet(const QString &name)
 {
     return wsLoadIconSet(WS_PICS_PATH, name);
 }
+
+#ifdef NOAH_HOST_RESIZE
+#include "hbpublic.h"
+#include "hbbackground.h"
+#endif

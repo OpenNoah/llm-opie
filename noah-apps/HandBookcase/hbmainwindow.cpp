@@ -1,6 +1,9 @@
 // HBMainWindow (see hbmainwindow.h).
 
 #include "hbmainwindow.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include <qlistbox.h>
 #include <qregexp.h>
 #include <qtextcodec.h>
@@ -264,6 +267,11 @@ void HBMainWindow::procHelp()
                                    QTextCodec::codecForName("GBK")->toUnicode("未发现演示文件！"));
         return;
     }
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(pack),
+               QString("%1 %2 0").arg(item.offset).arg(item.size));
+    return;
+#endif
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);

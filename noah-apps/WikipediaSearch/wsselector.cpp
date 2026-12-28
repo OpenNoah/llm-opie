@@ -99,7 +99,9 @@ void WSSelector::refreshPackages()
     dlg->start(list, QString(".ssl"));
     dlg->exec();
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
     list.clear();
     dlg->getSearchResult(list);
     while (list.count()) {
@@ -109,7 +111,11 @@ void WSSelector::refreshPackages()
     delete dlg;
     if (m_iconView->count() == 0) {
         QString msg = QTextCodec::codecForName("GBK")->toUnicode(
+#ifdef NOAH_HOST_PORT
+            "没有数据包,请到\nwww.noahedu.com下载");
+#else
             "没有数据包,请到ww\nw.noahedu.com下载");   // RE: vendor: the line break in "www"
+#endif
         NK2MessageBox::setCloseTime(5000);
         NK2MessageBox::information(this, QString::null, msg);
         close();
@@ -126,12 +132,24 @@ void WSSelector::delPackage()
                                  tr("Yes"), tr("No"), this, 0)) {
             int index = m_iconView->index(item);
             QString key = QString("PACK%1").arg(index);
+#ifdef NOAH_HOST_PORT           // vendor: the icons are sorted, the entries not: another one was removed
+            const int num = m_config.readEntry(QString("PACK_NUM")).toInt();
+            for (int i = 0; i < num; i++) {
+                key = QString("PACK%1").arg(i);
+                if (m_config.readEntry(key) == file)
+                    break;
+            }
+#endif
             m_config.removeEntry(key);
             m_iconView->takeItem(item);
             delete item;
             tagDataPackInfo info;
             // RE: vendor: the book type (HandBookcase's), so a wiki pack's config stays
+#ifdef NOAH_HOST_PORT
+            if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_WIKI, &info)) {
+#else
             if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_BOOK, &info)) {
+#endif
                 QDir dir;
                 dir.remove(WS_SETTINGS_PATH + QTextCodec::codecForName("GBK")->toUnicode(info.create)
                            + "_" + QString::number(info.packSize) + ".conf", true);

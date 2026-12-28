@@ -75,7 +75,9 @@ void WSFavorites::saveFavorites()
         m_config.removeEntry(key);
     }
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void WSFavorites::closeEvent(QCloseEvent *e)
@@ -236,7 +238,11 @@ void WSFavorites::initUI()
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
     initTitleWidgets();
     m_list = new QListBox(this, 0, 0);
+#ifdef NOAH_HOST_RESIZE
+    setCentralWidget(m_list);
+#else
     m_list->setFixedSize(320, 214);
+#endif
     connect(m_list, SIGNAL(selectionChanged()), this, SLOT(procSelectionChanged()));
     connect(m_list, SIGNAL(doubleClicked(QListBoxItem *)), this, SLOT(procListBoxClicked()));
     connect(m_list, SIGNAL(returnPressed(QListBoxItem *)), this, SLOT(procListBoxClicked()));
@@ -248,8 +254,10 @@ void WSFavorites::initUI()
     m_config.load(WS_SETTINGS_PATH + WS_BOOKMARK_FILE);
     loadFavorites();
     showMaximized();
+#ifndef NOAH_HOST_RESIZE
     setFixedSize(320, 214);
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
+#endif
 }
 
 WSFavorites::WSFavorites(bool selectMode, QWidget *parent, const char *name)
@@ -353,7 +361,9 @@ bool WSFavorites::addLemma(const QString &name, ulong offset)
             value += id;
             cfg->writeEntry(key, value);
             cfg->write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
             sync();
+#endif
             if (s_pWindow)
                 s_pWindow->refresh();
             break;

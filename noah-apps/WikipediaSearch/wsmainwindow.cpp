@@ -25,6 +25,12 @@
 #include <qhbox.h>
 #include <qmessagebox.h>
 #include <qtextbrowser.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include "hbpublic.h"
+#endif
 
 static const char s_usrDisk[] = "/mnt/UsrDisk";
 static const char s_mmc[] = "/mnt/mmc";
@@ -74,6 +80,21 @@ void WSMainWindow::mousePressEvent(QMouseEvent *e)
     NK2Window::mousePressEvent(e);
     hideLemmaList();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void WSMainWindow::resizeEvent(QResizeEvent *e)
+{
+    const QPoint d((width() - 320) / 2, 0);
+    setBackgroundPixmap(hbBackground(QString("background"), width(), height()));
+    m_btnEnter->move(s_btnEnterRect.topLeft() + d);
+    m_btnSearch->move(s_btnSearchRect.topLeft() + d);
+    m_input->move(s_inputRect.topLeft() + d);
+    m_btnDown->move(s_btnDownRect.topLeft() + d);
+    m_btnHelp->move(s_btnHelpPos + d);
+    m_list->move(s_listRect.topLeft() + d);
+    NK2Window::resizeEvent(e);
+}
+#endif
 
 void WSMainWindow::slotInputBoxFocusIn()
 {
@@ -175,7 +196,9 @@ void WSMainWindow::saveConfig()
         list += m_history[i] + "\t";
     cfg.writeEntry(s_keyKeywordList, list);
     cfg.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void WSMainWindow::initUI()
@@ -270,7 +293,11 @@ void WSMainWindow::loadDataPack()
     }
     if (m_file.isEmpty()) {
         QString msg = QTextCodec::codecForName("GBK")->toUnicode(
+#ifdef NOAH_HOST_PORT
+            "没有数据包,请到\nwww.noahedu.com下载");
+#else
             "没有数据包,请到ww\nw.noahedu.com下载");   // RE: vendor: the line break in "www"
+#endif
         NK2MessageBox::setCloseTime(5000);
         NK2MessageBox::information(this, QString::null, msg);
         close();
@@ -320,6 +347,11 @@ void WSMainWindow::procHelp()
                                    QTextCodec::codecForName("GBK")->toUnicode("未发现演示文件！"));
         return;
     }
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(pack),
+               QString("%1 %2 0").arg(item.offset).arg(item.size));
+    return;
+#endif
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);

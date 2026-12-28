@@ -49,6 +49,9 @@ private slots:
 
 protected:
     virtual void mousePressEvent(QMouseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *e);
+#endif
     virtual void keyPressEvent(QKeyEvent *e);
     virtual void closeEvent(QCloseEvent *e);
 
