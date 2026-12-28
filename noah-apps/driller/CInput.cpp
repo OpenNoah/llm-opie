@@ -60,6 +60,10 @@ void CInputUpdate(CInput *self,int disabled){
 	if ( keys[SDLK_F10] == SDL_PRESSED )self->button[BUTTON_1]=1;
 	if ( keys[SDLK_ESCAPE] == SDL_PRESSED )self->button[BUTTON_EXIT]=1;
 	if ( keys[SDLK_KP_ENTER] == SDL_PRESSED || keys[SDLK_RETURN] == SDL_PRESSED )self->button[BUTTON_2]=1;
+#ifdef NOAH_HOST_PORT		// easier to reach on a computer's keyboard
+	if ( keys[SDLK_x] || keys[SDLK_SPACE] )self->button[BUTTON_0]=1;
+	if ( keys[SDLK_z] )self->button[BUTTON_1]=1;
+#endif
 	for(i=0;i<MAX_BUTTONS;++i){
 		if(!self->button[i]){
 			self->repeat[i]=0;

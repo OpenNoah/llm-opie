@@ -1,5 +1,8 @@
 
 #include "CBmps.h"
+#ifdef NOAH_HOST_PORT
+#include <noahcfile.h>
+#endif
 
 
 CBmps* CBmpsInit(int nums){

@@ -70,11 +70,16 @@ int frame_skip(int init){
 
 	target+=F;
 	rfd=get_ticks();
+#ifdef NOAH_HOST_PORT		// after a pause the game doesn't run faster to catch up
+	if(rfd<target)usleep(target-rfd<100000?target-rfd:100000);
+	else if(rfd>target+5*F)target=rfd;
+#else
 	if(rfd<target){
 		while(get_ticks()<target){
 			if(sleep_idle)usleep(10);
 		}
 	}
+#endif
 
 	if(show_fps){
 		nbFrame++;

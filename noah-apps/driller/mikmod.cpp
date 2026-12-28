@@ -5,6 +5,9 @@
 #include <string.h>
 #include "SDL.h"
 #include "mikmod.h"
+#ifdef NOAH_HOST_PORT
+#include <noahcfile.h>
+#endif
 
 extern char *wavdir;
 
@@ -46,6 +49,9 @@ void LoadSample(void)
 	if ((fp = fopen( "/mnt/Data/driller/wav/wav.txt" , "r")) != NULL) {
 		while(fgets(ligne,sizeof(ligne),fp) != NULL){
 
+#ifdef NOAH_HOST_PORT
+			argd=0;			// an empty line
+#endif
 			sscanf(ligne, "%d %s", &argd,(char*)&args);
 
 			if ( argd == 10 ){

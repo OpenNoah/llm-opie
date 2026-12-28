@@ -34,6 +34,9 @@ Modified by the vendor for the NP1501 with SDL_mixer and Qt, see README
 #include <qpainter.h>
 #include <qfontmetrics.h>
 #include <qlist.h>
+#ifdef NOAH_HOST_PORT
+#include <noahcfile.h>          // the device's files; mkdir without a shell
+#endif
 
 char *wavdir="/mnt/Data/driller/wav/";
 
@@ -464,6 +467,14 @@ char mode_pause(unsigned char pause_state)
 		{
 			switch (event.type)
 			{
+#ifdef NOAH_HOST_PORT
+				case SDL_QUIT:
+					exit(0);
+				case SDL_KEYDOWN:
+					if ( event.key.keysym.sym == SDLK_ESCAPE ) return 1;
+					if ( event.key.keysym.sym == SDLK_p || event.key.keysym.sym == SDLK_RETURN ) return 0;
+				break;
+#endif
 				case SDL_JOYBUTTONDOWN:
 					if ( event.jbutton.button == GP2X_BUTTON_START) {
 						//JYCET retour au jeu
@@ -986,9 +997,21 @@ void move(void){
 int keyread(void){
 
 	SDL_Event ev;
+#ifdef NOAH_HOST_PORT
+	static int closed=0;
+	if(closed)return 1;
+#endif
 
 	while(SDL_PollEvent(&ev)){
 		switch(ev.type){
+#ifdef NOAH_HOST_PORT
+			case SDL_QUIT:
+				closed=1;
+				return 1;
+			case SDL_KEYDOWN:
+				if(ev.key.keysym.sym==SDLK_p && !my_dead)my_pause=1;
+			break;
+#endif
 			case SDL_JOYBUTTONDOWN:
 				// RE: the only way to pause; the device has no joystick
 				if(ev.jbutton.button==8 && !my_dead)my_pause=(my_pause+1)%2;
@@ -2850,7 +2873,11 @@ void THighScoreLoad(THighScore *p,char *filename){
 	for(i=0;i<SCOREMEMBER;++i){
 
 		// RE: as in the public version; a name with a space inside ends the reading here
+#ifdef NOAH_HOST_PORT
+		fscanf(fp," %3[^\n]\n%d\n%d\n%d",
+#else
 		fscanf(fp,highscoreformat,
+#endif
 			&(p->name[i]),
 			&(p->time[i]),
 			&(p->depth[i]),
