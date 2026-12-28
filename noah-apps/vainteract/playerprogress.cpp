@@ -80,6 +80,16 @@ void playerProgress::paintEvent(QPaintEvent *e)
 
 void playerProgress::mousePressEvent(QMouseEvent *e)
 {
+#ifdef NOAH_HOST_PORT               // a click goes there, not one page on
+    if (!enable)
+        return;
+    if (e->button() == LeftButton && !sliderRect().contains(e->pos())) {
+        QMouseEvent there(e->type(), e->pos(), MidButton, e->state());
+        QSlider::mousePressEvent(&there);
+        emit sliderPressed();
+        return;
+    }
+#endif
     if (enable)
         QSlider::mousePressEvent(e);
 }

@@ -23,6 +23,17 @@
 #include "playlist.h"
 #include "wordtaxis.h"
 
+#ifdef NOAH_HOST_PORT
+#include "../../noah-libs/librecorder/librecorder.h"
+#include <qpe/noahresize.h>
+#define PlayWAVFile(file) PlayWAVFile(file, 0)
+#define usleep(n) ((n) == 500000 ? (usleep)(n) : 0)     // only the pauses to be heard
+/* The member stays with the surface the window had first */
+#define OWN_PAINTER \
+    QPainter painter(this); \
+    { QFont font = painter.font(); font.setPointSize(12); painter.setFont(font); }
+#else
+#define OWN_PAINTER
 /* librecorder */
 extern "C" {
 int InitRecordWAV();
@@ -35,6 +46,7 @@ int PlayWAVFile(char *file);
 int StopPlayWAV();
 int IsPlayWAVOnIdle();
 }
+#endif
 
 struct SKININFO
 {
@@ -66,7 +78,11 @@ static bool s_enabled[5];       // the buttons in the title bar
 #define FIRST WindowDecorationInterface::ExtraA
 
 mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
+#ifdef NOAH_HOST_PORT
+    : NMQWidget(parent, name, f), textRect(0, 161, 319, 35),
+#else
     : NMQWidget(parent, name, f), painter(this), textRect(0, 161, 319, 35),
+#endif
       filmRect(s_filmRect.left, s_filmRect.top - 26, s_filmRect.right, s_filmRect.bottom - 26),
       unusedRect(85, 50, 150, 60)
 {
@@ -93,7 +109,12 @@ mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
     recordState = RECORD_NONE;
     setCaption(tr("vainteract"));
     setName("vainteract");
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+    btnBar = 0;
+#else
     resize(320, 240);
+#endif
     SetCustomButtons(5);
     clearWFlags(WStyle_Minimize);
     skinPath = QPEApplication::qpeDir() + m_skininfo[0].path;
@@ -118,9 +139,11 @@ mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
     hintRect = QRect((320 - hintPixmap.width()) / 2, (160 - hintPixmap.height()) / 2, hintPixmap.width(),
                      hintPixmap.height());
     codec = QTextCodec::codecForName("gbk");
+#ifndef NOAH_HOST_PORT
     QFont font = painter.font();
     font.setPointSize(12);
     painter.setFont(font);
+#endif
     brush.setColor(QColor(0, 0, 0));
     brush.setStyle(SolidPattern);
     InitMp4Media(this);
@@ -136,6 +159,9 @@ void mainWnd::testdsp()
 {
     filter = false;
     btnBar->removeEventFilter(this);
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+    return;
+#endif
     int f = open("/dev/dsp", O_WRONLY, 0);
     if (f < 0) {
         printf("ggt--- audio is busy\n");
@@ -350,12 +376,41 @@ mainWnd::~mainWnd()
 void mainWnd::paintEvent(QPaintEvent *e)
 {
     QWidget::paintEvent(e);
+#ifdef NOAH_HOST_PORT
+    const int bottom = height() - 54;
+    const bool sound = state == MP4_REPEAT || state == MP4_PERSONATE || pauseState == PAUSE_REPEAT;
+    OWN_PAINTER
+    if (state != MP4_STOP) {
+        if (!sound)
+            painter.fillRect(0, 0, width(), bottom, black);
+        painter.fillRect(0, bottom, width(), 54, black);
+        noahMp4Repaint();
+        if (sound && state != MP4_PAUSE && !hint.isEmpty())
+            OutputMsg(hintRect, hintPixmap, hint, AlignCenter, blue, 16);
+    }
+    painter.setPen(white);
+    painter.drawLine(0, bottom, width(), bottom);
+#else
     painter.setPen(white);
     painter.drawLine(0, 160, 320, 160);
+#endif
     if (!text.isEmpty() && btnBar->isHide()) {
         OutputMsg(textRect, QPixmap(), codec->toUnicode(text.latin1()), AlignLeft, white, 12);
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+void mainWnd::resizeEvent(QResizeEvent *)
+{
+    if (!btnBar)
+        return;
+    const QRect film(0, 0, width(), height() - 54);
+    noahMp4Fill(&film);
+    textRect = QRect(0, height() - 53, width() - 1, 35);
+    hintRect.moveCenter(film.center());
+    btnBar->setPlace(QRect((width() - 320) / 2, height() - 53, 320, 53));
+}
+#endif
 
 void mainWnd::timerEvent(QTimerEvent *e)
 {
@@ -693,6 +748,7 @@ bool mainWnd::PlayMP4(PLAY_TYPE type)
 
 bool mainWnd::commandPlay(char *)
 {
+    OWN_PAINTER
     bool ok;
     printf("initSubtitleFile is 1111111111111111\n");
     initSubtitleFile(file, fileStart, fileSize, fileKey);
@@ -716,6 +772,10 @@ bool mainWnd::commandPlay(char *)
     btnBar->setProBarStop(false);
     state = MP4_PLAY;
     playTimer = startTimer(100);
+#ifdef NOAH_HOST_PORT           // black beside the buttons
+    pauseState = PAUSE_NONE;
+    update();
+#endif
     return ok;
 }
 
@@ -746,6 +806,9 @@ bool mainWnd::initSubtitleFile(const char *name, int &start, int &size, int &key
             f.readBlock((char *)&key, 4);
             size = length - start;
             subtitleFile.setName("/tmp/subtitle~");
+#ifdef NOAH_HOST_PORT
+            QFile::remove("/tmp/subtitle~");    // one left by a crash
+#endif
             if (subtitleFile.open(IO_ReadWrite)) {
                 int pos = 12;
                 while (pos < start) {
@@ -772,7 +835,11 @@ bool mainWnd::initSubtitleFile(const char *name, int &start, int &size, int &key
                 printf("avm play ============333333333333\n");
             }
             f.close();
+#ifdef NOAH_HOST_PORT
+            QFile::remove("/tmp/subtitle~");
+#else
             system("rm -f /tmp/subtitle~");
+#endif
         } else {
             f.close();
             start = 0;
@@ -860,6 +927,12 @@ bool mainWnd::loadSubtitle()
         info->text += s;
     }
     subtitleFile.close();
+#ifdef NOAH_HOST_PORT           // Vendor bug: the last one is lost
+    if (!info->text.isEmpty()) {
+        subtitles.append(info);
+        return false;
+    }
+#endif
     delete info;
     return false;
 }
@@ -1074,6 +1147,11 @@ void mainWnd::Replaystop()
 void mainWnd::OutputMsg(const QRect &r, const QPixmap &background, const QString &s, int align, const QColor &color,
                         int size)
 {
+    OWN_PAINTER
+#ifdef NOAH_HOST_PORT
+    if (!background.isNull())
+        hint = s;
+#endif
     if (background.isNull())
         painter.fillRect(r, QBrush(QColor(0, 0, 0)));
     else {
@@ -1113,6 +1191,10 @@ void mainWnd::PauseMP4()
     PauseMp4Media();
     btnBar->setPlayState(state);
     updateTitle();
+#ifdef NOAH_HOST_PORT
+    if (pauseState == PAUSE_REPEAT)
+        update();
+#endif
 }
 
 int mainWnd::StopMP4(int redraw)
@@ -1169,6 +1251,7 @@ void mainWnd::setFullScreen(bool full)
         ChangeValidRect(&s_filmRect);
         ChangePlayMode(&s_filmRect, playMode);
         usleep(100000);
+        OWN_PAINTER
         painter.setPen(white);
         painter.drawLine(0, 160, 320, 160);
         btnBar->setScalestate(false);
@@ -1204,7 +1287,11 @@ void mainWnd::setMP4playPos(int pos)
     if (!IsMp4OnIdle() && state != MP4_PERSONATE && state != MP4_REPEAT && (aPos == 0 || bPos == 0)) {
         btnBar->setProBarStop(true);
         if (btnBar->isHide())
+#ifdef NOAH_HOST_PORT
+            QPainter(this).fillRect(textRect, QBrush(QColor(0, 0, 0)));
+#else
             painter.fillRect(textRect, QBrush(QColor(0, 0, 0)));
+#endif
         if (total == pos)
             pos -= 10;
         PlayerSetPlayPosA(3, pos, 0);

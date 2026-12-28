@@ -17,6 +17,10 @@ int main(int argc, char **argv)
     tr.load("vainteract.qm", QPEApplication::qpeDir().append("i18n/zh_CN/"));
     app.installTranslator(&tr);
     srand(time(0));
+#ifdef NOAH_HOST_PORT
+    extern bool noahReturnIsEnter;
+    noahReturnIsEnter = true;
+#endif
     mainWnd w(0, 0, Qt::WType_TopLevel);
     s_wnd = &w;
     app.setMainWidget(&w);

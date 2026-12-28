@@ -43,6 +43,10 @@ private:
     QColor m_color;
     bool m_submitted;
     QPixmap m_frame;
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+    QPixmap m_vendorFrame;              /* m_frame has the window's size */
+#endif
     QLabel *m_word[WT_WORDS];           /* those left; name(): the place in this table */
     QLabel *m_chosen[WT_WORDS];         /* those chosen, in order */
 };

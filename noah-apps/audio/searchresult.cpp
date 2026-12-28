@@ -11,6 +11,10 @@
 #include <string.h>
 #include "button3state.h"
 #include "mainwnd.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahmedialist.h>
+#endif
 
 #ifndef __mips__
 #define sprintf(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)       // Vendor bug: long names
@@ -28,6 +32,7 @@ searchResult::searchResult(QWidget *parent, const char *name, WFlags f)
     list.addColumn(tr("sort"), 0);
     list.setSorting(3);
     list.setMultiSelection(true);
+    NOAH_VIEW_SCALED(this)
     setCaption(tr("my music"));
     setName("searchResult");
     SetCustomButtons(1);
@@ -63,11 +68,17 @@ void searchResult::ButtonClicked(WindowDecorationInterface::Button)
 
 bool searchResult::searchFile(const char *dir, const char *word)
 {
+#ifndef NOAH_HOST_PORT
     char command[256];
     memset(command, 0, 256);
+#endif
     if (!strcmp(word, ""))
         return false;
     list.clear();
+#ifdef NOAH_HOST_PORT
+    const char *tmp = "/tmp/audiosearch";
+    noahWriteList(tmp, noahFindMedia(dir, "mp3 wma wav", word) + noahFindMedia("/mnt/mmc", "mp3 wma wav", word));
+#else
     char tmp[] = "/tmp/~searchTmpFile";
     sprintf(command, "find %s -name \"*%s*\" -type f | /bin/busybox grep -e \".[Mm][Pp]3\" > %s", dir, word, tmp);
     system(command);
@@ -82,6 +93,7 @@ bool searchResult::searchFile(const char *dir, const char *word)
     system(command);
     sprintf(command, "find /mnt/mmc/ -name \"*%s*\" -type f | /bin/busybox -e \".[Ww][Aa][Vv]\" >> %s", word, tmp);
     system(command);
+#endif
 
     QFile f(tmp);
     if (f.open(IO_ReadOnly)) {
@@ -107,8 +119,12 @@ bool searchResult::searchFile(const char *dir, const char *word)
         }
         f.close();
     }
+#ifdef NOAH_HOST_PORT
+    QFile::remove(tmp);
+#else
     sprintf(command, "rm -f \"%s\"", tmp);
     system(command);
+#endif
     return true;
 }
 
@@ -137,5 +153,7 @@ void searchResult::closeEvent(QCloseEvent *e)
 {
     qApp->mainWidget()->show();
     e->accept();
+#ifndef NOAH_HOST_PORT          // a key's event still goes to it
     delete this;
+#endif
 }

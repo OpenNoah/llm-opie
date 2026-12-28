@@ -156,6 +156,10 @@ void NK2RecoderDialog::spaceLeftStop()
 
 NK2RecoderDialog::~NK2RecoderDialog()
 {
+#ifdef NOAH_HOST_PORT               // closed in another way than by its buttons
+    if (state == 1)
+        thread->destroyFile();
+#endif
     DELETE(movieLabel)
     DELETE(textLabel)
     DELETE(timeLCD)

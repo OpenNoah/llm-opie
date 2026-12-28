@@ -13,12 +13,17 @@
 #include <qwindowsystem_qws.h>
 #include "mainwnd.h"
 #include <qpainter.h>
+#include <qpe/noahresize.h>
 #include <qlabel.h>             // not needed; with it the compiler makes the same code as the vendor's
 
 fillBlank::fillBlank(QWidget *parent, const char *name, WFlags f)
     : NMQWidget(parent, name, f), m_string(""), m_answer(""), m_rect(1, 7, 318, 214)
 {
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     m_edit = 0;
     setCaption(tr("fillblank"));
     setName("fillblank");
@@ -117,6 +122,9 @@ bool fillBlank::setString(QString &s)
         m_edit = new QLineEdit(this);
         m_edit->setDefInputMethods(21, 1);
     }
+#ifdef NOAH_HOST_RESIZE
+    placeEdit(start);
+#else
     /* the place of the word, if the text is broken as drawText() does */
     QPainter p(this);
     QFontMetrics fm(p.font());
@@ -138,6 +146,7 @@ bool fillBlank::setString(QString &s)
     }
     int x = r.x() + fm.width(left, left.find('_'));
     m_edit->setGeometry(x, y + 7, len * fm.width('_'), fm.lineSpacing());
+#endif
     m_edit->setMaxLength(m_answer.length());
     m_edit->setFrame(FALSE);
     QImage bg = backgroundPixmap()->convertToImage();
@@ -148,6 +157,41 @@ bool fillBlank::setString(QString &s)
     m_edit->setFocus();
     return TRUE;
 }
+
+#ifdef NOAH_HOST_RESIZE
+void fillBlank::placeEdit(int start)
+{
+    const int len = m_answer.length();
+    /* the place of the word, if the text is broken as drawText() does */
+    QPainter p(this);
+    QFontMetrics fm(p.font());
+    QRect &r = m_rect;
+    QString left = m_string.left(start + len + 1) + " ";
+    int y = 0;
+    int pos = 0;
+    while (fm.width(left) > r.width()) {
+        while (fm.width(left, pos) < r.width()) {
+            pos = left.find(' ', pos + 1);
+            if (pos == -1)
+                break;
+        }
+        if (pos == -1)
+            break;
+        pos = left.findRev(' ', pos - 1);
+        left.remove(0, pos + 1);
+        y += fm.height();
+    }
+    int x = r.x() + fm.width(left, left.find('_'));
+    m_edit->setGeometry(x, y + 7, len * fm.width('_'), fm.lineSpacing());
+}
+
+void fillBlank::resizeEvent(QResizeEvent *)
+{
+    m_rect = QRect(1, 7, width() - 2, height());
+    if (m_edit)
+        placeEdit(m_string.find("(_"));
+}
+#endif
 
 void fillBlank::submitAnswer()
 {

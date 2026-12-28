@@ -14,6 +14,13 @@
 #include "mplayer.h"
 #include "msgcluedlg.h"
 #include "playlist.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahresize.h>
+#define usleep(n)               // the sound is free at once
+#define SEEK_TIME 100
+#else
+#define SEEK_TIME 3000          // no clicks until mplayer is there
+#endif
 
 struct SKININFO
 {
@@ -25,7 +32,11 @@ struct SKININFO
 SKININFO m_skininfo[1] = { { 0, "默认风格", "/pics/np1000/cinema/skin1/" } };
 
 mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
+#ifdef NOAH_HOST_PORT           // it would keep the window's first surface
+    : NMQWidget(parent, name, f)
+#else
     : NMQWidget(parent, name, f), unusedPainter(this)
+#endif
 {
     playMode = 4;
     cmd = CMD_NONE;
@@ -43,7 +54,13 @@ mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
     inactive = false;
     setCaption(tr("cinema"));
     setName("cinema");
+#ifdef NOAH_HOST_PORT           // the film fills the window
+    noahOwnLayout(this);
+    noahMp4Fill(0);
+    btnBar = 0;
+#else
     setFixedSize(320, 240);
+#endif
     skinPath = QPEApplication::qpeDir() + m_skininfo[0].path;
     setBackgroundColor(white);
     btnBar = new QBtnBar(this, "pBtnBar");
@@ -90,6 +107,9 @@ void mainWnd::testdsp()
 {
     filter = false;
     btnBar->removeEventFilter(this);
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+    return;
+#endif
     int f = open("/dev/dsp", O_WRONLY, 0);
     if (f < 0) {
         printf("ggt--- audio is busy\n");
@@ -140,7 +160,23 @@ bool mainWnd::eventFilter(QObject *o, QEvent *e)
 void mainWnd::paintEvent(QPaintEvent *e)
 {
     QWidget::paintEvent(e);
+#ifdef NOAH_HOST_PORT
+    if (state != MP4_STOP) {
+        QPainter(this).fillRect(rect(), black);
+        noahMp4Repaint();
+    }
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void mainWnd::resizeEvent(QResizeEvent *)
+{
+    if (!btnBar)
+        return;
+    btnBar->setPlace(QRect((width() - 320) / 2, height() - 54, 320, 54));
+    noahMp4Fill(0);
+}
+#endif
 
 void mainWnd::closeEvent(QCloseEvent *)
 {
@@ -175,6 +211,7 @@ void mainWnd::mouseReleaseEvent(QMouseEvent *e)
 
 void mainWnd::timerEvent(QTimerEvent *e)
 {
+#ifndef NOAH_HOST_PORT
     if (e->timerId() == readTimer && forked) {
         char buf[1024];
         fd_set set;
@@ -196,6 +233,7 @@ void mainWnd::timerEvent(QTimerEvent *e)
             memset(buf, 0, 1024);
         }
     }
+#endif
     if (e->timerId() == cmdTimer) {
         if (cmdTimer) {
             killTimer(cmdTimer);
@@ -362,7 +400,7 @@ int mainWnd::commandPlay(char *name)
     if (!playTimer) {
         btnBar->setProBarVal(0);
         total = 0;
-        seekTimer = startTimer(3000);
+        seekTimer = startTimer(SEEK_TIME);
         playTimer = startTimer(500);
     }
     PlayMp4MediaFileA(name, 0, playMode);
@@ -453,7 +491,7 @@ void mainWnd::setMP4playPos(int pos)
     btnBar->setProBarStop(false);
     state = MP4_PLAY;
     btnBar->setPlayState(MP4_PLAY);
-    seekTimer = startTimer(3000);
+    seekTimer = startTimer(SEEK_TIME);
 }
 
 void mainWnd::mouseDoubleClickEvent(QMouseEvent *)

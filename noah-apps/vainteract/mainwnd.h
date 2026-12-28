@@ -121,6 +121,9 @@ protected:
     bool eventFilter(QObject *, QEvent *);
     void timerEvent(QTimerEvent *);
     void paintEvent(QPaintEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
     void mouseReleaseEvent(QMouseEvent *);
     void mouseDoubleClickEvent(QMouseEvent *);
     void closeEvent(QCloseEvent *);
@@ -174,6 +177,9 @@ private:
     QImage unusedImage;
     int unused4;
     SUBTITLE_INFO *current;
+#ifdef NOAH_HOST_PORT
+    QString hint;               // shown over the film
+#endif
     QBrush brush;               // not used
     QPainter painter;
     QRect textRect;

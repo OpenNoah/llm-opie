@@ -57,6 +57,9 @@ protected:
     void timerEvent(QTimerEvent *);
     void paintEvent(QPaintEvent *);
     void keyPressEvent(QKeyEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
     void mouseReleaseEvent(QMouseEvent *);
     void mouseDoubleClickEvent(QMouseEvent *);
     void closeEvent(QCloseEvent *);

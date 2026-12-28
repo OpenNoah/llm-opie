@@ -60,6 +60,9 @@ QBtnBar::QBtnBar(QWidget *parent, const char *name, WFlags f)
     fileCurrent = 0;
     maximum = 0;
     stopped = false;
+#ifndef __mips__
+    hidden = false;             // Vendor bug: not set
+#endif
     unused3 = false;
     state = MP4_STOP;
     gettimeofday(&lastTime, 0);

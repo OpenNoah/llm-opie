@@ -13,6 +13,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <qpe/noahrootfs.h>     // NOAH_PATH_C: host builds
+#include <qpe/noahstage.h>
+#ifdef NOAH_HOST_PORT
+#include <qfileinfo.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahmedialist.h>
+#include <time.h>
+#define usleep(n)               // the sound is free at once
+#endif
 #include "librecorder.h"
 #include "hintwnd.h"
 #include "mplayer.h"
@@ -173,9 +182,13 @@ QListViewItem *mainWnd::addItem2List(const QString &file, bool save)
     item = new QListViewItem(list, "", file, codec->toUnicode(file.right(file.length() - pos - 1).latin1()),
                              file.right(file.length() - pos - 1));
     if (save) {
+#ifdef NOAH_HOST_PORT
+        noahAppendToList(listFile, file);
+#else
         char command[512];
         sprintf(command, "echo \"%s\" >> %s", file.ascii(), listFile);
         system(command);
+#endif
     }
     return item;
 }
@@ -281,7 +294,11 @@ bool mainWnd::loadSubtitle(QFile &file)
         do {
             times[n++] = (m * 60 + sec) * 10 + (h + 5) / 10;
             s.remove(0, s.find(']') + 1);
+#ifdef NOAH_HOST_PORT           // Vendor bug: more than 16 times
+        } while (n < 16 && sscanf(s.ascii(), "[%d:%d.%d]", &m, &sec, &h) == 3);
+#else
         } while (sscanf(s.ascii(), "[%d:%d.%d]", &m, &sec, &h) == 3);
+#endif
         for (int i = 0; i < n; i++) {
             SUBTITLE_INFO *info = new SUBTITLE_INFO;
             info->time = times[i];
@@ -385,6 +402,12 @@ void mainWnd::initializeWnd()
     progress->setRange(0, 1);
     movie = 0;
     savedVolume = 0;
+#ifndef __mips__
+    seekTimer = 0;              // Vendor bug: not set, nor the settings without their file
+    config.mode = Order;
+    config.unused = 0;
+    config.skin = 0;
+#endif
     Config cfg("qpe");
     cfg.setGroup("Volume");
     volume->setValue(cfg.readNumEntry("VolumePercent", 50));
@@ -424,7 +447,10 @@ void mainWnd::paintEvent(QPaintEvent *e)
 void mainWnd::releaseClear()
 {
     list->clear();
-    remove(listFile);
+#ifdef NOAH_HOST_PORT
+    current = 0;
+#endif
+    remove(NOAH_PATH_C(listFile));
 }
 
 void mainWnd::mouseReleaseEvent(QMouseEvent *)
@@ -433,8 +459,14 @@ void mainWnd::mouseReleaseEvent(QMouseEvent *)
 
 void mainWnd::updateList(int first, bool search)
 {
+#ifdef NOAH_HOST_PORT
+    if (search && QFileInfo(listFile).size() == 0)
+        noahWriteList(listFile, noahFindMedia("/mnt/UsrDisk/娱乐/诺亚音乐", "mp3 wma wav")
+                                + noahFindMedia("/mnt/mmc/娱乐/诺亚音乐", "mp3 wma wav"));
+#endif
     QFile f(listFile);
     if (f.open(IO_ReadWrite)) {
+#ifndef NOAH_HOST_PORT
         if (f.size() == 0 && search) {
             char command[1024];
             memset(command, 0, 1024);
@@ -447,6 +479,7 @@ void mainWnd::updateList(int first, bool search)
                     listFile, listFile, listFile, listFile, listFile, listFile);
             system(command);
         }
+#endif
         int n = 0;
         char line[257];
         while (f.readLine(line, 256) != -1) {
@@ -474,7 +507,7 @@ bool mainWnd::getCurMp3(char *file)
             return false;
     }
     do {
-        if (access(item->text(1).ascii(), F_OK)) {
+        if (access(NOAH_PATH_C(item->text(1).ascii()), F_OK)) {
             list->setCurrentItem(item);
             releaseDelete();
             item = list->currentItem();
@@ -531,7 +564,7 @@ void mainWnd::play(QListViewItem *item)
 {
     if (!item)
         return;
-    if (access(item->text(1).ascii(), F_OK)) {
+    if (access(NOAH_PATH_C(item->text(1).ascii()), F_OK)) {
         releaseDelete();
         return;
     }
@@ -563,6 +596,10 @@ void mainWnd::ISMp3(char *file)
 
 void mainWnd::releaseListen()
 {
+#ifdef NOAH_HOST_PORT           // locks the keys and turns the screen off
+    noahNotSupported(this);
+    return;
+#endif
     hintWnd hint(5000, this, 0, true, 0, false);
     hint.setGeometry(50, 100, 200, 100);
     hint.setCaption(tr("hint"));
@@ -576,6 +613,11 @@ void mainWnd::releaseListen()
 
 void mainWnd::releasedVolume()
 {
+#ifdef NOAH_HOST_PORT           // the desktop has no mixer: this program's own
+    savedVolume = !savedVolume;
+    setVolume(savedVolume ? 0 : volume->value());
+    return;
+#endif
     Config cfg("qpe");
     cfg.setGroup("Volume");
     int vol = cfg.readNumEntry("VolumePercent", 50);
@@ -620,7 +662,13 @@ void mainWnd::adjustVolume(int value)
     volumeButton->reset(true);
     cfg.writeEntry("VolumePercent", vol);
     cfg.write("/Settings/qpe.conf");
+#ifdef NOAH_HOST_PORT
+    savedVolume = 0;
+    setVolume(vol);
+    return;
+#else
     system("sync");
+#endif
     savedVolume = 0;
     QCopEnvelope("QPE/System", "setVolume(int,int)") << 0 << vol;
     printf("2 -------------- vol = %d\n", vol);
@@ -631,6 +679,9 @@ void mainWnd::releaseDelete()
     QListViewItem *item = list->currentItem();
     if (!item)
         return;
+#ifdef NOAH_HOST_PORT
+    noahRemoveFromList(listFile, item->text(1));
+#else
     char old[257];
     sprintf(old, "%s~", listFile);
     rename(listFile, old);
@@ -654,6 +705,7 @@ void mainWnd::releaseDelete()
     }
     in.close();
     out.close();
+#endif
     if (item->itemAbove())
         current = item->itemAbove();
     else
@@ -689,6 +741,10 @@ bool mainWnd::nextMp3()
     int n = list->childCount();
     if (n == 0)
         return false;
+#ifdef NOAH_HOST_PORT           // Vendor bug: none is marked
+    if (!now)
+        now = list->firstChild();
+#endif
     switch (config.mode) {
     case Once:
         return false;
@@ -742,6 +798,10 @@ void mainWnd::releasedStop()
             state = Stopped;
             playButton->reset(true);
             movie->pause();
+#ifdef NOAH_HOST_PORT
+            subtitle = 0;
+            update();
+#endif
         }
         aTime = bTime = 0;
         progress->resetABValue();
@@ -761,6 +821,7 @@ void mainWnd::timerEvent(QTimerEvent *e)
         killTimer(e->timerId());
         seekTimer = 0;
     }
+#ifndef NOAH_HOST_PORT
     if (forked) {
         char buf[1024];
         fd_set set;
@@ -782,8 +843,10 @@ void mainWnd::timerEvent(QTimerEvent *e)
             memset(buf, 0, 1024);
         }
     }
+#endif
     if (!browser) {
         browser = new NMFileBrowser(this, 0, false, 0);
+        NOAH_VIEW_SCALED(browser)
         browser->hide();
         browser->setNameFilter("*.mp3 || *.wma || *.wav ");
         browser->setMultiSelection(true);
@@ -833,9 +896,11 @@ void mainWnd::timerEvent(QTimerEvent *e)
     if (type == Mp3)
         time = m_getCurTime();
     else if (type == Wma) {
+#ifndef NOAH_HOST_PORT
         if (bGetTime)
             time = SetPostiontime;
         else
+#endif
             time = PlayerGetPosition();
     } else if (type == Wav)
         time = wav_getCurTime();
@@ -923,6 +988,10 @@ bool mainWnd::previousMp3()
     int n = list->childCount();
     if (n == 0)
         return false;
+#ifdef NOAH_HOST_PORT           // Vendor bug: none is marked
+    if (!now)
+        now = list->firstChild();
+#endif
     switch (config.mode) {
     case Once:
         return false;
@@ -972,7 +1041,7 @@ void mainWnd::play(char *file, bool inList)
         return;
     ISMp3(file);
     if (type == Mp3)
-        m_playmp3(file);
+        m_playmp3(NOAH_PATH_C(file));
     else if (type == Wma)
         PlayMp4MediaFileA(file, 0, 0);
     else if (type == Wav) {
@@ -1016,6 +1085,13 @@ void mainWnd::addItem()
                 if (QFileInfo(path).isFile()) {
                     current = addItem2List((const char *)path.local8Bit(), true);
                     list->setCurrentItem(current);
+#ifdef NOAH_HOST_PORT
+                } else if ("/.." != path.right(3)) {
+                    const QStringList found = noahFindMedia(path.local8Bit(), "mp3 wma wav");
+                    for (QStringList::ConstIterator f = found.begin(); f != found.end(); ++f)
+                        addItem2List(*f, true);
+                }
+#else
                 } else if ("/.." != path.right(3)) {
                     sprintf(command, "find \"%s\" -name '*.[Mm][Pp]3' -type f > %s~", (const char *)path.local8Bit(), listFile);
                     system(command);
@@ -1033,10 +1109,13 @@ void mainWnd::addItem()
                             listFile, listFile, listFile, listFile);
                     system(command);
                 }
+#endif
             }
             item = (NMFileItem *)item->nextSibling();
         }
+#ifndef NOAH_HOST_PORT
         updateList(list->childCount(), false);
+#endif
     }
 }
 
@@ -1058,7 +1137,7 @@ void mainWnd::releasedPlay()
         }
         if (!aTime || !bTime) {
             if (type == Mp3)
-                m_playmp3(file);
+                m_playmp3(NOAH_PATH_C(file));
             else if (type == Wma)
                 PlayMp4MediaFileA(file, 0, 0);
             else if (type == Wav) {
@@ -1068,7 +1147,7 @@ void mainWnd::releasedPlay()
             }
         } else {
             if (type == Mp3)
-                m_playABmp3(file, aTime, bTime - aTime);
+                m_playABmp3(NOAH_PATH_C(file), aTime, bTime - aTime);
         }
         COPYNAME(currentFile, file);
         initSubtitleFile(file);
@@ -1218,7 +1297,14 @@ mainWnd::mainWnd(QWidget *parent, const char *name, WFlags f)
     current = 0;
     connect(list, SIGNAL(pressed(QListViewItem *)), this, SLOT(play(QListViewItem * )));
     images = new TIMEIMAGES[1];
+#ifdef NOAH_HOST_PORT
+    NOAH_VIEW_SCALED(this)
+    noah_qws_set_title(this, QRect(0, 0, 240, 20));
+    srand(time(0));
+    InitMp4Media(0);            // no pictures
+#else
     InitMp4Media((long)this);
+#endif
     type = Mp3;
     initializeWnd();
     setName("mainWnd");
@@ -1280,6 +1366,17 @@ bool mainWnd::event(QEvent *e)
 
 bool mainWnd::eventFilter(QObject *o, QEvent *e)
 {
+#ifdef NOAH_HOST_PORT           // the release of a key that closed a menu
+    static int pressed;
+    if ((e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) && o->isWidgetType()
+        && ((QWidget *)o)->topLevelWidget() == this) {
+        const int key = ((QKeyEvent *)e)->key();
+        if (e->type() == QEvent::KeyPress)
+            pressed = key;
+        else if (key != pressed)
+            return true;
+    }
+#endif
     if (listen && (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonRelease))
         return true;
     return QObject::eventFilter(o, e);

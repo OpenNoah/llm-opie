@@ -17,6 +17,9 @@ public:
     void resetABValue();
 
 protected:
+#ifdef NOAH_HOST_PORT
+    void mousePressEvent(QMouseEvent *);
+#endif
     void paintEvent(QPaintEvent *);
 
 private:

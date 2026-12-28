@@ -14,6 +14,11 @@
 #include <unistd.h>
 #include "mainwnd.h"
 #include "nmfilebrowser.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahmedialist.h>
+#include <qpe/noahrootfs.h>
+#define FILMS "avi rm rmvb mp4 3gp asf flv mpg mpeg mov wmv"
+#endif
 
 #ifndef __mips__
 #define sprintf(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)       // Vendor bug: long names
@@ -185,6 +190,21 @@ void playList::addItem()
                             int pos = path.findRev("/");
                             new QListViewItem(list, path, codec->toUnicode(path.right(path.length() - pos - 1).latin1()),
                                               path.right(path.length() - pos - 1));
+#ifdef NOAH_HOST_PORT
+                            noahAppendToList(listFile, path);
+                        }
+                    } else if (path.right(3) != "/..") {
+                        const QStringList found = noahFindMedia(codec->fromUnicode(path), FILMS);
+                        for (QStringList::ConstIterator f = found.begin(); f != found.end(); ++f) {
+                            QString s = *f;
+                            if (!findItem(s)) {
+                                const QString name = s.mid(s.findRev("/") + 1);
+                                new QListViewItem(list, s, codec->toUnicode(name.latin1()), name);
+                                noahAppendToList(listFile, s);
+                            }
+                        }
+                    }
+#else
                             sprintf(command, "echo '%s' >> %s", path.ascii(), listFile);
                             system(command);
                         }
@@ -230,6 +250,7 @@ void playList::addItem()
                         }
                         system("rm /tmp/playlist~ -f");
                     }
+#endif
                 }
             } while ((item = (NMFileItem *)item->nextSibling()));
         } else if (browser->selectedItem()) {
@@ -245,8 +266,12 @@ void playList::addItem()
                 int pos = path.findRev("/");
                 new QListViewItem(list, path, codec->toUnicode(path.right(path.length() - pos - 1).latin1()),
                                   path.right(path.length() - pos - 1));
+#ifdef NOAH_HOST_PORT
+                noahAppendToList(listFile, path);
+#else
                 sprintf(command, "echo '%s' >> %s", path.ascii(), listFile);
                 system(command);
+#endif
             }
         }
     }
@@ -260,17 +285,27 @@ void playList::deleteItem()
     if (item) {
         QString file = item->text(0);
         list->removeItem(item);
+#ifdef NOAH_HOST_PORT
+        noahRemoveFromList(listFile, file);
+        return;
+#else
         sprintf(backup, "%s~", listFile);
         rename(listFile, backup);
         sprintf(command, "/bin/busybox grep -ve '%s' %s > %s", file.ascii(), backup, listFile);
         system(command);
+#endif
     }
 }
 
 void playList::clearItems()
 {
     list->clear();
+#ifdef NOAH_HOST_PORT
+    clicked = 0;
+    remove(NOAH_PATH_C(listFile));
+#else
     remove(listFile);
+#endif
 }
 
 void playList::clickplay(QListViewItem *item)
@@ -287,10 +322,16 @@ void playList::clickplay(QListViewItem *item)
 /* An empty list: all films in the two directories */
 void playList::load_list()
 {
+#ifdef NOAH_HOST_PORT
+    if (QFileInfo(listFile).size() == 0)
+        noahWriteList(listFile, noahFindMedia("/mnt/UsrDisk/娱乐/诺亚影视", FILMS)
+                                + noahFindMedia("/mnt/mmc/娱乐/诺亚影视", FILMS));
+#endif
     char line[257];
     QFile f(listFile);
     QTextCodec *codec = QTextCodec::codecForName("gbk");
     if (f.open(IO_ReadWrite)) {
+#ifndef NOAH_HOST_PORT
         if (!f.size()) {
             char command[256];
             memset(command, 0, 256);
@@ -340,6 +381,7 @@ void playList::load_list()
             system(command);
             sync();
         }
+#endif
         while (f.readLine(line, 256) != -1) {
             QString s(line);
             int pos = s.findRev("/");

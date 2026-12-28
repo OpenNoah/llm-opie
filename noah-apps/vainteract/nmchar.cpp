@@ -130,8 +130,13 @@ void NM_RowTextOut(QPainter *dc, const QRect &rect, const char *text)
                 width = 0;
             }
         } else {
+#ifdef NOAH_HOST_PORT           // the text is not checked
+            if (count < 255)
+#endif
+            {
             part[count] = *p;
             count++;
+            }
         }
         }
     }

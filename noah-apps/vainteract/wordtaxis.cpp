@@ -13,6 +13,7 @@
 #include "hintwnd.h"
 #include "mainwnd.h"
 #include "wordtaxis.h"
+#include <qpe/noahresize.h>
 
 wordTaxis::wordTaxis(QWidget *parent, const char *name, WFlags f)
     : NMQWidget(parent, name, f), m_string(""), m_color(50, 150, 50), m_frame("")
@@ -30,6 +31,10 @@ wordTaxis::wordTaxis(QWidget *parent, const char *name, WFlags f)
     clearWFlags(WStyle_Minimize);
     SetCustomButtons(3);
     m_frame.convertFromImage(QImage(file));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+    m_vendorFrame = m_frame;
+#endif
     show();
 }
 
@@ -127,10 +132,23 @@ wordTaxis::~wordTaxis()
 {
 }
 
+#ifdef NOAH_HOST_RESIZE
+void wordTaxis::resizeEvent(QResizeEvent *)
+{
+    if (!m_vendorFrame.isNull())
+        m_frame.convertFromImage(m_vendorFrame.convertToImage().smoothScale(width(), height()));
+}
+#endif
+
 void wordTaxis::paintEvent(QPaintEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    const QRect chosenRect(6 * width() / 320, 5 * height() / 214, 307 * width() / 320, 95 * height() / 214);
+    const QRect wordRect(6 * width() / 320, 111 * height() / 214, 307 * width() / 320, 95 * height() / 214);
+#else
     static QRect chosenRect(6, 5, 307, 95);
     static QRect wordRect(6, 111, 307, 95);
+#endif
     QPainter p(this);
 
     p.setPen(black);
@@ -195,6 +213,14 @@ bool wordTaxis::setString(QString &s)
     while ((i = m_string.find(' ', i + 1)) != -1)
         m_count++;
     m_count++;
+#ifdef NOAH_HOST_PORT           // Vendor bug: more words than places
+    if (m_count >= WT_WORDS) {
+        m_count = 0;
+        m_submitted = TRUE;     // shown, without the exercise
+        repaint();
+        return FALSE;
+    }
+#endif
 #ifndef __mips__
     if (m_count >= WT_WORDS)            /* the loops stop at an empty place */
         m_count = WT_WORDS - 1;

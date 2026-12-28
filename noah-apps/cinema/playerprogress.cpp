@@ -83,6 +83,13 @@ void playerProgress::mousePressEvent(QMouseEvent *e)
     if (!enable)
         return;
     emit sliderPressed();
+#ifdef NOAH_HOST_PORT               // a click goes there, not one page on
+    if (e->button() == LeftButton && !sliderRect().contains(e->pos())) {
+        QMouseEvent there(e->type(), e->pos(), MidButton, e->state());
+        QSlider::mousePressEvent(&there);
+        return;
+    }
+#endif
     QSlider::mousePressEvent(e);
 }
 
@@ -90,7 +97,9 @@ void playerProgress::mouseReleaseEvent(QMouseEvent *e)
 {
     if (!enable)
         return;
+#ifndef NOAH_HOST_PORT              // QSlider does it, and once is enough
     emit sliderReleased();
+#endif
     QSlider::mouseReleaseEvent(e);
 }
 

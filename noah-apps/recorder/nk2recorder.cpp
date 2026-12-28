@@ -19,6 +19,12 @@
 #include "nk2renfiledlg.h"
 #include "nk2slider.h"
 #include "nkbbutton.h"
+#ifdef NOAH_HOST_PORT
+#include <qobjectlist.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahresize.h>
+#define sync()                      // the whole computer's disks
+#endif
 
 const char *fillChar = "00000000";
 const char *savePath = "/mnt/UsrDisk/娱乐/数码录音/";
@@ -32,7 +38,11 @@ NK2Recorder::NK2Recorder(QWidget *parent, const char *name, WFlags f, bool hasTa
     pathOK = checkAndSetCurrPath();
     initUI();
     QTimer::singleShot(200, this, SLOT(addFileToListAndPlay()));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     showMaximized();
 }
@@ -164,6 +174,24 @@ void NK2Recorder::initUI()
     timer = new QTimer(this);
     initButtonEnable();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The list grows, the controls stay together in the middle below it */
+void NK2Recorder::resizeEvent(QResizeEvent *)
+{
+    if (!panel)
+        return;
+    int extra = QMAX(0, width() - 320);
+    int dx = extra / 2 - (playSlider->x() - 4);
+    list->setGeometry(0, 0, width(), height() - 69);
+    list->setColumnWidth(1, 144 + extra);
+    panel->setGeometry(0, height() - 69, width(), 70);
+    QObjectListIt it(*panel->children());
+    for (QObject *o; (o = it.current()); ++it)
+        if (o->isWidgetType())
+            ((QWidget *)o)->move(((QWidget *)o)->x() + dx, ((QWidget *)o)->y());
+}
+#endif
 
 void NK2Recorder::initList()
 {
@@ -421,7 +449,11 @@ bool NK2Recorder::initStartPlayStatus()
     allTime = playThread->getAlltime();
     printf("this file play time is %d\n", allTime);
     playSlider->setMinValue(0);
+#ifdef NOAH_HOST_PORT               // the slider divides by it
+    playSlider->setMaxValue(allTime > 0 ? allTime : 1);
+#else
     playSlider->setMaxValue(allTime);
+#endif
     QTime time(0, 0, 0);
     allTimeText = timeToString(time.addSecs(allTime / 10));
     name = curTimeText;
@@ -646,9 +678,13 @@ void NK2Recorder::showMessageDlg(const QString &text)
 
 bool NK2Recorder::checkAndSetCurrPath()
 {
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(QString::fromLocal8Bit(savePath));
+#else
     char command[128];
     sprintf(command, "mkdir -p %s", savePath);
     system(command);
+#endif
     QDir::setCurrent(QString::fromLocal8Bit(savePath));
     return true;
 }
@@ -667,7 +703,11 @@ void NK2Recorder::keyReleaseEvent(QKeyEvent *e)
         break;
     }
     case Key_Left:
+#ifdef NOAH_HOST_PORT               // Vendor bug: -1
+        if (curVoice > 0)
+#else
         if (curVoice >= 0)
+#endif
             curVoice--;
         setVol(curVoice);
         return;

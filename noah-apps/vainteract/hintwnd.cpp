@@ -7,7 +7,7 @@
 #include "hintwnd.h"
 #include "mainwnd.h"
 
-hintWnd::hintWnd(QWidget *, const QString &text, int time, const QString &background, const QString &icon)
+hintWnd::hintWnd(QWidget *over, const QString &text, int time, const QString &background, const QString &icon)
     : QLabel(0, 0, WStyle_Tool | WType_Popup), m_text(text), m_time(time)
 {
     mainWnd *wnd = (mainWnd *)qApp->mainWidget();
@@ -31,7 +31,12 @@ hintWnd::hintWnd(QWidget *, const QString &text, int time, const QString &backgr
         resize(bg.width(), bg.height());
     else
         resize(150, 80);
+#ifdef NOAH_HOST_RESIZE         // over that window, wherever it is
+    const QPoint middle = over->topLevelWidget()->geometry().center() + QPoint(1, -22);
+    move(middle.x() - width() / 2, middle.y() - height() / 2);
+#else
     move((320 - width()) / 2, (220 - height()) / 2);
+#endif
     m_rect.setRect(m_icon.width(), 0, width() - m_icon.width(), height());
 }
 

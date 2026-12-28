@@ -9,6 +9,7 @@
 #include "button3state.h"
 #include "hintwnd.h"
 #include "searchresult.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 
 searchWnd::searchWnd(QWidget *parent, const char *name, WFlags f)
     : QWidget(parent, name, f), edit(this), okButton(tr("OK"), this), cancelButton(tr("Cancel"), this)
@@ -20,6 +21,7 @@ searchWnd::searchWnd(QWidget *parent, const char *name, WFlags f)
     cancelButton.setGeometry(255, 70, 50, 26);
     connect(&okButton, SIGNAL(clicked()), this, SLOT(searchFile()));
     connect(&cancelButton, SIGNAL(clicked()), this, SLOT(close()));
+    NOAH_VIEW_SCALED(this)
     setCaption(tr("search"));
     bg.convertFromImage(QImage(QString(PICTURES) + "digital/search.png"));
     setBackgroundPixmap(bg);
@@ -39,9 +41,17 @@ void searchWnd::searchFile()
     p.setPen(pen);
     p.drawImage(50, 74, QImage(QString(PICTURES) + "digital/hint_bg.png"));
     p.drawText(70, 100, tr("searching, please wait!"));
+#ifdef NOAH_HOST_PORT           // it does not delete itself, see there
+    static searchResult *last;
+    delete last;
+    last = 0;
+#endif
     searchResult *result = new searchResult(0, 0, 0);
     if (result->searchFile("/mnt/UsrDisk/", QTextCodec::codecForName("gbk")->fromUnicode(edit.text()))) {
         QCopChannel::send("QPE/IME", "hideInputMethod()");
+#ifdef NOAH_HOST_PORT
+        last = result;
+#endif
         result->showMaximized();
         hide();
     } else {

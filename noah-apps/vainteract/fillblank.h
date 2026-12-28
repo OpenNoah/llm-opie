@@ -39,6 +39,10 @@ private:
     QString m_result;
     QLineEdit *m_edit;
     QRect m_rect;               /* of the sentence */
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+    void placeEdit(int start);  /* start: of the answer in m_string */
+#endif
 };
 
 #endif

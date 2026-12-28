@@ -75,3 +75,17 @@ void playerProgress::setABValue(int value)
     else if (!bValue)
         bValue = value;
 }
+
+#ifdef NOAH_HOST_PORT
+void playerProgress::mousePressEvent(QMouseEvent *e)
+{
+    // a click goes there, not one page on
+    if (e->button() == LeftButton && !sliderRect().contains(e->pos())) {
+        QMouseEvent there(e->type(), e->pos(), MidButton, e->state());
+        QSlider::mousePressEvent(&there);
+        emit sliderPressed();
+        return;
+    }
+    QSlider::mousePressEvent(e);
+}
+#endif

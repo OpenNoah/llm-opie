@@ -2,6 +2,7 @@
 #include <qtranslator.h>
 #include <qpe/qpeapplication.h>
 #include <string.h>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "mainwnd.h"
 
 int main(int argc, char **argv)
@@ -13,6 +14,11 @@ int main(int argc, char **argv)
     QTranslator uitr(qApp);
     if (uitr.load(QPEApplication::qpeDir() + QString("i18n/") + QTextCodec::locale() + "/libnmui.qm"))
         app.installTranslator(&uitr);
+#ifdef NOAH_HOST_PORT           // the PC's Return as the device's Enter
+    extern bool noahReturnIsEnter;
+    noahReturnIsEnter = true;
+#endif
+    NOAH_STAGE(320, 240)
     mainWnd w(0, 0, Qt::WStyle_Customize);
     app.setMainWidget(&w);
     app.installEventFilter(&w);

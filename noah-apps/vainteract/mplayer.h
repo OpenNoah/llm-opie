@@ -3,6 +3,7 @@
 
 /* The interface of libmplayer, which is loaded with the first call */
 
+class QRect;
 struct mp4_rect_t { int left, top, right, bottom; };
 
 extern "C" {
@@ -24,6 +25,10 @@ bool SetVolume(int vol);
 int PlayerSetPlayPosA(int mode, int pos, int maxtime);
 bool ChangePlayMode(mp4_rect_t *rect, int mode);
 bool ChangeValidRect(mp4_rect_t *r);
+#ifdef NOAH_HOST_PORT           // noah-qws's libmplayer (video/), linked
+void noahMp4Fill(const QRect *part);
+void noahMp4Repaint();
+#endif
 }
 
 #endif

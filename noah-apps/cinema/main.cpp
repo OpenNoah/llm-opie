@@ -12,6 +12,10 @@ int main(int argc, char **argv)
     QTranslator tr(0);
     tr.load("cinema.qm", QPEApplication::qpeDir().append("i18n/zh_CN/"));
     app.installTranslator(&tr);
+#ifdef NOAH_HOST_PORT           // not from the list window
+    extern bool noahReturnIsEnter;
+    noahReturnIsEnter = true;
+#endif
     mainWnd w(0, 0, Qt::WType_TopLevel);
     app.setMainWidget(&w);
     app.installEventFilter(&w);

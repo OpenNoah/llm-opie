@@ -39,6 +39,9 @@ public slots:
 
 protected:
     void keyPressEvent(QKeyEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
     void keyReleaseEvent(QKeyEvent *);
     QImage GetButtonImage(WindowDecorationInterface::Button, int state) const;
     QString GetButtonTip(WindowDecorationInterface::Button);
