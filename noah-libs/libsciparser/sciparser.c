@@ -39,7 +39,7 @@ int IsResult;
 double fCalEquOpd;
 char *pCalBufTmp;
 unsigned char *pCalDspBuf;
-char _CalcErr;
+char _CalcErr = 0;
 
 /* Display settings (not exported). Defaults from .data: disp mode 3, separator on. */
 static unsigned char CalcTrigMode;     /* 0 deg, 1 rad, 2 grad */

@@ -24,8 +24,8 @@ public:
            WFlags f = 0, bool hasTaskBar = false);
     ~MLearn();
 
-    virtual void ButtonClicked(WindowDecorationInterface::Button button);
     virtual QImage GetButtonImage(WindowDecorationInterface::Button button, int state) const;
+    virtual void ButtonClicked(WindowDecorationInterface::Button button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button button);
 
 public slots:

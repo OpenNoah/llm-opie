@@ -19,24 +19,11 @@
 using std::cout;
 using std::endl;
 
-/* g_CJGS_Opie_Path: the OPIEDIR path (vendor static initialiser, FUN_000277c8). */
-QString g_CJGS_Opie_Path;
-/* the translation directory: OPIEDIR + "/i18n/" (vendor static block at gp-32740 + 0x1bf8). */
-static QString scical_i18n_dir;
-/* the translation file base name (vendor static block at gp-32740 + 0x1bfc: "libcalc_"). */
-static QString scical_i18n_base;
-
-static struct ScicalStaticInit {
-    ScicalStaticInit()
-    {
-        /* RE: the vendor ran this as a static constructor (priority 1, key 0xffff). */
-        const char *opie = getenv("OPIEDIR");
-        g_CJGS_Opie_Path = QString(opie);
-        scical_i18n_dir = QString(opie);
-        scical_i18n_dir += QString("/i18n/");
-        scical_i18n_base = QString("libcalc_");
-    }
-} scical_static_init_obj;
+/* g_CJGS_Opie_Path: the OPIEDIR path. */
+QString g_CJGS_Opie_Path(getenv("OPIEDIR"));
+/* the translation directory and the translation file's base name */
+static QString scical_i18n_dir = QString(getenv("OPIEDIR")) + "/i18n/";
+static QString scical_i18n_base("libcalc_");
 
 
 /* ---- scical_key_process_program (vendor, C++ linkage): one key of the scientific page ----

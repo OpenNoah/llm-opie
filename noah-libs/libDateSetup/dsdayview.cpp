@@ -5,7 +5,7 @@
 
 static QColor WEEKEND_COLOR = Qt::red;
 static QColor SELECT_COLOR( "#FFFFFF" );
-static QDate NULL_DATE;         // RE: not used
+static QSize UNIT_SIZE( 1, 1 ); // RE: not used
 
 void DSDayView::paintCell( QPainter *p, int row, int col, const QRect &cr, bool selected )
 {

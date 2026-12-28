@@ -41,9 +41,9 @@ public:
     NK2ShortHandEdit(QWidget *parent = 0, const char *name = 0);
     ~NK2ShortHandEdit();
 
-    QString GetButtonTip(WindowDecorationInterface::Button b);
     QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button b);
+    QString GetButtonTip(WindowDecorationInterface::Button b);
 
 signals:
     void addFile(QString &fileName);

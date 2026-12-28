@@ -26,11 +26,11 @@ public:
     int openProject( const QString &file );
     void fileOpen( const QString &file );
 
-    void ButtonClicked( WindowDecorationInterface::Button );
     QImage GetButtonImage( WindowDecorationInterface::Button, int state ) const;
     QString GetButtonTip( WindowDecorationInterface::Button );
-    int GetButtonWidth( WindowDecorationInterface::Button );
+    void ButtonClicked( WindowDecorationInterface::Button );
     int GetButtonIntervalWidth( WindowDecorationInterface::Button );
+    int GetButtonWidth( WindowDecorationInterface::Button );
 
 protected:
     void closeEvent( QCloseEvent * );

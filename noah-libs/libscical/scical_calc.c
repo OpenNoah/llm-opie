@@ -19,7 +19,7 @@
 
 struct CalOpCur sCalOp[5];          /* operator stack: 5 x 16 bytes (RE: depth) */
 struct CalOpCur sCalCurOp;
-char *tempBuffer;
+char *tempBuffer = 0;
 /* The help text of the calculator, GBK (with two characters outside GBK, so it is
  * written as escapes). Vendor: initialised, but nothing reads it. */
 char *pCalHelpData =

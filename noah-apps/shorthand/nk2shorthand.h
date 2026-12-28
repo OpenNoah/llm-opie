@@ -17,9 +17,9 @@ public:
     NK2ShortHand(QWidget *parent = 0, const char *name = 0, WFlags f = 0, bool hasTaskBar = false);
     ~NK2ShortHand();
 
-    QString GetButtonTip(WindowDecorationInterface::Button b);
     QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button b);
+    QString GetButtonTip(WindowDecorationInterface::Button b);
 
 public slots:
     void newFile();

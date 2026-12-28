@@ -23,8 +23,8 @@ public:
     ~NK2FormView();
 
     QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
-    void ButtonClicked(WindowDecorationInterface::Button b);
     int GetButtonWidth(WindowDecorationInterface::Button b);
+    void ButtonClicked(WindowDecorationInterface::Button b);
     int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
 
 public slots:

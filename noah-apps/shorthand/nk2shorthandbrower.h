@@ -19,9 +19,9 @@ public:
 
     int getCommand() const;
 
-    QString GetButtonTip(WindowDecorationInterface::Button b);
     QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button b);
+    QString GetButtonTip(WindowDecorationInterface::Button b);
 
 public slots:
     void deletefile();

@@ -49,6 +49,7 @@ public:
     QString GetSaveFileName();
     QString GetButtonTip( WindowDecorationInterface::Button );
     QString GetButtonImageSrc( WindowDecorationInterface::Button, int state ) const;
+    void ButtonClicked( WindowDecorationInterface::Button );
     int GetButtonIntervalWidth( WindowDecorationInterface::Button );
 
 public slots:

@@ -21,8 +21,8 @@ public:
     SelectPkg(QWidget *parent = 0, const char *name = 0);
     ~SelectPkg();
 
-    virtual void ButtonClicked(WindowDecorationInterface::Button button);
     virtual QImage GetButtonImage(WindowDecorationInterface::Button button, int state) const;
+    virtual void ButtonClicked(WindowDecorationInterface::Button button);
     virtual int GetButtonWidth(WindowDecorationInterface::Button button);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button button);

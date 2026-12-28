@@ -37,8 +37,8 @@ extern int madplayer(int argc, char *argv[]);
 #if defined(MP3WRAP_INCLUDED) || !defined(MP3WRAP_IN_PLAYER)
 
 /* Exported hand-off variables (also declared in madplay/madplay.c). */
-struct player *mp3_decoder_player;
-sem_t *mp3_decoder_threadSem;
+struct player *mp3_decoder_player = 0;
+sem_t *mp3_decoder_threadSem = 0;
 
 /* Wrapper state; the names are ours. */
 MP3_STATE MP3_VOLATILE signed char mp3_cmd;
@@ -49,7 +49,7 @@ MP3_STATE struct mp3_filerange mp3_range;
 static int mp3_playing;			/* 1 while a playback thread owns the player */
 static pthread_t mp3_tid;
 static void (*mp3_callback)(int);	/* register_callback(0, cb): called with 0 at end */
-static char mp3_path[256] = "";		/* input path ("/" for the buffer modes) */
+static char mp3_path[256] = { 0 };		/* input path ("/" for the buffer modes) */
 
 /* Start and stop time strings ("HH:MM:SS.t") passed as madplay's -s and -t. The
  * defaults are the vendor's initial data. */

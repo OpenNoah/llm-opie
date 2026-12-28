@@ -20,8 +20,9 @@
 #include <string.h>
 #include <unistd.h>
 
-// The picture name suffix and the number of candidate slots per screen flag.
-static const char *s_pcScreenFlag[] = { "", "_e" };
+// The picture name suffix and the number of candidate slots per screen flag. There are no
+// pictures of their own for the wide layout.
+static const char *s_pcScreenFlag[] = { "", "" };
 static const int s_aMaxCountPerpage[] = { 1, 1 };
 
 static QRect r_arrow[4];        // [0] page-up and [1] page-down key areas (no such keys)
@@ -358,7 +359,7 @@ korInput::~korInput()
     Kor_UninitDataEngine();
 }
 
-// Loads the key pictures pics/np1000/inputmethod/korea_{lower,upper}{,_e}_{down,up,
+// Loads the key pictures pics/np1000/inputmethod/korea_{lower,upper}_{down,up,
 // gray}.png into entry 0 and shares them with all keys; finds the special keys; sizes the
 // paint buffer.
 // Residue: a .bss offset (r_arrow), 1 instruction.

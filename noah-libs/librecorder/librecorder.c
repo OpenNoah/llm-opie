@@ -58,7 +58,7 @@ static int   g_rec_fd = -1;          /* /dev/dsp for recording */
 static unsigned char g_rec_state;    /* STATE_STOP, STATE_PAUSE, 0 */
 static unsigned int g_rec_bytes;
 static char  g_rec_name[256];
-static pthread_t g_play_tid;
+static pthread_t g_play_tid;          /* also of wav_set_filestream() */
 static pthread_t g_rec_tid;
 
 /* wav_set_filestream() argument block: the worker reads buf, then len. */
@@ -67,7 +67,6 @@ struct wav_arg {
     int len;
 };
 static struct wav_arg g_wav_arg;
-static pthread_t g_wav_tid;
 
 /* The two WAV headers the library knows: 'data' right after 'fmt ', or behind a 'fact' chunk. */
 struct wav_header {
@@ -270,8 +269,8 @@ int wav_set_filestream(const unsigned char *buf, int len)
     g_stream = 1;
     g_wav_arg.buf = buf;
     g_wav_arg.len = len;
-    pthread_create(&g_wav_tid, NULL, wav_thread, &g_wav_arg);
-    pthread_detach(g_wav_tid);
+    pthread_create(&g_play_tid, NULL, wav_thread, &g_wav_arg);
+    pthread_detach(g_play_tid);
     return 0;
 }
 

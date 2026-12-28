@@ -15,7 +15,7 @@
 
 QString g_pPath(getenv("OPIEDIR"));
 QString PicPath = g_pPath + "/pics/np1000/shorthand/";
-char invalidChar[] = "/\\:*?\"<>|";
+char invalidChar[9] = { '/', '\\', ':', '*', '?', '"', '<', '>', '|' };
 
 NK2RenFileDlg::NK2RenFileDlg(QString &fileName, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, name, modal, f, hasTaskBar), m_fileName(fileName)
