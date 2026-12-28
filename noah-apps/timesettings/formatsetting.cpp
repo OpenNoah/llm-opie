@@ -13,7 +13,14 @@
 #include "formatsetting.h"
 #include "nmpushbutton.h"
 #include "nmradiobutton.h"
+#ifdef NOAH_HOST_PORT           // the clock is the computer's: no code that sets it
+#include <qcopchannel_qws.h>
+#include <qdatetime.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
+#else
 #include "settime.h"
+#endif
 
 #define CITY_COUNT 115
 #define BEIJING 16
@@ -193,6 +200,7 @@ void FormatSetting::UpdateTimeText()
 FormatSetting::FormatSetting( QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar )
     : NMQDialog( parent, name, modal, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     setCaption( toUnicode( "格式和时区" ) );
     QString path = QPEApplication::qpeDir() + QString( "pics/np1000/timesetting/" );
     QPixmap bg;
@@ -359,6 +367,10 @@ void FormatSetting::setCurrentDateFormat( int format )
 
 bool FormatSetting::eventFilter( QObject *, QEvent *e )
 {
+#ifdef NOAH_HOST_PORT           // the keys of a message above are its own
+    if ( e->type() == QEvent::KeyPress && qApp->activeModalWidget() != this )
+        return FALSE;
+#endif
     if ( e->type() == QEvent::KeyPress ) {
         int key = ( (QKeyEvent *)e )->key();
         if ( key == Key_Escape ) {
@@ -381,6 +393,7 @@ void FormatSetting::SlotProcConfirmClicked()
 {
     setCurrentDateFormat( m_dateFormat );
     setCurrentTimeFormat( m_timeFormat );
+#ifndef NOAH_HOST_PORT
     system( "sync" );
     *m_date = QDate::currentDate();
     *m_time = QTime::currentTime();
@@ -390,6 +403,7 @@ void FormatSetting::SlotProcConfirmClicked()
     dt = dt.addSecs( select - current );
     setCurrentZone();
     setSystemTime( dt );
+#endif
     QCopChannel::send( "QPE/UpdateClock", "updateClock()" );
     emit FormatChanged( m_dateFormat, m_timeFormat );
     close();
@@ -422,7 +436,12 @@ int FormatSetting::getCurrentCity()
 {
     Config cfg( "TimeSetting" );
     cfg.setGroup( "myZoneSetting" );
+#ifdef NOAH_HOST_PORT           // a damaged file: outside the table
+    int index = cfg.readNumEntry( "index", BEIJING );
+    return index >= 0 && index < CITY_COUNT ? index : BEIJING;
+#else
     return cfg.readNumEntry( "index", BEIJING );
+#endif
 }
 
 void FormatSetting::SlotProcDateButtonGroup( int id )
@@ -433,6 +452,14 @@ void FormatSetting::SlotProcDateButtonGroup( int id )
 
 void FormatSetting::slotProcCityActivated( int index )
 {
+#ifdef NOAH_HOST_PORT
+    if ( index == cityIndex )
+        return;
+    m_cities->setCurrentItem( cityIndex );
+    noahLeftOut( this, toUnicode( "选择所在城市，并按时差改变原机的时钟。" ),
+                 toUnicode( "这里会改变整台电脑的时钟。请在电脑的系统设置中修改时区。" ) );
+    return;
+#endif
     cityIndex = index;
     m_zoneText->setText( toUnicode( cities[index].name ) );
 }

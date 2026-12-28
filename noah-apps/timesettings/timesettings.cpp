@@ -8,10 +8,17 @@
 #include <qpe/qpeapplication.h>
 #include <stdio.h>
 #include "dsdefs.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#else
 #include "datesetting.h"
+#endif
 #include "formatsetting.h"
 #include "nmpushbutton.h"
+#ifndef NOAH_HOST_PORT
 #include "timesetting.h"
+#endif
 #include "timesettings.h"
 
 static inline QString toUnicode( const char *text )
@@ -24,6 +31,7 @@ static inline QString toUnicode( const char *text )
 TimeSettings::TimeSettings( QWidget *parent, const char *name, WFlags f )
     : NMQWidget( parent, name, f )
 {
+    NOAH_VIEW_SCALED( this )
     setCaption( toUnicode( "时间设置" ) );
     QString path = QPEApplication::qpeDir() + QString( "pics/np1000/timesetting/" );
     QPixmap bg;
@@ -124,18 +132,32 @@ TimeSettings::~TimeSettings()
 
 void TimeSettings::ProcDateSetting()
 {
+#ifdef NOAH_HOST_PORT           // the page is not compiled in
+    noahLeftOut( this, toUnicode( "设置原机的日期。" ),
+                 toUnicode( "这里会改变整台电脑的时钟。请在电脑的系统设置中修改日期。" ) );
+#else
     DateSetting dlg( this, 0, TRUE );
     dlg.exec( FALSE );
+#endif
 }
 
 void TimeSettings::ProcTimeSetting()
 {
+#ifdef NOAH_HOST_PORT           // the page is not compiled in
+    noahLeftOut( this, toUnicode( "设置原机的时间。" ),
+                 toUnicode( "这里会改变整台电脑的时钟。请在电脑的系统设置中修改时间。" ) );
+#else
     TimeSetting dlg( this, 0, TRUE );
     dlg.exec( FALSE );
+#endif
 }
 
 bool TimeSettings::eventFilter( QObject *, QEvent *e )
 {
+#ifdef NOAH_HOST_PORT           // the keys of a message above are its own
+    if ( e->type() == QEvent::KeyPress && qApp->activeModalWidget() )
+        return FALSE;
+#endif
     if ( e->type() == QEvent::KeyPress ) {
         int key = ( (QKeyEvent *)e )->key();
         if ( key == Key_Escape ) {
