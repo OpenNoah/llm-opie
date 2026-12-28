@@ -55,6 +55,9 @@ protected:
     void keyReleaseEvent(QKeyEvent *e);
     bool event(QEvent *e);
     void timerEvent(QTimerEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     void Init();

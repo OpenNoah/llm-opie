@@ -19,6 +19,13 @@
 #include <string.h>
 #include <strings.h>
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
+
 #ifndef __mips__
 #define sprintf(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)       // vendor bug: long names
 #endif
@@ -37,6 +44,9 @@ static inline QString gbk(const char *s)
 
 NMGames::NMGames(QWidget *parent, int, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar), browser(0)
+#ifdef NOAH_HOST_PORT
+      , current(0), list(0)
+#endif
 {
     printf("####%s#####\n", __FUNCTION__);
     setCaption(gbk(GAMES_NAME));
@@ -78,8 +88,20 @@ void NMGames::Init()
     button[1] = &NMGames::removeItem;
     button[2] = &NMGames::RefreshFile;
     button[3] = &NMGames::openFile;
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
     SearchFile();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void NMGames::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (list)
+        list->resize(size());
+}
+#endif
 
 void NMGames::ButtonClicked(WindowDecorationInterface::Button b)
 {
@@ -191,6 +213,14 @@ void NMGames::endOpenFile()
                 if (name.left(2) == ".." || name.left(1) == ".")
                     continue;
                 // vendor bug: games already in the list are taken again
+#ifdef NOAH_HOST_PORT
+                const QString path = (*it).local8Bit();
+                QMap<int, QString>::Iterator known = files->begin();
+                while (known != files->end() && known.data() != path)
+                    ++known;
+                if (known != files->end() && list->findItem(name))
+                    continue;
+#endif
                 iKey++;
                 list->insertItem(iKey, name);
                 files->insert(iKey, QString((*it).local8Bit()));
@@ -256,9 +286,18 @@ void NMGames::Play(QListBoxItem *item)
         printf("\n game type = .fig \n");
         lnk = AppLnk(QPEApplication::qpeDir() + "apps2/undisplay/sfcplayer.desktop");
     }
+#ifdef NOAH_HOST_PORT
+    else if (strcasecmp(text.latin1() + index, ".sfc") == 0)
+        lnk = AppLnk(QPEApplication::qpeDir() + "apps2/undisplay/sfcplayer.desktop");
+#endif
     printf("11111111111\n");
 #endif
     if (lnk.isValid()) {
+#ifdef NOAH_HOST_PORT           // a program of its own, also without the desktop
+        if (!noahLaunch(lnk.exec(), QTextCodec::codecForName("gbk")->toUnicode(it.data().latin1())))
+            noahNotSupported(this);
+        return;
+#endif
         Global::terminate(&lnk);
         QString command = QString("%1######%2").arg(lnk.exec())
                           .arg(QTextCodec::codecForName("gbk")->toUnicode(it.data().latin1()));
@@ -433,6 +472,24 @@ bool NMGames::IsNMGamesFile(unsigned char *path, char *name, int *type)
 
 void NMGames::SearchingLesson(const char *path)
 {
+#ifdef NOAH_HOST_PORT
+    QTextCodec *codec = QTextCodec::codecForName("gbk");
+    const QString dir = codec->toUnicode(path);
+#ifdef SFC_GAMES
+    const char *const patterns[] = { "*.[sS][mM][cC]", "*.058", "*.[sS][fF][cC]", "*.[fF][iI][gG]", 0 };
+#else
+    const char *const patterns[] = { "*.[nN][eE][sS]", "*.[gG][bB][cC]", "*.[gG][bB]", 0 };
+#endif
+    for (int i = 0; patterns[i]; i++) {
+        QStringList found = noahFind(dir, patterns[i]);
+        found.sort();
+        for (QStringList::Iterator it = found.begin(); it != found.end(); ++it) {
+            iKey++;
+            list->insertItem(iKey, (*it).mid((*it).findRev('/') + 1));
+            files->insert(iKey, QString(codec->fromUnicode(*it)));
+        }
+    }
+#else
     char command[256];
     memset(command, 0, 256);
     char tmp[] = "/tmp/searchTmpFile";
@@ -472,6 +529,7 @@ void NMGames::SearchingLesson(const char *path)
         }
         f.close();
     }
+#endif
 }
 
 bool NMGames::event(QEvent *e)
