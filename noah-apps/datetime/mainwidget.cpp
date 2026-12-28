@@ -1,4 +1,5 @@
 #include "mainwidget.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "datetable.h"
 #include "festivalalldisplay.h"
 #include "jieqidialog.h"
@@ -208,6 +209,7 @@ void MainWidget::freshChineseLab()
 MainWidget::MainWidget( QWidget *parent, const char *name, WFlags f, bool hasTaskBar )
     : NMQWidget( parent, name, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     setCaption( tr( "时间查询" ) );
     setName( "mwhelp" );
     clearWFlags( WStyle_Minimize );

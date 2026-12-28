@@ -6,11 +6,13 @@
 #include "myparentinfoview.h"
 #include "myuserinfoview.h"
 #include "nmtapbutton.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "userinfo.h"
 
 UserInfo::UserInfo( QWidget *parent, const char *name, WFlags f )
     : QFrame( parent, name, f | WStyle_Maximize | WStyle_ContextHelp | WRepaintNoErase )
 {
+    NOAH_VIEW_SCALED( this )
     setCaption( tr( "用户信息" ) );
     QPixmap background = Resource::loadPixmap( "/np1000/userinfo/bg.png" );
     setBackgroundPixmap( background );

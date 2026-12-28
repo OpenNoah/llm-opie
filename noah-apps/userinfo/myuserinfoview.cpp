@@ -194,7 +194,9 @@ void MyUserInfoView::saveConfig()
     cfg.writeEntry( "province", m_province->text() );
     cfg.writeEntry( "city", m_city->text() );
     cfg.writeEntry( "school", m_school->text() );
+#ifndef NOAH_NO_SYNC
     system( "/bin/sync" );
+#endif
 }
 
 void MyUserInfoView::slotProcBirthdayClicked()

@@ -150,7 +150,9 @@ void MyParentInfoView::saveConfig()
     cfg.writeEntry( "fbirthday", m_fatherBirthday->text() );
     cfg.writeEntry( "ftel", m_fatherTel->text() );
     cfg.writeEntry( "femail", m_fatherEmail->text() );
+#ifndef NOAH_NO_SYNC
     system( "/bin/sync" );
+#endif
 }
 
 void MyParentInfoView::slotProcMotherBirthdayClicked()

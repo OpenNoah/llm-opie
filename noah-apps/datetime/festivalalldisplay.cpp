@@ -1,5 +1,6 @@
 #include "festival.h"
 #include "festivalalldisplay.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qfile.h>
 #include <qlayout.h>
 #include <qtextstream.h>
@@ -12,6 +13,7 @@ static QString dataPath = "/data/datetime/festivaldata/";
 FestivalAllDisplay::FestivalAllDisplay( QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar )
     : NMQDialog( parent, name, modal, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     setBackgroundMode( PaletteBase );
     setCaption( tr( "全年节日" ) );
     qt_vendor_reserved = TRUE;

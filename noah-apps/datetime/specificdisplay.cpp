@@ -1,4 +1,5 @@
 #include "specificdisplay.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qlabel.h>
 #include <qlayout.h>
 #include <stdlib.h>
@@ -38,7 +39,13 @@ QString SpecificDisplay::seekFestival()
                 if ( ( date & 0xff ) == m_date->day() )
                     str = str + "\n" + festivalName[i];
             } else {
+#ifdef NOAH_HOST_PORT           // the fourth Thursday is often the last one too, and was only that
+                const int w = ( date & 0xff ) >> 4;
+                if ( day == ( date & 0xf )
+                     && ( w ? w == ( m_date->day() - 1 ) / 7 + 1 : week == 0 ) )
+#else
                 if ( week == ( ( date & 0xff ) >> 4 ) && day == ( date & 0xf ) )
+#endif
                     str = str + "\n" + festivalName[i];
             }
         }
@@ -108,6 +115,7 @@ QString SpecificDisplay::seekGregorian()
 SpecificDisplay::SpecificDisplay( QDate date, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar )
     : NMQDialog( parent, name, modal, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     setBackgroundMode( PaletteBase );
     setCaption( tr( "当日详情" ) );
     qt_vendor_reserved = TRUE;

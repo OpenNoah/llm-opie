@@ -43,6 +43,10 @@ void NMStorageInfo::initData()
     m_total = 2147483648.0;
     if ( Global::Np1000_getUsrDiskSize( m_userTotal, m_userFree ) ) {
         m_system = m_total - m_userTotal;
+#ifdef NOAH_HOST_PORT           // the computer's disk, on which the "system" has no part of its own
+        m_total = m_userTotal;
+        m_system = 0;
+#endif
     } else {
         m_userTotal = 0;
         m_userFree = 0;
@@ -85,7 +89,11 @@ void NMStorageInfo::paintContent( QPainter &p )
     s = toUnicode( "总空间:\t" ) + sizeString( m_total );
     p.drawText( r, AlignLeft | AlignVCenter, s );
     r = QRect( 20, 58, width() - 20, 20 );
+#ifdef NOAH_HOST_PORT
+    s = toUnicode( "系统空间:\t" ) + toUnicode( "无" );
+#else
     s = toUnicode( "系统空间:\t" ) + ( m_userTotal > 0 ? sizeString( m_system ) : toUnicode( "未知" ) );
+#endif
     p.drawText( r, AlignLeft | AlignVCenter, s );
     r = QRect( 20, 82, width() - 20, 20 );
     s = toUnicode( "本地磁盘空间:\t" ) + ( m_userTotal > 0 ? sizeString( m_userTotal ) : toUnicode( "未知" ) );

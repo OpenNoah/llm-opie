@@ -8,7 +8,9 @@
 #include "nmsysteminfo.h"
 
 // libserialnum.so
+#ifndef NOAH_HOST_PORT          // reads the flash; a computer has no such number
 extern "C" int getserialnum( char *number );
+#endif
 
 void NMSystemInfo::ButtonClicked( WindowDecorationInterface::Button )
 {
@@ -46,9 +48,13 @@ static QString toUnicode( const char *text )
 
 void NMSystemInfo::getSerialNum()
 {
+#ifdef NOAH_HOST_PORT
+    m_serialText = toUnicode( "无" );
+#else
     char number[20] = { 0 };
     getserialnum( number );
     m_serialText = QString( number );
+#endif
 }
 
 void NMSystemInfo::getSoftVer()

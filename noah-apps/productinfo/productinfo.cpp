@@ -7,6 +7,7 @@
 #include "nmtapbutton.h"
 #include "nmsysteminfo.h"
 #include "nmstorageinfo.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "productinfo.h"
 
 bool ProductInfo::eventFilter( QObject *, QEvent *e )
@@ -59,6 +60,8 @@ void ProductInfo::paintEvent( QPaintEvent *e )
 ProductInfo::ProductInfo( QWidget *parent, const char *name, WFlags f )
     : QFrame( parent, name, WStyle_Maximize | WStyle_ContextHelp | WRepaintNoErase )
 {
+    NOAH_STAGE( 320, 240 )
+    NOAH_VIEW_SCALED( this )
     setCaption( toUnicode( "产品信息" ) );
     QPixmap bg = Resource::loadPixmap( "/np1000/systemsettings/productinfo_bg.png" );
     setBackgroundPixmap( bg );

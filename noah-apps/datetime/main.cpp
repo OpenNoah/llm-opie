@@ -1,4 +1,5 @@
 #include <qpe/qpeapplication.h>
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qtextcodec.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@ int main( int argc, char **argv )
     QPEApplication a( argc, argv );
     qInstallMsgHandler( myMessageOutput );
     a.setDefaultCodec( QTextCodec::codecForName( "Gbk" ) );
+    NOAH_STAGE( 320, 240 )
     MainWidget w;
     a.setMainWidget( &w );
     w.show();

@@ -1,4 +1,5 @@
 #include "jieqidialog.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "chinesecalendar.h"
 #include <qlayout.h>
 #include <qtextview.h>
@@ -6,6 +7,7 @@
 JieQiDialog::JieQiDialog( const QDate &date, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar )
     : NMQDialog( parent, name, modal, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     setCaption( tr( "二十四节气" ) );
     setName( "jqhelp" );
     qt_vendor_reserved = TRUE;

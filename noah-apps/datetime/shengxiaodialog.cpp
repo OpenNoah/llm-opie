@@ -1,4 +1,5 @@
 #include "shengxiaodialog.h"
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <qfile.h>
 #include <qlabel.h>
 #include <qlayout.h>
@@ -71,6 +72,7 @@ static QString picPath = "/pics/np1000/datetime/mainwidgetpic/";
 ShengXiaoDialog::ShengXiaoDialog( bool shengXiao, QWidget *parent, const char *name, bool modal, WFlags f, bool hasTaskBar )
     : NMQDialog( parent, name, modal, f, hasTaskBar )
 {
+    NOAH_VIEW_SCALED( this )
     m_shengXiao = shengXiao;
     qt_vendor_reserved = TRUE;
     clearWFlags( WStyle_Minimize );
@@ -171,7 +173,9 @@ void ShengXiaoDialog::freshDisplay()
             QTextStream stream( &file );
             QString str = stream.read();
             m_text->setText( str );
+#ifndef NOAH_HOST_PORT          // the text as a format: it has % in it
             qDebug( ( "file is :" + str ).latin1() );
+#endif
             file.close();
         } else {
             qDebug( "do not open file" );
