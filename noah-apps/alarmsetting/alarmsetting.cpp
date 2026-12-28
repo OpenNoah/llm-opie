@@ -23,6 +23,9 @@
 #include "nmpushbutton.h"
 #include "nmradiobutton.h"
 #include "selectmusicdlg.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 static const QString alarmPath = "/Settings/alarm/";
 static const QString alarmFile = "alarm.ini";
@@ -296,13 +299,13 @@ void AlarmSetting::SettingAllControl()
             m_music->setText( toUnicode( "无音乐" ) );
         else
             // RE: past the end of the names if the file is missing
-#ifdef __mips__
-            m_music->setText( toUnicode( musicName[SelectMusicDlg::getMusicNum( m_alarms[m_index].path )] ) );
-#else
+#ifdef NOAH_HOST_PORT
         {
             int num = SelectMusicDlg::getMusicNum( m_alarms[m_index].path );
-            m_music->setText( num < MusicCount ? toUnicode( musicName[num] ) : QString( "" ) );
+            m_music->setText( toUnicode( num < MusicCount ? musicName[num] : "无音乐" ) );
         }
+#else
+            m_music->setText( toUnicode( musicName[SelectMusicDlg::getMusicNum( m_alarms[m_index].path )] ) );
 #endif
     }
     m_musicGroup->setButton( m_alarms[m_index].type );
@@ -379,7 +382,11 @@ void AlarmSetting::SlotProcSettingClicked()
         qApp->removeEventFilter( this );
         NMFileBrowser browser( this, "", TRUE );
         browser.changeCaption( tr( "选择mp3" ) );
+#ifdef NOAH_HOST_PORT           // Vendor bug: the name of another model's folder
+        browser.setDir( tr( "/mnt/UsrDisk/娱乐/诺亚音乐/" ) );
+#else
         browser.setDir( tr( "/mnt/UsrDisk/娱乐/我的音乐/" ) );
+#endif
         browser.setMultiSelection( FALSE );
         browser.setNameFilter( "*.mp3" );
         browser.showMaximized();
@@ -427,6 +434,10 @@ void AlarmSetting::SlotProcSettingClicked()
 
 bool AlarmSetting::eventFilter( QObject *, QEvent *e )
 {
+#ifdef NOAH_HOST_PORT           // the keys are the list's while it is open
+    if ( QApplication::activePopupWidget() )
+        return FALSE;
+#endif
     if ( e->type() == QEvent::KeyPress ) {
         int key = ( (QKeyEvent *)e )->key();
         if ( key == Key_Escape ) {
@@ -449,6 +460,14 @@ void AlarmSetting::SlotProcConfirmClicked()
 
 void AlarmSetting::loadNewAlarm()
 {
+#ifdef NOAH_HOST_PORT           // kept, but nothing rings: respondalarm is not here
+    readNextAlarm();
+    if ( m_nextId < AlarmCount ) {
+        qApp->removeEventFilter( this );
+        noahLeftOut( this, toUnicode( "到了设定的时间，原机会响铃，关机时也会自动开机。" ),
+                     toUnicode( "电脑上不会响铃，这里只保存设置。请使用电脑或手机的闹钟。" ) );
+    }
+#else
     for ( int i = 0; i < AlarmCount; i++ )
         AlarmServer::deleteAlarm( QDateTime(), alarmChannel, alarmMessage, i );
     readNextAlarm();
@@ -464,6 +483,7 @@ void AlarmSetting::loadNewAlarm()
     cfg.write();
     sync();
     QCopEnvelope( "QPE/AlarmClockApplet", "checkAlarmClock()" );
+#endif
 }
 
 void AlarmSetting::initAlarmRecord()

@@ -139,9 +139,46 @@ static bool validUtf8( const char *s )
     return TRUE;
 }
 
+#ifndef _WIN32
+/* Some of the firmware's files (the alarm sounds, a few of pe's) keep their
+ * GBK names on the disk; decodeName() reads them, so they must be found
+ * again.  The UTF-8 name goes first, and is used for what does not exist. */
+static QCString findName( const QString &path )
+{
+    const QCString whole = path.utf8();
+    if ( whole.length() == path.length() || ::access( whole, F_OK ) == 0 )
+        return whole;
+    QTextCodec *c = QTextCodec::codecForLocale();
+    if ( !c )
+        return whole;
+    QCString found;
+    int from = 0;
+    while ( from < (int)path.length() ) {
+        int to = path.find( '/', from + 1 );
+        if ( to < 0 )
+            to = path.length();
+        const QString part = path.mid( from, to - from );
+        QCString next = found + part.utf8();
+        if ( ::access( next, F_OK ) != 0 ) {
+            const QCString device = found + c->fromUnicode( part );
+            if ( ::access( device, F_OK ) != 0 )
+                return found + path.mid( from ).utf8();
+            next = device;
+        }
+        found = next;
+        from = to;
+    }
+    return found;
+}
+#endif
+
 static QCString encodeName( const QString &fileName )
 {
+#ifdef _WIN32
     return mapPath( fileName ).utf8();
+#else
+    return findName( mapPath( fileName ) );
+#endif
 }
 
 static QString decodeName( const QCString &local )

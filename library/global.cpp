@@ -806,7 +806,11 @@ int Global::Np1000_getSdSize(double& total, double& freeSize)
 
 int Global::Np1000_getSdSize(QString& total, QString& freeSize)
 {
+#ifdef NOAH_HOST_PORT           // not set without a card, and printed below
+    double t = 0, f = 0;
+#else
     double t, f;
+#endif
     int r = Np1000_getSdSize(t, f);
     double td = t / (1024.0 * 1024.0);
     total = QString("%1").arg(td, 0, 'f', 2);

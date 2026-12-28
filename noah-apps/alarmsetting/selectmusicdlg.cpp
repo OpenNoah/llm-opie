@@ -9,6 +9,7 @@
 #include <qpixmap.h>
 #include <qtextcodec.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "madplayer.h"
 #include "madplayerinit.h"
 #include "nmpushbutton.h"
@@ -16,10 +17,18 @@
 #include "selectmusicdlg.h"
 
 extern "C" int playmp3( const char *name );
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahrootfs.h>
+#define playmp3( name ) playmp3( NOAH_PATH_C( name ) )
+#endif
 
 extern QString g_Path;
 extern QString PICPATH;
+#ifdef NOAH_HOST_PORT           // g_Path may be set later than this
+QString g_AlarmDefaultMusic = QString( getenv( "OPIEDIR" ) ) + "/data/alarmmusic/";
+#else
 QString g_AlarmDefaultMusic = g_Path + "/data/alarmmusic/";
+#endif
 const char *musicName[MusicCount] = { "音效一", "音效二", "音效三", "音效四", "音效五", "音效六", "音效七", "音效八" };
 
 static inline QString toUnicode( const char *text )
@@ -80,6 +89,12 @@ SelectMusicDlg::SelectMusicDlg( QWidget *parent, const char *name, bool modal, W
     m_grid->addWidget( m_buttons[5], 2, 1 );
     m_grid->addWidget( m_buttons[6], 3, 0 );
     m_grid->addWidget( m_buttons[7], 3, 1 );
+#ifdef NOAH_HOST_RESIZE         // placed once; then they follow the picture
+    resize( 320, 214 );
+    m_grid->activate();
+    delete m_grid;
+    m_grid = 0;
+#endif
     showMaximized();
     connect( m_group, SIGNAL(clicked(int)), this, SLOT(selectChanged(int)) );
     connect( m_ok, SIGNAL(clicked()), this, SLOT(closeMusic()) );

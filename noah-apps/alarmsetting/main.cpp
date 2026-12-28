@@ -25,6 +25,10 @@ void myMessageOutput( QtMsgType type, const char *msg )
 int main( int argc, char **argv )
 {
     QPEApplication a( argc, argv );
+#ifdef NOAH_HOST_PORT
+    extern bool noahReturnIsEnter;
+    noahReturnIsEnter = true;
+#endif
     qInstallMsgHandler( myMessageOutput );
     a.setDefaultCodec( QTextCodec::codecForName( "gb2312" ) );
     QApplication::setFont( QFont( QApplication::font().family(), 12 ) );
