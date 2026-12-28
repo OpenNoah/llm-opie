@@ -2136,6 +2136,8 @@ void QRichTextFormatter::drawLabel( QPainter* p, QTextParagraph* par, int x, int
 // grammar and GDK have older revisions, with a line under links only: grammar one pixel higher, GDK two lower (-D..=-2)
 #ifdef NK2_OLD_LINK_LINE
 #define LINK_LINE_UP NK2_OLD_LINK_LINE
+#elif defined(NK2_LINK_LINE_DOWN)
+#define LINK_LINE_UP (-down)        // libtutorship: the line one pixel lower
 #else
 #define LINK_LINE_UP 0
 #endif
@@ -2146,6 +2148,9 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                              const QColorGroup& cg, const QTextOptions& to )
 
 {
+#ifdef NK2_LINK_LINE_DOWN
+    int down = NK2_LINK_LINE_DOWN;
+#endif
     gotoLineStart( p );
     if ( pastEndOfLine() )
         return;
@@ -2297,8 +2302,8 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     if ( !fmt->anchorHref().isEmpty() || fmt->font().underline() ) {
                         QFontMetrics fm( p->fontMetrics() );
                         int w = fm.width( c );
-                        p->drawLine( gx+currentx-ox, gy-oy+base,
-                                     gx+currentx-ox + w, gy-oy+base );
+                        p->drawLine( gx+currentx-ox, gy-oy+base-LINK_LINE_UP,
+                                     gx+currentx-ox + w, gy-oy+base-LINK_LINE_UP );
                     }
 #endif
                 }
