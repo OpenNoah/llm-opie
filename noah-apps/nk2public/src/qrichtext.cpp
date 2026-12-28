@@ -2133,9 +2133,9 @@ void QRichTextFormatter::drawLabel( QPainter* p, QTextParagraph* par, int x, int
     p->setFont( font );
 }
 
-// grammar has an older revision: the line one pixel higher, and under links only
+// grammar and GDK have older revisions, with a line under links only: grammar one pixel higher, GDK two lower (-D..=-2)
 #ifdef NK2_OLD_LINK_LINE
-#define LINK_LINE_UP 1
+#define LINK_LINE_UP NK2_OLD_LINK_LINE
 #else
 #define LINK_LINE_UP 0
 #endif
