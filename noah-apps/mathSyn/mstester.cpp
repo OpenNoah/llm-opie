@@ -825,7 +825,11 @@ void MSTester::iniBtns(int type)
         if (!m_buttons.at(8)->isVisible())
             m_buttons.at(8)->show();
         // Sic: an assignment, not a comparison; the button is always enabled
+#ifdef NOAH_HOST_PORT           // the exercise lost its marks when it was shown again
+        m_buttons.at(8)->setEnabled(m_answer.m_iScore == -1);
+#else
         m_buttons.at(8)->setEnabled(m_answer.m_iScore = -1);
+#endif
     }
     m_buttons.at(1)->setEnabled(m_info.m_strPrompt.stripWhiteSpace() != "");
     m_buttons.at(0)->setEnabled(m_answer.m_iScore == -1 && m_iMode != 1);

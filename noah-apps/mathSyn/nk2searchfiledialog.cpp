@@ -1,6 +1,7 @@
 // NK2SearchFileDialog: searches directories for files on a worker thread (pthread + "find") and
 // shows the path being searched. HandBookcase, read and prg have other revisions of this class.
 
+#include <qpe/noahfileops.h>
 #include "nk2searchfiledialog.h"
 #include "msglobal.h"
 #include <qpeapplication.h>
@@ -125,6 +126,13 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
            QDir::Dirs | QDir::Files | QDir::Drives);
     m_info = getShortPathInfo(d.absPath());
 
+#ifdef NOAH_HOST_PORT
+    const QStringList found = noahFind(dir, m_ext);
+    for (uint i = 0; i < found.count(); i++) {
+        m_info = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+    }
+#else
     QString cmd = (QString("find %1 -name ") + m_ext + " -print > /tmp/sslfile.lst").arg(dir);
     system(cmd.latin1());
 
@@ -140,8 +148,10 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
         }
         file.close();
     }
+#endif
 }
 
+#ifndef NOAH_HOST_PORT
 static void *searchThread(void *arg)
 {
     setExitState(T_RUNNING);
@@ -150,12 +160,17 @@ static void *searchThread(void *arg)
     setExitState(T_FINISHED);
     pthread_exit(0);
 }
+#endif
 
 // The path for display: the storage roots by their (Chinese) names, long paths
 // shortened to their first and last 10 characters.
 QString NK2SearchFileDialog::getShortPathInfo(const QString &path)
 {
+#ifdef NOAH_HOST_PORT           // the names are Unicode here
+    QString info = path;
+#else
     QString info = QString::fromLocal8Bit(path);
+#endif
     if (info.startsWith("/mnt/UsrDisk"))
         info.replace(0, 12, tr("本地磁盘:"));
     else if (info.startsWith("/mnt/mmc"))
@@ -170,8 +185,14 @@ void NK2SearchFileDialog::start(const QStringList &paths, const QString &ext)
     if (getExitState() != T_RUNNING) {
         m_paths = paths;
         m_ext = ext;
+#ifdef NOAH_HOST_PORT           // a moment's work, and strings are not for two threads
+        setExitState(T_RUNNING);
+        run();
+        setExitState(T_FINISHED);
+#else
         pthread_t thread = 0;
         pthread_create(&thread, 0, searchThread, this);
+#endif
         m_updateTimer = startTimer(60);
         m_finishTimer = startTimer(100);
     }

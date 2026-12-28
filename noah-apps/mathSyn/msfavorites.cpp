@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>
 #include "msfavorites.h"
 #include "msglobal.h"
 #include "mathsyncdriver.h"
@@ -350,7 +351,7 @@ void MSFavorites::DeleteDataFromFile(int *list, int count)
             getValidSubList(m_strSection);
         }
     }
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -363,7 +364,9 @@ void MSFavorites::DeleteDataFromFile(int *list, int count)
         if (QFile::exists(tr(m_strFile)))
             QFile::remove(tr(m_strFile));
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
 }
 
 void MSFavorites::getValidSubList(const QString &section)
@@ -640,7 +643,7 @@ int MSFavorites::saveDataToFile()
         createSubElement(m_grade);
     }
     int ret;
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -655,7 +658,9 @@ int MSFavorites::saveDataToFile()
             QFile::remove(tr(m_strFile));
         ret = 0;
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
     return ret;
 }
 

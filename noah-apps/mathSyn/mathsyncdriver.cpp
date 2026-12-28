@@ -17,12 +17,30 @@
 #include <string.h>
 #include <unistd.h>
 #include <iostream>
+#include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>
 
 char *pEngCodeRefBuff = 0;
 char *pChnCodeRefBuff = 0;
 char *pExtraCodeBuff = 0;
 ExtractStruct extractstruct;
 MathSyncDriver *m_pMathSyncDriver = 0;
+#ifdef NOAH_HOST_PORT
+// Files of this process only: another copy, or another program, has its own
+static const QString &tmpPrefix()
+{
+    static bool made = noahMakeDirs("/tmp/mathSyn") == 0;
+    static QString prefix = noahUnpackBase("/tmp/mathSyn/");
+    (void)made;
+    return prefix;
+}
+
+static QString tmpFileName()
+{
+    static int number = 0;
+    return tmpPrefix() + QString::number(++number);
+}
+#endif
 int MathSyncDriver::iDirDepth = 0;
 
 static const unsigned char s_mask[] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
@@ -186,8 +204,10 @@ void DMSTechKnowledge::parseTechKnowInfo(QString &text)
         m_strTeach = "";
         m_strExplore = "";
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 int MathSyncDriver::setReadConfigTest(int index)
@@ -438,11 +458,15 @@ void DMSTechKnowledge::save()
         stream << m_results.at(i);
         stream << m_voices.at(i);
     }
+#ifdef NOAH_HOST_PORT
+    m_strDmsFile = tmpFileName();
+#else
     char name[L_tmpnam];
     tmpnam(name);
     m_strDmsFile = name;
+#endif
     m_strDmsFile += ".dms";
-    FILE *fp = fopen(m_strDmsFile.latin1(), "wb");
+    FILE *fp = fopen(NOAH_PATH_C(m_strDmsFile.latin1()), "wb");
     if (fp) {
         fwrite(data.data(), data.size(), 1, fp);
         fclose(fp);
@@ -622,8 +646,12 @@ MathSyncDriver::~MathSyncDriver()
         delete[] pChnCodeRefBuff;
         pChnCodeRefBuff = 0;
     }
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(tmpPrefix());
+#else
     if (system("rm -f /tmp/file*"))
         printf("--------~MathSyncDriver::delete tmp file fial!!!\n");
+#endif
     m_tmpFiles.clear();
     clearMathTestList();
     clearMathKnowList();
@@ -695,6 +723,9 @@ QString string2img(QString src, QString dir, int flag)
         if (!(QFile::exists(path) && QFileInfo(path).isFile()))
             break;
     }
+#ifdef NOAH_HOST_PORT
+    path = tmpFileName() + ".png";
+#endif
     pm.save(path, "PNG");
     QString r("<img src = \"");
     r = r + path + "\" />";
@@ -986,9 +1017,13 @@ int MathSyncDriver::readOtherFileLib(int addr, QString &file)
     int size = convertCharToInt(buf, 4);
     if (buf)
         delete[] buf;
+#ifdef NOAH_HOST_PORT
+    QString name = tmpFileName();
+#else
     char tmp[L_tmpnam];
     tmpnam(tmp);
     QString name = tmp;
+#endif
     if (type == 1)
         name += QString(".gif");
     else if (type == 2)
@@ -1015,7 +1050,7 @@ int MathSyncDriver::readOtherFileLib(int addr, QString &file)
         name += QString(".prg");
     else if (type == 13)
         name += QString(".avi");
-    FILE *fp = fopen(name.latin1(), "wb");
+    FILE *fp = fopen(NOAH_PATH_C(name.latin1()), "wb");
     if (!fp) {
         printf("----------create file error-----\n");
         return false;
@@ -1144,9 +1179,13 @@ QString MathSyncDriver::getOtnerFileName(int addr)
         printf("---------MathTestClass: read error----\n");
         return name;
     }
+#ifdef NOAH_HOST_PORT
+    name = tmpFileName();
+#else
     char tmp[L_tmpnam];
     tmpnam(tmp);
     name = tmp;
+#endif
     if (type == 1)
         name += QString(".gif");
     else if (type == 2)
@@ -1511,7 +1550,7 @@ bool MathSyncDriver::readOtherFileNwf(QString file, int addr)
     int size = convertCharToInt(buf, 4);
     if (buf)
         delete[] buf;
-    FILE *fp = fopen(file.latin1(), "wb");
+    FILE *fp = fopen(NOAH_PATH_C(file.latin1()), "wb");
     if (!fp) {
         printf("----------create file error-----\n");
         return false;

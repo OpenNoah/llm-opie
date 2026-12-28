@@ -1,3 +1,5 @@
+#include <qpe/noahrootfs.h>
+#include <qpe/noahfileops.h>
 #include "msglobal.h"
 #include "msmainwindow.h"
 #include "mserrfavorite.h"
@@ -164,8 +166,10 @@ void setGlobalConfig(QString key, QString value, QString group)
     if (group != "")
         cfg.setGroup(group);
     cfg.writeEntry(key, value);
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 QString MSGlobal::getImageInfo(int step)
@@ -246,8 +250,10 @@ void setGlobalConfig(QString key, int value, QString group)
     if (group != "")
         cfg.setGroup(group);
     cfg.writeEntry(key, value);
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 void setPathGlobalConfig(QString litChapter, QString chapter, QString grade, QString publish, QString group)
@@ -259,8 +265,10 @@ void setPathGlobalConfig(QString litChapter, QString chapter, QString grade, QSt
     cfg.writeEntry("chapter", chapter);
     cfg.writeEntry("grade", grade);
     cfg.writeEntry("publish", publish);
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 bool playSound(QString file, int times)
@@ -272,7 +280,7 @@ bool playSound(QString file, int times)
     stopSound();
     if (times != -1)
         register_callback(0, onMp3Callback);
-    return repeatPlaymp3((getSndPath(true) + file).latin1(), times);
+    return repeatPlaymp3(NOAH_PATH_C((getSndPath(true) + file).latin1()), times);
 }
 
 int showMSG(QWidget *parent, QString text, int type, QString b0, QString b1, QString b2)
@@ -446,6 +454,10 @@ void MS_StudyGuidancePlayer(QString name)
         showMSG(0, msg);
         return;
     }
+#ifdef NOAH_HOST_PORT           // no shell, and also without the desktop
+    if (noahCanExecute("neplayer"))
+        noahLaunch("neplayer", QTextCodec::codecForName("GBK")->toUnicode(name.latin1()));
+#else
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);
@@ -462,6 +474,7 @@ void MS_StudyGuidancePlayer(QString name)
 #endif
         system(cmd);
     }
+#endif
 }
 
 QPixmap getLocalImg(QString name, QString type)
@@ -516,8 +529,10 @@ void onMainExit()
         if (MSGlobal::SounderCaptured)
             DestroyMp3();
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 void tryToCaptureSounder()

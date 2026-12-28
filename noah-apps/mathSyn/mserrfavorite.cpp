@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>
 #include "mserrfavorite.h"
 #include "msglobal.h"
 #include <qfile.h>
@@ -85,7 +86,7 @@ void MSErrFavorite::setSubFlag(int index, int sub, int value)
             error = error.nextSibling();
         }
     }
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -98,7 +99,9 @@ void MSErrFavorite::setSubFlag(int index, int sub, int value)
         if (QFile::exists(tr(m_strFile)))
             QFile::remove(tr(m_strFile));
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
 }
 
 int MSErrFavorite::saveDataToFile()
@@ -182,7 +185,7 @@ int MSErrFavorite::saveDataToFile()
         createSubElement(m_grade);
     }
     int ret;
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -197,7 +200,9 @@ int MSErrFavorite::saveDataToFile()
             QFile::remove(tr(m_strFile));
         ret = 0;
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
     return ret;
 }
 
@@ -346,7 +351,7 @@ int MSErrFavorite::SaveERRData(int *list, int count)
         createSubElement(m_grade, count);
     }
     int ret;
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -361,7 +366,9 @@ int MSErrFavorite::SaveERRData(int *list, int count)
             QFile::remove(tr(m_strFile));
         ret = 0;
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
     return ret;
 }
 
@@ -816,7 +823,7 @@ int MSErrFavorite::clearCurrSection()
         }
     }
     int ret;
-    FILE *fp = fopen(m_strFile, "w+");
+    FILE *fp = fopen(NOAH_PATH_C(m_strFile), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
@@ -831,7 +838,9 @@ int MSErrFavorite::clearCurrSection()
             QFile::remove(tr(m_strFile));
         ret = 0;
     }
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
+#endif
     return ret;
 }
 

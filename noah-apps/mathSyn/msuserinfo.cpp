@@ -1,3 +1,4 @@
+#include <qpe/noahfileops.h>
 #include "msuserinfo.h"
 #include "msbutton.h"
 #include "msglobal.h"
@@ -33,7 +34,13 @@ void MSUserInfo::deleteUserInfo()
         QFile::remove(tr(QString(SETTINGS_PATH) + "~usr.xml"));
     if (QFile::exists(tr(QString(SETTINGS_PATH) + "favfile.xml")))
         QFile::remove(tr(QString(SETTINGS_PATH) + "favfile.xml"));
+#ifdef NOAH_HOST_PORT
+    const QStringList notes = noahFind(tr(getNotePath(false)), "*.png");
+    for (uint i = 0; i < notes.count(); i++)
+        noahRemove(notes[i]);
+#else
     system("rm -f " + getNotePath(true) + "*" + ".png");
+#endif
     iniNodes();
     QApplication::postEvent(this, new QCloseEvent);
 }

@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>
 #include "msuserinfodoc.h"
 #include "msglobal.h"
 #include "mserrfavorite.h"
@@ -110,6 +111,10 @@ bool loadAnswerPaper(ExamAnswer *examAnswer)
             examAnswer->m_pThemeAnswer[j] = p[pos++];
     }
     if (examAnswer->m_iSelectCount > 0) {
+#ifdef NOAH_HOST_PORT       // more than there is room for
+        if (p[pos + 1] < 0 || p[pos + 1] > examAnswer->m_iSelectCount)
+            return false;
+#endif
         examAnswer->m_iSelectCount = p[pos + 1];
         examAnswer->m_iSelectDone = p[pos + 2];
         pos += 3;
@@ -120,6 +125,10 @@ bool loadAnswerPaper(ExamAnswer *examAnswer)
         pos++;
     }
     if (examAnswer->m_iAnswerCount > 0) {
+#ifdef NOAH_HOST_PORT       // more than there is room for
+        if (p[pos + 1] < 0 || p[pos + 1] > examAnswer->m_iAnswerCount)
+            return false;
+#endif
         examAnswer->m_iAnswerCount = p[pos + 1];
         examAnswer->m_iAnswerDone = p[pos + 2];
         pos += 3;
@@ -135,6 +144,10 @@ bool loadAnswerPaper(ExamAnswer *examAnswer)
         }
     }
     if (examAnswer->m_iProveCount > 0) {
+#ifdef NOAH_HOST_PORT       // more than there is room for
+        if (p[pos + 1] < 0 || p[pos + 1] > examAnswer->m_iProveCount)
+            return false;
+#endif
         examAnswer->m_iProveCount = p[pos + 1];
         examAnswer->m_iProveDone = p[pos + 2];
         pos += 3;
@@ -656,7 +669,7 @@ bool saveUsrInfoDoc()
     if (MSGlobal::ExitSignal)
         return false;
     QString name = QString(SETTINGS_PATH) + USER_FILE;
-    FILE *fp = fopen(name.latin1(), "w+");
+    FILE *fp = fopen(NOAH_PATH_C(name.latin1()), "w+");
     if (fp) {
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);

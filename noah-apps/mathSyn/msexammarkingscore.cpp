@@ -219,13 +219,21 @@ void MSExamMarkingScore::themeDisplayUI(int type, int index)
         kind = 12;
         break;
     case 2:
+#ifdef NOAH_HOST_PORT           // the multiple choice ones stand between
+        if (m_pExamAnswer->m_pThemeState[m_iSelCount + m_iMulSelCount + index] == 1)
+#else
         if (m_pExamAnswer->m_pThemeState[m_iSelCount + index] == 1)
+#endif
             score = "得分:" + QString::number(m_pExamAnswer->m_pAnswerScore[index]);
         count = m_iFillCount;
         kind = 45;
         break;
     case 3:
+#ifdef NOAH_HOST_PORT
+        if (m_pExamAnswer->m_pThemeState[m_iSelCount + m_iMulSelCount + m_iFillCount + index] == 1)
+#else
         if (m_pExamAnswer->m_pThemeState[m_iSelCount + m_iFillCount + index] == 1)
+#endif
             score = "得分:" + QString::number(m_pExamAnswer->m_pProveScore[index]);
         count = m_iOtherCount;
         kind = 39;
@@ -1216,6 +1224,12 @@ void MSExamMarkingScore::totalScoreBtnClicked()
                 break;
             }
         }
+#ifdef NOAH_HOST_PORT           // the vendor's total of a training is always 0, so it never gives a medal
+        int sum = 0;
+        for (int i = 0; i < all && m_pExamAnswer->m_pThemeScore; i++)
+            sum += m_pExamAnswer->m_pThemeScore[i];
+        m_pExamAnswer->m_iScore = sum;
+#endif
         addNoMarkingWrongTheme();
         accept();
     } else {
@@ -1283,6 +1297,9 @@ void MSExamMarkingScore::addNoMarkingWrongTheme()
         int select = 0;
         int index = 0;
         int other = 0;
+#ifdef NOAH_HOST_PORT
+        int multiple = 0;
+#endif
         for (int i = 0; i < all; i++) {
             m_pDriver->setReadTest(i);
             switch (test->m_iType) {
@@ -1290,14 +1307,28 @@ void MSExamMarkingScore::addNoMarkingWrongTheme()
                 index = select;
                 select++;
                 break;
+#ifdef NOAH_HOST_PORT           // the vendor marks the exercise before it instead
+            case 12:
+                index = m_iSelCount + multiple++;
+                break;
+#else
             case 12:
                 break;
+#endif
             case 45:
+#ifdef NOAH_HOST_PORT
+                index = m_iSelCount + m_iMulSelCount + fill;
+#else
                 index = m_iSelCount + fill;
+#endif
                 fill++;
                 break;
             default:
+#ifdef NOAH_HOST_PORT
+                index = m_iSelCount + m_iMulSelCount + m_iFillCount + other;
+#else
                 index = m_iSelCount + m_iFillCount + other;
+#endif
                 other++;
                 break;
             }

@@ -30,7 +30,11 @@ void MSSearchLib::ButtonClicked(WindowDecorationInterface::Button button)
 
 void MSSearchLib::cardMessage(const QCString &msg, const QByteArray &)
 {
+#ifdef NOAH_HOST_PORT           // the vendor leaves out every second message
+    static bool changed = true;
+#else
     static bool changed = false;
+#endif
     if (msg == "sd_device_changed()") {
         if (changed) {
             if (isActiveWindow()) {
@@ -40,7 +44,9 @@ void MSSearchLib::cardMessage(const QCString &msg, const QByteArray &)
                 m_bCardChanged = true;
             }
         }
+#ifndef NOAH_HOST_PORT
         changed = !changed;
+#endif
     }
 }
 
@@ -108,6 +114,23 @@ void MSSearchLib::onButtonClicked()
 {
     m_strFile = "";
     NK2PushButton *button = (NK2PushButton *)sender();
+#ifdef NOAH_HOST_PORT           // by its place: packages may have the same name
+    const int index = m_buttons.findRef(button);
+    if (index < 0 || index >= (int)m_files.count())
+        return;
+    const QString path = QTextCodec::codecForName("GBK")->toUnicode(m_files[index].latin1());
+    if (QFile::exists(path)) {
+        m_strFile = path;
+        accept();
+    } else {
+        showMSG(this, QTextCodec::codecForName("GBK")->toUnicode("此资源包已不存在!!"));
+        deleteFormConfig(m_files[index]);
+        m_files.remove(m_files.at(index));
+        m_buttons.take(index);  // its signal is still being sent; the page deletes it
+        button->hide();
+    }
+    return;
+#endif
     QString name = QTextCodec::codecForName("GBK")->fromUnicode(button->getButtonText());
     name = QString("/") + name + ".syn";
     QString file;
@@ -150,8 +173,10 @@ void MSSearchLib::saveConfig()
         i++;
     }
     config.writeEntry("CountMtb", i);
+#ifndef NOAH_NO_SYNC     // the device's flash
     sync();
     system("cat /proc/jz/ssfdc ");
+#endif
 }
 
 void MSSearchLib::deleteFormConfig(QString file)

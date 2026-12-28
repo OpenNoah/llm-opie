@@ -1,3 +1,5 @@
+#include <qpe/noahfileops.h>
+#include <qstringlist.h>
 #include "msmultdocbutton.h"
 #include "msglobal.h"
 #include "mathsyncdriver.h"
@@ -11,6 +13,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef NOAH_HOST_PORT
+// Starts the program without a shell; it does not wait for its end
+static int runProgram(const char *program, const QString &file, const QString &after = QString::null)
+{
+    if (noahCanExecute(program))
+        noahLaunch(program, file, after);
+    return 0;
+}
+#define RUN(program, file) runProgram(program, file)
+#else
+#define RUN(program, file) system(QString(program " ") + file)
+#endif
 
 MSMultDocButton::MSMultDocButton(QString text, QString pic, QWidget *parent, const char *name)
     : MSFontButton(text, pic, parent, name)
@@ -58,23 +73,28 @@ void MSMultDocButton::onclick()
     DMSTechKnowledge *know = m_pDriver->m_pKnow;
     int ret = 0;
     if (m_strCommand.find(".dms ") > 0) {
+#ifdef NOAH_HOST_PORT           // "dms FILE STEP  0"
+        const QStringList args = QStringList::split(' ', m_strCommand);
+        ret = runProgram("dms", args[1], args[2] + " " + args[3]);
+#else
         ret = system(m_strCommand);
+#endif
     } else if (".avi" == ext) {
         if (know && know->loadNwfFile(m_strCommand))
-            ret = system(QString("cinema ") + m_strCommand);
+            ret = RUN("cinema", m_strCommand);
         else
             printf("-------Button::read nwf file fail!!!\n");
     } else if (".cas" == ext) {
-        ret = system(QString("cas ") + m_strCommand);
+        ret = RUN("cas", m_strCommand);
     } else if (".dst" == ext) {
-        ret = system(QString("mathstat ") + m_strCommand);
+        ret = RUN("mathstat", m_strCommand);
     } else if (".prg" == ext) {
-        ret = system(QString("prg ") + m_strCommand);
+        ret = RUN("prg", m_strCommand);
     } else if (".swf" == ext) {
-        ret = system(QString("flash ") + m_strCommand);
+        ret = RUN("flash", m_strCommand);
     } else if (".nwf" == ext || ".nwo" == ext) {
         if (know && know->loadNwfFile(m_strCommand))
-            ret = system(QString("neplayer ") + m_strCommand);
+            ret = RUN("neplayer", m_strCommand);
         else
             printf("-------Button::read nwf file fail!!!\n");
     } else {
@@ -98,6 +118,23 @@ void MSMultDocButton::onclick()
     startTimer(100);
 }
 
+#ifdef NOAH_HOST_PORT
+void MSMultDocButton::playNEPlayer(const char *file)
+{
+    runProgram("neplayer", QTextCodec::codecForName("gbk")->toUnicode(file));
+}
+
+void MSMultDocButton::playDMS(const char *file)
+{
+    runProgram("dms", QTextCodec::codecForName("gbk")->toUnicode(file));
+}
+
+void MSMultDocButton::playSWF(const char *file)
+{
+    runProgram("flash", QTextCodec::codecForName("gbk")->toUnicode(file));
+}
+
+#else
 void MSMultDocButton::playNEPlayer(const char *file)
 {
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
@@ -142,6 +179,8 @@ void MSMultDocButton::playSWF(const char *file)
         Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode(cmd), QString::null);
     }
 }
+
+#endif
 
 void MSMultDocButton::timerEvent(QTimerEvent *)
 {
