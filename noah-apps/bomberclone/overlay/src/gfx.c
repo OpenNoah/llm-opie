@@ -270,7 +270,11 @@ gfx_loaddata ()
         printf ("Can't load image: %s\n", SDL_GetError ());
         exit (1);
     }
+#ifdef NOAH_HOST_PORT	/* RE: tmpimage was freed above, and it is another picture */
+    gfx.menuselect.frames = gfx.menuselect.image->h / (2 * GFX_IMGSIZE);
+#else
     gfx.menuselect.frames = tmpimage->h / (2 * GFX_IMGSIZE);
+#endif
 	
 	gfx_load_fieldtype_menu ();
 	gfx_load_menusmall_players ();

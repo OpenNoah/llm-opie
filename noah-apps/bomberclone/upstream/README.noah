@@ -1,0 +1,3 @@
+BomberClone 0.11.8: the files of src/ and include/ that the vendor did not
+change (those are in ../overlay), as published. GNU GPL version 2 or later,
+see COPYING. For host builds; the device's build takes the release itself.

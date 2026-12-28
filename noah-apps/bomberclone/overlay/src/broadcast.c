@@ -2,7 +2,9 @@
  * find broadcasted games and also hold in this list 
  * all games which the ogc reports us */
  
+#ifndef NOAH_HOST_PORT
 #include "noah_net_manager.h"
+#endif
 #include "bomberclone.h"
 #include "network.h"
 #include "packets.h"
@@ -129,7 +131,11 @@ void broadcast_send (char *host, char *port) {
 
 		/* vendor: to the network of each interface (eth0, rausb0, spiwlan0) */
 		for (i = 0; i < 3; i++) {
+#ifdef NOAH_HOST_PORT
+			baddr = 0;
+#else
 			baddr = noah_net_get_broad_address (i + 1);
+#endif
 			if (baddr != NULL) {
 				sprintf (addr.port, "%d", DEFAULT_UDPPORT);
 				strncpy (addr.host, baddr, LEN_SERVERNAME);

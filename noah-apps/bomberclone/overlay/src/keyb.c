@@ -49,24 +49,43 @@ void keyb_config_reset () {
 	keyb_gamekeys.keycode[BCPK_down] = SDLK_DOWN;
 	keyb_gamekeys.keycode[BCPK_left] = SDLK_LEFT;
 	keyb_gamekeys.keycode[BCPK_right] = SDLK_RIGHT;
+#ifdef NOAH_HOST_PORT
+	keyb_gamekeys.keycode[BCPK_drop] = ' ';
+	keyb_gamekeys.keycode[BCPK_special] = 'x';
+#else
 	keyb_gamekeys.keycode[BCPK_drop] = SDLK_F10;
 	keyb_gamekeys.keycode[BCPK_special] = SDLK_F9;
+#endif
 
 	/* Two Players on One Screen - player one */
 	keyb_gamekeys.keycode[BCPK_max + BCPK_up] = SDLK_UP;
 	keyb_gamekeys.keycode[BCPK_max + BCPK_down] = SDLK_DOWN;
 	keyb_gamekeys.keycode[BCPK_max + BCPK_left] = SDLK_LEFT;
 	keyb_gamekeys.keycode[BCPK_max + BCPK_right] = SDLK_RIGHT;
+#ifdef NOAH_HOST_PORT
+	keyb_gamekeys.keycode[BCPK_max + BCPK_drop] = SDLK_RETURN;
+	keyb_gamekeys.keycode[BCPK_max + BCPK_special] = SDLK_BACKSPACE;
+#else
 	keyb_gamekeys.keycode[BCPK_max + BCPK_drop] = SDLK_F10;
 	keyb_gamekeys.keycode[BCPK_max + BCPK_special] = SDLK_F9;
+#endif
 	
 	/* Two Player on One Screen - player two */
+#ifdef NOAH_HOST_PORT	/* RE: SDL's codes of the letters are the small ones: player two cannot move */
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_up] = 'w';
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_down] = 's';
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_left] = 'a';
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_right] = 'd';
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_drop] = ' ';
+	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_special] = 'q';
+#else
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_up] = 'W';
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_down] = 'S';
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_left] = 'A';
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_right] = 'D';
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_drop] = 'j';
 	keyb_gamekeys.keycode[BCPK_max + BCPK_max + BCPK_special] = 'k';
+#endif
 
 	/* game keys */
 	keyb_gamekeys.keycode[BCK_help] = SDLK_F1;

@@ -8,6 +8,12 @@
 #include "player.h"
 #include "single.h"
 
+#ifdef NOAH_HOST_PORT
+#define MENU_WIDE 320
+#else
+#define MENU_WIDE 350
+#endif
+
 _bomberclone bman;              // Holds GameData
 _player *players;				// holds all Playerdata
 _team *teams;					// team stuff
@@ -46,7 +52,7 @@ main (int argc, char **argv)
 	while (menuselect != -1 && bman.state != GS_quit) {
 
 		/* vendor bug: 350 on a screen of 320, as "Single Game" */
-		menu = menu_new ("Bomberclone", 350, 180);
+		menu = menu_new ("Bomberclone", MENU_WIDE, 180);
 		menu_create_button (menu, "Single Game", -1, 50, 180, 0); 
 		menu_create_button (menu, "Multiplayer Game", -1, 80, 180, 1); 
 		menu_create_button (menu, "Options", -1, 110, 180, 2);

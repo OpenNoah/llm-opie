@@ -5,8 +5,10 @@
 #include "packets.h"
 #include "gfx.h"
 #include "menu.h"
+#ifndef NOAH_HOST_PORT
 #include "noah_net_manager.h"
 #include "adhockey.h"
+#endif
 
 extern int UpdateRects_nr;
 
@@ -17,6 +19,10 @@ netmenu ()
     int menuselect = 0;
 	_menu *menu;
 	
+#ifdef NOAH_HOST_PORT
+	bombNoNetwork ();
+	return;
+#endif
     if (bman.gamename[0] == 0)
         sprintf (bman.gamename, "%s's Game", bman.playername);
 
@@ -140,9 +146,11 @@ multiplayer_firstrun ()
     bman.players_nr_s = 1;
 
     /* vendor: open the ad-hoc network of the game, also when joining; nobody looks at the result */
+#ifndef NOAH_HOST_PORT
     printf ("noah_net_adhoc_create_group>>>>>\n");
     noah_net_adhoc_create_group ("noah_popo_game", ADHOC_KEY);
     printf ("noah_net_adhoc_create_group<<<<<\n");
+#endif
 };
 
 

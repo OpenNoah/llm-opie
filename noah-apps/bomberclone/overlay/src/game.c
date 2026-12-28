@@ -855,6 +855,9 @@ game_showresult ()
         x,
         y;
 
+#ifdef NOAH_HOST_PORT	/* RE: event is used before there was one */
+    event.type = SDL_NOEVENT;
+#endif
     gfx_blitdraw ();
 
     draw_logo ();

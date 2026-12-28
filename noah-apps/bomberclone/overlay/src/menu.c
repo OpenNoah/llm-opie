@@ -24,6 +24,9 @@ menu_new (char *title, int x, int y)
     _menu *menu = malloc (sizeof (_menu));
     int i;
 
+#ifdef NOAH_HOST_PORT	/* RE: focusvis is used before it is set */
+    memset (menu, 0, sizeof (_menu));
+#endif
     strncpy (menu->title, title, MENU_TITLELEN);
     menu->items = NULL;
     menu->focus = NULL;

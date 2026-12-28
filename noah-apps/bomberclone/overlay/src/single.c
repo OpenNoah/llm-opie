@@ -7,6 +7,12 @@
 #include "player.h"
 #include "single.h"
 
+#ifdef NOAH_HOST_PORT
+#define MENU_WIDE 320
+#else
+#define MENU_WIDE 350
+#endif
+
 /* start a single player game and prepare everything for the game */
 void
 single_game_new ()
@@ -726,7 +732,7 @@ single_menu ()
 	
 	game_resetdata ();
 	
-	menu = menu_new ("Single Game", 350, 220);
+	menu = menu_new ("Single Game", MENU_WIDE, 220);
 	
 	menu_create_text (menu, "numpl", 20, 50, 12, 2, COLOR_yellow, "Number of\nAI Players");
 	aiplayer = menu_create_list (menu, "AI Players", 40, 90, 50, 100, nrplayerlist, &selnrplayer, 3);
