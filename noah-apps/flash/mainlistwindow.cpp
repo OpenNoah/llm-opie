@@ -18,7 +18,16 @@
 #include "nm_map.h"
 #include "nmfilebrowser.h"
 #include "nmlistbox.h"
+#ifdef NOAH_HOST_PORT
+#include "flashwindow.h"
+#else
 #include "player.h"
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahmedialist.h>
+#include <qpe/noahrootfs.h>
+#endif
 
 #ifndef __mips__
 #define sprintf(buf, ...) snprintf(buf, sizeof(buf), __VA_ARGS__)       // Vendor bug: long names
@@ -29,6 +38,16 @@ static int iKey = 0;
 
 void MainListWindow::SearchingLesson(char *path)
 {
+#ifdef NOAH_HOST_PORT
+    const QStringList found = noahFindMedia(path, "swf nwf");
+    for (uint i = 0; i < found.count(); i++) {
+        const QString name = QTextCodec::codecForName("gbk")->toUnicode(found[i].latin1());
+        const QString title = name.mid(name.findRev("/") + 1);
+        list->insertItem(iKey, title.left(title.length() - 4));
+        files->insert(iKey, name);
+        iKey++;
+    }
+#else
     char command[256];
     memset(command, 0, 256);
     char tmp[] = "/Settings/searchTmpFile";
@@ -54,6 +73,7 @@ void MainListWindow::SearchingLesson(char *path)
         }
         f.close();
     }
+#endif
 }
 
 QString MainListWindow::GetButtonTip(WindowDecorationInterface::Button b)
@@ -92,6 +112,9 @@ void MainListWindow::openFile()
 MainListWindow::MainListWindow(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar)
 {
+#ifndef __mips__
+    current = 0;                        // Vendor bug: not set
+#endif
     leaving = false;
     Init();
 }
@@ -195,7 +218,11 @@ void MainListWindow::SaveConfig()
 void MainListWindow::SetPlayFlag()
 {
     playing = false;
+#ifdef NOAH_HOST_PORT           // it was not hidden
+    player = 0;
+#else
     showMaximized();
+#endif
 }
 
 void MainListWindow::AutoSearchFile()
@@ -245,6 +272,18 @@ void MainListWindow::endOpenFile()
             } else {
                 QString end = path.right(3);
                 if (end != "/..") {
+#ifdef NOAH_HOST_PORT
+                    const QStringList found = noahFindMedia(name, "swf nwf");
+                    for (uint i = 0; i < found.count(); i++) {
+                        QString film = QTextCodec::codecForName("gbk")->toUnicode(found[i].latin1());
+                        if (NM_Map::findflashbydata(film))
+                            continue;
+                        const QString title = film.mid(film.findRev("/") + 1);
+                        list->insertItem(iKey, title.left(title.length() - 4));
+                        files->insert(iKey, film);
+                        iKey++;
+                    }
+#else
                     char command[256];
                     memset(command, 0, 256);
                     char tmp[] = "/Settings/searchTmpFile";
@@ -274,6 +313,7 @@ void MainListWindow::endOpenFile()
                         }
                         f.close();
                     }
+#endif
                 }
             }
         }
@@ -314,7 +354,11 @@ void MainListWindow::LoadConfig()
         char name[256] = {0};
         memset(name, 0, 256);
         strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(path));
+#ifdef NOAH_HOST_PORT
+        if (!strrchr(name, '/') || access(NOAH_PATH_C(name), F_OK) != 0)
+#else
         if (access(name, F_OK) != 0)
+#endif
             continue;
         char *slash = strrchr(name, '/');
         char base[256] = {0};
@@ -322,9 +366,17 @@ void MainListWindow::LoadConfig()
         memmove(base, slash + 1, strlen(slash) - 1);
         QString title = QTextCodec::codecForName("gbk")->toUnicode(base);
         title = title.left(title.length() - 4);
+#ifdef NOAH_HOST_PORT
+        list->insertItem(iKey, title);
+#else
         list->insertItem(i, title);
+#endif
         QString full = QTextCodec::codecForName("gbk")->toUnicode(name);
+#ifdef NOAH_HOST_PORT
+        files->insert(iKey, full);
+#else
         files->insert(i, full);
+#endif
         iKey++;                         // Vendor bug: after a missing file the next number is one in use
     }
 }
@@ -340,17 +392,33 @@ void MainListWindow::setListBoxBottomItem(QListBoxItem *)
 
 void MainListWindow::OpenFlash(QListBoxItem *item)
 {
+#ifndef __mips__
+    if (!item)                          // Enter in an empty list
+        return;
+#endif
     if (playing)
         return;
     playing = true;
     file = NM_Map::findflash(list->ID(item));
+#ifndef __mips__
+    if (file.isEmpty())
+        playing = false;
+#endif
     if (file.isEmpty())
         return;                         // Vendor bug: playing stays set, no film starts any more
+#ifndef NOAH_HOST_PORT           // sounds are mixed
     system("killall -9 audio");
+#endif
     char name[256] = {0};
     memset(name, 0, 256);
     strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(file));
     if (file.right(4).lower() == ".nwf") {
+#ifdef NOAH_HOST_PORT           // also without the desktop
+        if (noahCanExecute("neplayer"))
+            noahLaunch("neplayer", file);
+        playing = false;
+        return;
+#endif
         AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
         if (lnk.isValid()) {
             Global::terminate(&lnk);
@@ -360,7 +428,11 @@ void MainListWindow::OpenFlash(QListBoxItem *item)
             playing = false;
         }
     } else {
+#ifdef NOAH_HOST_PORT
+        player = new Player(name, 0, 0, 0, this);
+#else
         player = new Player(name, 0, 0, 0);
+#endif
         connect(player, SIGNAL(finished()), this, SLOT(SetPlayFlag()));
         player->show();
     }
