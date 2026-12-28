@@ -57,6 +57,9 @@ private:
     QHeader *m_header;
     QLabel *m_deleting;
     QListViewItem *m_delItem;
+#ifdef NOAH_HOST_PORT
+    unsigned long m_deleteId;
+#endif
 };
 
 #endif

@@ -88,8 +88,19 @@ void PELineEditDate::focusOutEvent(QFocusEvent *e)
 void PELineEditDate::mousePressEvent(QMouseEvent *e)
 {
     QPushButton::mousePressEvent(e);
+#ifndef NOAH_HOST_PORT
     toSetupDate();
+#endif
 }
+
+#ifdef NOAH_HOST_PORT           // a window opened by the press loses its first click
+void PELineEditDate::mouseReleaseEvent(QMouseEvent *e)
+{
+    QPushButton::mouseReleaseEvent(e);
+    if (rect().contains(e->pos()))
+        toSetupDate();
+}
+#endif
 
 void PELineEditDate::keyPressEvent(QKeyEvent *e)
 {

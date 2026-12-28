@@ -27,6 +27,9 @@ protected:
     bool event(QEvent *e);
     void keyPressEvent(QKeyEvent *e);
     void closeEvent(QCloseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private slots:
     void toFirstPg();

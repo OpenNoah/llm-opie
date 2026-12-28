@@ -40,8 +40,19 @@ void PETextEdit::focusOutEvent(QFocusEvent *e)
 void PETextEdit::mousePressEvent(QMouseEvent *e)
 {
     QMultiLineEdit::mousePressEvent(e);
+#ifndef NOAH_HOST_PORT
     emit PE_ReturnPress(text());
+#endif
 }
+
+#ifdef NOAH_HOST_PORT           // a window opened by the press loses its first click
+void PETextEdit::mouseReleaseEvent(QMouseEvent *e)
+{
+    QMultiLineEdit::mouseReleaseEvent(e);
+    if (rect().contains(e->pos()))
+        emit PE_ReturnPress(text());
+}
+#endif
 
 void PETextEdit::keyPressEvent(QKeyEvent *e)
 {

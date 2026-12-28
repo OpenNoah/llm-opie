@@ -8,7 +8,11 @@
 
 // vendor quirk: dealwithKeyPress() takes a long and has "INT32" in its slot name,
 // the signals that are connected to it have an int
+#ifdef __mips__
 #define INT32 long
+#else
+#define INT32 int
+#endif
 
 class QGridLayout;
 class QLabel;

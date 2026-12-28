@@ -5,7 +5,11 @@
 #include "NK2BKDefine.h"
 
 // vendor quirk: the signal has a long and "INT32" in its name, see NK2BKAMEdit.h
+#ifdef __mips__
 #define INT32 long
+#else
+#define INT32 int
+#endif
 
 class QHBoxLayout;
 class QRadioButton;

@@ -318,8 +318,10 @@ void NK2BoKeEditor::SaveBoKeRecord(long id, QValueList<PimRecordCell> &record)
         sqlite3_free(sql);
         if (r != SQLITE_OK)
             showDBErrorMessage(r);
+#ifndef NOAH_NO_SYNC
         else
             sync();
+#endif
     } else {
         showDBErrorMessage(SQLITE_FULL);
     }

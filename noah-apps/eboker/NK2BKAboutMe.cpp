@@ -20,11 +20,18 @@ NK2BKAboutMe::NK2BKAboutMe(QWidget *parent, const char *name, WFlags f)
     m_pic = new NK2BKAMPic(pic, this);
     m_pic->setFixedWidth(82);
     m_edit = new NK2BKAMEdit(record, this);
+#ifdef NOAH_HOST_RESIZE
+    m_edit->setMinimumWidth(236);
+#else
     m_edit->setFixedWidth(236);
+#endif
     m_line = new QLabel(this);
     m_line->setFixedWidth(2);
     m_layout = new QHBoxLayout(0, 0, 0);
+#ifdef NOAH_HOST_RESIZE
+#else
     m_layout->setAlignment(AlignLeft);
+#endif
     m_layout->addWidget(m_pic);
     m_layout->addWidget(m_line);
     m_layout->addWidget(m_edit);
@@ -152,7 +159,9 @@ bool NK2BKAboutMe::SaveBKAMRecord(long id, QValueList<PimRecordCell> &record)
             showDBErrorMessage(r);
             return FALSE;
         }
+#ifndef NOAH_NO_SYNC
         sync();
+#endif
         if (PimDiskIsFull()) {
             showDBErrorMessage(SQLITE_FULL);
             return FALSE;
@@ -178,7 +187,9 @@ bool NK2BKAboutMe::SaveBKAMRecord(long id, QValueList<PimRecordCell> &record)
         showDBErrorMessage(r);
         return FALSE;
     }
+#ifndef NOAH_NO_SYNC
     sync();
+#endif
     return TRUE;
 }
 

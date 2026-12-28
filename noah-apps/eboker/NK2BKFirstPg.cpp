@@ -54,7 +54,12 @@ void NK2BKFirstPg::creatChildWidget()
 
     m_diaryTitle = new QLabel(" " + tr("最近日志"), this);
     m_diaryTitle->setBackgroundPixmap(QPixmap(BOKE_PIC2 + "bg_2_2.png"));
+#ifdef NOAH_HOST_RESIZE
+    m_diaryTitle->setMinimumWidth(236);
+    m_diaryTitle->setFixedHeight(21);
+#else
     m_diaryTitle->setFixedSize(236, 21);
+#endif
     m_addBack = new QLabel(this);
     m_addBack->setFixedHeight(19);
     m_addBtn = new QPushButton(QIconSet(QPixmap(BOKE_PIC + "add.png")), tr("添加"), m_addBack);
@@ -73,12 +78,18 @@ void NK2BKFirstPg::creatChildWidget()
     m_diaryLayout->addWidget(m_diaryTitle);
     m_diaryLayout->addWidget(m_addBack);
     m_diaryLayout->addWidget(m_list);
+#ifdef NOAH_HOST_RESIZE
+#else
     m_diaryLayout->setAlignment(AlignTop);
+#endif
 
     m_layout = new QHBoxLayout(this);
     m_layout->addLayout(m_aboutLayout);
     m_layout->addLayout(m_diaryLayout);
+#ifdef NOAH_HOST_RESIZE
+#else
     m_layout->setAlignment(AlignLeft);
+#endif
     QPalette pal;
     pal.setColor(QColorGroup::Foreground, QColor(52, 99, 199));
     m_aboutTitle->setPalette(pal);

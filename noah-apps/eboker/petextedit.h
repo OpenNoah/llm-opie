@@ -23,6 +23,9 @@ protected:
     void focusOutEvent(QFocusEvent *e);
     void keyPressEvent(QKeyEvent *e);
     void mousePressEvent(QMouseEvent *e);
+#ifdef NOAH_HOST_PORT
+    void mouseReleaseEvent(QMouseEvent *e);
+#endif
     void paintEvent(QPaintEvent *e);
 
 private:

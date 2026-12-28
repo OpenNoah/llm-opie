@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <qpushbutton.h>
 #include <stdlib.h>
 #include <qdir.h>
@@ -15,6 +16,9 @@
 #include "NK2BKFirstPg.h"
 #include "NK2BoKe.h"
 #include "nkbbutton.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 int BKDirayField[5] = { PimDate, PimCombo, PimName, PimText, PimRec };
 sqlite3 *ptDBHandle;
@@ -29,7 +33,9 @@ NK2BoKe::NK2BoKe(QWidget *parent, const char *name, bool hasTaskBar)
     m_hasTaskBar = hasTaskBar;
     setName("NK2BoKe");
     b_DataBase = InitDataBase();
+#ifdef __mips__
 #line 101 "NK2BoKe.cpp"         // the vendor's line number goes into the binary
+#endif
     ASSERT(b_DataBase);
     if (!b_DataBase)
         return;
@@ -56,7 +62,30 @@ NK2BoKe::NK2BoKe(QWidget *parent, const char *name, bool hasTaskBar)
     setFont(QFont("times", 12));
     changeTabBarToMyPic();
     creat_Connect();
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void NK2BoKe::resizeEvent(QResizeEvent *e)
+{
+    QTabWidget::resizeEvent(e);
+    if (!b_DataBase)
+        return;
+    m_tabBack->resize(width(), 25);
+    const QImage from = QImage(BOKE_PIC2 + "bg_1.png").convertDepth(32);
+    if (from.isNull())
+        return;
+    QImage to(QMAX(width(), 1), from.height(), 32);     // the name in it only once
+    for (int y = 0; y < to.height(); y++)
+        for (int x = 0; x < to.width(); x++)
+            to.setPixel(x, y, from.pixel(QMIN(x, from.width() - 1), y));
+    QPixmap back;
+    back.convertFromImage(to);
+    m_tabBack->setBackgroundPixmap(back);
+}
+#endif
 
 // Draws a tab: the left end, count times the middle, the right end.
 QPixmap NK2BoKe::combPixmap(const QString &first, const QString &body, const QString &end, long count)
@@ -128,7 +157,7 @@ bool NK2BoKe::InitDataBase()
                 dir.mkdir(sub);
         } while (pos < len);
     }
-    int r = sqlite3_open(BOKE_DB, &ptDBHandle);
+    int r = sqlite3_open(NOAH_PATH_C(BOKE_DB), &ptDBHandle);
     if (r == SQLITE_OK)
         r = createDataBase();
     if (r == SQLITE_OK)
@@ -136,7 +165,9 @@ bool NK2BoKe::InitDataBase()
     if (r == SQLITE_OK)
         return TRUE;
     showDBErrorMessage(r);
+#ifndef NOAH_HOST_PORT          // deletes the whole diary after any error, as a locked file
     QFile::remove(tr(BOKE_DB));
+#endif
     return FALSE;
 }
 

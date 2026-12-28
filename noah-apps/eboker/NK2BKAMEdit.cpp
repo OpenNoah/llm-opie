@@ -36,7 +36,10 @@ NK2BKAMEdit::NK2BKAMEdit(const QValueList<PimRecordCell> &record, QWidget *paren
     m_titleLayout->addWidget(m_saveBtn);
     createEditChildWidget();
     m_layout = new QVBoxLayout(this);
+#ifdef NOAH_HOST_RESIZE
+#else
     m_layout->setAlignment(AlignTop);
+#endif
     m_layout->addWidget(m_title);
     m_layout->addWidget(m_widget);
     QPixmap pixmap(m_titleText->width(), m_titleText->height());
@@ -221,6 +224,10 @@ void NK2BKAMEdit::resizeEvent(QResizeEvent *e)
         return;
     QWidget::resizeEvent(e);
     m_widget->setFixedWidth(width() - 6);
+#ifdef NOAH_HOST_RESIZE
+    m_grid->setColStretch(1, width() > 238);
+    m_grid->setColStretch(3, width() > 238);
+#endif
 }
 
 bool NK2BKAMEdit::pimEdited()

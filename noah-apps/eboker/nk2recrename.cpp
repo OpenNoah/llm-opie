@@ -80,6 +80,10 @@ void NK2RecRename::enterBtnClicked()
             if (!dir.exists(newName)) {
                 if (dir.rename(oldName, newName))
                     emit renameOK(newName);
+#ifndef __mips__                // vendor: the recording stays on the disk, but not in the page
+                else
+                    emit renameOK(oldName);
+#endif
                 accept();
             } else {
                 QMessageBox box(tr("提示"), tr("文件重名,请输入另一文件名！"), QMessageBox::Information,

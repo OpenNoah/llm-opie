@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <qpopupmenu.h>
 #include <stdlib.h>
 #include <qfile.h>
@@ -70,17 +71,23 @@ void NK2BKDiary::NK2PimDelRecForFull()
 {
 #ifndef __mips__
     // vendor bug: a second deletion within a second finds an item that is gone
+#ifndef NOAH_HOST_PORT
     if (!m_delItem)
         return;
 #endif
+#endif
+#ifdef NOAH_HOST_PORT
+    const unsigned long id = m_deleteId;
+#else
     unsigned long id = m_delItem->text(3).toUInt();
+#endif
     QStringList data = getCurRecordData(id);
     QString record = data[4];
     if (!record.isEmpty())
         QFile::remove(record);
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(BOKE_DB, BOKE_TABLE, id);
-    sqlite3_open(BOKE_DB, &ptDBHandle);
+    sqlite3_open(NOAH_PATH_C(BOKE_DB), &ptDBHandle);
 #ifndef __mips__
     m_delItem = 0;
 #endif
@@ -217,7 +224,10 @@ void NK2BKDiary::creatChildWidget()
     m_header = m_list->header();
     m_header->setClickEnabled(FALSE, 2);
     m_layout = new QVBoxLayout(this, 0, 0);
+#ifdef NOAH_HOST_RESIZE
+#else
     m_layout->setAlignment(AlignTop);
+#endif
     m_layout->addWidget(m_title);
     m_layout->addWidget(m_list);
     QPalette pal;
@@ -276,12 +286,20 @@ void NK2BKDiary::resizeEvent(QResizeEvent *e)
     m_list->setColumnWidth(0, w - w1 - w2);
     m_list->setColumnWidth(1, w1);
     m_list->setColumnWidth(2, w2);
+#ifdef NOAH_HOST_RESIZE
+    m_deleting->move((width() - 120) / 2, 60);
+#endif
 }
 
 void NK2BKDiary::NK2DelRecord(QListViewItem *item)
 {
     if (m_list->childCount() == 0)
         return;
+#ifdef NOAH_HOST_PORT           // one at a time, and by its number: the list may be made anew meanwhile
+    if (!m_deleting->isHidden())
+        return;
+    m_deleteId = item->text(3).toUInt();
+#endif
     m_deleting->show();
     m_delItem = item;
     QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));

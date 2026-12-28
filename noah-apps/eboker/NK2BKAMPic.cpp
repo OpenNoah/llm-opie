@@ -61,6 +61,10 @@ NK2BKAMPic::~NK2BKAMPic()
 void NK2BKAMPic::toSelectPic()
 {
     QString file = tr("/mnt/UsrDisk/娱乐/电子相册/");
+#ifdef NOAH_HOST_PORT           // the album's name in this firmware
+    if (!QFileInfo(file).isDir())
+        file = tr("/mnt/UsrDisk/娱乐/我的相册/");
+#endif
     file = toNMFileBrowser(file);
     if (!file.isEmpty()) {
         setEdited(TRUE);
