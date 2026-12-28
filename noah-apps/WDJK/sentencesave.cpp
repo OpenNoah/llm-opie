@@ -92,7 +92,11 @@ void SentenceSave::exec()
     pthread_attr_init(&attr);
     pthread_attr_setscope(&attr, PTHREAD_SCOPE_SYSTEM);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+#ifdef NOAH_HOST_PORT
+    SaveThread(this);           // widgets are the main thread's
+#else
     pthread_create(&thread, &attr, SaveThread, this);
+#endif
     QDialog::exec();
 }
 

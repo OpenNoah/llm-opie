@@ -13,7 +13,11 @@ WDJKAnswerResult::WDJKAnswerResult(T_INFO_Type type, QWidget *parent, const char
     m_pPicture = 0;
     m_pText = 0;
     setBackgroundPixmap(QPixmap(DATAPATH + "/pics/np1000/wdjk/" + "dialogbg.png"));
+#ifdef NOAH_HOST_PORT
+    QDialog::setGeometry(noahPopupRect(parent, QRect(66, 45, 188, 92)));
+#else
     QDialog::setGeometry(66, 45, 188, 92);
+#endif
     m_pPicture = new QLabel(this);
     m_pText = new QLabel(this);
     m_pText->setTextFormat(RichText);

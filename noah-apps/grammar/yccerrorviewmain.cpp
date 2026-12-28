@@ -63,13 +63,21 @@ QImage YccErrorViewMain::GetButtonImage(WindowDecorationInterface::Button b, int
             name += down ? "ZOOMOUT_CLK.png" : "ZOOMOUT_NOR.png";
         break;
     case WindowDecorationInterface::ExtraB:
+#ifndef __mips__                // vendor: not checked; 0 after the last question
+        if (ODER.the_od && ODER.the_od->next)
+#else
         if (ODER.the_od->next)
+#endif
             name += down ? "NEXT_CLK.png" : "NEXT_NOR.png";
         else
             name += "NEXT_GRY.png";
         break;
     case WindowDecorationInterface::ExtraC:
+#ifndef __mips__                // vendor: not checked; 0 after the last question
+        if (ODER.the_od && ODER.the_od->prev)
+#else
         if (ODER.the_od->prev)
+#endif
             name += down ? "PRIOR_CLK.png" : "PRIOR_NOR.png";
         else
             name += "PRIOR_GRY.png";

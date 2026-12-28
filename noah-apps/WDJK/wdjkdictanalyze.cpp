@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <string.h>
 #include "creadzip.h"
+#include <qpe/noahrootfs.h>
 #include "read_zip.h"
 #include "wdjkdecoder.h"
 #include "wdjkdictanalyze.h"
@@ -396,7 +397,15 @@ void WDJKDictAnalyze::GetSentences(const char *keyword)
     if (sqSearch)
         BTDestroy(sqSearch);
     sqSearch = BTCreate();
+#ifdef NOAH_HOST_PORT
+    // Vendor bug: the engine keeps the pointer, longer than m_path lives
+    static QCString s_path;
+    s_path = noahHostPathC(m_path);
+    s_path.detach();
+    resultNum = sqSearch->Search(s_path.data(), (wchar_t *)text, 1, 0, &status);
+#else
     resultNum = sqSearch->Search(m_path, (wchar_t *)text, 1, 0, &status);
+#endif
     switch (status) {
     case 10001:
     case 10002:

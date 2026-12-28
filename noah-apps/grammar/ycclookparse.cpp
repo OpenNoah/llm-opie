@@ -62,6 +62,10 @@ void YccLookParse::ButtonClicked(WindowDecorationInterface::Button b)
         changeFontSize();
         break;
     case WindowDecorationInterface::ExtraB:
+#ifndef __mips__
+        if (yfi.xt.theNum + 1 >= yfi.xt.total)  // vendor: counts on
+            break;
+#endif
         yfi.xt.theNum++;
         if (yfi.xt.theNum < (unsigned int)topicNum) {
             m_return = 1;

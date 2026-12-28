@@ -36,7 +36,9 @@ void JZSXExtMsg::procReceiveMessage(const QString &keyword)
         cfg.writeEntry("path", DICTPATH);
         cfg.write();
         cfg.write("/Settings/wdjk.conf");
+#ifndef NOAH_HOST_PORT
         system("sync");
+#endif
         path = cfg.readEntry("path");
     }
     if (!QFile::exists(path)) {

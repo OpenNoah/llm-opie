@@ -38,6 +38,22 @@
     else if (size == 24) \
         m_check[row]->move(QPoint(5, above + 8));
 
+#ifdef NOAH_HOST_RESIZE
+// The rows as wide as the window
+#define FIT_ROWS() \
+    { \
+        /* the views, for their layouts set the sizes of the widgets around */ \
+        QWidget *right = m_view[0]->parentWidget(); \
+        QWidget *all = right->parentWidget(); \
+        for (int i = 0; i < ROWS; i++) \
+            m_view[i]->setFixedWidth(width() - 39); \
+        right->layout()->activate(); \
+        all->setFixedWidth(width() - 20); \
+        all->layout()->activate(); \
+        setTextviewFont(); \
+    }
+#endif
+
 // Puts the text of a row into its view
 #define SHOW_ROW(row, place, text, hide_row) \
     if (text == "") { \

@@ -13,6 +13,9 @@ CMsgForWindow::CMsgForWindow(int kind, QWidget *parent, const char *name)
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
     resize(192, 56);
     setFixedSize(192, 56);
+#ifdef NOAH_HOST_PORT
+    PLACE_POPUP(parent);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this, 0);
     if (kind != 0)
         m_pLabel = new QLabel(tr("没有找到句子"), this);
@@ -29,8 +32,10 @@ CMsgForWindow::CMsgForWindow(int kind, QWidget *parent, const char *name)
 
 void CMsgForWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_PORT
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     QDialog::showEvent(e);
 }
 

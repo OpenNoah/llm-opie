@@ -15,6 +15,9 @@
 #include "crename.h"
 #include "sentencesave.h"
 #include "wdjkglobal.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 #define GBK(s) QTextCodec::codecForName("GBK")->toUnicode(s)
 
@@ -41,9 +44,13 @@ CListMainView::CListMainView(QString sentences, QWidget *parent, const char *nam
     m_listViewOpen = 0;
     connect(m_listView, SIGNAL(clickTwo()), this, SLOT(clickOpen()));
 
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(GBK(DBPATH));
+#else
     char cmd[128];
     sprintf(cmd, "mkdir -p %s", DBPATH);
     system(cmd);
+#endif
     QFile *file = new QFile;
     if (file == 0)
         printf("file constuct Failed!~~~");
@@ -112,8 +119,12 @@ int CListMainView::createDataBase()
         return -2;
     }
     if (!m_exists) {
+#ifdef NOAH_HOST_PORT
+        // it is open; the vendor's opens it once more and leaves this one so
+#else
         if (sqlite3_open(JZSX_DB, &m_db) != 0)
             return -1;
+#endif
         for (int i = 0; i < 3; i++) {
             sql = sqlite3_mprintf("insert into %q values('%q','%q');", "Jzsx",
                                      (const char *)GBK("收藏句库%1").arg(i + 1).utf8(), "");

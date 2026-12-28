@@ -10,6 +10,10 @@
 #include <qdir.h>
 #include <qdatetime.h>
 #include <qtextcodec.h>
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define fopen(file, mode) fopen(NOAH_PATH_C(file), mode)
+#endif
 
 static const char s_usrDisk[] = "/mnt/UsrDisk";
 #define ERROR_DIR "/mnt/UsrDisk/搜学/英语搜学/语法大全/"
@@ -54,6 +58,9 @@ void getInt(unsigned int *value, unsigned int *pos, unsigned int len, unsigned c
 bool YccFileRead::readOneQuestionData(int offset)
 {
     return readOneQuestionData(offset, yfi.question, yfi.parse);
+#ifndef __mips__
+    return 1;                       // vendor: nothing; the register happens to be 1
+#endif
 }
 
 int noahReadDiy(void *fp, unsigned long offset, unsigned long len, unsigned char *buf, unsigned long *got)
@@ -102,7 +109,9 @@ int saveErrorPose()
         ODER.cur = ODER.cur->next;
     }
     fclose(fp);
+#ifndef NOAH_HOST_PORT
     system("sync");
+#endif
     fp = fopen(fileName, "r+b");
     if (!fp)
         return 0;
@@ -119,7 +128,9 @@ int saveErrorPose()
 #endif
     fwrite(&sum, 1, 1, fp);
     fclose(fp);
+#ifndef NOAH_HOST_PORT
     system("sync");
+#endif
     DELETE_BUF(buf);
     return 1;
 }
@@ -559,10 +570,16 @@ int PimDiskIsFull()
 {
     struct statfs st;
 
+#ifdef NOAH_HOST_PORT
+    if (statfs(NOAH_PATH_C(s_usrDisk), &st) != 0)
+        return 1;
+    if ((unsigned long long)st.f_bsize * st.f_bavail < 1024 * 1024)
+#else
     sync();
     if (statfs(s_usrDisk, &st) != 0)
         return 1;
     if (st.f_bsize * st.f_bfree < 1024 * 1024)
+#endif
         return 1;
     return 0;
 }

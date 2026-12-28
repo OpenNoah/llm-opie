@@ -7,6 +7,7 @@
 #include <qtimer.h>
 #include <qpalette.h>
 #include "yccpublic.h"
+#include <qpe/noahpage.h>
 
 YccOverMassageBox::YccOverMassageBox(QWidget *parent, const char *name)
     : QDialog(parent, name, TRUE, WStyle_Customize)
@@ -25,7 +26,11 @@ void YccOverMassageBox::autoTiShi(QString text, int msec)
     QPixmap back(YCC_PIC("bg_popup_large.png"));
     unsigned int w = back.width();
     unsigned int h = back.height();
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect((320 - (int)w) / 2, (240 - (int)h) / 2, w, h)));
+#else
     setGeometry((320 - w) / 2, (240 - h) / 2, w, h);
+#endif
     setBackgroundPixmap(back);
     m_icon = new QLabel(this);
     QMovie movie(YCC_PIC("deco_answerright.gif"));
@@ -50,7 +55,11 @@ void YccOverMassageBox::autoTiShiError(QString text, int msec)
     QPixmap back(YCC_PIC("bg_popup_large.png"));
     unsigned int w = back.width();
     unsigned int h = back.height();
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect((320 - (int)w) / 2, (240 - (int)h) / 2, w, h)));
+#else
     setGeometry((320 - w) / 2, (240 - h) / 2, w, h);
+#endif
     setBackgroundPixmap(back);
     m_icon = new QLabel(this);
     QMovie movie(YCC_PIC("deco_answerwrong.gif"));

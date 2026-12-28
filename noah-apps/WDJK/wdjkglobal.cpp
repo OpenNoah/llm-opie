@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 #include "read_zip.h"
 #include "tqcrypt.h"
 #include "wdjkglobal.h"
@@ -66,7 +67,7 @@ bool parse(const char *text, int size, Tag_Sentence *sentence)
 bool GetContent(int offset, int size, Tag_Sentence *sentence, QString path)
 {
     bool ret = FALSE;
-    FILE *fp = fopen(path.local8Bit(), "rb");
+    FILE *fp = fopen(NOAH_PATH_C(path.local8Bit()), "rb");
     if (fp == 0)
         return FALSE;
     if (fseek(fp, offset, SEEK_SET) == 0) {

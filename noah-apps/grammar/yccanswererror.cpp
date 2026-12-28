@@ -6,6 +6,7 @@
 #include "yccanswererror.h"
 #include "nk2window.h"          // not needed; with it the compiler makes the same code as the vendor's
 #include "yccpublic.h"
+#include <qpe/noahpage.h>
 #include "yccbutton.h"
 
 void YccAnswerError::ifRedoOrLookParse()
@@ -16,7 +17,11 @@ void YccAnswerError::ifRedoOrLookParse()
     QPixmap normal2(YCC_PIC("SEE_PARSE_BTN_NOR.png"));
     QPixmap pressed2(YCC_PIC("SEE_PARSE_BTN_CLK.png"));
     QMovie movie(YCC_PIC("deco_answerwrong.gif"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect(80, 55, 192, 110)));
+#else
     setGeometry(80, 55, 192, 110);
+#endif
     int w = width();
     int h = height();
     QLabel *icon = new QLabel(this);
@@ -48,7 +53,11 @@ void YccAnswerError::ifPutin()
     QPixmap normal2(YCC_PIC("button1_nor.png"));
     QPixmap pressed2(YCC_PIC("button1_clk.png"));
     QPixmap iconPix(YCC_PIC("doubt.png"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect(80, 55, 192, 110)));
+#else
     setGeometry(80, 55, 192, 110);
+#endif
     int w = width();
     int h = height();
     QLabel *icon = new QLabel(this);
@@ -91,7 +100,11 @@ void YccAnswerError::deleteAsk(QString text)
     QPixmap normal2(YCC_PIC("button1_nor.png"));
     QPixmap pressed2(YCC_PIC("button1_clk.png"));
     QPixmap iconPix(YCC_PIC("doubt.png"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect(80, 55, 192, 110)));
+#else
     setGeometry(80, 55, 192, 110);
+#endif
     int w = width();
     int h = height();
     QLabel *icon = new QLabel(this);

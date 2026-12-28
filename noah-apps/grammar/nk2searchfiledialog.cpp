@@ -26,6 +26,11 @@
 static const char s_usrDisk[] = "/mnt/UsrDisk";
 static const char s_mmc[] = "/mnt/mmc";
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahpage.h>
+#endif
+
 // The dialog's geometry.
 static QRect sfdRect( 57, 67, 205, 79 );
 
@@ -47,7 +52,11 @@ static void setExitState(int state)
 void NK2SearchFileDialog::initUI()
 {
     setCaption(YCC_GBK("搜索"));
+#ifdef NOAH_HOST_PORT
+    setGeometry(noahPopupRect(parentWidget(), sfdRect));
+#else
     setGeometry(sfdRect);
+#endif
     QPixmap bg;
     YCC_LOAD(bg, "bg_popup_large.png");
     setBackgroundPixmap(bg);
@@ -178,9 +187,11 @@ void NK2SearchFileDialog::start(const QStringList &paths, const QString &ext)
     if (getExitState() != T_RUNNING) {
         m_paths = paths;
         m_ext = ext;
+#ifndef NOAH_HOST_PORT
         pthread_t thread = 0;
         pthread_create(&thread, 0, searchThread, this);
         m_updateTimer = startTimer(60);
+#endif
         m_finishTimer = startTimer(100);
     }
 }
@@ -195,6 +206,12 @@ void NK2SearchFileDialog::timerEvent(QTimerEvent *e)
         return;
     }
     if (e->timerId() == m_finishTimer) {
+#ifdef NOAH_HOST_PORT           // here, for the packages found become icons, which are this thread's
+        killTimer(m_finishTimer);
+        setExitState(T_RUNNING);
+        run();
+        setExitState(T_FINISHED);
+#endif
         if (getExitState() == T_FINISHED) {
             accept();
         }
@@ -210,8 +227,15 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
     m_info = getShortPathInfo(d.absPath());
     pthread_mutex_unlock(&s_infoMutex);
 
+#ifdef NOAH_HOST_PORT
+    const QStringList found = noahFind(dir, "*.ssl");
+    for (QStringList::ConstIterator it = found.begin(); it != found.end(); ++it)
+        emit oneFileHaveFound(*it);
+    return;
+#else
     QString cmd = QString("find %1 -name *.ssl -print > /tmp/sslfile.lst").arg(dir);
     system(cmd.latin1());
+#endif
 
     QFile file(QString("/tmp/sslfile.lst"));
     QString line;

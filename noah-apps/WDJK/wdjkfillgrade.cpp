@@ -55,7 +55,9 @@ void WDJKFillGrade::createWidget()
 
 void WDJKFillGrade::paintEvent(QPaintEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     setFixedSize(320, 194);
+#endif
     QWidget::paintEvent(e);
 }
 

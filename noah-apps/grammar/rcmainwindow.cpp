@@ -16,6 +16,10 @@
 #include "yccsearchshowmain.h"
 #include "yccerrorviewlist.h"
 #include "mylineedit.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define fopen(file, mode) fopen(NOAH_PATH_C(file), mode)
+#endif
 
 RCMainWindow::RCMainWindow(QString file, QWidget *parent, const char *title, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, title, modal, f, hasTaskBar)
@@ -151,7 +155,9 @@ void RCMainWindow::closeEvent(QCloseEvent *e)
 {
     if (fpr) {
         fclose(fpr);
+#ifndef NOAH_HOST_PORT
         system("sync");
+#endif
 #ifndef __mips__
         fpr = NULL;
 #endif

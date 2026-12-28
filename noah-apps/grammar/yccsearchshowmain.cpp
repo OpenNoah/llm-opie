@@ -160,7 +160,11 @@ void YccSearchShowMain::inint(QString key, QString file)
     } else {
         m_height = 0;
     }
+#ifdef NOAH_HOST_PORT
+    m_pageHeight = m_view->visibleHeight();
+#else
     m_pageHeight = 175;
+#endif
     m_pages = m_height / m_pageHeight;
     if (m_height % m_pageHeight != 0)
         m_pages++;

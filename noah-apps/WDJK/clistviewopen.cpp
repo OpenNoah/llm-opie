@@ -11,6 +11,7 @@
 #include <qpixmap.h>
 #include <qtextcodec.h>
 #include <string.h>
+#include <unistd.h>
 #include "clistviewopen.h"
 #include "cfill.h"
 #include "sqlitedecl.h"
@@ -320,13 +321,29 @@ void CListViewOpen::freshHeight()
         m_view[i]->setFixedHeight(m_view[i]->contentsHeight());
 }
 
+#ifdef NOAH_HOST_PORT
+// Vendor bug: the semaphore counts every speech that has ended by itself, so
+// a later stop does not wait, and the thread works on in a closed window.
+static pthread_t s_thread;
+static bool s_started = FALSE;
+#endif
 // The speech runs in a thread of its own.
 void CListViewOpen::stopTTSthread()
 {
     if (m_playing) {
+#ifdef NOAH_HOST_PORT
+        m_stop = TRUE;
+    }
+    if (s_started) {
+        pthread_join(s_thread, 0);
+        s_started = FALSE;
+        m_playing = FALSE;
+    }
+#else
         m_stop = TRUE;
         sem_wait(&TTSThreadStop);
     }
+#endif
 }
 
 void CListViewOpen::stopTTS()
@@ -350,7 +367,9 @@ void CListViewOpen::handleTextSelected(const QString &word, const QRect &rect, c
 void CListViewOpen::TTSSentence(const char *text)
 {
     m_playing = TRUE;
+#ifndef NOAH_HOST_PORT           // a stop may have come already
     m_stop = FALSE;
+#endif
     TTS_PlaySound(&m_param, text);
     for (;;) {
         if (m_stop) {
@@ -362,6 +381,9 @@ void CListViewOpen::TTSSentence(const char *text)
             m_stop = FALSE;
             break;
         }
+#ifdef NOAH_HOST_PORT           // no busy loop
+        usleep(20000);
+#endif
     }
     m_playing = FALSE;
 }
@@ -377,6 +399,10 @@ void *TTS2Thread(void *p)
 void CListViewOpen::resizeEvent(QResizeEvent *e)
 {
     QDialog::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE
+    if (!m_label->text().isEmpty()) // not before the rows are filled
+        FIT_ROWS()
+#endif
 }
 
 // Are all rows ticked, or any? Empty rows count as ticked.
@@ -852,7 +878,14 @@ void CListViewOpen::CreateTTSThread()
     pthread_attr_setscope(&attr, PTHREAD_SCOPE_SYSTEM);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     m_stop = FALSE;
+#ifdef NOAH_HOST_PORT
+    m_playing = TRUE;
+    s_started = pthread_create(&s_thread, 0, TTS2Thread, this) == 0;
+    if (!s_started)
+        m_playing = FALSE;
+#else
     pthread_create(&thread, &attr, TTS2Thread, this);
+#endif
 }
 
 void CListViewOpen::keyPressEvent(QKeyEvent *e)
@@ -925,8 +958,12 @@ void CListViewOpen::ButtonClicked(WindowDecorationInterface::Button button)
         if (m_playing) {
             stopTTSthread();
         } else {
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+            int ret = 0;
+#else
             int ret = TTS_PlaySound(&m_param, "...");
             TTS_PlayStop();
+#endif
             if (ret == 3)
                 QMessageBox::warning(0, GBK("提示"), GBK("声音设备正在被占用"), GBK("确定"));
             else

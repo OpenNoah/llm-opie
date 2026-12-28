@@ -75,7 +75,9 @@ void WDJKSearcherWin::timerEvent(QTimerEvent *e)
             cfg.writeEntry("path", DICTPATH);
             cfg.write();
             cfg.write("/Settings/wdjk.conf");
+#ifndef NOAH_HOST_PORT
             system("sync");
+#endif
             path = cfg.readEntry("path");
         }
         if (!QFile::exists(path)) {
@@ -133,6 +135,10 @@ void WDJKSearcherWin::initUI()
     row->addWidget(clear, 0, AlignLeft | AlignVCenter);
     QSpacerItem *right = new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum);
     row->addItem(right);
+#ifdef NOAH_HOST_RESIZE         // placed once; then they follow the picture
+    layout->activate();
+    delete layout;
+#endif
 
     m_pDownPullButton = 0;
     m_pListViewMenu = 0;
@@ -226,7 +232,11 @@ void WDJKSearcherWin::clickedSearch()
     }
     m_pKeyWord = m_pLineEdit->getText();
     if (m_pKeyWord == 0) {
+#ifdef NOAH_HOST_PORT
+        CMsgForWindow msg(0, this);
+#else
         CMsgForWindow msg(0);
+#endif
         msg.exec();
         return;
     }
@@ -253,7 +263,11 @@ void WDJKSearcherWin::clickedSearch()
     }
     m_pListViewMenu->verticalScrollBar()->setValue(0);
 
+#ifdef NOAH_HOST_PORT
+    WDJKWaiting waiting(this);
+#else
     WDJKWaiting waiting;
+#endif
     waiting.setKeyWord(m_pKeyWord);
     waiting.exec();
     if (SentencePages.size() == 0)
@@ -276,6 +290,9 @@ void WDJKSearcherWin::clickedSearch()
         m_pDownPullButton->setPixmap(QPixmap(DATAPATH + "/pics/np1000/wdjk/" + "pulldown_gry.png"));
     } else {
         m_pDownPullButton->setPixmap(QPixmap(DATAPATH + "/pics/np1000/wdjk/" + "pulldown.png"));
+#ifndef __mips__                // Vendor bug: connected once more with every search
+        m_pDownPullButton->disconnect(this);
+#endif
         connect(m_pDownPullButton, SIGNAL(pressed()), this, SLOT(clickPixmapForButton()));
         connect(m_pDownPullButton, SIGNAL(released()), this, SLOT(PixmapForButton()));
         connect(m_pDownPullButton, SIGNAL(clicked()), this, SLOT(showListView()));
@@ -319,7 +336,9 @@ void WDJKSearcherWin::closeEvent(QCloseEvent *e)
         cfg.writeEntry("keyword", keywords);
         cfg.write();
         cfg.write("/Settings/wdjk.conf");
+#ifndef NOAH_HOST_PORT
         system("sync");
+#endif
     }
     QDialog::closeEvent(e);
 }

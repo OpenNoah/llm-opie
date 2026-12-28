@@ -7,6 +7,9 @@
 #include <string.h>
 #include "wdjksearcherwin.h"
 #include "jzsxextmsg.h"
+#ifdef NOAH_HOST_PORT
+#include "wdjkglobal.h"
+#endif
 
 class WDJKTextView;
 
@@ -18,6 +21,10 @@ int main(int argc, char **argv)
 {
     QPEApplication app(argc, argv);
     JZSXExtMsg extMsg;
+#ifdef NOAH_HOST_PORT           // the vendor's start as zeros
+    sem_init(&SemSearchStop, 0, 0);
+    sem_init(&TTSThreadStop, 0, 0);
+#endif
     app.setDefaultCodec(QTextCodec::codecForName("gbk"));
 
     QTranslator wordTranslator(0);

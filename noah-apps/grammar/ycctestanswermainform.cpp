@@ -20,6 +20,10 @@ YccTestAnswerMainForm::YccTestAnswerMainForm(int test, QWidget *parent, QString 
     : NMQDialog(parent, title, modal, f, hasTaskBar)
 {
     setFixedSize(320, 214);
+#ifndef __mips__
+    m_return = FALSE;               // vendor: not set if the test cannot be read
+    m_mayClose = TRUE;
+#endif
     QFont font("times", 12);
     if (!yccFR.createOneSuitTest(test))
         return;
@@ -29,12 +33,19 @@ YccTestAnswerMainForm::YccTestAnswerMainForm(int test, QWidget *parent, QString 
     m_asked = FALSE;
     m_mayClose = FALSE;
     m_view = new QTextView(this);
+#ifdef NOAH_HOST_PORT
+#else
     m_view->setFixedSize(320, 194);
+#endif
     m_view->setHScrollBarMode(QScrollView::AlwaysOff);
     m_view->setTextFormat(RichText);
     YCC_LOAD(m_back, "task_bg.png");
     m_bar = new QLabel(this);
+#ifdef NOAH_HOST_PORT
+    m_bar->setFixedHeight(20);
+#else
     m_bar->setFixedSize(320, 20);
+#endif
     m_bar->setBackgroundPixmap(m_back);
     m_label = new QLabel(m_bar);
     m_label->setFont(font);

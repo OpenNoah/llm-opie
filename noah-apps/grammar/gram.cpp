@@ -11,6 +11,10 @@
 #include "ycclookparse.h"       // not needed; with it the compiler makes the same code as the vendor's
 #include <iostream>
 #include <qpixmap.h>            // not needed; with it the compiler makes the same code as the vendor's
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define fopen(file, mode) fopen(NOAH_PATH_C(file), mode)
+#endif
 
 #define NAME_BLOCK 1000             // the names are read in such pieces
 

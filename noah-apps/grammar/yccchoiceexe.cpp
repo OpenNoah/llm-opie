@@ -6,6 +6,7 @@
 #include <qlabel.h>
 #include <qlineedit.h>
 #include "yccpublic.h"
+#include <qpe/noahpage.h>
 #include "yccfileread.h"
 #include "yccbutton.h"
 
@@ -18,7 +19,11 @@ YccChoiceExe::YccChoiceExe(QWidget *parent, QString title, bool modal, WFlags f,
     QPixmap back, normal, pressed, disabled;
     clearWFlags(WStyle_ContextHelp);
     m_return = 0;
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), QRect(80, 55, 192, 110)));
+#else
     setGeometry(80, 55, 192, 110);
+#endif
     unsigned int w = width();
     unsigned int h = height();
     setCaption(YCC_GBK("请选择题目数"));
@@ -32,6 +37,10 @@ YccChoiceExe::YccChoiceExe(QWidget *parent, QString title, bool modal, WFlags f,
     m_dec->setGeometry(w / 20 + m_label->width(), h / 5, normal.width(), normal.height());
     connect(m_dec, SIGNAL(pressed ()), this, SLOT(clickDec()));
     yfi.xt.total = 10;
+#ifndef __mips__
+    if (yfi.xt.num < 10)            // vendor: no check, the first question is asked again and again
+        yfi.xt.total = yfi.xt.num;
+#endif
     m_edit = new QLineEdit(this);
     m_edit->setGeometry(m_label->width() + normal.width() + w / 20 + 5, h / 5, 60, 20);
     m_edit->setAlignment(AlignHCenter);

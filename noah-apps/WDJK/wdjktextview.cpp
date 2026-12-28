@@ -8,6 +8,7 @@
 #include <qregexp.h>
 #include <qtextcodec.h>
 #include <string.h>
+#include <unistd.h>
 #include "captureword.h"
 #include "nk2skinbutton.h"
 #include "wdjktextview.h"
@@ -164,13 +165,29 @@ void WDJKTextView::getFreshHeight()
     freshHeight();
 }
 
+#ifdef NOAH_HOST_PORT
+// Vendor bug: the semaphore counts every speech that has ended by itself, so
+// a later stop does not wait, and the thread works on in a closed window.
+static pthread_t s_thread;
+static bool s_started = FALSE;
+#endif
 // The speech runs in a thread of its own.
 void WDJKTextView::stopTTSthread()
 {
     if (m_playing) {
+#ifdef NOAH_HOST_PORT
+        m_stop = TRUE;
+    }
+    if (s_started) {
+        pthread_join(s_thread, 0);
+        s_started = FALSE;
+        m_playing = FALSE;
+    }
+#else
         m_stop = TRUE;
         sem_wait(&TTSThreadStop);
     }
+#endif
 }
 
 void WDJKTextView::stopTTS()
@@ -200,13 +217,18 @@ void WDJKTextView::handleTextSelected(const QString &word, const QRect &rect, co
 void WDJKTextView::TTSSentence(const char *text)
 {
     m_playing = TRUE;
+#ifndef NOAH_HOST_PORT           // a stop may have come already
     m_stop = FALSE;
+#endif
     TTS_PlaySound(&m_param, text);
     do {
         if (m_stop) {
             TTS_PlayStop();
             break;
         }
+#ifdef NOAH_HOST_PORT           // no busy loop
+        usleep(20000);
+#endif
     } while (TTS_GetCurrentState() != 0);
     m_playing = FALSE;
     m_stop = FALSE;
@@ -223,6 +245,10 @@ void *TTSThread(void *p)
 void WDJKTextView::resizeEvent(QResizeEvent *e)
 {
     QDialog::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE
+    if (!m_label->text().isEmpty()) // not before the rows are filled
+        FIT_ROWS()
+#endif
 }
 
 // Are all rows ticked, or any? Empty rows count as ticked.
@@ -705,7 +731,14 @@ void WDJKTextView::CreateTTSThread()
     pthread_attr_setscope(&attr, PTHREAD_SCOPE_SYSTEM);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     m_stop = FALSE;
+#ifdef NOAH_HOST_PORT
+    m_playing = TRUE;
+    s_started = pthread_create(&s_thread, 0, TTSThread, this) == 0;
+    if (!s_started)
+        m_playing = FALSE;
+#else
     pthread_create(&thread, &attr, TTSThread, this);
+#endif
 }
 
 void WDJKTextView::keyPressEvent(QKeyEvent *e)
@@ -778,8 +811,12 @@ void WDJKTextView::ButtonClicked(WindowDecorationInterface::Button button)
         if (m_playing) {
             stopTTSthread();
         } else {
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+            int ret = 0;
+#else
             int ret = TTS_PlaySound(&m_param, "...");
             TTS_PlayStop();
+#endif
             if (ret == 3)
                 QMessageBox::warning(0, GBK("提示"), GBK("声音设备正在被占用"), GBK("确定"));
             else

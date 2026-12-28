@@ -82,7 +82,9 @@ void WDJKFillDisplay::setDisplay()
 
 void WDJKFillDisplay::paintEvent(QPaintEvent *e)
 {
+#ifndef NOAH_HOST_PORT
     setFixedSize(320, 222);
+#endif
     QWidget::paintEvent(e);
 }
 

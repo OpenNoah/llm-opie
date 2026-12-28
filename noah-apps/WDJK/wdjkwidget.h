@@ -13,6 +13,10 @@ public:
 
     // The part of the parent's background behind the box.
     virtual void drawBackgroundPixmap();
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *) { drawBackgroundPixmap(); }
+#endif
 
 private:
     QWidget *m_parent;

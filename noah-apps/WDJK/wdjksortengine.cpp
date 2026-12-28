@@ -82,7 +82,11 @@ QValueList<QString> *WDJKSortEngine::splitSentence(QString sentence)
         if (i < 10)
             num = "0" + num.arg(i);
         else
+#ifdef __mips__
             num = num.arg(i);
+#else                                   // vendor bug: three digits from 100, one of them stays in the word
+            num = QString::number(i % 100).rightJustify(2, '0');
+#endif
         QChar c = s.at(i);
         char ch = c.latin1();
         if (ch == 0) {

@@ -14,6 +14,7 @@
 #include "yccchoiceexe.h"
 #include "yccexamplebrowse.h"
 #include "mytts.h"
+#include <qpe/noahpage.h>
 
 YccFileBrowse::YccFileBrowse(unsigned int index, QWidget *parent, QString title, bool modal, WFlags f, bool hasTaskBar)
     : NMQDialog(parent, title, modal, f, hasTaskBar)
@@ -21,7 +22,11 @@ YccFileBrowse::YccFileBrowse(unsigned int index, QWidget *parent, QString title,
     QString caption;
     QFont font("times", 12);
     QPixmap pix1, pix2, pix3;
+#ifdef NOAH_HOST_PORT
+    resize(320, 214);               // the vendor's goes on below the screen
+#else
     setFixedSize(320, 240);
+#endif
     SetCustomButtons(4);
     zsdName = title;
     if (title.length() > 7)
@@ -40,7 +45,11 @@ YccFileBrowse::YccFileBrowse(unsigned int index, QWidget *parent, QString title,
     if (!readAndShow(index))
         return;
     changeFontSize();
+#ifdef NOAH_HOST_PORT
+    setGeometry(noahPopupRect(parent, QRect(0, 26, 320, 214)));
+#else
     move(-1, -1);
+#endif
     show();
 }
 
@@ -144,9 +153,14 @@ void YccFileBrowse::checkToTTS()
     if (!param)
         return;
     memset(param, 0, sizeof(TTSParam));
+#ifdef NOAH_HOST_PORT           // sounds are mixed
+    int ret = 0;
+    free(param);
+#else
     int ret = TTS_PlaySound(param, "...");
     free(param);
     TTS_PlayStop();
+#endif
     if (ret == 3) {
         YccOverMassageBox box(this);
         box.autoTiShi("声音设备被占用!", 3000);
@@ -200,6 +214,14 @@ int YccFileBrowse::readAndShow(int file)
 
 void YccFileBrowse::clickToExplain()
 {
+#ifndef __mips__
+    if (yfi.lt.num == 0) {          // vendor: shows what is left of the question before
+        YccOverMassageBox box(this);
+        box.autoTiShi("没有典型例题!", 2000);
+        box.exec();
+        return;
+    }
+#endif
     YccExampleBrowse dlg(this, "典型例题", FALSE, 1, FALSE);
     dlg.setName("exampleMain");
     dlg.exec(FALSE);
@@ -208,7 +230,19 @@ void YccFileBrowse::clickToExplain()
 
 void YccFileBrowse::clickToExe()
 {
+#ifndef __mips__
+    if (yfi.xt.num == 0) {          // vendor: divides by zero
+        YccOverMassageBox box(this);
+        box.autoTiShi("没有练习题!", 2000);
+        box.exec();
+        return;
+    }
+#endif
+#ifdef NOAH_HOST_PORT
+    YccChoiceExe choice(this, QString::null, FALSE, 1, FALSE);
+#else
     YccChoiceExe choice(0, QString::null, FALSE, 1, FALSE);
+#endif
     choice.setName("testChoice");
     choice.exec(FALSE);
     if (choice.getReturn() == 1) {

@@ -60,8 +60,15 @@ void YccTestMain::paintEvent(QPaintEvent *e)
     QPainter p(this);
     p.setPen(colorGroup().foreground());
     int h = p.fontMetrics().height();
+#ifdef NOAH_HOST_PORT
+    const int right = m_combo->x() - 12, down = (m_combo->height() + h) / 2 - 3;
+    const QString paper = YCC_GBK("试卷选择:"), time = YCC_GBK("考试时间:");
+    p.drawText(right - p.fontMetrics().width(paper), m_combo->y() + down, paper);
+    p.drawText(right - p.fontMetrics().width(time), m_time->y() + down, time);
+#else
     p.drawText(60, h + 70, YCC_GBK("试卷选择:"));
     p.drawText(60, h + 110, YCC_GBK("考试时间:"));
+#endif
     QWidget::paintEvent(e);
 }
 

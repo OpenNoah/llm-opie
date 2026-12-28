@@ -15,5 +15,9 @@ void sqlite3_free(void *p);
 int sqlite3_get_table(sqlite3 *db, const char *sql, char ***result, int *rows, int *columns, char **error);
 void sqlite3_free_table(char **result);
 }
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#define sqlite3_open(file, db) sqlite3_open(NOAH_PATH_C(file), db)
+#endif
 
 #endif

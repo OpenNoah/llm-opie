@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "creadzip.h"
+#include <qpe/noahrootfs.h>
 
 enum { HeadSize = 48, EntrySize = 12 };
 
@@ -85,7 +86,7 @@ void CReadZip::loadHead()
         m_error = 10003;
         return;
     }
-    fp = fopen(m_path, "rb");
+    fp = fopen(NOAH_PATH_C(m_path), "rb");
     if (fp == 0) {
         m_error = 10003;
         return;
@@ -131,7 +132,7 @@ void CReadZip::loadData()
         delete[] m_table;
         m_table = 0;
     }
-    FILE *fp = fopen(m_path, "rb");
+    FILE *fp = fopen(NOAH_PATH_C(m_path), "rb");
     if (fp == 0) {
         m_error = 10002;
         return;

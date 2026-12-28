@@ -137,6 +137,11 @@ void CFill::paintEvent(QPaintEvent *e)
 // Draws the sentence word by word; the gap gets the label and a line below it.
 void CFill::paintToS()
 {
+#ifdef NOAH_HOST_RESIZE
+    const int right = width() - 20;
+#else
+#define right 300
+#endif
     QPainter p;
     p.begin(this);
     p.setPen(Qt::black);
@@ -146,7 +151,7 @@ void CFill::paintToS()
     for (QStringList::Iterator it = m_words.begin(); it != m_words.end(); ++it) {
         int w = p.fontMetrics().width(*it);
         x += w;
-        if (x > 300) {
+        if (x > right) {
             x = 10 + w;
             y += 20;
         }
@@ -155,7 +160,7 @@ void CFill::paintToS()
             m_length = (*it).length();
             int gap = m_length * p.fontMetrics().width("W");
             x = x - w + gap;
-            if (x > 300) {
+            if (x > right) {
                 x = 10 + gap;
                 y += 20;
             }

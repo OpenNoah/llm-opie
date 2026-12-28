@@ -51,11 +51,20 @@ int CReName::getNumber()
 unsigned long CReName::GetDiskFreeSize(const char *path)
 {
     struct statfs st;
+#ifdef NOAH_HOST_PORT
+    if (statfs(NOAH_PATH_C(path), &st) != 0)
+#else
     sync();
     system("cat /proc/jz/ssfdc");
     if (statfs(path, &st) != 0)
+#endif
         return 0;
+#ifdef NOAH_HOST_PORT
+    const unsigned long long size = (unsigned long long)st.f_bsize * st.f_bavail;
+    return size > 0x7fffffff ? 0x7fffffff : size;
+#else
     return st.f_bsize * st.f_bfree;
+#endif
 }
 
 void CReName::keyPressEvent(QKeyEvent *e)

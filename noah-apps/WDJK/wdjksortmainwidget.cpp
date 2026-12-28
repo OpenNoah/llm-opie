@@ -182,7 +182,9 @@ void WDJKSortMainWidget::paintEvent(QPaintEvent *e)
 {
     layoutSelectItems();
     layoutSelectedItems();
+#ifndef NOAH_HOST_PORT
     setFixedSize(320, 222);
+#endif
     QWidget::paintEvent(e);
 }
 

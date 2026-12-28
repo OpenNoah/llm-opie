@@ -37,6 +37,12 @@ extern SearchQuestion *(*BTCreate)();
 extern void (*BTDestroy)(SearchQuestion *);
 extern SearchQuestion *sqSearch;                // the search the pages are read from
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+// Centred over the program's window, wherever that is
+#define PLACE_POPUP(over) setGeometry(noahPopupRect(over, QRect((320 - width()) / 2, (240 - height()) / 2, width(), height())))
+#endif
+
 void init_threadvariable();
 void destory_threadvariable();
 void getNext10();
