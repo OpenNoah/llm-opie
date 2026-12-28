@@ -38,6 +38,9 @@ public slots:
 protected:
     void closeEvent(QCloseEvent *);
     void keyPressEvent(QKeyEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     DSListView *m_list;

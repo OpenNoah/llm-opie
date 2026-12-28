@@ -61,6 +61,9 @@ public slots:
 protected:
     bool eventFilter(QObject *, QEvent *);
     void closeEvent(QCloseEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     QFrame *m_tabs;

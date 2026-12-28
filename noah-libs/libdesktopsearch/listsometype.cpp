@@ -15,6 +15,10 @@
 #include "dstip.h"
 #include "dsicons.h"
 #include "nsldsearch.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#include "dsrows.h"
+#endif
 
 extern QStringList strListAllFilePath;                      // dssortscan.cpp: the opened files
 std::vector<QString> g_strFileSS;                           // the rows of a page
@@ -81,7 +85,11 @@ void listSomeType::showListType()
 listSomeType::listSomeType(QString &type, QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WType_TopLevel)
 {
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 240);
+#endif
     m_type = type;
     setCaption(tr("分类浏览") + "/" + m_type);
     setName("listsometype");
@@ -94,12 +102,18 @@ void listSomeType::createWidget()
 {
     QVBoxLayout *lay = new QVBoxLayout(this, 0);
     m_list = new QListView(this);
+#ifndef NOAH_HOST_RESIZE
     m_list->setFixedSize(320, 194);
+#endif
     m_list->installEventFilter(this);
     m_list->setItemMargin(2);
     m_list->setHScrollBarMode(QScrollView::AlwaysOff);
     m_list->setFrameShape(QFrame::NoFrame);
+#ifdef NOAH_HOST_RESIZE
+    m_list->addColumn("fileName", 3000);
+#else
     m_list->addColumn("fileName", 320);
+#endif
     m_list->addColumn("filePath", 0);
     m_list->header()->hide();
     m_list->setSorting(-1);
@@ -134,7 +148,9 @@ void listSomeType::createWidget()
     row->addWidget(m_down, 0, AlignRight);
     lay->addWidget(m_list);
     lay->addWidget(m_status);
+#ifndef NOAH_HOST_RESIZE
     lay->addStretch();
+#endif
 }
 
 void listSomeType::listType()
@@ -191,7 +207,15 @@ void listSomeType::listType()
         g_strPageFileSS.push_back(g_strFileSS);
         g_strFileSS.erase(g_strFileSS.begin(), g_strFileSS.end());
     }
+#ifdef NOAH_HOST_RESIZE
+    dsRepage(g_strPageFileSS, dsRows(m_list), m_page);
+#endif
     m_pages = g_strPageFileSS.size();
+#ifndef __mips__                // vendor: reads a page that is not there
+    if (!m_pages)
+        return;
+    m_list->clear();
+#endif
     for (int i = (int)g_strPageFileSS[m_page].size() - 1; i >= 0; i--) {
         QString file = g_strPageFileSS[m_page][i].stripWhiteSpace();
         QFileInfo fi(file);
@@ -232,8 +256,23 @@ void listSomeType::OpenType(QListViewItem *item)
     }
     if (NSLD_Search_compare(strListAllFilePath, file) == -1)
         strListAllFilePath.append(file);
+#ifdef __mips__
     strListAllFilePath.append(file);        // vendor: the second time
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void listSomeType::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    if (!m_list || g_strPageFileSS.empty() || (int)g_strPageFileSS[0].size() == dsRows(m_list))
+        return;
+    dsRepage(g_strPageFileSS, dsRows(m_list), m_page);
+    m_pages = g_strPageFileSS.size();
+    showListType();
+    resetStatusButton();
+}
+#endif
 
 listSomeType::~listSomeType()
 {

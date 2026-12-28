@@ -34,6 +34,9 @@ signals:
 protected:
     bool eventFilter(QObject *, QEvent *);
     void keyPressEvent(QKeyEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private:
     QListView *m_list;

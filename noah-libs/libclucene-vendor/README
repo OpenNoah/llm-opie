@@ -37,3 +37,6 @@ the source tree: the paths in the library's texts are then the vendor's.
 
 Result with gcc 4.1.2: 2,543 of the 2,544 functions are identical (2,515 of 2,540 without these files). The last one,
 Lexer::ReadTerm_Star, keeps the constant 2 in a register and has the same effect.
+
+Host builds (noah-qws): upstream/ has the source of the public release, hostconfig/ what configure makes on a 64-bit
+Linux and the place of the lock files. The changed files go over a copy, and all is linked into libSearchEngine.so.1.

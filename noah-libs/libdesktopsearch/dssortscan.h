@@ -35,6 +35,9 @@ signals:
 protected:
     bool eventFilter(QObject *, QEvent *);
     void keyPressEvent(QKeyEvent *);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
     void closeEvent(QCloseEvent *);
 
 private:

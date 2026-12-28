@@ -16,8 +16,26 @@
 #include "dstypeselector.h"
 #include "dssearchresult.h"
 #include "dscluedlg.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
 
 extern QString g_PicPath;
+#ifdef NOAH_HOST_RESIZE
+// The background for a larger window, with the stripes of HandBookcase's empty page, the same ones
+static QPixmap hbLoadPixmap(const QString &name)
+{
+    if (name == "background")
+        return QPixmap(QString(getenv("OPIEDIR")) + "/pics/np1000/HandBookcase/background.png");
+    return QPixmap(g_PicPath + name + ".png");
+}
+#include "../WikiHandPublic/src/hbbackground.h"
+#endif
 
 QString HISTORYKEYS = "historykeysname.ini";
 QString SETTINGPATH = "/Settings/desktopsearch/";
@@ -53,11 +71,20 @@ void saveHistoryRecord(const QStringList &files)
         }
     }
     // vendor: each removal moves the rest up, so every second one stays
+#ifdef NOAH_HOST_PORT
+    while (records.count() > (uint)VIEWMAXCOUNT)
+        records.removeLast();
+#else
     for (int i = VIEWMAXCOUNT; i < records.count(); i++)
         records.remove(i);
+#endif
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(SETTINGPATH);
+#else
     char cmd[128];
     sprintf(cmd, "mkdir -p %s", SETTINGPATH.latin1());
     system(cmd);
+#endif
     if (file.open(IO_WriteOnly)) {
         QDataStream ds(&file);
         for (int i = 0; i < (int)records.count() && i < VIEWMAXCOUNT; i++)
@@ -182,9 +209,13 @@ void DSMainWindow::initHistoryKeys()
 
 void DSMainWindow::saveHistoryKeys()
 {
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(SETTINGPATH);
+#else
     char cmd[128];
     sprintf(cmd, "mkdir -p %s", SETTINGPATH.latin1());
     system(cmd);
+#endif
     QFile file(SETTINGPATH + HISTORYKEYS);
     if (file.open(IO_WriteOnly)) {
         QDataStream ds(&file);
@@ -248,6 +279,31 @@ void DSMainWindow::changeWindowType()
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
 }
 
+#ifdef NOAH_HOST_RESIZE
+void DSMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    noahOwnLayout(this);
+    const int d = (width() - 320) / 2;
+    const QPixmap back = hbBackground("dsmwbak", width(), height());
+    setBackgroundPixmap(back);
+    m_search->setBackgroundPixmap(back);
+    m_clear->setBackgroundPixmap(back);
+    m_input->move(61 + d, 62);
+    m_search->move(250 + d, 65);
+    m_types->move(61 + d, 92);
+    m_clear->move(250 + d, 92);
+    m_typeManage->move(50 + d, 120);
+    m_typeView->move(135 + d, 120);
+    m_lately->move(220 + d, 120);
+    QPixmap pix(179, 20);
+    pix.fill(this, 61 + d, 92);
+    m_types->setPixmap(pix);
+    QResizeEvent types(m_types->size(), m_types->size());       // it takes a new picture then
+    QApplication::sendEvent(m_types, &types);
+}
+#endif
+
 DSMainWindow::~DSMainWindow()
 {
 }
@@ -259,6 +315,12 @@ void DSMainWindow::openEngine()
     else
         puts("NSLD_Search_NewIndex() success");
 }
+
+#ifdef NOAH_HOST_RESIZE         // over the window
+#define DS_POPUP(x, y, w, h) noahPopupRect(this, QRect(x, y, w, h))
+#else
+#define DS_POPUP(x, y, w, h) x, y, w, h
+#endif
 
 // Asks before the index is stopped for a search (or a list). A macro for the two functions that need it.
 #define DS_HOLD_INDEX(question, top)                                                    \
@@ -278,7 +340,7 @@ void DSMainWindow::openEngine()
                 if (m_small)                                                            \
                     dlg.setGeometry(x(), frameGeometry().height() + y(), 320, 70);      \
                 else                                                                    \
-                    dlg.setGeometry(0, top, 320, 70);                                   \
+                    dlg.setGeometry(DS_POPUP(0, top, 320, 70));                         \
                 dlg.show();                                                             \
                 if (dlg.exec(false) == QDialog::Accepted) {                             \
                     m_indexState = NSLD_THREAD_PAUSE;                                   \

@@ -18,6 +18,10 @@
 #include "nsldsearch.h"
 #include "dstypemanager.h"
 #include "dssortscan.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#endif
 
 void NSLD_Search_classType(QStringList &types)
 {
@@ -79,6 +83,9 @@ void NSLD_Search_classFileList(const QString &type, QStringList &files)
 
 int NSLD_Search_compare(const QStringList &list, const QString &s)
 {
+#ifdef NOAH_HOST_PORT           // the callers only want to know if it is there: no sorted copy each time
+    return list.findIndex(s);
+#else
     QStringList l = list;
     QString str = s;
     l.sort();
@@ -94,6 +101,7 @@ int NSLD_Search_compare(const QStringList &list, const QString &s)
             low = mid + 1;
     }
     return -1;
+#endif
 }
 
 int NSLD_Search_execAPP(const QString &file)
@@ -110,6 +118,11 @@ int NSLD_Search_execAPP(const QString &file)
     AppLnk lnk(QPEApplication::qpeDir() + app);
     if (lnk.isValid()) {
         Global::terminate(&lnk);
+#ifdef NOAH_HOST_PORT           // also without the desktop
+        if (!noahLaunch(lnk.exec(), path))
+            noahNotSupported();
+        return 0;
+#endif
         QString cmd = QString("%1######%2").arg(lnk.exec()).arg(path);
         Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode((const char *)cmd.local8Bit()));
         return 0;
@@ -145,6 +158,9 @@ void NSLD_Search_showCatalog(void (*fn)(const QStringList &), QWidget *parent)
 
 bool NSLD_Search_judgeSD()
 {
+#ifdef NOAH_HOST_PORT           // no card here
+    return false;
+#else
     char buf[7];
     FILE *fp = fopen("/proc/jz/mmc", "rb");
     if (!fp) {
@@ -159,11 +175,18 @@ bool NSLD_Search_judgeSD()
     fclose(fp);
     buf[6] = 0;
     return strcmp(buf, "INSERT") == 0;
+#endif
 }
 
 unsigned int GetDiskFreeSize(const char *path)
 {
     struct statfs fs;
+#ifdef NOAH_HOST_PORT           // vendor: 32 bits, wrong from 4 GB on
+    if (statfs(NOAH_PATH_C(path), &fs) != 0)
+        return 0;
+    const double size = (double)fs.f_bsize * fs.f_bfree;
+    return size > 0x7fffffff ? 0x7fffffff : (unsigned int)size;
+#else
     int n = 0;
 
     sync();
@@ -171,12 +194,17 @@ unsigned int GetDiskFreeSize(const char *path)
     if (statfs(path, &fs) == 0)
         n = fs.f_bsize * fs.f_bfree;       // RE: 32 bits, wrong from 4 GB on
     return n;
+#endif
 }
 
 int get_file_size(const char *file)
 {
     struct stat st;
+#ifdef NOAH_HOST_PORT
+    if (stat(NOAH_PATH_C(file), &st) == -1)
+#else
     if (stat(file, &st) == -1)
+#endif
         return -1;
     return st.st_size;
 }

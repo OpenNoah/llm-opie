@@ -212,7 +212,9 @@ void DSChangeType::changeType()
                 ts << file;
                 ts << "\n";
                 files.close();
+#ifndef NOAH_NO_SYNC     // host builds: no flush
                 sync();
+#endif
             } else
                 puts("SD card not exists~");
         }

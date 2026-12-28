@@ -39,11 +39,15 @@ int main(int argc, char **argv)
     int ret = app.exec();
     puts("NSLD_Search_StopIndex()~~~~~");
     if (getIndexThreadState() != NSLD_THREAD_NONE) {
+#ifndef NOAH_HOST_PORT           // no find here
         system("killall find");
+#endif
         NSLD_Search_StopIndex();
         puts("NSLD_Search_StopIndex() end~~~~~");
     } else {
+#ifndef NOAH_NO_SYNC     // host builds: no flush
         sync();
+#endif
         puts("dsmain.cpp sync()----");
     }
     return ret;

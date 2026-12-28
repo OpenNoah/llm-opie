@@ -16,8 +16,24 @@
 
 #include <qstring.h>
 #include <qtextcodec.h>
+#ifdef NOAH_HOST_PORT
+#include <algorithm>
+#include <qstringlist.h>
+#endif
 
 #include "SearchEngine.h"
+
+#ifdef NOAH_HOST_PORT
+#include <qfileinfo.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#define SE_HOST(path) NOAH_PATH_C(path)         // for the C library and CLucene
+#ifdef NOAH_NO_SYNC
+#define sync()
+#endif
+#else
+#define SE_HOST(path) path
+#endif
 
 CL_NS_USE(index)
 CL_NS_USE(util)
@@ -49,6 +65,11 @@ static const char *INDEX_SD = "/mnt/mmc/搜学/开放搜索/Index/";
 static const char *DISK_USR = "/mnt/UsrDisk/";
 static const char *DISK_SD = "/mnt/mmc/";
 static const char *REMAIN_FILE = "RemainSave.cfg";
+#ifdef __mips__
+#define SE_NUL                          // vendor: no place for the 0 at the end
+#else
+#define SE_NUL + 1
+#endif
 
 void *gpPDFHandler;
 NSLD_GetText NSLD_Search_GetPDFText;
@@ -65,13 +86,22 @@ NSLD_GetText NSLD_Search_GetNWXText;
 
 static std::vector<fNStruct> gFileList;
 static int gThreadState;
+#ifdef NOAH_HOST_PORT
+static pthread_mutex_t gMutex = PTHREAD_MUTEX_INITIALIZER;      // there all the time
+#else
 static pthread_mutex_t gMutex;
+#endif
 static const char *gDiskPath;           // the disk that is being indexed
 static int gTotalNum;
 static bool gStop;
 static bool gPause;
 static pthread_t gThread;
+#ifdef NOAH_HOST_PORT
+static pthread_mutex_t gPauseMutex = PTHREAD_MUTEX_INITIALIZER; // for gThreadState and the two flags
+static bool gStarted;                   // gThread has to be joined
+#else
 static pthread_mutex_t gPauseMutex;
+#endif
 static pthread_cond_t gPauseCond = PTHREAD_COND_INITIALIZER;
 
 static void *indexThread(void *);
@@ -83,6 +113,9 @@ int getIndexThreadState()
 
 static bool isSDInserted()
 {
+#ifdef NOAH_HOST_PORT           // no card here
+    return false;
+#else
     char buf[8];
     FILE *fp = fopen("/proc/jz/mmc", "rb");
     if (NULL == fp) {
@@ -97,8 +130,37 @@ static bool isSDInserted()
     fclose(fp);
     buf[6] = 0;
     return strcmp(buf, "INSERT") == 0;
+#endif
 }
 
+#ifdef NOAH_HOST_PORT
+// Host: the same without the shell.  The files of the index are left out (vendor: only *.cfs).
+static void findFiles(const char *path, std::vector<std::string> &files)
+{
+    QTextCodec *gbk = QTextCodec::codecForName("GBK");
+    const QString index = gbk->toUnicode(strcmp(path, DISK_SD) == 0 ? INDEX_SD : INDEX_USRDISK);
+    const QStringList found = noahFind(gbk->toUnicode(path), "*");
+    for (QStringList::ConstIterator it = found.begin(); it != found.end(); ++it) {
+        QFileInfo fi(*it);
+        if (!(*it).startsWith(index) && fi.isFile() && !fi.isSymLink())
+            files.push_back((const char *)gbk->fromUnicode(*it));
+    }
+    std::sort(files.begin(), files.end());
+}
+
+static int getFileNum(const char *path)
+{
+    std::vector<std::string> files;
+    findFiles(path, files);
+    return files.size() + 1;            // the caller takes one off, for the index
+}
+
+const char *noahLockDir()
+{
+    static const QCString dir(noahHostPathC("/tmp"));
+    return dir;
+}
+#else
 // number of files below path, by the shell
 static int getFileNum(const char *path)
 {
@@ -139,9 +201,74 @@ static int getFileNum(const char *path)
     remove(tmp);
     return sum;
 }
+#endif
 
 static int getStatus(const char *disk, int *total, int *indexed);
 
+#ifdef NOAH_HOST_PORT
+// The vendor's end the thread of the caller when something takes too long, and use mutexes that
+// the thread makes and destroys.
+int NSLD_Search_NewIndex()
+{
+    if (gThreadState != NSLD_THREAD_NONE)
+        return -1;
+    if (gStarted)
+        pthread_join(gThread, NULL);
+    noahLockDir();
+    // A lock can only be left from a program that was killed
+    if (IndexReader::indexExists(SE_HOST(INDEX_USRDISK)) && IndexReader::isLocked(SE_HOST(INDEX_USRDISK)))
+        IndexReader::unlock(SE_HOST(INDEX_USRDISK));
+    gStop = gPause = false;
+    gThreadState = NSLD_THREAD_RUN;
+    gStarted = pthread_create(&gThread, NULL, indexThread, NULL) == 0;
+    if (!gStarted)
+        gThreadState = NSLD_THREAD_NONE;
+    return gStarted ? 0 : -1;
+}
+
+int NSLD_Search_PauseIndex()
+{
+    gPause = true;
+    for (int n = 0; n < 1000 && gThreadState == NSLD_THREAD_RUN; n++)
+        usleep(10000);
+    const bool running = gThreadState == NSLD_THREAD_RUN;
+    gPause = false;
+    return running ? -1 : 0;
+}
+
+int NSLD_Search_ContinueIndex()
+{
+    pthread_mutex_lock(&gPauseMutex);
+    if (gThreadState == NSLD_THREAD_PAUSE) {
+        gThreadState = NSLD_THREAD_RUN;
+        pthread_cond_signal(&gPauseCond);
+    }
+    pthread_mutex_unlock(&gPauseMutex);
+    return 0;
+}
+
+int NSLD_Search_StopIndex()
+{
+    if (!gStarted)
+        return 0;
+    gStop = true;
+    NSLD_Search_ContinueIndex();
+    pthread_join(gThread, NULL);
+    gStarted = false;
+    gStop = false;
+    return 0;
+}
+
+// The thread waits for ContinueIndex or StopIndex.
+static void pauseThread()
+{
+    pthread_mutex_lock(&gPauseMutex);
+    gThreadState = NSLD_THREAD_PAUSE;
+    while (gThreadState == NSLD_THREAD_PAUSE)
+        pthread_cond_wait(&gPauseCond, &gPauseMutex);
+    pthread_mutex_unlock(&gPauseMutex);
+}
+#else
 int NSLD_Search_NewIndex()
 {
     if (gThread != 0) {
@@ -226,6 +353,8 @@ int NSLD_Search_StopIndex()
     return 0;
 }
 
+#endif
+
 static void toLower(char *s)
 {
     if (s == NULL)
@@ -243,7 +372,7 @@ static int isTxtFile(const char *path)
         p = strrchr(p + 1, '.');
         if (p != NULL) {
             p++;
-            char ext[strlen(p)];
+            char ext[strlen(p) SE_NUL];
             strcpy(ext, p);
             toLower(ext);
             return strcmp(ext, "txt") == 0;
@@ -254,13 +383,13 @@ static int isTxtFile(const char *path)
 
 static void optimizeIndex(const char *path)
 {
-    if (IndexReader::indexExists(path)) {
+    if (IndexReader::indexExists(SE_HOST(path))) {
         SimpleAnalyzer an;
-        if (IndexReader::isLocked(path)) {
+        if (IndexReader::isLocked(SE_HOST(path))) {
             printf("Index was locked... unlocking it.\n");
-            IndexReader::unlock(path);
+            IndexReader::unlock(SE_HOST(path));
         }
-        IndexWriter *writer = _CLNEW IndexWriter(path, &an, false);
+        IndexWriter *writer = _CLNEW IndexWriter(SE_HOST(path), &an, false);
         writer->optimize();
         writer->close();
         _CLDELETE(writer);
@@ -271,6 +400,26 @@ static void optimizeIndex(const char *path)
 // The list of the files that are left, for the next start.
 static int saveRemain(const char *path, std::vector<fNStruct> list)
 {
+#ifdef NOAH_HOST_PORT           // not through a second file
+    char file[strlen(path) + strlen(REMAIN_FILE) + 1];
+    strcpy(file, path);
+    strcat(file, REMAIN_FILE);
+    FILE *fp = fopen(SE_HOST(file), "wb");
+    if (fp == NULL)
+        return -1;
+    const int head[3] = { REMAIN_MAGIC, gTotalNum, (int)list.size() };
+    fwrite(head, sizeof(head), 1, fp);
+    for (unsigned int i = 0; i < list.size(); i++) {
+        fwrite(list[i].name.c_str(), list[i].name.length() + 1, 1, fp);
+        fputc(list[i].mode, fp);
+    }
+    const bool bad = ferror(fp);
+    if (fclose(fp) != 0 || bad) {
+        remove(SE_HOST(file));
+        return -1;
+    }
+    return 0;
+#else
     char *tmp = tmpnam(NULL);
     if (tmp == NULL) {
         printf("error: Ram full!\n");
@@ -344,7 +493,7 @@ static int saveRemain(const char *path, std::vector<fNStruct> list)
 
     }
     fclose(fp);
-        char file[strlen(path) + strlen(REMAIN_FILE)];
+        char file[strlen(path) + strlen(REMAIN_FILE) SE_NUL];
         strcpy(file, path);
         strcat(file, REMAIN_FILE);
         sprintf(cmd, "cp %s %s", tmp, file);
@@ -353,6 +502,7 @@ static int saveRemain(const char *path, std::vector<fNStruct> list)
         sprintf(cmd, "rm -rf %s", tmp);
         system(cmd);
         return 0;
+#endif
 }
 
 static std::wstring utf8ToWString(const char *s)
@@ -432,13 +582,21 @@ static int addFile(const char *path, IndexWriter *writer)
     int type = isTxtFile(path);
     if (type != 0) {
         struct stat st;
-        if (stat(path, &st) == 0) {
+        if (stat(SE_HOST(path), &st) == 0) {
             TCHAR *time = DateField::timeToString(st.st_mtime);         // vendor: never freed
             doc->add(*Field::Keyword(_T("modified"), time));
+#ifndef __mips__
+            _CLDELETE_CARRAY(time);
+#endif
         }
+#ifdef NOAH_HOST_PORT
+        static unsigned char buf[FILE_MAXLEN];  // only one thread; its stack may be small
+        buf[0] = buf[1] = buf[2] = 0;
+#else
         unsigned char buf[FILE_MAXLEN] = "";
+#endif
         if (type == 1) {
-            FILE *fp = fopen(path, "rb");
+            FILE *fp = fopen(SE_HOST(path), "rb");
             if (fp == NULL) {
                 printf("error: open file '%s' fail\n", path);
             } else {
@@ -552,8 +710,12 @@ int NSLD_Search_MFSearchFiles(const char *querytext, const int *iField, std::vec
     n++;
     try {
         bool usr, sd;
-        usr = (IndexReader::indexExists(INDEX_USRDISK) && !IndexReader::isLocked(INDEX_USRDISK)) ? true : false;
-        sd = (IndexReader::indexExists(INDEX_SD) && !IndexReader::isLocked(INDEX_SD)) ? true : false;
+        usr = (IndexReader::indexExists(SE_HOST(INDEX_USRDISK)) && !IndexReader::isLocked(SE_HOST(INDEX_USRDISK))) ? true : false;
+        sd = (IndexReader::indexExists(SE_HOST(INDEX_SD)) && !IndexReader::isLocked(SE_HOST(INDEX_SD))) ? true : false;
+#ifndef __mips__                // vendor: goes on without any index
+        if (!usr && !sd)
+            return 0;
+#endif
         std::wstring query = utf8ToWString(querytext);
         const TCHAR *fields[n];
         for (int i = 0; i < n; i++) {
@@ -582,11 +744,11 @@ int NSLD_Search_MFSearchFiles(const char *querytext, const int *iField, std::vec
         searchers[1] = NULL;
         searchers[2] = NULL;
         if (usr) {
-            searchers[0] = _CLNEW IndexSearcher(INDEX_USRDISK);
+            searchers[0] = _CLNEW IndexSearcher(SE_HOST(INDEX_USRDISK));
             if (sd)
-                searchers[1] = _CLNEW IndexSearcher(INDEX_SD);
+                searchers[1] = _CLNEW IndexSearcher(SE_HOST(INDEX_SD));
         } else if (sd) {
-            searchers[0] = _CLNEW IndexSearcher(INDEX_SD);
+            searchers[0] = _CLNEW IndexSearcher(SE_HOST(INDEX_SD));
         }
         MultiSearcher searcher(searchers);
         Hits *h = searcher.search(q);
@@ -637,21 +799,21 @@ int NSLD_Search_GetIndexFiles(unsigned short disk, std::vector<std::string> &fil
         path = INDEX_USRDISK;
         break;
     }
-    if (!IndexReader::indexExists(path)) {
+    if (!IndexReader::indexExists(SE_HOST(path))) {
         files.clear();
         return 0;
     }
-    if (IndexReader::isLocked(path)) {
+    if (IndexReader::isLocked(SE_HOST(path))) {
         printf("index was Locked!\n");
         if (getIndexThreadState() != NSLD_THREAD_RUN)
-            IndexReader::unlock(path);
+            IndexReader::unlock(SE_HOST(path));
         files.clear();
         return -1;
     }
     int ret = 0;
     IndexReader *reader = NULL;
     try {
-        reader = IndexReader::open(path);
+        reader = IndexReader::open(SE_HOST(path));
         int n = reader->numDocs();
         for (int i = 0; i < n; i++) {
             Document *doc = reader->document(i);
@@ -672,13 +834,15 @@ int NSLD_Search_GetIndexFiles(unsigned short disk, std::vector<std::string> &fil
         ret = -1;
     }
 #ifndef __mips__
-    if (reader)
+    if (reader == NULL)
+        return ret;
 #endif
     reader->close();            // vendor: also when open() failed and reader is NULL
     _CLDELETE(reader);
     return ret;
 }
 
+#ifndef NOAH_HOST_PORT           // see above
 static void sortNames(char *names[], int n)
 {
     int i, j, k;
@@ -755,42 +919,43 @@ static void findFiles(const char *path, std::vector<std::string> &files)
         free(names[i]);
     }
 }
+#endif
 
 // Reads what saveRemain() wrote.
 static int loadRemain(const char *file, std::vector<fNStruct> &list, int *total)
 {
-    if (access(file, F_OK) != 0)
+    if (access(SE_HOST(file), F_OK) != 0)
         return -1;
-    FILE *fp = fopen(file, "rb");
+    FILE *fp = fopen(SE_HOST(file), "rb");
     if (fp == NULL) {
         printf("open '%s' fail\n", file);
-        remove(file);
+        remove(SE_HOST(file));
         return -1;
     }
     int magic = 0;
     if (!fread(&magic, 4, 1, fp)) {
         printf("error: read '%s' error!\n", file);
         fclose(fp);
-        remove(file);
+        remove(SE_HOST(file));
         return -1;
     }
     if (magic != REMAIN_MAGIC) {
         printf("error: '%s' error!\n", file);
         fclose(fp);
-        remove(file);
+        remove(SE_HOST(file));
         return -1;
     }
     if (!fread(total, 4, 1, fp)) {
         printf("error: read '%s' error!\n", file);
         fclose(fp);
-        remove(file);
+        remove(SE_HOST(file));
         return -1;
     }
     int n = 0;
     if (!fread(&n, 4, 1, fp)) {
         printf("error: read '%s' error!\n", file);
         fclose(fp);
-        remove(file);
+        remove(SE_HOST(file));
         return -1;
     }
     char *pstr = new char[FILE_MAXLEN];
@@ -828,14 +993,14 @@ static int loadRemain(const char *file, std::vector<fNStruct> &list, int *total)
 static int getIndexFiles(const char *path, std::vector<iFNStruct> &list)
 {
     list.clear();
-    if (!IndexReader::indexExists(path))
+    if (!IndexReader::indexExists(SE_HOST(path)))
         return 0;
-    if (IndexReader::isLocked(path)) {
+    if (IndexReader::isLocked(SE_HOST(path))) {
         printf("index was Locked!\n");
-        IndexReader::unlock(path);
+        IndexReader::unlock(SE_HOST(path));
         return -1;
     }
-    IndexReader *reader = IndexReader::open(path);
+    IndexReader *reader = IndexReader::open(SE_HOST(path));
     int n = reader->numDocs();
     int time = 0;               // vendor: a file without "modified" gets the time of the one before it
     for (int i = 0; i < n; i++) {
@@ -859,11 +1024,18 @@ static int getIndexFiles(const char *path, std::vector<iFNStruct> &list)
 }
 
 // vendor: with an empty list the first turn reads list[-1]
+#ifdef NOAH_HOST_PORT
+static int findName(const std::string &name, const std::vector<std::string> &list)      // no copies
+{
+    if (list.empty())
+        return -1;
+#else
 static int findName(std::string name, std::vector<std::string> list)
 {
 #ifndef __mips__
     if (list.empty())
         return -1;
+#endif
 #endif
     int low = 0;
     int high = list.size() - 1;
@@ -915,7 +1087,7 @@ static void compareFiles(std::vector<std::string> files, std::vector<iFNStruct> 
                 found[0] = pos;
             if (isTxtFile(name.c_str())) {
                 struct stat st;
-                if (stat(name.c_str(), &st) == 0 && st.st_mtime != indexed[i].mtime) {
+                if (stat(SE_HOST(name.c_str()), &st) == 0 && st.st_mtime != indexed[i].mtime) {
                     fNStruct fn;
                     fn.name = name;
                     fn.mode = 'm';
@@ -954,15 +1126,19 @@ static int getStatus(const char *disk, int *total, int *indexed)
         }
         sd = true;
     }
+#ifdef NOAH_HOST_PORT
+    pthread_mutex_lock(&gMutex);
+#else
     if (gThreadState != NSLD_THREAD_NONE)
         pthread_mutex_lock(&gMutex);
+#endif
     if (getIndexThreadState() != NSLD_THREAD_NONE && gDiskPath != NULL && strcmp(gDiskPath, disk) == 0) {
         *total = gTotalNum;
         *indexed = *total - gFileList.size();
     } else {
         const char *path = sd ? INDEX_SD : INDEX_USRDISK;
         std::vector<fNStruct> list;
-        char file[strlen(path) + strlen(REMAIN_FILE)];
+        char file[strlen(path) + strlen(REMAIN_FILE) SE_NUL];
         strcpy(file, path);
         strcat(file, REMAIN_FILE);
         if (loadRemain(file, list, total) == 0) {
@@ -971,19 +1147,23 @@ static int getStatus(const char *disk, int *total, int *indexed)
         } else {
             list.clear();
             const char *path = sd ? INDEX_SD : INDEX_USRDISK;
-            if (IndexReader::indexExists(path)) {
+            if (IndexReader::indexExists(SE_HOST(path))) {
                 IndexReader *reader = NULL;
                 try {
-                    if (IndexReader::isLocked(path)) {
+                    if (IndexReader::isLocked(SE_HOST(path))) {
                         printf("Index was locked... unlocking it.\n");
-                        IndexReader::unlock(path);
+                        IndexReader::unlock(SE_HOST(path));
                     }
-                    reader = IndexReader::open(path);
+                    reader = IndexReader::open(SE_HOST(path));
                 } catch (...) {
                     char cmd[256];
                     printf("Index file error!\n deleting...\n");
+#ifdef NOAH_HOST_PORT
+                    noahRemove(QTextCodec::codecForName("GBK")->toUnicode(path));
+#else
                     sprintf(cmd, "rm -r %s", path);
                     system(cmd);
+#endif
                 }
                 if (reader != NULL) {
                     *indexed = reader->numDocs();
@@ -1002,8 +1182,12 @@ static int getStatus(const char *disk, int *total, int *indexed)
 end:        ;
         }
     }
+#ifdef NOAH_HOST_PORT
+    pthread_mutex_unlock(&gMutex);
+#else
     if (gThreadState != NSLD_THREAD_NONE)
         pthread_mutex_unlock(&gMutex);
+#endif
     return 0;
 }
 
@@ -1016,14 +1200,14 @@ static int addFiles(const char *path, std::vector<fNStruct> &list, char mode)
     if (gThreadState == NSLD_THREAD_RUN && list.size() > 0) {
         StandardAnalyzer an;
         IndexWriter *writer;
-        if (IndexReader::indexExists(path)) {
-            if (IndexReader::isLocked(path)) {
+        if (IndexReader::indexExists(SE_HOST(path))) {
+            if (IndexReader::isLocked(SE_HOST(path))) {
                 printf("Index was locked... unlocking it.\n");
-                IndexReader::unlock(path);
+                IndexReader::unlock(SE_HOST(path));
             }
-            writer = _CLNEW IndexWriter(path, &an, false);
+            writer = _CLNEW IndexWriter(SE_HOST(path), &an, false);
         } else {
-            writer = _CLNEW IndexWriter(path, &an, true);
+            writer = _CLNEW IndexWriter(SE_HOST(path), &an, true);
         }
         writer->setMaxFieldLength(10000);
         std::string name = "";
@@ -1041,27 +1225,35 @@ static int addFiles(const char *path, std::vector<fNStruct> &list, char mode)
                 else
                     save = INDEX_USRDISK;
                 saveRemain(save, gFileList);
+#ifdef NOAH_HOST_PORT
+                return 1;               // the state changes at the end of the thread
+#else
                 gThreadState = NSLD_THREAD_NONE;
                 gStop = false;
                 return 0;
+#endif
             }
             if (gPause) {
                 writer->optimize();
                 writer->close();
                 _CLDELETE(writer);
                 sync();
+#ifdef NOAH_HOST_PORT
+                pauseThread();
+#else
                 gThreadState = NSLD_THREAD_PAUSE;
                 gPause = false;
                 pthread_cond_wait(&gPauseCond, &gPauseMutex);       // vendor: the mutex is not locked
                 gThreadState = NSLD_THREAD_RUN;
-                if (IndexReader::indexExists(path)) {
-                    if (IndexReader::isLocked(path)) {
+#endif
+                if (IndexReader::indexExists(SE_HOST(path))) {
+                    if (IndexReader::isLocked(SE_HOST(path))) {
                         printf("Index was locked... unlocking it.\n");
-                        IndexReader::unlock(path);
+                        IndexReader::unlock(SE_HOST(path));
                     }
-                    writer = _CLNEW IndexWriter(path, &an, false);
+                    writer = _CLNEW IndexWriter(SE_HOST(path), &an, false);
                 } else {
-                    writer = _CLNEW IndexWriter(path, &an, true);
+                    writer = _CLNEW IndexWriter(SE_HOST(path), &an, true);
                 }
                 writer->setMaxFieldLength(10000);
                 count = 0;
@@ -1077,7 +1269,7 @@ static int addFiles(const char *path, std::vector<fNStruct> &list, char mode)
                 count = 0;
             if (count == 0) {
                 struct statfs sf;
-                if (statfs(gDiskPath, &sf) != 0)
+                if (statfs(SE_HOST(gDiskPath), &sf) != 0)
                     break;
                 if ((unsigned long long)sf.f_bfree * sf.f_bsize < MIN_FREE)
                     break;
@@ -1103,7 +1295,7 @@ static int addFiles(const char *path, std::vector<fNStruct> &list, char mode)
 static int deleteFiles(const char *path, std::vector<fNStruct> &list)
 {
     printf("delete start.\n indexPath: %s\n", path);
-    if (!IndexReader::indexExists(path)) {
+    if (!IndexReader::indexExists(SE_HOST(path))) {
         pthread_mutex_lock(&gMutex);
         list.clear();
         pthread_mutex_unlock(&gMutex);
@@ -1111,11 +1303,11 @@ static int deleteFiles(const char *path, std::vector<fNStruct> &list)
     }
     int64_t start = Misc::currentTimeMillis();
     if (gThreadState == NSLD_THREAD_RUN && list.size() > 0) {
-        if (IndexReader::isLocked(path)) {
+        if (IndexReader::isLocked(SE_HOST(path))) {
             printf("Index was locked... unlocking it.\n");
-            IndexReader::unlock(path);
+            IndexReader::unlock(SE_HOST(path));
         }
-        IndexReader *reader = IndexReader::open(path);
+        IndexReader *reader = IndexReader::open(SE_HOST(path));
         printf("Max Docs: %d\n", reader->maxDoc());
         printf("Valid Docs: %d\n", reader->numDocs());
         std::string name = "";
@@ -1131,29 +1323,37 @@ static int deleteFiles(const char *path, std::vector<fNStruct> &list)
                 else
                     save = INDEX_USRDISK;
                 saveRemain(save, gFileList);
+#ifdef NOAH_HOST_PORT
+                return 1;               // the state changes at the end of the thread
+#else
                 gThreadState = NSLD_THREAD_NONE;
                 gStop = false;
                 return 0;
+#endif
             }
             if (gPause) {
                 reader->close();
                 _CLDELETE(reader);
                 optimizeIndex(path);
+#ifdef NOAH_HOST_PORT
+                pauseThread();
+#else
                 gThreadState = NSLD_THREAD_PAUSE;
                 gPause = false;
                 pthread_cond_wait(&gPauseCond, &gPauseMutex);
                 gThreadState = NSLD_THREAD_RUN;
-                if (!IndexReader::indexExists(path)) {
+#endif
+                if (!IndexReader::indexExists(SE_HOST(path))) {
                     pthread_mutex_lock(&gMutex);
                     list.clear();
                     pthread_mutex_unlock(&gMutex);
                     return -1;
                 }
-                if (IndexReader::isLocked(path)) {
+                if (IndexReader::isLocked(SE_HOST(path))) {
                     printf("Index was locked... unlocking it.\n");
-                    IndexReader::unlock(path);
+                    IndexReader::unlock(SE_HOST(path));
                 }
-                reader = IndexReader::open(path);
+                reader = IndexReader::open(SE_HOST(path));
                 continue;
             }
             if (i >= list.size())
@@ -1208,8 +1408,13 @@ static int indexDisk(const char *disk)
         sprintf(cmd, "mkdir -p %s", INDEX_SD);
         sd = true;
     }
+#ifdef NOAH_HOST_PORT
+    if (noahMakeDirs(QTextCodec::codecForName("GBK")->toUnicode(sd ? INDEX_SD : INDEX_USRDISK)) != 0) {
+        printf("mkdir indexpath fail!\n");
+#else
     if (0 != system(cmd)) {
         printf("mkdir indexpath fail!\n");
+#endif
         return -1;
     }
     pthread_mutex_lock(&gMutex);
@@ -1218,7 +1423,7 @@ static int indexDisk(const char *disk)
     strcpy(cmd, sd ? INDEX_SD : INDEX_USRDISK);
     strcat(cmd, REMAIN_FILE);
     if (loadRemain(cmd, gFileList, &gTotalNum) == 0) {
-        remove(cmd);
+        remove(SE_HOST(cmd));
     } else {
         gFileList.clear();
         std::vector<std::string> files;
@@ -1243,18 +1448,32 @@ static int indexDisk(const char *disk)
     if (gFileList.size() == 0)
         return 0;
     const char *path = sd ? INDEX_SD : INDEX_USRDISK;
+#ifdef NOAH_HOST_PORT
+    int r = addFiles(path, gFileList, 'a');
+    if (r == 0)
+        r = deleteFiles(path, gFileList);
+    if (r == 0)
+        r = addFiles(path, gFileList, 'm');
+    return r;
+#else
     if (addFiles(path, gFileList, 'a') != 0)
         return -1;
     if (deleteFiles(path, gFileList) != 0)
         return -1;
     if (addFiles(path, gFileList, 'm') != 0)
         return -1;
+#endif
     return 0;
 }
 
 static void *indexThread(void *)
 {
     int ret;
+#ifdef NOAH_HOST_PORT
+    pthread_mutex_lock(&gMutex);
+    gFileList.clear();
+    pthread_mutex_unlock(&gMutex);
+#else
     pthread_mutex_init(&gMutex, NULL);
     pthread_mutex_init(&gPauseMutex, NULL);
     pthread_cond_init(&gPauseCond, NULL);
@@ -1263,6 +1482,7 @@ static void *indexThread(void *)
     gPause = false;
     gFileList.clear();
     gThreadState = NSLD_THREAD_RUN;
+#endif
     gDiskPath = NULL;
     gTotalNum = 0;
     try {
@@ -1281,6 +1501,15 @@ static void *indexThread(void *)
         printf("Unknown error\n");
         ret = -1;
     }
+#ifdef NOAH_HOST_PORT
+    pthread_mutex_lock(&gMutex);
+    gFileList.clear();
+    gDiskPath = NULL;
+    gTotalNum = 0;
+    gThreadState = NSLD_THREAD_NONE;
+    pthread_mutex_unlock(&gMutex);
+    return 0;
+#else
     pthread_mutex_lock(&gMutex);
     gThreadState = NSLD_THREAD_NONE;
     gThread = 0;
@@ -1295,4 +1524,5 @@ static void *indexThread(void *)
     pthread_cond_destroy(&gPauseCond);
     printf("======index exit!\n");
     return (void *)ret;
+#endif
 }

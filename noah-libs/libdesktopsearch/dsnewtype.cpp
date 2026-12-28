@@ -12,6 +12,14 @@
 #include <qpe/qpeapplication.h>
 #include "dsnewtype.h"
 #include "nsldsearch.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
 
 void DSNewType::init()
 {
@@ -82,9 +90,13 @@ void DSNewType::NewORRenameType()
         for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
             QDir dir(*it);
             if (!dir.exists()) {
+#ifdef NOAH_HOST_PORT
+                noahMakeDirs(*it);
+#else
                 char cmd[128];
                 sprintf(cmd, "mkdir -p %s", (const char *)(*it).local8Bit());
                 system(cmd);
+#endif
             }
             QFile file(*it + "type.dat");
             if (!file.open(IO_WriteOnly | IO_Append)) {
@@ -195,7 +207,11 @@ void DSNewType::NewORRenameType()
                 continue;
             }
             if (!file.open(IO_WriteOnly))
+#ifdef __mips__                 // vendor: goes on writing
                 puts("write file failed~");
+#else
+                continue;
+#endif
             QTextStream os(&file);
             for (QStringList::Iterator i = out.begin(); i != out.end(); ++i)
                 os << *i << "\n";
@@ -213,10 +229,15 @@ void DSNewType::NewORRenameType()
 
 void DSNewType::paintEvent(QPaintEvent *)
 {
+#ifdef NOAH_HOST_PORT
+    QPainter p(this);
+    p.drawRect(0, 0, width(), height());
+#else
     QPainter *p = new QPainter(this);       // vendor: never deleted
     p->begin(this);
     p->drawRect(0, 0, width(), height());
     p->end();
+#endif
 }
 
 DSNewType::~DSNewType()
@@ -231,7 +252,11 @@ void DSNewType::closeNewType()
 DSNewType::DSNewType(int rename, QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WStyle_Customize, TRUE)
 {
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parent, QRect(0, 85, 320, 35)));
+#else
     setGeometry(0, 85, 320, 35);
+#endif
     if (rename == 0)
         setName("newtype");
     else

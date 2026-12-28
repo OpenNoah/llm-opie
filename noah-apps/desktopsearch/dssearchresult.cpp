@@ -19,6 +19,14 @@
 #include "dssearchresult.h"
 #include "dscharactorbtn.h"
 #include "dscluedlg.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qpe/noahresize.h>
+#endif
 
 extern QString g_PicPath;
 extern QString SETTINGPATH;
@@ -94,8 +102,12 @@ void DSSearchResult::initUI()
     connect(m_prior, SIGNAL(clicked()), this, SLOT(procPriorPage()));
     connect(m_browser, SIGNAL(linkClicked(const QString &)), this, SLOT(procLinkClicked(const QString &)));
     showMaximized();
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
+#endif
 }
 
 void DSSearchResult::initViewRecord()
@@ -117,9 +129,13 @@ void DSSearchResult::initViewRecord()
 
 void DSSearchResult::saveViewRecord()
 {
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(SETTINGPATH);
+#else
     char cmd[128];
     sprintf(cmd, "mkdir -p %s", SETTINGPATH.latin1());
     system(cmd);
+#endif
     QFile file(SETTINGPATH + VIEWRECORD);
     if (file.open(IO_WriteOnly)) {
         QDataStream ds(&file);
@@ -136,6 +152,9 @@ void DSSearchResult::startSearch()
     int fields[3] = { NSLD_FIELD_FILE, NSLD_FIELD_CONTENTS, NSLD_FIELD_END };
     std::vector<std::string> files;
     int ret = NSLD_Search_MFSearchFiles(key, fields, files);     // vendor: key is never freed
+#ifndef __mips__
+    delete[] key;
+#endif
     if (ret) {
         puts("search error");
         int count = m_fileList.count();
@@ -301,7 +320,11 @@ void DSSearchResult::procLinkClicked(const QString &link)
             if (ok) {
                 QString file = QString::fromLocal8Bit(m_fileList.at(n));
                 DSResultProperty dlg(file, this, 0, TRUE, WStyle_Customize);
+#ifdef NOAH_HOST_RESIZE
+                dlg.move(noahPopupPos(this, 50, 50));
+#else
                 dlg.move(50, 50);
+#endif
                 dlg.show();
                 dlg.exec(false);
                 printf("m_fileList at index is %s\n", m_fileList.at(n));
@@ -318,8 +341,13 @@ void DSSearchResult::procLinkClicked(const QString &link)
                 } else
                     m_viewList.insert(0, m_fileList.at(n));
                 // vendor: each removal moves the rest up, so every second one stays
+#ifdef NOAH_HOST_PORT
+                while (m_viewList.count() > (uint)VIEWMAXCOUNT)
+                    m_viewList.removeLast();
+#else
                 for (int i = VIEWMAXCOUNT; i < m_viewList.count(); i++)
                     m_viewList.remove(i);
+#endif
                 launch(m_fileList.at(n));
             }
         } else
@@ -349,6 +377,11 @@ int DSSearchResult::launch(const char *file)
         AppLnk lnk(QPEApplication::qpeDir() + app);
         if (lnk.isValid()) {
             Global::terminate(&lnk);
+#ifdef NOAH_HOST_PORT           // also without the desktop
+            if (!noahLaunch(lnk.exec(), fi.filePath()))
+                noahNotSupported(this);
+            return 0;
+#endif
             QString cmd = QString("%1######%2").arg(lnk.exec()).arg(QString::fromLocal8Bit(file));
             printf("exec is :: %s\n", (const char *)cmd.local8Bit());
             Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode((const char *)cmd.local8Bit()));
@@ -367,7 +400,11 @@ int DSSearchResult::getTxt(const char *file, QString &text)
 {
     unsigned char buf[1024];
     memset(buf, 0, 1024);
+#ifdef NOAH_HOST_PORT
+    FILE *fp = fopen(NOAH_PATH_C(file), "rb");
+#else
     FILE *fp = fopen(file, "rb");
+#endif
     if (!fp) {
         puts("do not open file");
         return 0;

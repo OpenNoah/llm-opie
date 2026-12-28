@@ -18,8 +18,17 @@
 #include "dstip.h"
 #include "dsicons.h"
 #include "nsldsearch.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#include "dsrows.h"
+#endif
 
 QStringList strListAllFilePath;                             // the opened files
+#ifdef __mips__
+#define DS_NEXT
+#else
+#define DS_NEXT --
+#endif
 std::vector<QString> g_AFile;                               // the files without a type
 std::vector<std::string> g_ATypeFile;                       // the files of an index
 std::vector<QString> g_strFileS;                            // the rows of a page
@@ -136,7 +145,7 @@ void DSSortScan::listType()
                 for (QStringList::Iterator f = files.begin(); f != files.end(); ++f) {
                     for (int i = 0; i < (int)g_AFile.size(); i++) {
                         if (QString::fromLocal8Bit(g_AFile[i].latin1()) == *f)
-                            g_AFile.erase(g_AFile.begin() + i);     // vendor: skips the next one
+                            g_AFile.erase(g_AFile.begin() + i DS_NEXT);     // vendor: skips the next one
                     }
                 }
                 continue;
@@ -162,6 +171,9 @@ void DSSortScan::listType()
         g_strPageFileS.push_back(g_strFileS);
         g_strFileS.erase(g_strFileS.begin(), g_strFileS.end());
     }
+#ifdef NOAH_HOST_RESIZE
+    dsRepage(g_strPageFileS, dsRows(m_list), m_page);
+#endif
     m_pages = g_strPageFileS.size();
     m_list->clear();
     m_page = 0;
@@ -197,14 +209,20 @@ void DSSortScan::createWidget()
 {
     QVBoxLayout *lay = new QVBoxLayout(this, 0);
     m_list = new QListView(this);
+#ifndef NOAH_HOST_RESIZE
     m_list->setFixedSize(320, 194);
+#endif
     m_list->installEventFilter(this);
     connect(this, SIGNAL(click(QListViewItem *)), m_list, SIGNAL(clicked(QListViewItem *)));
     connect(m_list, SIGNAL(clicked(QListViewItem *)), this, SLOT(openSomeType(QListViewItem *)));
     m_list->setItemMargin(2);
     m_list->setHScrollBarMode(QScrollView::AlwaysOff);
     m_list->setFrameShape(QFrame::NoFrame);
+#ifdef NOAH_HOST_RESIZE
+    m_list->addColumn("fileName", 3000);
+#else
     m_list->addColumn("fileName", 320);
+#endif
     m_list->addColumn("filePath", 0);
     m_list->header()->hide();
     m_list->setSorting(-1);
@@ -239,6 +257,19 @@ void DSSortScan::createWidget()
     lay->addWidget(m_status);
 }
 
+#ifdef NOAH_HOST_RESIZE
+void DSSortScan::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    if (!m_list || g_strPageFileS.empty() || (int)g_strPageFileS[0].size() == dsRows(m_list))
+        return;
+    dsRepage(g_strPageFileS, dsRows(m_list), m_page);
+    m_pages = g_strPageFileS.size();
+    showListType();
+    resetStatusButton();
+}
+#endif
+
 DSSortScan::~DSSortScan()
 {
 }
@@ -255,7 +286,11 @@ void DSSortScan::listAllType()
 DSSortScan::DSSortScan(void (*fn)(const QStringList &), QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WType_TopLevel)
 {
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     setCaption(tr("分类浏览"));
     setName("sortscan");
     m_fn = fn;

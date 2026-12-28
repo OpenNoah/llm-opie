@@ -14,15 +14,35 @@
 #include "dsnewtype.h"
 #include "dsdisplayprogress.h"
 #include "nsldsearch.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 QString DATAPATH = QPEApplication::qpeDir();
+
+#ifdef NOAH_HOST_RESIZE
+void DSTypeManager::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    if (m_list) {
+        const int more = width() - 320;
+        m_list->setColumnWidth(0, 130 + more / 2);
+        m_list->setColumnWidth(1, 90 + more / 4);
+        m_list->setColumnWidth(2, 80 + more / 4);
+    }
+}
+#endif
 
 DSTypeManager::DSTypeManager(QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WType_TopLevel, TRUE)
 {
     Global::hideInputMethod();
     setCaption(tr("类别管理"));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     SetCustomButtons(4);
     init();
     createWidget();

@@ -1,5 +1,6 @@
 // libdesktopsearch.so (np1501): the files of a type, and the files without one. np1501/notes/60-system-programs.md
 #include <stdio.h>
+#include <string.h>
 #include <string>
 #include <vector>
 #include <qapplication.h>
@@ -19,6 +20,9 @@
 #include "dstip.h"
 #include "dsicons.h"
 #include "nsldsearch.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 std::vector<std::string> g_AllTypeFile;                     // the files of an index
 QStringList g_AllFile;                                      // the files of all indexes
@@ -424,6 +428,22 @@ void DSFileManager::showCheckBoxVisible()
     }
 }
 
+#ifdef NOAH_HOST_RESIZE
+void DSFileManager::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    if (!m_header)
+        return;
+    const int more = width() - 320;
+    m_header->resizeSection(0, 192 + more / 2);
+    m_header->resizeSection(1, 100 + more - more / 2);
+    m_typeList->setColumnWidth(0, 194 + more / 2);
+    m_typeList->setColumnWidth(1, 95 + more - more / 2);
+    m_noTypeList->setColumnWidth(0, 194 + more / 2);
+    m_noTypeList->setColumnWidth(1, 95 + more - more / 2);
+}
+#endif
+
 DSFileManager::~DSFileManager()
 {
     if (m_marked)
@@ -462,8 +482,13 @@ QString DSFileManager::GetButtonTip(WindowDecorationInterface::Button b)
 {
     QString tip = "";
     switch (b) {
+#ifdef NOAH_HOST_PORT
+    case WindowDecorationInterface::ExtraA: tip = m_typeShown ? tr("更改类别") : tr("加入类别"); break;
+    case WindowDecorationInterface::ExtraB: tip = tr("移除文件"); break;
+#else
     case WindowDecorationInterface::ExtraA: tip = tr("重命名类别"); break;     // vendor: the tips of DSTypeManager
     case WindowDecorationInterface::ExtraB: tip = tr("删除类别"); break;
+#endif
     default: tip = NMTitleButtonsInterface::GetButtonTip(b); break;
     }
     return tip;
@@ -681,8 +706,13 @@ void DSFileManager::createWidget()
     m_typeWidget->setFocusPolicy(QWidget::NoFocus);
     m_noTypeWidget = new QWidget(this);
     m_noTypeWidget->setFocusPolicy(QWidget::NoFocus);
+#ifdef NOAH_HOST_RESIZE
+    m_typeWidget->setMinimumSize(320, 150);
+    m_noTypeWidget->setMinimumSize(320, 150);
+#else
     m_typeWidget->setFixedSize(320, 150);
     m_noTypeWidget->setFixedSize(320, 150);
+#endif
     QHBoxLayout *typeLay = new QHBoxLayout(m_typeWidget, 0);
     QHBoxLayout *noTypeLay = new QHBoxLayout(m_noTypeWidget, 0);
     QWidget *typeChecks = new QWidget(m_typeWidget);
@@ -734,6 +764,10 @@ void DSFileManager::createWidget()
     noTypeLay->addWidget(noTypeChecks);
     noTypeLay->addWidget(m_noTypeList);
     m_noTypeWidget->hide();
+#ifdef NOAH_HOST_RESIZE         // the lists set their widths in resizeEvent()
+    m_typeList->setColumnWidthMode(1, QListView::Manual);
+    m_noTypeList->setColumnWidthMode(1, QListView::Manual);
+#endif
 
     m_status = new QFrame(this);
     m_status->setFocusPolicy(QWidget::NoFocus);
@@ -967,7 +1001,12 @@ void DSFileManager::readTypeListFile()
         delete[] m_marked;
         m_marked = 0;
     }
+#ifdef __mips__
     m_marked = new char[m_total + 1];
+#else                           // vendor: whole pages are read
+    m_marked = new char[m_total + DS_FILE_ROWS];
+    memset(m_marked, 0, m_total + DS_FILE_ROWS);
+#endif
     for (int i = 0; i < m_total; i++)
         m_marked[i] = FALSE;
 }
@@ -1164,13 +1203,21 @@ void DSFileManager::readNoTypeFile()
             m_pages = 1;
             m_total = 0;
         }
+#ifndef __mips__                // vendor: only those of the first page
+        m_total = g_AllFile.count();
+#endif
         m_label->setText(tr("共有文件%1 第%2页 共%3页").arg(m_total).arg(m_page + 1).arg(m_pages));
         showCheckBoxVisible();
         if (m_marked) {
             delete[] m_marked;
             m_marked = 0;
         }
+#ifdef __mips__
         m_marked = new char[m_total + 1];
+#else                           // vendor: whole pages are read
+        m_marked = new char[m_total + DS_FILE_ROWS];
+        memset(m_marked, 0, m_total + DS_FILE_ROWS);
+#endif
         for (int i = 0; i < m_total; i++)
             m_marked[i] = FALSE;
     } else {
@@ -1227,7 +1274,12 @@ void DSFileManager::readNoTypeFile()
             delete[] m_marked;
             m_marked = 0;
         }
+#ifdef __mips__
         m_marked = new char[m_total + 1];
+#else                           // vendor: whole pages are read
+        m_marked = new char[m_total + DS_FILE_ROWS];
+        memset(m_marked, 0, m_total + DS_FILE_ROWS);
+#endif
         for (int i = 0; i < m_total; i++)
             m_marked[i] = FALSE;
     }
@@ -1376,7 +1428,11 @@ DSFileManager::DSFileManager(const QString &type, QWidget *parent, const char *n
         title = title + "...";
     }
     setCaption(title);
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+#else
     setFixedSize(320, 214);
+#endif
     SetCustomButtons(2);
     m_type = type;
     init();
