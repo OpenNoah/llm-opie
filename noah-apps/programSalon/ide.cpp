@@ -4,6 +4,9 @@
 #include <dlfcn.h>
 
 #include "programsalon.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 typedef int (*IDE_FUNC)(int argc, char **argv);
 
@@ -28,6 +31,10 @@ static IDELib s_lib;
 // path 0: without a file; mode 0: path is a project (.bdp), else a source file
 void execIDE(const char *path, int mode)
 {
+#ifdef NOAH_HOST_PORT           // libide has no source yet
+    noahNotSupported();
+    return;
+#endif
     if (!s_handle) {
         s_handle = dlopen("libide.so", RTLD_LAZY);
         if (s_handle) {

@@ -173,12 +173,20 @@ void PSCSelector::initUI()
     m_browser = 0;
     m_flag = false;
     setCaption(tr("源码库"));
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     initTitleWidgets();
     m_config.load(CONFIG_PATH + s_configName);
     m_view = new QIconView(this);
     m_view->move(0, 0);
+#ifdef NOAH_HOST_RESIZE
+    m_view->resize(320, 214);
+#else
     m_view->setFixedSize(320, 214);
+#endif
     initIconView();
 }
 

@@ -32,7 +32,11 @@ PSSourceMainWnd::PSSourceMainWnd(QWidget *parent, const char *name)
 void PSSourceMainWnd::initUI()
 {
     setCaption(tr("源码宝典"));
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setGeometry(0, 0, 320, 240);
+#endif
     QFont f = font();
     f.setPointSize(16);
     setFont(f);

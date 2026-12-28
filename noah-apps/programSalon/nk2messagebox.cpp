@@ -1,5 +1,8 @@
 #include <qiconview.h>
 #include "nk2messagebox.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nk2pub.h"
 
 #include <qapplication.h>
@@ -486,7 +489,11 @@ void NK2MessageBox::init(int button0, int button1, int button2)
     setPalettePropagation(SamePalette);
     m_textWidget->setBackgroundOrigin(QWidget::ParentOrigin);
     m_buttons->iconLabel.setBackgroundOrigin(QWidget::ParentOrigin);
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), s_nk2Rect));
+#else
     setGeometry(s_nk2Rect);
+#endif
     qApp->processEvents();
     setBackgroundMode(NoBackground);
     qApp->processEvents();

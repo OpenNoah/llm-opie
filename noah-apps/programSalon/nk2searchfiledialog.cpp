@@ -10,6 +10,10 @@
 #include <qobjectlist.h>
 #include <qtextstream.h>
 #include "nk2searchfiledialog.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahpage.h>
+#endif
 #include <stdio.h>        /* puts — the vendor debug print in stop() */
 #include <qapplication.h> /* QApplication::processEvents — updateInfo */
 #include "psstudymainwnd.h"     // not needed; with it the compiler makes the same code as the vendor's
@@ -80,6 +84,14 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
 
     QDir d(dir, QString::null, 16, 7);
     m_info180 = getShortPathInfo(d.absPath());
+#ifdef NOAH_HOST_PORT
+    const QStringList found = noahFind(dir, "*" + m_ext192);
+    for (uint i = 0; i < found.count() && m_state204 != 3; i++) {
+        m_info180 = getShortPathInfo(found[i]);
+        emit oneFileHaveFound(found[i]);
+        qApp->processEvents();
+    }
+#else
     QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
                       .arg(dir, 0).arg(m_ext192, 0);
     printf("cmd: %s\n", QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
@@ -98,6 +110,7 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
         }
         f.close();
     }
+#endif
 }
 
 #define GBK_LOCAL_DISK "\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:"
@@ -122,7 +135,11 @@ void NK2SearchFileDialog::initUI()
 {
 
     setCaption(tr("Search"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), s_nk2Rect));
+#else
     setGeometry(s_nk2Rect);
+#endif
     QPalette pal = palette();
     pal.setColor(QColorGroup::Foreground, Qt::white);
     setPalette(pal);

@@ -32,7 +32,11 @@ PSStudyMainWnd::PSStudyMainWnd(QWidget *parent, const char *name)
 void PSStudyMainWnd::initUI()
 {
     setCaption(tr("语言教室"));
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setGeometry(0, 0, 320, 240);
+#endif
     QFont f = font();
     f.setPointSize(16);
     setFont(f);

@@ -23,13 +23,22 @@
 #include "psreader.h"
 #include "pstbrowser.h"
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 #define GBK_QSTRING(s) QTextCodec::codecForName("GBK")->toUnicode(s)
 
 QString PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/programSalon/";
 QString CONFIG_PATH = "/mnt/Settings/programSalon/";
 QString CONFIG_NAME = "psconfig.conf";
 QString DEFAULT_DIR = GBK_QSTRING("/mnt/UsrDisk/学习/编程天地/");
+#ifdef NOAH_HOST_PORT
+QString TEMP_DIR = noahUnpackBase("/tmp/programSalon/");        // begins with this process's number
+#else
 QString TEMP_DIR = "/tmp/programSalon/";
+#endif
 QString HEAD_LEAD_FILENAME = DEFAULT_DIR + GBK_QSTRING("使用向导.nwf");
 QString GUIDE_FILENAME = DEFAULT_DIR + GBK_QSTRING("趣味导学.nwf");
 QString DissertationIT_FILE = DEFAULT_DIR + GBK_QSTRING("专题IT.htm");
@@ -49,6 +58,9 @@ public:
     ~PSInit()
     {
         saveConfig();
+#ifdef NOAH_HOST_PORT
+        noahRemoveAll(TEMP_DIR);        // the pictures of texts; the vendor leaves them
+#endif
     }
 };
 
@@ -56,6 +68,14 @@ static PSInit s_init;
 
 void execNEPlayer(const char *path)
 {
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    AppLnk player(QPEApplication::qpeDir() + "apps2/undisplay/neplayer.desktop");
+    if (player.isValid())
+        Global::terminate(&player);
+    if (noahCanExecute("neplayer"))
+        noahLaunch("neplayer", GBK_QSTRING(path));
+    return;
+#endif
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);
@@ -127,6 +147,11 @@ QString logicDiskFileName(QString &name)
 
 void createDefautDir()
 {
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(DEFAULT_DIR);
+    noahMakeDirs("/tmp/programSalon");
+    noahMakeDirs(CONFIG_PATH);
+#else
     QCString dir = QTextCodec::codecForName("GBK")->fromUnicode(DEFAULT_DIR);
     char buf[CMD_SIZE];
     sprintf(buf, "test -d %s || mkdir -p %s", dir.data(), dir.data());
@@ -137,6 +162,7 @@ void createDefautDir()
     dir = QTextCodec::codecForName("GBK")->fromUnicode(CONFIG_PATH);
     sprintf(buf, "test -d %s || mkdir -p %s", dir.data(), dir.data());
     system(buf);
+#endif
 }
 
 // The check at the start: the kernel's call 4322 has to turn the first table into the second.
@@ -154,6 +180,9 @@ static char vl_check_expect[] =
 
 int isExistsSDCard()
 {
+#ifdef NOAH_HOST_PORT           // a directory here
+    return 1;
+#endif
     FILE *f = fopen("/proc/jz/mmc", "rb");
     if (!f) {
         puts("open '/proc/jz/mmc'file fail ");
@@ -171,6 +200,9 @@ int isExistsSDCard()
 
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#else
     char buf[56];
     int code;
     memcpy(buf, vl_check_src, 48);
@@ -192,6 +224,7 @@ bad:
         vl_warn_exit(code);
     }
     puts("cmp ok");
+#endif
 
     QPEApplication app(argc, argv, QApplication::GuiClient);
     if (QString(QTextCodec::locale()).contains("zh_CN"))
@@ -250,6 +283,10 @@ bad:
         }
     } else {
         if (g_iPlayHead && QFile::exists(HEAD_LEAD_FILENAME)) {
+#ifdef NOAH_HOST_PORT           // in a window of its own
+            if (noahLaunch("neplayer", HEAD_LEAD_FILENAME) == 0)
+                qWarning("no neplayer");
+#else
             wnd.setDisabled(TRUE);
             if (fork() == 0) {
                 QCString file = QTextCodec::codecForName("GBK")->fromUnicode(HEAD_LEAD_FILENAME);
@@ -259,6 +296,7 @@ bad:
             wait(0);
             app.processEvents();
             wnd.setDisabled(FALSE);
+#endif
         }
     }
     if (!wnd.isVisible())

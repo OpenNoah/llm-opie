@@ -10,6 +10,10 @@
 #include "nk2pub.h"
 #include "programsalon.h"
 #include "psreader.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#endif
 
 // The texts for isValid(); nobody uses them.
 static const char *s_errorTexts[] __attribute__((used)) = { "正常", "数据包文件不存在", "数据包格式错误", "未知错误" };
@@ -81,7 +85,11 @@ ISOReader::ISOReader(const QString &path)
     createNode();
     mount();
     if (m_mounted)
+#ifdef NOAH_HOST_PORT
+        m_file = fopen(NOAH_PATH_C(GBK(m_fileName)), "rb");
+#else
         m_file = fopen(GBK(m_fileName), "rb");
+#endif
 }
 
 void ISOReader::mount()
@@ -98,6 +106,11 @@ void ISOReader::mount()
         return;
     }
     if (QFile::exists(m_fileName)) {
+#ifdef NOAH_HOST_PORT           // unpacked: mounting takes root
+        noahMakeDirs(m_mountPoint);
+        m_mounted = noahUnpackIso(m_fileName, m_mountPoint) == 0;
+        m_error = m_mounted ? 0 : 2;
+#else
         char buf[CMD_SIZE];
         sprintf(buf, "test -d %s || mkdir -p %s", GBK(m_mountPoint), GBK(m_mountPoint));
         system(buf);
@@ -110,6 +123,7 @@ void ISOReader::mount()
             m_mounted = true;
             m_error = 0;
         }
+#endif
     } else {
         printf("Error: file %s not exists, mount failed\n", GBK(m_fileName));
         m_error = 1;
@@ -129,6 +143,11 @@ void ISOReader::createNode()
                 info.lastModified().time().msec());
         m_mountPoint = TEMP_DIR;
         m_mountPoint += QString(name);
+#ifdef NOAH_HOST_PORT           // two packages of one size and time have to differ, too
+        static int number;
+        m_mountPoint += "_" + QString::number(++number);
+        noahMakeDirs(m_mountPoint);
+#else
         strcpy(name, GBK(m_mountPoint));
         QDir dir(m_mountPoint);
         if (dir.exists())
@@ -136,6 +155,7 @@ void ISOReader::createNode()
         else
             sprintf(buf, "test -d %s || mkdir -p %s", name, name);
         system(buf);
+#endif
     } else
         m_error = 1;
 }
@@ -178,28 +198,39 @@ int PSCReader::isValid()
 
 void ISOReader::deleteNode()
 {
+#ifdef NOAH_HOST_PORT
+    if (!m_mountPoint.isEmpty())
+        noahRemove(m_mountPoint);
+#else
     char buf[CMD_SIZE];
     sprintf(buf, "umount %s ", GBK(m_mountPoint));
     system(buf);
     sprintf(buf, "rm -rf %s", GBK(m_mountPoint));
     system(buf);
+#endif
 }
 
 void ISOReader::umount()
 {
     if (!m_mounted)
         return;
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(m_mountPoint + "/");
+#else
     char buf[CMD_SIZE];
     sprintf(buf, "umount %s ", (const char *)QTextCodec::codecForName("GBK")->fromUnicode(m_mountPoint));
     system(buf);
+#endif
     m_mounted = false;
 }
 
 void losetupLoop()
 {
+#ifndef NOAH_HOST_PORT
     char buf[CMD_SIZE];
     for (int i = 0; i < 8; i++) {
         sprintf(buf, "losetup -d /dev/loop%d", i);
         system(buf);
     }
+#endif
 }

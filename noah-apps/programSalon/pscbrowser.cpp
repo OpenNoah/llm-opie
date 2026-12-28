@@ -154,11 +154,19 @@ PSCBrowser::~PSCBrowser()
 void PSCBrowser::initUI()
 {
     setCaption(m_reader->name());
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     initTitleWidgets();
     m_view = new QListView(this);
     m_view->move(0, 0);
+#ifdef NOAH_HOST_RESIZE
+    m_view->resize(320, 214);
+#else
     m_view->setFixedSize(320, 214);
+#endif
     initIconView();
 }
 

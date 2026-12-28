@@ -368,7 +368,7 @@ static bool isoRead( const IsoImage &iso, uint sector, void *to, uint size )
 }
 
 /* As the kernel shows them: no version, no trailing dot; plain ISO names
- * in lower case.  Null for a name that is not one of a file in @dir. */
+ * in lower case (ASCII letters).  Null for a name that is not one of a file in @dir. */
 static QCString isoName( const IsoImage &iso, const uchar *p, int len )
 {
     QString s;
@@ -376,7 +376,14 @@ static QCString isoName( const IsoImage &iso, const uchar *p, int len )
         for ( int i = 0; i + 1 < len; i += 2 )
             s += QChar( (ushort)( p[i] << 8 | p[i + 1] ) );
     else
-        s = QString::fromLatin1( (const char *)p, len ).lower();
+    {
+        /* some packages have GBK names here */
+        QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
+        s = gbk ? gbk->toUnicode( (const char *)p, len ) : QString::fromLatin1( (const char *)p, len );
+        for ( uint i = 0; i < s.length(); i++ )
+            if ( s[(int)i] >= 'A' && s[(int)i] <= 'Z' )
+                s[(int)i] = s[(int)i].lower();
+    }
     const int version = s.findRev( ';' );
     if ( version > 0 )
         s.truncate( version );

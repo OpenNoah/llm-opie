@@ -130,9 +130,14 @@ QString string2img(QString src, QString dir, int flag)
         .arg((long)QDateTime::currentDateTime().time().second(), 0, 10)
         .arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
     do {
+#ifdef NOAH_HOST_PORT
+        static int number;              // vendor: a product too large for its type
+        path = dir + QString::number(++number) + ".png";
+#else
         path = dir + name + "-"
              + QString::number((unsigned long)(rand() * 1000000000), 10)
              + ".png";
+#endif
     } while (QFile::exists(path) && QFileInfo(path).isFile());
 
     pm.save(path, "PNG");
@@ -199,8 +204,12 @@ void PSSourceInfo::procEnterIDE()
 void PSSourceInfo::initUI()
 {
     setBackgroundPixmap(QPixmap());
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 214);
     move(0, 0);
+#endif
     if (m_rubric.title != "")
         setCaption(m_rubric.title);
     else
@@ -222,7 +231,11 @@ void PSSourceInfo::initUI()
 
     m_text = new CTextEdit(this);
     if (m_ide) {
+#ifdef NOAH_HOST_RESIZE
+        m_text->resize(300, 145);
+#else
         m_text->setFixedSize(300, 145);
+#endif
         QPushButton *enter = new QPushButton(tr("进入IDE"), this);
         enter->setFixedSize(70, 24);
         enter->move(125, 183);
@@ -230,7 +243,11 @@ void PSSourceInfo::initUI()
         id = accel->insertItem(Key_Enter);
         accel->connectItem(id, this, SLOT(procEnterIDE()));
     } else {
+#ifdef NOAH_HOST_RESIZE
+        m_text->resize(300, 170);
+#else
         m_text->setFixedSize(300, 170);
+#endif
     }
     m_text->move(10, 35);
     m_text->setTextFormat(RichText);
