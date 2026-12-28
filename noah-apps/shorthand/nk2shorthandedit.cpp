@@ -1,3 +1,4 @@
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "nk2shorthandedit.h"
 
 #include <iostream>
@@ -29,6 +30,7 @@ NK2ShortHandEdit::NK2ShortHandEdit(QWidget *parent, const char *name)
 
 void NK2ShortHandEdit::initUI()
 {
+    NOAH_VIEW_SCALED(this)
     setName("addhelp");
     setWFlags(getWFlags() | WStyle_ContextHelp);
     clearWFlags(WStyle_Minimize);
@@ -133,7 +135,9 @@ void NK2ShortHandEdit::saveIntervalValue()
     QDataStream stream(&file);
     stream << m_intervalTime;
     file.close();
+#ifndef NOAH_NO_SYNC
     sync();
+#endif
 }
 
 void NK2ShortHandEdit::initIntervalValue()
@@ -159,6 +163,12 @@ void NK2ShortHandEdit::closeEvent(QCloseEvent *e)
 {
     if (m_edited) {
         editSaveFile();
+#ifdef NOAH_HOST_PORT           // not saved after all (取消, or the disk is full): the text was lost
+        if (m_edited) {
+            e->ignore();
+            return;
+        }
+#endif
         m_edited = false;
     }
     e->accept();
@@ -174,8 +184,19 @@ void NK2ShortHandEdit::editSaveFile()
     QMessageBox box(tr("保存文件"), text, QMessageBox::Information, QMessageBox::Yes, QMessageBox::No, 0, this);
     box.setButtonText(QMessageBox::Yes, tr("是"));
     box.setButtonText(QMessageBox::No, tr("否"));
+#ifdef NOAH_HOST_PORT
+    switch (box.exec()) {
+    case QMessageBox::Yes:
+        saveFile();
+        break;
+    case QMessageBox::No:
+        m_edited = false;
+        break;
+    }
+#else
     if (box.exec() == QMessageBox::Yes)
         saveFile();
+#endif
 }
 
 NK2ShortHandEdit::~NK2ShortHandEdit()
@@ -231,16 +252,29 @@ void NK2ShortHandEdit::saveFile()
     NK2RenFileDlg *dialog = new NK2RenFileDlg(name, this, "rename file dialog", true, 0, true);
     if (dialog->exec(false) == QDialog::Accepted) {
         QString fileName = dialog->getFileName() + ".shd";
+#ifdef NOAH_HOST_PORT           // the name stays if it fails
+        bool saved = m_pTextView->saveFile(fileName);
+        if (saved)
+            m_fileName = fileName;
+#else
         m_fileName = fileName;
         bool saved = m_pTextView->saveFile(fileName);
+#endif
+#ifndef NOAH_NO_SYNC
         sync();
+#endif
         if (saved) {
+#ifdef NOAH_HOST_PORT           // the list shows the new time of a file saved again
+            emit addFile(fileName);
+            setCaption(tr("编辑--") + fileName.left(fileName.length() - 4));
+#else
             if (!dialog->getFileState())
                 setCaption(tr("编辑--") + fileName.left(fileName.length() - 4));
             else {
                 emit addFile(fileName);
                 setCaption(tr("编辑--") + fileName.left(fileName.length() - 4));
             }
+#endif
         } else {
             QString text = tr("保存文件失败,可能\n由磁盘空间不足引起");
             QMessageBox box(tr("提示"), text, QMessageBox::Information, 0, 0, 0, this);
@@ -248,6 +282,9 @@ void NK2ShortHandEdit::saveFile()
             QTimer::singleShot(2000, &box, SLOT( reject() ));
             box.exec();
         }
+#ifdef NOAH_HOST_PORT           // closing asks again
+        if (saved)
+#endif
         m_edited = false;
     }
     if (dialog)

@@ -81,6 +81,12 @@ int NK2FinaCount::get_TotalCount(QString from, QString to)
     int rows, columns;
     char *sql = sqlite3_mprintf("SELECT OID FROM %q;", FINA_TABLE);
     int r = sqlite3_get_table(ptDBHandle, sql, &table, &rows, &columns, 0);
+#ifdef NOAH_HOST_PORT
+    QValueList<int> ids;        // the records' own numbers: 1..rows misses some after a deletion
+    for (int row = 1; r == SQLITE_OK && row <= rows; row++)
+        ids.append(QString(table[row]).toInt());
+    rows = ids.count();
+#endif
     sqlite3_free(sql);
     sqlite3_free_table(table);
     if (r != SQLITE_OK) {
@@ -97,7 +103,11 @@ int NK2FinaCount::get_TotalCount(QString from, QString to)
     QString sum;
     while (rows > 0) {
         data.clear();
+#ifdef NOAH_HOST_PORT
+        data = NK2FinaListView::getCurRecordData(ids[rows - 1]);
+#else
         data = NK2FinaListView::getCurRecordData(rows);
+#endif
         date = data[1];
         if (date.compare(from) >= 0 && date.compare(to) <= 0) {
             sum = data[2];
@@ -141,6 +151,10 @@ void NK2FinaCount::to_CountRecord()
         m_totalLabel->clear();
         m_totalLabel->setText(tr("超支"));
     }
+#ifdef NOAH_HOST_PORT           // the word of the sum before stayed
+    else
+        m_totalLabel->setText(tr("合计"));
+#endif
     m_in->clear();
     m_out->clear();
     m_total->clear();

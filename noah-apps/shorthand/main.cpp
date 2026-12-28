@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include <stdio.h>
 #include <stdlib.h>
 #include <qtextcodec.h>
@@ -27,6 +28,7 @@ void myMessageOutput(QtMsgType type, const char *msg)
 int main(int argc, char **argv)
 {
     QPEApplication a(argc, argv);
+    NOAH_STAGE(320, 240)
     qInstallMsgHandler(myMessageOutput);
     a.setDefaultCodec(QTextCodec::codecForName("gbk"));
     NK2ShortHand w(0, "mainWindow", 0, true);

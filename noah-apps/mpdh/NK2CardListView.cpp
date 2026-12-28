@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <qregexp.h>
 #include <qheader.h>
 #include <qpe/qpeapplication.h>
@@ -51,10 +52,14 @@ void NK2CardListView::NK2PimDelRecForFull()
         return;
     }
 #endif
+#ifdef NOAH_HOST_PORT           // the card chosen a second ago, not the one marked now
+    unsigned long id = m_deleteId;
+#else
     unsigned long id = currentItem()->text(3).toUInt();
+#endif
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(CARD_DB, CARD_TABLE, id);
-    sqlite3_open(CARD_DB, &ptDBHandle);
+    sqlite3_open(NOAH_PATH_C(CARD_DB), &ptDBHandle);
     if (m_deleting)
         m_deleting->hide();
     emit DataBaseChaged();
@@ -64,6 +69,11 @@ void NK2CardListView::NK2CardDelCurRec()
 {
     if (childCount() == 0)
         return;
+#ifdef NOAH_HOST_PORT           // a second one within the second took the next card, or none: a crash
+    if (!m_deleting->isHidden() || !currentItem())
+        return;
+    m_deleteId = currentItem()->text(3).toUInt();
+#endif
     m_deleting->show();
     QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));
 }
@@ -243,8 +253,10 @@ void NK2CardListView::SaveCardRecord(long id, QValueList<PimRecordCell> &record)
         sqlite3_free(sql);
         if (r != SQLITE_OK)
             showDBErrorMessage(r);
+#ifndef NOAH_HOST_PORT          // sqlite has written it
         else
             system(" cat /proc/jz/ssfdc ");     // makes the driver write its buffers
+#endif
     } else {
         showDBErrorMessage(SQLITE_FULL);
     }

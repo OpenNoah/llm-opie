@@ -1,3 +1,4 @@
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "nk2shorthand.h"
 
 #include <iostream>
@@ -76,6 +77,7 @@ void NK2ShortHand::initFileList()
 
 void NK2ShortHand::initUI()
 {
+    NOAH_VIEW_SCALED(this)
     m_pListView = new QListView(this, "file list");
     m_pListView->setVScrollBarMode(QScrollView::AlwaysOn);
     m_pListView->addColumn(tr("名称"), 146);
@@ -231,14 +233,24 @@ void NK2ShortHand::deleteFile()
         m_pListView->takeItem(item);
         if (!QFile::remove(name))
             qWarning("----NK2Recorder::deletefileBtn():remove file fail!!----");
+#ifndef NOAH_NO_SYNC
         sync();
+#endif
     }
 }
 
 void NK2ShortHand::addFile(QString &fileName)
 {
     QListViewItem *first = m_pListView->firstChild();
+#ifdef NOAH_HOST_PORT           // a file saved again has its line already
+    QListViewItem *item = m_pListView->firstChild();
+    while (item && item->text(0) != fileName)
+        item = item->nextSibling();
+    if (!item)
+        item = new QListViewItem(m_pListView);
+#else
     QListViewItem *item = new QListViewItem(m_pListView);
+#endif
     QFileInfo info(fileName);
     QString name = info.fileName();
     QDate date = info.lastModified().date();

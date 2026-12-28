@@ -1,3 +1,4 @@
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "nk2shorthandbrower.h"
 
 #include <iostream>
@@ -15,6 +16,7 @@ void NK2ShortHandBrower::deletefile()
 
 void NK2ShortHandBrower::initUI()
 {
+    NOAH_VIEW_SCALED(this)
     m_command = 0;
     m_pTextView = new NK2ShortHandTextView(m_fileName, this, "text brower");
     m_pTextView->setReadOnly(true);

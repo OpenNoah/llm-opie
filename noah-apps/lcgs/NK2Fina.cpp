@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdlib.h>
 #include <qdir.h>
 #include <qfile.h>
@@ -75,13 +76,15 @@ bool NK2Fina::InitDataBase()
                 dir.mkdir(sub);
         } while (pos < len);
     }
-    int r = sqlite3_open(FINA_DB, &ptDBHandle);
+    int r = sqlite3_open(NOAH_PATH_C(FINA_DB), &ptDBHandle);
     if (r == SQLITE_OK)
         r = createDataBase();
     if (r == SQLITE_OK)
         return TRUE;
     showDBErrorMessage(r);
+#ifndef NOAH_HOST_PORT          // deletes all records after any error, as a locked file
     QFile::remove(tr(FINA_DB));
+#endif
     return FALSE;
 }
 

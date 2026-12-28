@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <stdlib.h>
 #include <qtimer.h>
 #include <qimage.h>
@@ -134,13 +135,15 @@ bool NK2Card::InitDataBase()
                 dir.mkdir(sub);
         } while (pos < len);
     }
-    int r = sqlite3_open(CARD_DB, &ptDBHandle);
+    int r = sqlite3_open(NOAH_PATH_C(CARD_DB), &ptDBHandle);
     if (r == SQLITE_OK)
         r = createDataBase();
     if (r == SQLITE_OK)
         return TRUE;
     showDBErrorMessage(r);
+#ifndef NOAH_HOST_PORT          // deletes all cards after any error, as a locked file
     QFile::remove(tr(CARD_DB));
+#endif
     return FALSE;
 }
 

@@ -1,3 +1,4 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
 #include <qlabel.h>
 #include <nk2pimdo.h>
 #include "NK2ScanRec.h"
@@ -83,10 +84,14 @@ void NK2FinaListView::NK2PimDelRecForFull()
         return;
     }
 #endif
+#ifdef NOAH_HOST_PORT           // the record chosen a second ago, not the one marked now
+    unsigned long id = m_deleteId;
+#else
     unsigned long id = currentItem()->text(4).toUInt();
+#endif
     sqlite3_close(ptDBHandle);
     NK2PimDelRecInRam(FINA_DB, FINA_TABLE, id);
-    sqlite3_open(FINA_DB, &ptDBHandle);
+    sqlite3_open(NOAH_PATH_C(FINA_DB), &ptDBHandle);
     if (m_deleting)
         m_deleting->hide();
     emit DataBaseChaged();
@@ -115,8 +120,13 @@ QString NK2FinaListView::formatSumStringForSort(QString sum)
     if (ok) {
         number = QString::number(value, 'f', 2);
         QString zeros("");
+#ifdef NOAH_HOST_PORT           // 12 digits, a point and two more can be typed: such sums came out of order
+        int missing = 15 - number.length();
+        if (missing > 0)
+#else
         int missing = 12 - number.length();
         if (missing != 0)
+#endif
             zeros.fill('0', missing);
         text = zeros + number;
     }
@@ -138,6 +148,11 @@ void NK2FinaListView::NK2FinaDelCurRec()
 {
     if (childCount() == 0)
         return;
+#ifdef NOAH_HOST_PORT           // a second one within the second took the next record, or none: a crash
+    if (!m_deleting->isHidden() || !currentItem())
+        return;
+    m_deleteId = currentItem()->text(4).toUInt();
+#endif
     m_deleting->show();
     QTimer::singleShot(1000, this, SLOT(NK2PimDelRecForFull()));
 }
@@ -208,8 +223,10 @@ void NK2FinaListView::SaveFinaRecord(long id, QValueList<PimRecordCell> &record)
         sqlite3_free(sql);
         if (r != SQLITE_OK)
             showDBErrorMessage(r);
+#ifndef NOAH_NO_SYNC
         else
             sync();
+#endif
     } else {
         showDBErrorMessage(SQLITE_FULL);
     }

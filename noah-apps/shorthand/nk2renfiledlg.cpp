@@ -1,3 +1,4 @@
+#include <qpe/noahstage.h>       // NOAH_STAGE: host builds
 #include "nk2renfiledlg.h"
 
 #include <iostream>
@@ -44,6 +45,7 @@ NK2RenFileDlg::~NK2RenFileDlg()
 
 void NK2RenFileDlg::initUI()
 {
+    NOAH_VIEW_SCALED(this)
     setBackgroundPixmap(QPixmap(PicPath + "save_name.png"));
     m_pLabel = new QLabel(tr("请输入文件名:"), this);
     m_pLabel->setBackgroundOrigin(ParentOrigin);

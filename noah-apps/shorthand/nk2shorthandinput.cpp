@@ -25,6 +25,12 @@ void NK2ShortHandInput::mousePressEvent(QMouseEvent *e)
     m_points[2] = e->pos();
     if (m_pTimer->isActive())
         m_pTimer->stop();
+#ifdef NOAH_HOST_PORT           // a dot: the pen of the device always moves a little, a mouse does not
+    int x = QMAX(0, QMIN(e->x(), INPUT_SIZE - 1));
+    int y = QMAX(0, QMIN(e->y(), INPUT_SIZE - 1));
+    m_font.data[y * WORD_SIZE / INPUT_SIZE] |= 1 << (x * WORD_SIZE / INPUT_SIZE);
+    m_pPainter->fillRect(x - 1, y - 1, 2, 2, QBrush(m_color));
+#endif
 }
 
 void NK2ShortHandInput::mouseMoveEvent(QMouseEvent *e)

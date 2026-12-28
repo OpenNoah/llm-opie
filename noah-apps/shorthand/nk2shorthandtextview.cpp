@@ -1,3 +1,5 @@
+#include <qpe/noahrootfs.h>      // NOAH_PATH_C: host builds
+#include <qpe/noahfileops.h>     // noahRename: host builds
 #include <stdlib.h>
 #include "nk2shorthandtextview.h"
 #include <iostream>
@@ -235,6 +237,14 @@ void NK2ShortHandTextView::curorFlash()
         painter.fillRect(x, y, 2, WORD_SIZE, QBrush(painter.backgroundColor()));
 }
 
+#ifdef NOAH_HOST_PORT           // the vendor's multiplies in 32 bits: 4 GB free are none
+static bool diskIsFull()
+{
+    struct statfs buf;
+    return statfs(NOAH_PATH_C("/mnt/UsrDisk"), &buf) != 0
+           || (unsigned long long)buf.f_bsize * buf.f_bavail < 1024 * 1024;
+}
+#else
 unsigned long GetDiskFreeSize(const char *path)
 {
     struct statfs buf;
@@ -243,6 +253,7 @@ unsigned long GetDiskFreeSize(const char *path)
         return 0;
     return buf.f_bsize * buf.f_bfree;
 }
+#endif
 
 void NK2ShortHandTextView::drawBackLine()
 {
@@ -674,11 +685,36 @@ void NK2ShortHandTextView::addOneLCurorPos()
     }
     char newRow = row + 1;
     char i = col;
+#ifdef NOAH_HOST_PORT
+    // An empty line has no word to look for.  The vendor's search takes the end
+    // of the line above for one, and with 回车 there never came back.
+    while (i > 0 && m_table[newRow][i] == HAND_NONE)
+        i--;
+    if (m_table[newRow][i] == HAND_NONE) {
+        bool ended = m_table[row][HAND_COLS - 1] != HAND_NONE;
+        for (int k = 0; k < HAND_COLS; k++)
+            if (m_table[row][k] == HAND_ENTER)
+                ended = true;
+        if (!ended)
+            return;
+        int num = 0;
+        for (int k = m_curCol; k < HAND_COLS; k++)
+            if (m_table[row][k] != HAND_NONE)
+                num++;
+        eraseCuror();
+        m_curPos += num;
+        m_curCol = 0;
+        m_curRow = newRow;
+        emit sendRowColSignal(newRow, m_curCol);
+        return;
+    }
+#else
     while (m_table[newRow][i] == HAND_NONE) {
         if (i < 0)
             break;
         i--;
     }
+#endif
     switch (m_table[newRow][i]) {
     case HAND_NONE:
         newRow = row;
@@ -806,6 +842,34 @@ void NK2ShortHandTextView::keyPressEvent(QKeyEvent *e)
     }
 }
 
+#ifdef NOAH_HOST_PORT
+// Written beside the old file, which stays until the new one is complete: no
+// commands with the name in them, no copy in /tmp.
+bool NK2ShortHandTextView::saveFile(QString &fileName)
+{
+    if (diskIsFull())
+        return false;
+    QString dir = tr("/mnt/UsrDisk/工具/速记秘书/");
+    QString path = dir + fileName;
+    QString part = dir + ".saving";
+    QFile file(part);
+    if (!file.open(IO_WriteOnly))
+        return false;
+    char head[HEAD_SIZE + 1] = FILE_HEAD;
+    int count = m_wordList.count();
+    bool ok = file.writeBlock(head, HEAD_SIZE) == HEAD_SIZE
+              && file.writeBlock((char *)&count, sizeof(count)) == (int)sizeof(count);
+    for (T_HandFont *font = m_wordList.first(); ok && font; font = m_wordList.next())
+        ok = file.writeBlock((char *)font, sizeof(T_HandFont)) == (int)sizeof(T_HandFont);
+    file.close();
+    if (ok)
+        ok = file.size() == HEAD_SIZE + sizeof(count) + count * sizeof(T_HandFont)
+             && noahRename(part, path) == 0;
+    if (!ok)
+        QFile::remove(part);
+    return ok;
+}
+#else
 bool NK2ShortHandTextView::saveFile(QString &fileName)
 {
     if (GetDiskFreeSize("/mnt/UsrDisk") < 1024 * 1024)
@@ -880,6 +944,7 @@ bool NK2ShortHandTextView::saveFile(QString &fileName)
     }
     return false;
 }
+#endif
 
 void NK2ShortHandTextView::loadFile(QString &fileName)
 {

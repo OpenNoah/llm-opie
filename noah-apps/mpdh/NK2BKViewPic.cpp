@@ -10,8 +10,17 @@ void NK2BKViewPic::showPic()
     m_image.load(m_file);
     m_width = m_image.width();
     m_height = m_image.height();
+#ifdef NOAH_HOST_PORT           // keeps the picture's shape
+    if (m_width > 320 || m_height > 214) {
+        if (m_width * 214 > m_height * 320)
+            m_image = m_image.smoothScale(320, QMAX(1, m_height * 320 / m_width));
+        else
+            m_image = m_image.smoothScale(QMAX(1, m_width * 214 / m_height), 214);
+    }
+#else
     if (m_width > 320 || m_height > 214)
         m_image = m_image.smoothScale(320, 214);
+#endif
     if (m_image.isNull()) {
         m_label->setText(tr("图片装载失败！\n可能图片太大！"));
     } else {

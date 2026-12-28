@@ -49,6 +49,9 @@ private:
     QHeader *m_header;
     bool m_ascending;
     QLabel *m_deleting;
+#ifdef NOAH_HOST_PORT
+    unsigned long m_deleteId;
+#endif
 };
 
 #endif
