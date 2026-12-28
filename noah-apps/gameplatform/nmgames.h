@@ -10,7 +10,12 @@ class NMWaiter;
 class QListBoxItem;
 
 // The two programs differ in the folder, in the kinds of files and in the player only.
-#ifdef SFC_GAMES
+#ifdef ARCADE_GAMES                     // host builds only: in place of the vendor's mame
+#define GAMES_NAME "街机大全"
+#define GAMES_FILES "*.zip;*.7z"
+#define u_home arcade_u_home
+#define sd_home arcade_sd_home
+#elif defined(SFC_GAMES)
 #define GAMES_NAME "模拟天堂16"
 #define GAMES_FILES "*.zip;*.smc;*.058"
 #define u_home sfc_u_home

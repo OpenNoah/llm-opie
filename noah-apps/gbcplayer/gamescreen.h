@@ -23,6 +23,9 @@ public:
     /* the picture, w * h pixels 0xRRGGBB without gaps */
     uint *bits() { return m_bits.data(); }
     void showPicture();
+    /* The game's picture has another size now, or another shape: shape is
+     * its width / height on the screen, 0 for square pixels */
+    void setPicture(int w, int h, double shape = 0);
     /* Lets the game run, once the application's event loop does */
     void start();
 
@@ -37,6 +40,8 @@ protected:
     /* One of the keys below went down or up */
     enum Key { None, Up, Down, Left, Right, A, B, Select, Start };
     virtual void key(Key k, bool down) = 0;
+    /* Any other key, for players with more buttons; 0: all are up */
+    virtual void otherKey(int, bool) {}
     /* S and L (libqpe takes most function keys) */
     virtual void saveState() = 0;
     virtual void loadState() = 0;
@@ -58,7 +63,10 @@ private:
     void change(int qtKey, bool down);
     void point(QMouseEvent *e, bool down);
 
-    const int m_w, m_h;
+    void place();
+
+    int m_w, m_h;
+    double m_shape;
     const bool m_f9IsA;
     QArray<uint> m_bits;
     QImage m_image;             /* enlarged, of the size of m_area */

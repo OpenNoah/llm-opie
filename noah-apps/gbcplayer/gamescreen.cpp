@@ -13,7 +13,7 @@ extern bool noah_qws_rootless();        // libqte
 
 GameScreen::GameScreen(const QString &title, int w, int h, int zoom, bool f9IsA)
     : QWidget(0, "GameScreen", WType_TopLevel | WResizeNoErase | WRepaintNoErase),
-      m_w(w), m_h(h), m_f9IsA(f9IsA), m_bits(w * h), m_timer(0), m_started(false)
+      m_w(w), m_h(h), m_shape((double)w / h), m_f9IsA(f9IsA), m_bits(w * h), m_timer(0), m_started(false)
 {
     m_bits.fill(0);
     memset(m_down, 0, sizeof(m_down));
@@ -84,13 +84,32 @@ void GameScreen::showPicture()
         bitBlt(this, m_area.topLeft(), &m_pixmap);
 }
 
+void GameScreen::setPicture(int w, int h, double shape)
+{
+    if (shape <= 0)
+        shape = (double)w / h;
+    if (w == m_w && h == m_h && shape == m_shape)
+        return;
+    m_w = w;
+    m_h = h;
+    m_shape = shape;
+    m_bits.resize(w * h);
+    m_bits.fill(0);
+    place();
+}
+
 void GameScreen::resizeEvent(QResizeEvent *)
 {
+    place();
+}
+
+void GameScreen::place()
+{
     int w = width(), h = height();
-    if (w * m_h > h * m_w)
-        w = h * m_w / m_h;
+    if (w > h * m_shape)
+        w = (int)(h * m_shape + 0.5);
     else
-        h = w * m_h / m_w;
+        h = (int)(w / m_shape + 0.5);
     w = QMAX(w, 1);
     h = QMAX(h, 1);
     m_area = QRect((width() - w) / 2, (height() - h) / 2, w, h);
@@ -133,6 +152,8 @@ void GameScreen::change(int qtKey, bool down)
     case Key_Return:
     case Key_Enter:     k = Start; break;
     }
+    if (k == None)
+        otherKey(qtKey, down);
     if (k == None || (!down && m_down[k] != qtKey))
         return;
     m_down[k] = down ? qtKey : 0;
@@ -200,6 +221,7 @@ void GameScreen::focusOutEvent(QFocusEvent *)
             m_down[k] = 0;
             key((Key)k, false);
         }
+    otherKey(0, false);
 }
 
 static double seconds()

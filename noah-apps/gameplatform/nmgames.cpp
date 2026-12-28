@@ -261,6 +261,11 @@ void NMGames::Play(QListBoxItem *item)
     if (index < 0)
         return;                         // vendor bug: reads before the text
 #endif
+#ifdef ARCADE_GAMES
+    if (!noahLaunch("mameplayer", QTextCodec::codecForName("gbk")->toUnicode(it.data().latin1())))
+        noahNotSupported(this);
+    return;
+#endif
     if (strcasecmp(text.latin1() + index, ".nes") == 0) {
         printf("\n game type = .nes \n");
         lnk = AppLnk(QPEApplication::qpeDir() + "apps2/undisplay/nesplayer.desktop");
@@ -475,12 +480,18 @@ void NMGames::SearchingLesson(const char *path)
 #ifdef NOAH_HOST_PORT
     QTextCodec *codec = QTextCodec::codecForName("gbk");
     const QString dir = codec->toUnicode(path);
-#ifdef SFC_GAMES
-    const char *const patterns[] = { "*.[sS][mM][cC]", "*.058", "*.[sS][fF][cC]", "*.[fF][iI][gG]", 0 };
+#ifdef ARCADE_GAMES
+    const char *const patterns[] = { "*.[zZ][iI][pP]", "*.7[zZ]", 0 };
+#elif defined(SFC_GAMES)
+    // vendor bug: .zip can be added by hand, but is not searched for
+    const char *const patterns[] = { "*.[zZ][iI][pP]", "*.[sS][mM][cC]", "*.058", "*.[sS][fF][cC]", "*.[fF][iI][gG]", 0 };
 #else
     const char *const patterns[] = { "*.[nN][eE][sS]", "*.[gG][bB][cC]", "*.[gG][bB]", 0 };
 #endif
+    const bool own = strstr(path, GAMES_DIR) != 0;
     for (int i = 0; patterns[i]; i++) {
+        if (strchr(patterns[i], 'z') && !own)
+            continue;                   // archives elsewhere are not games
         QStringList found = noahFind(dir, patterns[i]);
         found.sort();
         for (QStringList::Iterator it = found.begin(); it != found.end(); ++it) {
