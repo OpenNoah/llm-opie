@@ -44,21 +44,18 @@ DEPFLAGS  = -MMD -MP
 
 # Source files in the vendor's link order (the order of their code in the vendor's .text).
 # The VL* framework files keep VLE's split.
-NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
+NK2GROUPS = nk2window nk2public nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel vlcolordialog \
-            vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
+            vlnoteedit vlfile vlmainwnd vlpkgbrowser vldeps vlfilebrowser vlinstructor \
             ctextedit crichtext vlkeyboardpanel vllineedit
-UTENSILGROUPS = vlputensil vlpvessel vlpruler vlpbalance vlpspringbalance vlpgraduatedflask vlpthermometer vlpmercurybaro vlpliquidpiez vlpstopwatch vlplever vlpgrapnel vlppulleygroup vlpalcoholburner vlphobdais \
+UTENSILGROUPS = vlputensil vlpvessel vlpruler vlpbalance vlpspringbalance vlpgraduatedflask vlpthermometer vlpmercurybaro vlpliquidpiez vlpstopwatch vlplever vlppulleygroup vlpgrapnel vlpbeaker vlpoverflowcup vlpalcoholburner vlphobdais \
             vlpwood vlpstone vlpmovingobject vlpfireballon vlppigboat vlptempcard vlpnote vlppicture \
-            vlppoisebox vlppoise vlpfoam vlptable vlptinsel \
-            vlpbeaker vlpoverflowcup vlptools vlpbuble
+            vlppoisebox vlppoise vlpfoam vlptable vlptinsel
 EDITGROUPS = vlpliangtong vlpshaobei vlpyishuibei vlptiejiatai vlpmukuai vlpshitou vlpreqiqiu vlpyundong vlphualun vlpzhongwu vlpchoicehualun vlplabsetdialog vlptupian vlpnoteedit vlpwenduka vlpqianshuiting vlpgouma
-VLPGROUPS = main vlpmainwindow vlpcanvasview vlptoolbox vlploadpixmap vlpglobal
+VLPGROUPS = main vlfree vlpmainwindow vlploadpixmap vlpcanvasview vlptoolbox vlptools vlpbuble
 GROUPS    = $(NK2GROUPS) $(VLGROUPS) $(UTENSILGROUPS) $(EDITGROUPS) $(VLPGROUPS)
-# After the moc units.
-TAILGROUPS = vlfree
 
 # As in the vendor binary every moc output is a separate unit (moc_<name>.cpp), linked after
 # the application's units.
@@ -75,8 +72,7 @@ ifeq ($(PARTIAL),1)
 LINKMODE  = -Wl,--warn-unresolved-symbols
 endif
 
-OBJS   = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCUNITS))) \
-         $(addsuffix .o,$(TAILGROUPS))
+OBJS   = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCUNITS)))
 DEPS   = $(OBJS:.o=.d)
 
 # NEEDED order matches the vendor binary.

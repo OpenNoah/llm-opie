@@ -49,14 +49,14 @@ DEPFLAGS  = -MMD -MP
 #     windows, VLMFlashData);
 #   vlcrypt, vlmath, vlpainter, vlstorage, the colour family, VLNoteEdit, the file/recent/
 #     mount layer, VLMainWnd, the package and file browsers, VLInstructor, CTextEdit, CRichText;
-#   main, VLMMainWindow, VLMCanvasView, VLMToolBox, VLMCoordScaleSetupDlg, VLMDraw (with the
+#   main, VLMMainWindow, vlmLoadPixmap, VLMCanvasView, VLMToolBox, VLMCoordScaleSetupDlg, VLMDraw (with the
 #     Draw_* free functions), VLMPositionSetWnd, VLMPainter, VLMCoordItem, the path globals
 #     with showMainWindow/createDefautDir (vlfree), VLMRealTimeSetup/Data, the program
-#     interpreter (VLE's vlcal);
+#     interpreter (VLE's vlcal), find_ct;
 #   the moc outputs (compiled as separate units);
 #   the simulation kernel (kernel, deal_*, f_*).
 # The VL* framework files keep VLE's split.
-NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
+NK2GROUPS = nk2window nk2public nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar \
             vlkeyboardpanel vllineedit
@@ -66,10 +66,10 @@ VLMWINGROUPS = vlmvariantwnd vlmvarianteditwnd vlmprogramwnd \
             vlmrelatedvarb vlmbaseattr vlmcurvesetup vlmvarbcurve vlmcurvewnd \
             vlmdistancesetup vlmanglesetup vlmobjectpara vlmfuzhupara vlmflashdata
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel vlcolordialog \
-            vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
+            vlnoteedit vlfile vlmainwnd vlpkgbrowser vldeps vlfilebrowser vlinstructor \
             ctextedit crichtext
-VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
-            vlmrealtimesetup vlmrealtimedata vlmcal
+VLMGROUPS = main vlmmainwindow vlmloadpixmap vlmcanvasview vlmtoolbox vlmcoordscalesetupdlg vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
+            vlmrealtimesetup vlmrealtimedata vlmcal vlmtrack
 GROUPS    = $(NK2GROUPS) $(VLMWINGROUPS) $(VLGROUPS) $(VLMGROUPS)
 # After the moc units: the simulation kernel and model globals.
 TAILGROUPS = vlmkernel

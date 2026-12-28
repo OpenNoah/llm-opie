@@ -40,7 +40,7 @@ INCPATH   = -I. -I$(OPIEINC) -I$(QTINC) -I$(LIBINC) -I$(NMLIB)
 DEPFLAGS  = -MMD -MP
 
 # Source files in the vendor's link order (the order of their code in the vendor's .text).
-GROUPS    = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog nk2config \
+GROUPS    = nk2window nk2public nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog nk2config \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar vlcrypt vlmath vlpainter \
             vlstorage vlcolorlabel vlcolordialog vlnoteedit vletablabel \

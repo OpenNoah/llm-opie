@@ -513,31 +513,6 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
                                              + the three QString derefs —
                                              the implicit body is equivalent */
 
-extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = $OPIEDIR "/pics/np1000/VLE/" */
-
-QPixmap vlmLoadPixmap(const QString& name)
-{
-    /* the vendor's shape: one local path, one pixmap returned by NRVO
-     * (2026-12-18) */
-    QString path(name);
-    QPixmap pm(path, 0, QPixmap::Auto);
-    if (pm.isNull()) {
-        path = PICS_PATH + name + ".png";   /* Qt's inline operator+(QString, const char*) */
-        pm.load(path, 0, QPixmap::Auto);
-    }
-    return pm;
-}
-
-/* An icon set: name, name_clk (active), name_gry (disabled). Nobody calls it, the name is ours. */
-QIconSet vlmLoadIconSet(const QString& name)
-{
-    QIconSet set;
-    set.setPixmap(vlmLoadPixmap(name), QIconSet::Automatic, QIconSet::Normal);
-    set.setPixmap(vlmLoadPixmap(name + "_clk"), QIconSet::Automatic, QIconSet::Active);
-    set.setPixmap(vlmLoadPixmap(name + "_gry"), QIconSet::Automatic, QIconSet::Disabled);
-    return set;
-}
-
 
 /* ------------------------------------------------------------------ */
 /* tagRubric::tagRubric @0x4e4dcc (1148 B; added 2026-12-18): the five
