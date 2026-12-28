@@ -146,6 +146,9 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
 
 void NK2SearchFileDialog::stop()
 {
+#ifdef NK2_CAS
+    printf("void NK2SearchFileDialog::stop(void)\n");
+#endif
     setExitState(T_STOP);
     close();
 }

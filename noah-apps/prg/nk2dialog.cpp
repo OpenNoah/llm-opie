@@ -10,6 +10,9 @@
 #include <qwsmanager_qws.h>
 #include <qpe/global.h>
 #include <string.h>
+#ifdef NK2_CAS
+#include <iostream>
+#endif
 
 // Vendor: a file static that nothing uses (six spaces), as in nk2window.cpp.
 static QString s_blank("  ");
@@ -34,11 +37,23 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
 {
     if (!e)
         return;
+#ifdef NK2_CAS
+    switch (e->key()) {
+    case Key_Menu:
+        return;
+    case Key_Escape:
+    case Key_Return:
+        close(FALSE);
+        if (m_flags & 0x40)
+            qApp->quit();
+    }
+#else
     if (e->key() == Key_Escape || e->key() == Key_Return) {
         close(FALSE);
         if (m_flags & 0x40)
             qApp->quit();
     }
+#endif
     QDialog::keyPressEvent(e);
 }
 
@@ -80,7 +95,9 @@ void NK2Dialog::initUI()
             this, SLOT(titleBarChildRemoved(QWidget *)));
     m_customBar->setCanAddCustom(0);
     QTimer::singleShot(50, this, SLOT(repaintTitleBar()));
+#ifndef NK2_CAS
     clearWFlags(WStyle_ContextHelp);
+#endif
 }
 
 int NK2Dialog::exec()

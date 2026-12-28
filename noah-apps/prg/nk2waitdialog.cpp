@@ -26,8 +26,13 @@ void NK2WaitDialog::start()
     }
     show();
     qApp->installEventFilter(this);
+#ifdef NK2_CAS
+    m_stepTimer->start(100, TRUE);
+    m_timeoutTimer->start(1000, TRUE);
+#else
     m_stepTimer->start(50, TRUE);
     m_timeoutTimer->start(180000, TRUE);
+#endif
 }
 
 void NK2WaitDialog::stop()
@@ -40,19 +45,25 @@ void NK2WaitDialog::stop()
     hide();
 }
 
+#ifdef NK2_CAS
+#define WAIT_DOTS 6
+#else
+#define WAIT_DOTS 3
+#endif
+
 void NK2WaitDialog::paintEvent(QPaintEvent *e)
 {
     if (!e)
         return;
     QFrame::paintEvent(e);
-    // The text in the middle, with room for the three dots
+    // The text in the middle, with room for the dots
     QRect r = e->rect();
     QPixmap pm(r.size());
     pm.fill(this, r.left(), r.top());
     QPainter p(&pm);
     p.translate(-r.left(), -r.top());
     QFontMetrics fm(font());
-    int textWidth = fm.width(m_text) + fm.width(".") * (3 - m_step);
+    int textWidth = fm.width(m_text) + fm.width(".") * (WAIT_DOTS - m_step);
     int h = fm.height();
     int x = (192 - textWidth) / 2;
     int y = h + (56 - h) / 2;
@@ -79,8 +90,13 @@ NK2WaitDialog::~NK2WaitDialog()
 
 void NK2WaitDialog::procOneStep()
 {
+#ifdef NK2_CAS
+    m_step = 1;
+    m_text += QString(".");
+#else
     m_step = 3;
     m_text += QString("...");
+#endif
     update();
     qApp->processEvents();
 }

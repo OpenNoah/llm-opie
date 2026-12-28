@@ -55,6 +55,16 @@
 # define NO_LINE_WIDGET
 #endif
 
+// vendor: the first state of this class (cas) edits a cell in a QLineEdit, as Qt does, the later one (prg) in a
+// QMultiLineEdit
+#ifdef CCQ_LINE_EDIT
+typedef QLineEdit Editor;
+#define EDITOR "QLineEdit"
+#else
+typedef QMultiLineEdit Editor;
+#define EDITOR "QMultiLineEdit"
+#endif
+
 #ifdef QT_KEYPAD_MODE
 extern bool qt_singleFocusWidget(const QWidget *in);
 extern bool qt_modalEditingEnabled;
@@ -354,9 +364,15 @@ void CCQTableItem::paint( QPainter *p, const QColorGroup &cg,
 
 QWidget *CCQTableItem::createEditor() const
 {
+#ifdef CCQ_LINE_EDIT
+    QLineEdit *e = new QLineEdit( table()->viewport() );
+    e->setInputMethodEnable( FALSE );	// vendor
+    e->setFrame( FALSE );
+#else
     // vendor: a multi line editor
     QMultiLineEdit *e = new QMultiLineEdit( table()->viewport() );
     e->setDefInputMethods( 7, 1 );
+#endif
     e->setText( text() );
     return e;
 }
@@ -373,8 +389,8 @@ QWidget *CCQTableItem::createEditor() const
 
 void CCQTableItem::setContentFromEditor( QWidget *w )
 {
-    if ( w && w->inherits( "QMultiLineEdit" ) )
-	setText( ( (QMultiLineEdit*)w )->text() );
+    if ( w && w->inherits( EDITOR ) )
+	setText( ( (Editor*)w )->text() );
 }
 
 /*!  The alignment function returns how the contents of the cell are
@@ -772,7 +788,9 @@ CCQTable::CCQTable( int numRows, int numCols, QWidget *parent, const char *name 
 
 void CCQTable::init( int rows, int cols )
 {
+#ifndef CCQ_LINE_EDIT
     setBackgroundColor( white );	// vendor
+#endif
     d = new QTablePrivate();
     setSorting( FALSE );
 
@@ -844,7 +862,9 @@ void CCQTable::init( int rows, int cols )
     edMode = NotEditing;
     editRow = editCol = -1;
 
+#ifndef CCQ_LINE_EDIT
     QPEApplication::grabKeyboard();	// vendor
+#endif
     installEventFilter( this );
 
     // Initial size
@@ -1428,6 +1448,10 @@ void CCQTable::setText( int row, int col, const QString &text )
         itm->setText( text );
         updateCell( row, col );
     } else {
+#ifdef CCQ_LINE_EDIT
+        CCQTableItem *i = new CCQTableItem( this, CCQTableItem::WhenCurrent, text, QPixmap() );
+        setItem( row, col, i );
+#else
         if ( row % 2 == 0 ) {
             CCQTableItem *i = new CCQTableItem( this, CCQTableItem::WhenCurrent, text, QPixmap() );
             setItem( row, col, i );
@@ -1435,6 +1459,7 @@ void CCQTable::setText( int row, int col, const QString &text )
             CCQTableItem *i = new CCQTableItem( this, CCQTableItem::Never, text, QPixmap() );
             setItem( row, col, i );
         }
+#endif
     }
 }
 
@@ -2416,9 +2441,11 @@ static bool inUpdateGeometries = FALSE;
 /*!  This function updates the geometries of the left and top header.
 */
 
+#ifndef CCQ_LINE_EDIT
 void CCQTable::editorTextChanged()
 {
 }
+#endif
 
 void CCQTable::updateGeometries()
 {
@@ -2724,9 +2751,16 @@ QWidget *CCQTable::createEditor( int row, int col, bool initFromCell ) const
 
     // no contents in the cell yet, so open the default editor
     if ( !e ) {
+#ifdef CCQ_LINE_EDIT
+	e = new QLineEdit( viewport() );
+	( (QLineEdit*)e )->setFrame( FALSE );
+#else
 	e = new QMultiLineEdit( viewport() );	// vendor: a multi line editor
+#endif
     }
+#ifndef CCQ_LINE_EDIT
     connect( e, SIGNAL( textChanged() ), this, SLOT( editorTextChanged() ) );	// vendor
+#endif
 
     return e;
 }
@@ -2846,8 +2880,8 @@ void CCQTable::setCellContentFromEditor( int row, int col )
     if ( !editor )
 	return;
     clearCell( row, col );
-    if ( editor->inherits( "QMultiLineEdit" ) )
-	setText( row, col, ( (QMultiLineEdit*)editor )->text() );
+    if ( editor->inherits( EDITOR ) )
+	setText( row, col, ( (Editor*)editor )->text() );
 }
 
 /*!  Returns wheather the user is just editing a cell, which is not in

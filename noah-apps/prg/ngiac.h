@@ -1,7 +1,7 @@
 #ifndef NGIAC_H
 #define NGIAC_H
 
-// The part of libngiac.so and libxcas.so that prg uses: Giac 0.8.1 with the vendor's changes (printforparse and
+// The part of libngiac.so and libxcas.so that prg and cas use: Giac 0.8.1 with the vendor's changes (printforparse and
 // printforlog are not in the public version). Names and types are those of the libraries' symbols; the layout of gen
 // is that of Giac 0.7.1, checked against the code. np1501/notes/62-tools.md, section prg.
 
@@ -42,6 +42,7 @@ public:
     ~gen();
     gen &operator=(const gen &g);
     std::string print() const;
+    std::string print(const context *contextptr) const;
 };
 
 typedef std::vector<gen> vecteur;
@@ -61,6 +62,8 @@ bool &complex_mode(const context *contextptr);
 void complex_mode(bool b, const context *contextptr);
 void withsqrt(bool b, const context *contextptr);
 bool is_context_busy(const context *contextptr);
+void kill_thread(bool b, const context *contextptr);
+std::string gen2tex(const gen &e, const context *contextptr);
 void ctrl_c_signal_handler(int signum);
 std::string read_env(const context *contextptr, bool verbose = true);
 

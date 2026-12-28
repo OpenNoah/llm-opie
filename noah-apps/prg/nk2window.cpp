@@ -88,11 +88,23 @@ void NK2Window::keyPressEvent(QKeyEvent *e)
 {
     if (!e)
         return;
+#ifdef NK2_CAS
+    switch (e->key()) {
+    case Key_Menu:
+        return;
+    case Key_Escape:
+    case Key_Return:
+        close(FALSE);
+        if (m_flags & 0x40)
+            qApp->quit();
+    }
+#else
     if (e->key() == Key_Escape || e->key() == Key_Return) {
         close(FALSE);
         if (m_flags & 0x40)
             qApp->quit();
     }
+#endif
     NMQWidget::keyPressEvent(e);
 }
 

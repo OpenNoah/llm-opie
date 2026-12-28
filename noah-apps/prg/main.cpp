@@ -4,7 +4,9 @@
 #include <qtextcodec.h>
 #include <qtranslator.h>
 
+#ifndef NK2_CAS
 #include <iostream>
+#endif
 
 #include "ccmainwindow.h"
 

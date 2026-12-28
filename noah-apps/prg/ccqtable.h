@@ -264,7 +264,9 @@ public slots:
     void clearSelection( bool repaint = TRUE );
     virtual void setColumnMovingEnabled( bool b );
     virtual void setRowMovingEnabled( bool b );
+#ifndef CCQ_LINE_EDIT
     virtual void editorTextChanged();	// vendor: the text of the open editor has changed
+#endif
 
 protected:
     void drawContents( QPainter *p, int cx, int cy, int cw, int ch );
