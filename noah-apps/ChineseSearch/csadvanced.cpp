@@ -152,3 +152,18 @@ void CSAdvanced::keyPressEvent(QKeyEvent *e)
     }
     NK2Window::keyPressEvent(e);
 }
+
+#ifdef NOAH_HOST_RESIZE
+void CSAdvanced::resizeEvent(QResizeEvent *e)
+{
+    const QPoint d((width() - 320) / 2, 0);
+    const QPixmap bg = hbBackground(QString("bg_advanced"), width(), height());
+    m_frame->setBackgroundPixmap(bg);
+    m_btnSearch->setBackgroundPixmap(bg);
+    m_name->move(s_nameRect.topLeft() + d);
+    m_isbn->move(s_isbnRect.topLeft() + d);
+    m_text->move(s_textRect.topLeft() + d);
+    m_btnSearch->move(s_btnSearchPos + d);
+    NK2Window::resizeEvent(e);
+}
+#endif

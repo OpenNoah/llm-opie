@@ -42,6 +42,11 @@ static inline void warnExit(int code)
 
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    extern bool noahReturnIsEnter;      // libqpe: Return is the device's OK key
+    noahReturnIsEnter = true;
+#endif
+#ifndef HB_NO_DECODE_GATE       // as in HandBookcase
     char buf[56];       // 48 used (the vendor's frame has room for 53 to 56)
     int code;
     char *p;            // keeps s_checkExpect in .data, as the vendor has it
@@ -63,6 +68,7 @@ bad:
         warnExit(code);
     }
     puts("cmp ok");
+#endif
     {
         QPEApplication app(argc, argv, QApplication::GuiClient);
 

@@ -18,6 +18,10 @@ extern QString g_strBookmarkName;
 
 QPixmap csLoadPixmap(const QString &path, const QString &name);
 QPixmap csLoadPixmap(const QString &name);          // from CS_PICS_PATH
+#ifdef NOAH_HOST_RESIZE
+// See ../HandBookcase/hbpublic.h
+QPixmap hbBackground(const QString &name, int w, int h);
+#endif
 QIconSet csLoadIconSet(const QString &path, const QString &name);
 
 #endif

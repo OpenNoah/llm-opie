@@ -1,6 +1,9 @@
 // CSMainWindow (see csmainwindow.h).
 
 #include "csmainwindow.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include <qlistbox.h>
 #include <qregexp.h>
 #include <qtextcodec.h>
@@ -43,6 +46,17 @@ void CSMainWindow::resizeEvent(QResizeEvent *e)
     m_btnAdvanced->update();
     m_btnViewMenu->update();
     m_btnBookmark->update();
+#ifdef NOAH_HOST_RESIZE
+    const QPoint d((width() - 320) / 2, 0);
+    setBackgroundPixmap(hbBackground(QString("background"), width(), height()));
+    m_btnSearch->move(s_btnSearchPos + d);
+    m_btnAdvanced->move(s_btnAdvancedPos + d);
+    m_btnViewMenu->move(s_btnViewMenuPos + d);
+    m_btnBookmark->move(s_btnBookmarkPos + d);
+    m_input->move(s_inputRect.topLeft() + d);
+    m_btnDown->move(s_btnDownRect.topLeft() + d);
+    m_list->move(s_listRect.topLeft() + d);
+#endif
     NK2Window::resizeEvent(e);
 }
 
@@ -164,7 +178,9 @@ void CSMainWindow::saveConfig()
         list += m_history[i] + "\t";
     cfg.writeEntry(s_keyKeywordList, list);
     cfg.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void CSMainWindow::initUI()
@@ -243,6 +259,11 @@ void CSMainWindow::procHelp()
                                    QTextCodec::codecForName("GBK")->toUnicode("未发现演示文件！"));
         return;
     }
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(pack),
+               QString("%1 %2 0").arg(item.offset).arg(item.size));
+    return;
+#endif
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);

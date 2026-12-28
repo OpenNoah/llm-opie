@@ -38,3 +38,8 @@ QIconSet csLoadIconSet(const QString &name)
 {
     return csLoadIconSet(CS_PICS_PATH, name);
 }
+
+#ifdef NOAH_HOST_RESIZE
+#define hbLoadPixmap csLoadPixmap
+#include "hbbackground.h"
+#endif

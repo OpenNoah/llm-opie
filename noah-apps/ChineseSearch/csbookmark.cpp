@@ -47,7 +47,9 @@ void CSBookmark::procDelete()
             m_list->setSelected(above, true);
     }
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void CSBookmark::procClear()
@@ -63,7 +65,9 @@ void CSBookmark::procClear()
         m_list->clear();
     }
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void CSBookmark::initTitleWidgets()
@@ -204,7 +208,9 @@ int CSBookmark::add(tagFileItemStruct item, const QString &name, ulong pos, ulon
         cfg->removeEntry(keys.last());
     cfg->writeEntry(name, QString("%1\t%2").arg(pos).arg(fontSize));
     cfg->write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
     if (!s_pWindow)
         delete cfg;
     else
@@ -257,6 +263,10 @@ void CSBookmark::procItemClicked(QListViewItem *item)
     }
     QString value = item->text(1);
     QStringList parts = QStringList::split('\t', value);
+#ifndef __mips__
+    if (parts.count() < 2)          // vendor: not looked at
+        return;
+#endif
     ulong pos = parts[0].toUInt();
     ulong fontSize = parts[1].toUInt();
     if (m_file.offset != (nk2_ulong32)-1) {
