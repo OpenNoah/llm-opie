@@ -34,6 +34,17 @@
 
 int columnwidth = 280;
 
+#ifdef NOAH_HOST_PORT
+// The text of a file: Config::write() saves UTF-8, others may have GBK. Vendor: takes the bytes as Latin-1, so Chinese
+// that was saved is not read back.
+static QString hostText(const QByteArray &data)
+{
+    const QCString bytes(data.data(), data.size() + 1);
+    const QString text = QString::fromUtf8(bytes);
+    return text.utf8() == bytes ? text : QTextCodec::codecForName("GBK")->toUnicode(bytes);
+}
+#endif
+
 #define PRG_DIR "/mnt/UsrDisk/数学/函数编程/"
 
 static QString prgDir(QTextCodec::codecForName("GBK")->toUnicode(PRG_DIR));
@@ -202,6 +213,9 @@ void CCMainWindow::procOpen(bool direct, QString file)
                 QString item;
                 QFile f(name);
                 if (f.open(IO_ReadOnly)) {
+#ifdef NOAH_HOST_PORT
+                    text = hostText(f.readAll());
+#else
                     char buf[513];
                     int n = f.readBlock(buf, 512);
 #ifndef __mips__
@@ -219,6 +233,7 @@ void CCMainWindow::procOpen(bool direct, QString file)
                         buf[n] = 0;
                         text += QString(buf);
                     }
+#endif
                     int from = text.find("~", 0);
                     if (from > 0) {
                         int to = 1;
@@ -261,6 +276,9 @@ void CCMainWindow::procOpen(bool direct, QString file)
             QString item;
             QFile f(QTextCodec::codecForName("GBK")->toUnicode(file.latin1()));
             if (f.open(IO_ReadOnly)) {
+#ifdef NOAH_HOST_PORT
+                text = hostText(f.readAll());
+#else
                 char buf[513];
                 int n = f.readBlock(buf, 512);
 #ifndef __mips__
@@ -278,6 +296,7 @@ void CCMainWindow::procOpen(bool direct, QString file)
                     buf[n] = 0;
                     text += QString(buf);
                 }
+#endif
                 int from = text.find("~", 0);
                 if (from > 0) {
                     int to = 1;
