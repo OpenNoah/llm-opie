@@ -1,0 +1,46 @@
+/* XPM: private, public and protected methods */
+static char *private_xpm[] = {
+"8 8 4 1",
+"a c #800000",
+". c None",
+"b c #c00000",
+"# c #ff0000",
+"...#####",
+"..#####a",
+".#####aa",
+"bbbbbaaa",
+"bbbbbaaa",
+"bbbbbaa.",
+"bbbbba..",
+"bbbbb..."
+};
+static char *public_xpm[] = {
+"8 8 4 1",
+"a c #008000",
+"# c #00ff00",
+". c None",
+"b c #00c000",
+"...#####",
+"..#####a",
+".#####aa",
+"bbbbbaaa",
+"bbbbbaaa",
+"bbbbbaa.",
+"bbbbba..",
+"bbbbb..."
+};
+static char *protected_xpm[] = {
+"8 8 4 1",
+"b c #c0c000",
+"a c #808000",
+"# c #ffff00",
+". c None",
+"...#####",
+"..#####a",
+".#####aa",
+"bbbbbaaa",
+"bbbbbaaa",
+"bbbbbaa.",
+"bbbbba..",
+"bbbbb..."
+};

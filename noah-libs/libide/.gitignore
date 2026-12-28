@@ -1,0 +1,9 @@
+*.o
+*.d
+*.moc
+moc_*.cpp
+libide.so*
+needed.*
+imports.*
+exports.*
+.paths-*

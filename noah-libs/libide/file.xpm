@@ -1,0 +1,19 @@
+/* XPM */
+static char *file_xpm[] = {
+"10 11 4 1",
+". c #000000",
+"# c #151515",
+"b c #0000ff",
+"a c #ffffff",
+".########.",
+".aaaaaaaa.",
+".aba..a.a.",
+".aaaaaaaa.",
+".a...a..a.",
+".aaaaaaaa.",
+".abba...a.",
+".a.aaaaaa.",
+".aaa..a.a.",
+".a.aaaaaa.",
+".########."
+};

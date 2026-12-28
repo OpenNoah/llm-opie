@@ -6,7 +6,7 @@ The texts are not in this repository. They are read from the firmware of the use
 (FIRMWARE: the root of the unpacked file system, as in app.mk), found by their neighbours in .rodata and
 never printed. HEADER is generated; do not commit it.
 Today that is the About box of cnchess (it has an address), the name and the password of the network that
-libipmsg makes, and the networks of the factory in bin/test.
+libipmsg makes, the networks of the factory in bin/test, and two addresses in libide.
 
 For each value NAME the header has NAME and NAME_FOUND (1: from the firmware, 0: placeholder). A value that is
 not found gets its placeholder, and one line says so. HEADER is only written if it changes.
@@ -84,6 +84,13 @@ def octal(value):
     return '"' + ''.join('\\%03o' % c for c in value) + '"'
 
 
+def ide_text(pattern):
+    """lib/libide.so: the part of its About box and of its package text that names a person with an address."""
+    def read(firmware):
+        return octal(only(pattern, rodata(firmware, LIB + 'libide.so'), 'libide.so'))
+    return read
+
+
 def test_login(network, part):
     """bin/test: the networks of the throughput tests (0 to 3) and the ad-hoc network (4); part 0: key, 1: name."""
     def read(firmware):
@@ -107,6 +114,9 @@ VALUES = [
     ('CNCHESS_ABOUT', 'text of the About box, in GBK (cnchess)', cnchess_about, '"cnchess"'),
     ('IPMSG_ESSGROUP', 'name of the network (libipmsg)', text_array(b'g_essgroup'), '"noah"'),
     ('IPMSG_ESSPASSWORD', 'its password (libipmsg)', text_array(b'g_esspassword'), '""'),
+    ('IDE_DEVELOPER', 'who made it, in the About box (libide)',
+     ide_text(rb'(?:^|\0)<br><b>Developed By:</b><br>([^\0]+)<br><br>\0'), '""'),
+    ('IDE_MAINTAINER', 'who looks after a package (libide)', ide_text(rb'\0Maintainer: \0+([^\0]+)\0'), '""'),
     ('TEST_WIFI_KEY', 'key of the four access points (test)', test_login(0, 0), '"0000000000000"'),
     ('TEST_WIFI_AP1', 'their names (test)', test_login(0, 1), '"test1"'),
     ('TEST_WIFI_AP2', 'their names (test)', test_login(1, 1), '"test2"'),
