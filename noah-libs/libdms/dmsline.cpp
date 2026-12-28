@@ -426,6 +426,10 @@ void DMSLine::timerEvent(QTimerEvent *)
 
 bool DMSLine::AdjustExist()
 {
+#ifndef __mips__
+    if (!m_368 || !m_372)       // GDK's lines without points yet
+        return false;
+#endif
     if (!m_368->dmsExist() || !m_372->dmsExist()) {
         if (dmsExist())
             setExist(false);

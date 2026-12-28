@@ -22,4 +22,12 @@ extern GDKMainWindow *g_pMainWindow;
 QPixmap gdkLoadPixmap(const QString &name);
 QIconSet gdkLoadIconSet(const QString &name);
 
+// Where the pictures and drawings of a theme are copied to.
+#ifdef NOAH_HOST_PORT
+const QString &gdkTmp();                // this process's own
+#define GDK_TMP gdkTmp()
+#else
+#define GDK_TMP "/tmp/"
+#endif
+
 #endif

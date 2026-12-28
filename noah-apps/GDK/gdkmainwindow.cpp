@@ -23,6 +23,9 @@
 #include "hbresult.h"
 #include "gdkviewmenu.h"
 #include "gdkfavorites.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QString PLEASE_INPUT_KEYWORD("请输入关键字");
 static QString s_false("FALSE");                    // unused
@@ -332,6 +335,14 @@ void GDKMainWindow::initUI()
     else
         QTimer::singleShot(100, this, SLOT(procDirectPackage()));
     setFocusProxy(m_input);
+#ifdef NOAH_HOST_RESIZE
+    m_packs->setResizeMode(QIconView::Adjust);
+    m_page->add(m_packs, 0, 80, NoahPage::End, NoahPage::End - 20);
+    m_page->add(m_input, 3, 2, NoahPage::End - 66, 24);
+    m_page->add(m_btnDown, NoahPage::End - 66, 1, NoahPage::End - 48, 23);
+    m_page->add(m_btnSearch, NoahPage::End - 45, 1, NoahPage::End - 3, 23);
+    m_page->add(m_list, 2, 25, NoahPage::End - 47, 113);
+#endif
 }
 
 GDKMainWindow::GDKMainWindow(const char *file, QWidget *parent, const char *name)

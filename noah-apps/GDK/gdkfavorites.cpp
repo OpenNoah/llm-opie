@@ -11,6 +11,9 @@
 #include "nk2waitdialog.h"
 #include <qapplication.h>
 #include "gdkfavcontent.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 #define MAX_FAVORITES 12
 #define MAX_LEMMAS 50
@@ -271,6 +274,9 @@ void GDKFavorites::initUI()
     initTitleWidgets();
     m_list = new QListBox(this, 0, 0);
     m_list->setFixedSize(320, 214);
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_list, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     connect(m_list, SIGNAL(selectionChanged()), this, SLOT(procSelectionChanged()));
     connect(m_list, SIGNAL(doubleClicked(QListBoxItem *)), this, SLOT(procListBoxClicked()));
     connect(m_list, SIGNAL(returnPressed(QListBoxItem *)), this, SLOT(procListBoxClicked()));

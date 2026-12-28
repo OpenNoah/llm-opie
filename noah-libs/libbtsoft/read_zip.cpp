@@ -174,6 +174,15 @@ ResultCount read_zip::Search(char *file, wchar_t *text, int mode, int type, int 
         }
         m_open = true;
         free(s);
+#ifndef __mips__
+    } else if (mode == 3 || mode == 5 || mode == 6) {
+        // Not of the vendor's: GDK's searches in the points of knowledge, for which it wants a
+        // libbtsoft_gdk.so that the firmware does not have.  Any of the words, the best first.
+        m_mode = 0;
+        m_titleQuery = QueryParser::parse(text, mode == 3 ? L"da" : mode == 5 ? L"ts" : L"cx", &an);
+        m_hits = m_searcher->search(m_titleQuery);
+        m_open = true;
+#endif
     } else {
         *m_status = 10006;      // the directory and the searcher stay
         return 0;

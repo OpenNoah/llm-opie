@@ -7,6 +7,9 @@
 #include <qregexp.h>
 #include <stdlib.h>
 #include "nk2skinbutton.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nk2noh.h"
 #include "gdkpublic.h"
 
@@ -59,6 +62,9 @@ void GDKAttributeHtml::initUI()
     m_view->setVScrollBarMode(QScrollView::AlwaysOn);
     m_view->setHScrollBarMode(QScrollView::AlwaysOff);
     m_view->setGeometry(0, 0, 320, 214);
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_view, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     bool ok;
     ulong no = parts[last].toULong(&ok);
     QString value("");

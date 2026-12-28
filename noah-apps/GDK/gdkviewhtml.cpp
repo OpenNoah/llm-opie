@@ -6,6 +6,7 @@
 #include <qtextbrowser.h>
 #include <qtextcodec.h>
 #include <qregexp.h>
+#include <qfile.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,9 +77,13 @@ void GDKViewHtml::showEvent(QShowEvent *e)
 
 void GDKViewHtml::RemoveFile(QString file)
 {
+#ifdef NOAH_HOST_PORT
+    QFile::remove(file);
+#else
     char name[100];
     strcpy(name, file.latin1());
     remove(name);
+#endif
 }
 
 QString GDKViewHtml::GetAttrName(QValueListIterator<QCanvasItem *> it, int kind)
@@ -149,7 +154,11 @@ void GDKViewHtml::showImage(bool show, QString file)
                 }
             }
             // RE: vendor: 10 instead of 6: the last four are the first of m_regions, which are 0 by now
+#ifdef __mips__
             for (int i = 0; i < 10; i++) {
+#else
+            for (int i = 0; i < GDK_CIRCLES; i++) {
+#endif
                 if (m_circles[i]) {
                     delete m_circles[i];
                     m_circles[i] = 0;
@@ -168,22 +177,57 @@ void GDKViewHtml::showImage(bool show, QString file)
                 m_circles[i] = new DMSThreeCircle(m_view->canvas());
             for (int i = 0; i < GDK_REGIONS; i++)
                 m_regions[i] = new DMSRegion(m_view->canvas());
+#ifdef NOAH_HOST_RESIZE
+            place(true);
+#else
             m_dms->setGeometry(320 - m_width, 0, m_width, m_height);
             m_question->setGeometry(0, 0, 320 - m_width, m_height);
             m_solution->setGeometry(0, m_height, 320, 216 - m_height);
+#endif
             m_view->canvas()->update();
         } else {
             m_hasImage = false;
             m_dms->hide();
+#ifdef NOAH_HOST_RESIZE
+            place(false);
+#else
             m_question->setGeometry(0, 0, 320, 100);
             m_solution->setGeometry(0, 100, 320, 116);
+#endif
         }
     } else {
         m_dms->hide();
+#ifdef NOAH_HOST_RESIZE
+        place(false);
+#else
         m_question->setGeometry(0, 0, 320, 100);
         m_solution->setGeometry(0, 100, 320, 116);
+#endif
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+void GDKViewHtml::place(bool drawing)
+{
+    const int high = drawing ? m_height : 100 * height() / 214;
+    m_dms->setGeometry(width() - m_width, 0, m_width, m_height);
+    m_question->setGeometry(0, 0, drawing ? width() - m_width : width(), high);
+    m_solution->setGeometry(0, high, width(), height() + 2 - high);
+}
+
+void GDKViewHtml::resizeEvent(QResizeEvent *e)
+{
+    NK2Window::resizeEvent(e);
+    const int w = width() / 2, h = 140 * height() / 214;
+    if (!m_dms || (w == m_width && h == m_height))
+        return;
+    m_width = w;
+    m_height = h;
+    showImage(m_show, m_file);          // the drawing is loaded again: it is scaled only once
+    if (m_demo && m_show && m_hasImage)
+        ImgDemo(*m_demo);
+}
+#endif
 
 int GDKViewHtml::GetAttrValue(QValueListIterator<QCanvasItem *> it)
 {
@@ -444,8 +488,11 @@ GDKViewHtml::~GDKViewHtml()
     for (int i = 0; i < m_picCount; i++)
         RemoveFile(m_pics[i]);
     for (int i = 0; i < m_drawingCount; i++)
-        RemoveFile("/tmp/" + m_drawings[i] + ".dms");
+        RemoveFile(GDK_TMP + m_drawings[i] + ".dms");
     RemoveFile(m_tmpFile);
+#ifdef NOAH_HOST_RESIZE
+    delete m_demo;
+#endif
     if (m_btnGoto) {
         delete m_btnGoto;
         m_btnGoto = 0;
@@ -608,14 +655,14 @@ void GDKViewHtml::initUI()
         }
         files[m_picCount] = m_content.mid(start[m_picCount], stop[m_picCount] - start[m_picCount] + 3);
         m_pics[m_picCount] = files[m_picCount];
-        m_pics[m_picCount].replace(QRegExp(QString("/src/photo/body/")), QString("/tmp/"));
+        m_pics[m_picCount].replace(QRegExp(QString("/src/photo/body/")), QString(GDK_TMP));
         NK2_NOH_CopyFile(QTextCodec::codecForName("GBK")->fromUnicode(files[m_picCount]),
                          QTextCodec::codecForName("GBK")->fromUnicode(m_pics[m_picCount]));
         p = rest.find("/src");
         q = rest2.find("gif");
         m_picCount++;
     }
-    m_content.replace(QRegExp(QString("/src/photo/body/")), QString("/tmp/"));
+    m_content.replace(QRegExp(QString("/src/photo/body/")), QString(GDK_TMP));
     ReadHtml(m_content);
     // The drawings named in the steps: <!name/>.
     m_drawingCount = 0;
@@ -623,6 +670,10 @@ void GDKViewHtml::initUI()
         QString steps[GDK_MAX_STEPS];
         steps[i] = m_steps[i];
         steps[i].replace(QRegExp(QString("<br/>")), QString(""));
+#ifndef __mips__
+        if (m_drawingCount == GDK_DRAWINGS)             // Vendor bug: not tested
+            break;
+#endif
         if (steps[i].find("<!") != -1 && steps[i].find("/>") != -1) {
             if (steps[i].mid(steps[i].find("<!") + 2, steps[i].find("/>") - steps[i].find("<!") - 2) != "") {
                 m_drawings[m_drawingCount] = steps[i].mid(steps[i].find("<!") + 2,
@@ -638,7 +689,7 @@ void GDKViewHtml::initUI()
     bool own = false;           // the theme's own drawing is among them
     for (int i = 0; i < m_drawingCount; i++) {
         m_packFile = "/dms/" + m_drawings[i] + ".dms";
-        m_tmpFile = "/tmp/" + m_drawings[i] + ".dms";
+        m_tmpFile = GDK_TMP + m_drawings[i] + ".dms";
         m_drawingFound[i] = NK2_NOH_CopyFile(QTextCodec::codecForName("GBK")->fromUnicode(m_packFile),
                                              QTextCodec::codecForName("GBK")->fromUnicode(m_tmpFile));
         own = false;
@@ -649,12 +700,12 @@ void GDKViewHtml::initUI()
     }
     if (!own) {
         m_packFile = "/dms/" + m_no + ".dms";
-        m_tmpFile = "/tmp/" + m_no + ".dms";
+        m_tmpFile = GDK_TMP + m_no + ".dms";
         found = NK2_NOH_CopyFile(QTextCodec::codecForName("GBK")->fromUnicode(m_packFile),
                                  QTextCodec::codecForName("GBK")->fromUnicode(m_tmpFile));
     }
     m_show = found;
-    m_file = "/tmp/" + m_no + ".dms";
+    m_file = GDK_TMP + m_no + ".dms";
     showImage(m_show, m_file);
     s_dwCurFontSize = 12;
 }
@@ -666,6 +717,20 @@ GDKViewHtml::GDKViewHtml(tagFileItemStruct item, const QString &path, const QStr
     m_item = item;
     m_path = path;
     m_content = content;
+#ifndef __mips__
+    // Vendor bug: read before they are set
+    m_dms = 0;
+    m_drawingCount = m_picCount = 0;
+    for (int i = 0; i < GDK_LINES; i++)
+        m_lines[i] = 0;
+    for (int i = 0; i < GDK_CIRCLES; i++)
+        m_circles[i] = 0;
+    for (int i = 0; i < GDK_REGIONS; i++)
+        m_regions[i] = 0;
+#endif
+#ifdef NOAH_HOST_RESIZE
+    m_demo = 0;
+#endif
     initUI();
 }
 
@@ -1031,6 +1096,10 @@ void GDKViewHtml::ImgDemo(tagGdkParse parse)
                 }
             }
         }
+#ifndef __mips__
+        if (lines + parse.a[i] > GDK_LINES || regions + parse.b[i] > GDK_REGIONS)
+            break;                      // Vendor bug: not tested
+#endif
         lines += parse.a[i];
         regions += parse.b[i];
         line[0] = lines - parse.a[i];
@@ -1094,6 +1163,10 @@ void GDKViewHtml::ImgDemo(tagGdkParse parse)
                 m_regions[region[0]]->setDmsHideAndEnable(true);
             }
         } else if (IS(parse.s1[i], "圆")) {
+#ifndef __mips__
+            if (i >= GDK_CIRCLES)       // Vendor bug: not tested
+                continue;
+#endif
             if (m_points[0] && m_points[1] && m_points[2]) {
                 m_circles[i]->setFirstPoint(m_points[0]);
                 m_circles[i]->setSecondPoint(m_points[1]);
@@ -1233,18 +1306,18 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
                 if (m_curStep + 1 == m_drawingStep) {
                     if (m_curDrawing != -1) {
                         m_show = m_drawingFound[m_curDrawing];
-                        m_file = "/tmp/" + m_drawings[m_curDrawing] + ".dms";
+                        m_file = GDK_TMP + m_drawings[m_curDrawing] + ".dms";
                         showImage(m_show, m_file);
                     }
                 } else if (m_curStep == m_stepCount) {
                     m_show = m_drawingFound[m_drawingCount - 1];
-                    m_file = "/tmp/" + m_drawings[m_drawingCount - 1] + ".dms";
+                    m_file = GDK_TMP + m_drawings[m_drawingCount - 1] + ".dms";
                     showImage(m_show, m_file);
                 }
             } else if (key == Qt::Key_Down || key == Qt::Key_Enter) {
                 if (name != "") {
                     m_show = m_drawingFound[m_curDrawing + 1];
-                    m_file = "/tmp/" + m_drawings[m_curDrawing + 1] + ".dms";
+                    m_file = GDK_TMP + m_drawings[m_curDrawing + 1] + ".dms";
                     showImage(m_show, m_file);
                 }
             }
@@ -1275,6 +1348,10 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
             for (int i = 0; i < GDK_REGIONS; i++)
                 m_regions[i]->setDmsHideAndEnable(false);
             m_view->canvas()->update();
+#ifdef NOAH_HOST_RESIZE
+            delete m_demo;
+            m_demo = new tagGdkParse(parse);
+#endif
             ImgDemo(parse);
         }
     } else if (key == Qt::Key_Right) {

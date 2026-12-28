@@ -9,6 +9,11 @@
 #include <qtimer.h>
 #include <qwsmanager_qws.h>
 #include <string.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qlistview.h>
+#include <qobjectlist.h>
+#endif
 
 // Vendor: a file static that nothing uses (six spaces).
 static QString s_blank("  ");
@@ -87,6 +92,15 @@ void NK2Window::keyPressEvent(QKeyEvent *e)
 {
     if (!e)
         return;
+#ifndef __mips__                        // Vendor bug: some windows delete themselves in closeEvent()
+    if (e->key() == Key_Escape || e->key() == Key_Return) {
+        e->accept();
+        QTimer::singleShot(0, this, SLOT(close()));     // after the event
+        if (m_flags & 0x40)
+            QTimer::singleShot(0, qApp, SLOT(quit()));
+        return;
+    }
+#endif
     if (e->key() == Key_Escape || e->key() == Key_Return) {
         close(FALSE);
         if (m_flags & 0x40)
@@ -146,6 +160,9 @@ NK2Window::NK2Window(QWidget *parent, const char *name, ulong flags, uint f)
       m_flags(flags), m_centralLayout(0)
 {
     initUI();
+#ifdef NOAH_HOST_RESIZE
+    m_page = new NoahPage(this);
+#endif
 }
 
 QString NK2Window::GetButtonTip(WindowDecorationInterface::Button b)
@@ -222,6 +239,17 @@ void NK2Window::titleBarChildRemoved(QWidget *w)
 void NK2Window::resizeEvent(QResizeEvent *e)
 {
     resetCaption();
+#ifdef NOAH_HOST_RESIZE
+    // The lists with a hidden second column: the first one is as wide as the window.
+    QObjectList *lists = queryList("QListView");
+    QObjectListIt it(*lists);
+    for (; it.current(); ++it) {
+        QListView *list = (QListView *)it.current();
+        if (list->columns() > 1)
+            list->setColumnWidth(0, width());
+    }
+    delete lists;
+#endif
     NMQWidget::resizeEvent(e);
 }
 

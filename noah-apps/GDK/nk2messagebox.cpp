@@ -279,6 +279,9 @@ struct QMBData {
 
 static const int LastButton = NK2MessageBox::Ignore;
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 static QRect mbRect( 57, 67, 205, 79 );		// RE: vendor delta
 
 /*
@@ -561,8 +564,19 @@ void NK2MessageBox::init( int button0, int button1, int button2 )
     // RE: vendor delta: fixed geometry, the NK2 pop-up background, auto close.
     label->setBackgroundOrigin( ParentOrigin );
     mbd->iconLabel.setBackgroundOrigin( ParentOrigin );
+#ifdef NOAH_HOST_RESIZE
+    setGeometry( noahPopupRect( parentWidget(), mbRect ) );
+#else
     setGeometry( mbRect );
+#endif
     setBackgroundPixmap( nk2Pixmap( "bg_popup_large" ) );
+#ifndef __mips__			// as HandBookcase's: the text is on dark blue
+    {
+	QPalette pal( label->palette() );
+	pal.setColor( QColorGroup::Foreground, white );
+	label->setPalette( pal );
+    }
+#endif
     if ( s_iCloseTime > 0 ) {
 	QTimer *timer = new QTimer( this );
 	connect( timer, SIGNAL(timeout()), this, SLOT(close()) );

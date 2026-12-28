@@ -17,6 +17,9 @@
 #include "gdkpublic.h"
 #include "gdkpropreview.h"
 #include "gdkviewall.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QColor s_white(Qt::white);       // unused
 
@@ -155,6 +158,9 @@ void GDKViewMenu::initUI()
     m_list = new QListView(this, 0);
     m_list->setFixedSize(320, 214);
     setCentralWidget(m_list);
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_list, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     m_list->header()->hide();
     m_list->addColumn(QString("Name"));
     m_list->addColumn(QString("Index"));

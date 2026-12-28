@@ -18,6 +18,7 @@
 #include <dlfcn.h>
 #include <list>
 #include <vector>
+#include <qpe/noahrootfs.h>
 #include <qprocess.h>
 
 // The search engine of libbtsoft.so (created and destroyed by the library's create() and
@@ -237,6 +238,9 @@ unsigned long NK2_GDK_GetResult(unsigned long count, tagFileItemStruct **result)
         s_error = 6;
         return (unsigned long)-1;
     }
+#ifndef __mips__
+    memset(*result, 0xff, count * sizeof(tagFileItemStruct));   // see the end
+#endif
     if (s_nameResults) {
         for (unsigned long i = 0; i < count; i++)
             (*result)[i] = s_nameResults[i];
@@ -841,6 +845,10 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
     unloadEngine();
     if (s_info.type == NOH_DATA_GDK) {
         s_dlHandle = dlopen("libbtsoft_gdk.so", RTLD_LAZY);
+#ifdef NOAH_HOST_PORT           // the firmware has no such file; our libbtsoft can do it
+        if (!s_dlHandle)
+            s_dlHandle = dlopen("libbtsoft.so", RTLD_LAZY);
+#endif
     } else {
         // Packs from version 2 on need the newer engine.
         const char *p = s_info.version;
@@ -877,7 +885,22 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
                 ucs[i] = s.at(i).unicode();
         }
     }
+#ifdef NOAH_HOST_ROOTFS
+    // The engine takes the path, the first member, and opens it itself.
+    tagDataPackInfo info = s_info;
+    {
+        const QCString path = noahHostPathC(s_info.path);
+        if (path.length() >= sizeof(info.path)) {
+            free(ucs);
+            s_error = 1;
+            return (unsigned long)-1;
+        }
+        strcpy(info.path, path);
+    }
+    unsigned long count = s_pSearchFunc->Search(&info, ucs, mode, 0, &status);
+#else
     unsigned long count = s_pSearchFunc->Search(&s_info, ucs, mode, 0, &status);
+#endif
     if (ucs)
         free(ucs);
     switch (status) {
@@ -1223,9 +1246,12 @@ int NK2_NOH_CopyFile(const char *name, const char *file)
         s_error = s_zip->m_error;
         return 0;
     }
-    FILE *fp = fopen(file, "wb");
+    FILE *fp = fopen(NOAH_PATH_C(file), "wb");
     if (!fp) {
         // vendor: buf is not freed
+#ifndef __mips__
+        free(buf);
+#endif
         printf("Cannot open file %s for write!\n", file);
         s_error = 1;
         return 0;
@@ -1278,7 +1304,11 @@ int NK2_GDK_GetThemeAttr(unsigned long index, tagGdkAttrStruct *attr)
         s_zip->readFile(offset, &len, (void *)&value);
         attr->count[kp] = value;
         num = value;
+#ifdef __mips__
         attr->names[kp] = (char *)malloc(num * 256);
+#else
+        attr->names[kp] = (char *)malloc(num * 256 + 1);        // Vendor bug: no room for the end if num is 0
+#endif
         strcpy(attr->names[kp], "");    // vendor: before the test
         if (!attr->names[kp]) {
             s_error = 6;
@@ -1484,7 +1514,11 @@ int NK2_GDK_GetPathName(tagFileItemStruct item, char *path)
             s_error = 4;
             return 0;
         }
+#ifdef __mips__
         memcpy(path, p + strlen(start), 256);
+#else
+        strncpy(path, p + strlen(start), 255);  // Vendor bug: reads behind the end of a short theme
+#endif
         path[255] = '\0';
         char *e = strstr(path, end);
         if (e)

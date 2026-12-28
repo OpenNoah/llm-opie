@@ -15,6 +15,7 @@
 #include "nk2skinbutton.h"
 #include "nk2waitdialog.h"
 #include "gdkviewhtml.h"
+#include "gdkpublic.h"
 #include "gdkcodes.h"
 
 static QColor s_gray(128, 128, 128);
@@ -124,14 +125,14 @@ void GDKViewAll::loadData()
         }
         files[i] = text.mid(start[i], stop[i] - start[i] + 3);
         copies[i] = files[i];
-        copies[i].replace(QRegExp(QString("/src/photo/body/")), QString("/tmp/"));
+        copies[i].replace(QRegExp(QString("/src/photo/body/")), QString(GDK_TMP));
         NK2_NOH_CopyFile(QTextCodec::codecForName("GBK")->fromUnicode(files[i]),
                          QTextCodec::codecForName("GBK")->fromUnicode(copies[i]));
         p = rest.find("/src");
         q = rest2.find("gif");
         i++;
     }
-    text = text.replace(QRegExp(QString("/src/photo/body/")), QString("/tmp/"));
+    text = text.replace(QRegExp(QString("/src/photo/body/")), QString(GDK_TMP));
 #ifdef __mips__
     // RE: vendor: a QString passed to a "..." function: the compiler puts a trap in its place, so the program ends here
     // (SIGTRAP) and nothing is known of the rest of the function.

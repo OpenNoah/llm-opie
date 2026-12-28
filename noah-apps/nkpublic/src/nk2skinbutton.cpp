@@ -73,6 +73,9 @@ NK2SkinButton::NK2SkinButton(QWidget *parent, const QIconSet &icons, const QStri
                              bool stretch, const char *name)
     : QPushButton(parent, name), m_text(text), m_stretch(stretch)
 {
+#ifdef NOAH_HOST_PORT
+    m_captionButton = false;            // vendor: set only after setIconSet(), which tests it
+#endif
     setIconSet(icons);
     initVar();
 }

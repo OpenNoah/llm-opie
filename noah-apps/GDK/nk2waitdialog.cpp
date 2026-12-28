@@ -10,6 +10,10 @@
 #include <qimage.h>
 #include <qtimer.h>
 
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+
 // The dialog's geometry.
 static QRect wdRect( 64, 79, 192, 56 );
 
@@ -75,6 +79,17 @@ NK2WaitDialog::NK2WaitDialog(const QString &text, QWidget *parent, const char *n
         m_text = tr("请稍候");
     setText(m_text);
     setAlignment(AlignCenter);
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parent, wdRect));
+#else
     setGeometry(wdRect);
+#endif
     setBackgroundPixmap(nk2Pixmap("bg_popup_small"));
+#ifndef __mips__                        // as HandBookcase's: the text is on dark blue
+    {
+        QPalette pal(palette());
+        pal.setColor(QColorGroup::Foreground, white);
+        setPalette(pal);
+    }
+#endif
 }

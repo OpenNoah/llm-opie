@@ -1,6 +1,19 @@
 // Picture loading (see gdkpublic.h).
 
 #include "gdkpublic.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+
+const QString &gdkTmp()
+{
+    static QString s_base;
+    if (s_base.isNull()) {
+        s_base = noahUnpackBase("/tmp/GDK/");
+        noahMakeDirs("/tmp/GDK");
+    }
+    return s_base;
+}
+#endif
 
 QPixmap gdkLoadPixmap(const QString &name)
 {

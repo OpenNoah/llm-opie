@@ -1256,7 +1256,11 @@ void DMSHandle::ZoomRadio(int width, int height)
     DmsSysY = m_556 / y;
     double ratio = x > y ? x : y;
     m_504->ZoomAxesAccRatio(m_560 / ratio);
+#ifdef NOAH_HOST_RESIZE
+    if (ratio != 1) {           // also in windows larger than the device's
+#else
     if (ratio > 1) {
+#endif
         QCanvasItemList list = m_52->allItems();
         for (QCanvasItemList::Iterator it = list.begin(); it != list.end(); ++it) {
             if ((*it)->rtti() == 0xb01) {

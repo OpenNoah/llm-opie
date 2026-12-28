@@ -53,6 +53,9 @@ protected:
     virtual void closeEvent(QCloseEvent *e);
     virtual void showEvent(QShowEvent *e);
     virtual void keyReleaseEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     void initUI();
@@ -122,6 +125,10 @@ private:
     QString m_packFile;                 // the drawing in the pack
     QString m_tmpFile;                  // its copy
     int m_picCount;
+#ifdef NOAH_HOST_RESIZE
+    void place(bool drawing);           // the drawing and the two texts, in the vendor's proportions
+    tagGdkParse *m_demo;                // what is painted in the drawing
+#endif
 
     static GDKViewHtml *s_pWindow;
     static ulong s_dwCurFontSize;

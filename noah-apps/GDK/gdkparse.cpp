@@ -717,7 +717,11 @@ tagGdkParse GDKPARSE(QString str)
                 if (LETTER2(after[i]) || IS(after[i], "'") || IS(after[i], "\""))
                     points2 = points2 + after[i];
             }
+#ifdef __mips__
             if (kinds[0] != "") {
+#else
+            if (kinds[0] != "" && count < 30) {         // Vendor bug: not tested
+#endif
                 result.s2[count] = kind2;
                 result.s3[count] = points;
                 result.s1[count] = kinds[0];

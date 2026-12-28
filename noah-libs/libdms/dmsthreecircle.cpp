@@ -25,6 +25,10 @@ void DMSThreeCircle::setCircleName()
 
 void DMSThreeCircle::ComputePoint()
 {
+#ifndef __mips__
+    if (!m_448 || !m_452 || !m_456)     // GDK's circles without points yet
+        return;
+#endif
     if (m_448->dmsExist() && m_452->dmsExist() && m_456->dmsExist()) {
         setExist(true);
     } else {

@@ -7,12 +7,19 @@
 #include <qtextcodec.h>
 #include "gdkpublic.h"
 #include "gdkmainwindow.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+extern bool noahReturnIsEnter;          // libqte
+#endif
 
 GDKMainWindow *g_pMainWindow = 0;
 
 int main(int argc, char **argv)
 {
     QPEApplication app(argc, argv, QApplication::GuiClient);
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;           // the PC's big key; the program knows the device's only
+#endif
     app.setDefaultCodec(QTextCodec::codecForName("GBK"));
     if (app.argc() < 2)
         g_pMainWindow = new GDKMainWindow((QWidget *)0, 0);
@@ -25,5 +32,8 @@ int main(int argc, char **argv)
         delete g_pMainWindow;
         g_pMainWindow = 0;
     }
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(gdkTmp());
+#endif
     return rc;
 }

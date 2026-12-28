@@ -8,6 +8,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "nk2skinbutton.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nk2messagebox.h"
 #include "hbresult.h"
 
@@ -193,6 +196,9 @@ void GDKSameTypeHtml::initUI()
     m_list->setVScrollBarMode(QScrollView::AlwaysOff);
     m_list->setHScrollBarMode(QScrollView::AlwaysOff);
     m_list->setGeometry(0, 0, 320, 214);
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_list, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     m_list->setSelectionMode(QListBox::Single);
     connect(m_list, SIGNAL(clicked(QListBoxItem *)), this, SLOT(procListBoxClicked()));
     connect(m_list, SIGNAL(doubleClicked(QListBoxItem *)), this, SLOT(procListBoxClicked()));

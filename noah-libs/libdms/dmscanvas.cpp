@@ -38,6 +38,9 @@ DMSCanvas::DMSCanvas(int w, int h)
     : QCanvas(w, h)
 {
     m_180 = 0;
+#ifndef __mips__
+    m_172 = m_176 = 0;          // read by update() before setSize()
+#endif
     CreatePixmap();
     sem_init(&eventSem, 0, 1);
 }
@@ -46,6 +49,9 @@ DMSCanvas::DMSCanvas(QPixmap pixmap, int h, int v, int tilewidth, int tileheight
     : QCanvas(pixmap, h, v, tilewidth, tileheight)
 {
     m_180 = 0;
+#ifndef __mips__
+    m_172 = m_176 = 0;          // read by update() before setSize()
+#endif
     CreatePixmap();
     sem_init(&eventSem, 0, 1);
 }
@@ -54,6 +60,9 @@ DMSCanvas::DMSCanvas(QObject *parent, const char *name)
     : QCanvas(parent, name)
 {
     m_180 = 0;
+#ifndef __mips__
+    m_172 = m_176 = 0;          // read by update() before setSize()
+#endif
     CreatePixmap();
     m_132.setAutoDelete(false);
     sem_init(&eventSem, 0, 1);

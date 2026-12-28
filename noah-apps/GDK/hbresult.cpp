@@ -30,6 +30,9 @@ static QSize s_btnSize(24, 18);         // unused
 
 #include "wsformat.h"
 #include "wslink.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QColor s_white(Qt::white);       // unused
 
@@ -209,6 +212,10 @@ void HBResult::initUI()
     m_textView->setFixedSize(320, 194);
     m_textView->move(0, 0);
     m_statusBar->move(0, m_textView->height());    // the text view is at (0, 0)
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_textView, 0, 0, NoahPage::End, NoahPage::End - 20);
+    m_page->add(m_statusBar, 0, NoahPage::End - 20, NoahPage::End, NoahPage::End);
+#endif
     if (m_type != EIT_SAME) {
         m_packCount = 0;
         for (QIconViewItem *item = m_packs->firstItem(); item; item = item->nextItem()) {
@@ -381,6 +388,10 @@ void HBResult::procLinkClicked(const QString &link)
     ulong first = m_curPage * 10;
     for (int i = 0; i < 10; i++) {
         ulong index = first + i;
+#ifndef __mips__
+        if (index >= m_results.count())         // Vendor bug: not tested; a list of EIT_SAME has none
+            break;
+#endif
         if (item.offset == m_results[index].offset) {
             if (index <= m_ends[0] - 1) {
                 if (m_found[0]) {
@@ -413,6 +424,12 @@ void HBResult::procLinkClicked(const QString &link)
         delete wait;
         GDKViewHtml::showWindow(item, path, text, 0, 0);
     }
+#ifndef __mips__
+    else {                                      // Vendor bug: it stays
+        wait->stop();
+        delete wait;
+    }
+#endif
 }
 
 void HBResult::showPageInfo(ulong page, ulong count)
