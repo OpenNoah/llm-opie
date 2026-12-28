@@ -1,0 +1,4 @@
+gnuboy, commit 4c2f6c441e of github.com/rofl0r/gnuboy (1.0.4 and later): the
+files that noah-qws's gbcplayer needs, unchanged. GNU GPL version 2, see COPYING.
+../gnuboyhost.cpp takes the place of main.c and of the drivers in sys/.
+Only host builds use it; the device's gbcplayer is built from gnuboy 1.0.3.

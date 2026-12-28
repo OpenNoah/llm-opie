@@ -1,0 +1,3 @@
+FCE Ultra 0.98.13-pre without its drivers, makefiles and the tables' sources
+in src/fir, otherwise unchanged. GNU GPL version 2 or later, see COPYING.
+../fceuhost.cpp takes the place of the driver. Only host builds use it.
