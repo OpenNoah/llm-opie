@@ -198,17 +198,17 @@ int PlayMp4MediaFileA(char *name, mp4_rect_t *, int)
 #endif
 }
 
-// A film inside a file: length bytes from offset. start: seconds.
-int PlayMp4MediaFile(char *name, mp4_rect_t *, int offset, int, char *file, int start, int mode)
+// A film inside a file. start: seconds. Vendor bug: the offset is not used, the film is always the first part.
+int PlayMp4MediaFile(char *name, int, int length, mp4_rect_t *, char *file, int start, int mode)
 {
     if (forked)
         return -1;
     char command[256] = { 0 };
     char time[256] = { 0 };
     if (mode == 0)
-        sprintf(command, "val=%d:%d:%s:%d", 10240, offset, file, 1);
+        sprintf(command, "val=%d:%d:%s:%d", 10240, length, file, 1);
     else
-        sprintf(command, "val=%d:%d:%s:%d", 10240, offset, file, 2);
+        sprintf(command, "val=%d:%d:%s:%d", 10240, length, file, 2);
     printf("---------command1=%s---------------\n", command);
     printf("----------dwstarttime=%d-------------\n", start);
     sprintf(time, "%d", start);

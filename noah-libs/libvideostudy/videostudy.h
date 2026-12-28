@@ -12,7 +12,7 @@ int DestroyMp4Media();
 int SetVolume(int vol);
 int getVolume();
 int IsMp4OnIdle();
-int PlayMp4MediaFile(char *name, mp4_rect_t *rect, int offset, int length, char *file, int start, int mode);
+int PlayMp4MediaFile(char *name, int offset, int length, mp4_rect_t *rect, char *file, int start, int mode);
 int PlayMp4MediaFileA(char *name, mp4_rect_t *rect, int mode);
 int StopMp4Media();
 int PauseMp4Media();
