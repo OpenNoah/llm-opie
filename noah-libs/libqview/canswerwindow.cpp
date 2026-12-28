@@ -497,6 +497,9 @@ CResultMessage::CResultMessage(QString movie, QString text, QWidget *parent, con
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     CMovieScreen *screen = new CMovieScreen(QV_ICONPATH + movie, this);
     QLabel *label = new QLabel(this);
@@ -618,8 +621,12 @@ void CAnswerFrame::showButtonBar()
 
 void CAnswerWindow::slot_saveError2DB()
 {
+#ifdef NOAH_HOST_PORT           // the texts belong to this thread; it is quick here
+    CTrunkWindow::save2db(rubric, "review", false);
+#else
     pthread_t t;
     pthread_create(&t, NULL, saveErr2DB_thread, rubric);
+#endif
 }
 
 void CAnswerWindow::slot_answer()

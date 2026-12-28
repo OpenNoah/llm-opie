@@ -60,6 +60,9 @@ ProgressDialog::ProgressDialog(QWidget *parent, const char *name)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2,
                 (QApplication::desktop()->height() - height()) / 2, width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     clearWFlags(WStyle_Minimize);
     QVBoxLayout *layout = new QVBoxLayout(this);
     m_frame = new QFrame(this);
@@ -132,6 +135,15 @@ void ProgressDialog::timerEvent(QTimerEvent *e)
     if (e->timerId() == m_infoTimer)
         UpdateInfo();
     else if (e->timerId() == m_endTimer) {
+#ifdef NOAH_HOST_PORT
+        if (getExitState() == SEARCH_IDLE) {
+            killTimer(m_endTimer);
+            setExitState(SEARCH_RUN);
+            SearchFilesRun(s_mmc);
+            SearchFilesRun(s_usrDisk);
+            setExitState(SEARCH_DONE);
+        }
+#endif
         if (getExitState() == SEARCH_DONE)
             accept();
     }
@@ -158,8 +170,10 @@ void ProgressDialog::UpdateInfo()
 
 void ProgressDialog::SearchFilesStart()
 {
+#ifndef NOAH_HOST_PORT           // the results make icons, which belong to this thread
     pthread_t thread;
     pthread_create(&thread, 0, SearchThread, this);
+#endif
     m_endTimer = startTimer(100);
 }
 
@@ -167,6 +181,12 @@ void ProgressDialog::SearchFilesRun(const char *path)
 {
     if (getExitState() != SEARCH_RUN)
         return;
+#ifdef NOAH_HOST_PORT
+    const QStringList found = noahFind(path, "*.ssl");
+    for (QStringList::ConstIterator it = found.begin(); it != found.end() && getExitState() == SEARCH_RUN; ++it)
+        emit OneFileHaveFound(*it);
+    return;
+#endif
     QString command = QString("find %1 -name *.ssl -print > " FILE_LIST).arg(path);
     system(command.latin1());
     QFile f(FILE_LIST);
@@ -188,6 +208,10 @@ void ProgressDialog::SearchFilesRun(const char *path)
 bool ProgressDialog::SearchSpecifPath(const char *path, QStringList *files)
 {
     files->clear();
+#ifdef NOAH_HOST_PORT
+    *files = noahFind(path, "*.ssl");
+    return true;
+#endif
     QString command = QString("find %1 -name *.ssl -print > " FILE_LIST).arg(path);
     system(command.latin1());
     QFile f(FILE_LIST);

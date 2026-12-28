@@ -30,5 +30,9 @@ void CMovieScreen::movieUpdated(const QRect &area)
         repaint(r);
     else
         // RE: vendor (and Qt's example): r.x() where r.y() is meant
+#ifdef __mips__
         repaint(area.x() + r.x(), area.y() + r.x(), area.width(), area.height());
+#else
+        repaint(area.x() + r.x(), area.y() + r.y(), area.width(), area.height());
+#endif
 }

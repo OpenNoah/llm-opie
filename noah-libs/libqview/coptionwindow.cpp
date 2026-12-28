@@ -282,7 +282,11 @@ QString COptionWindow::second2full(int seconds)
         }
         // RE: vendor: divides once too often, so less than 60 hours are shown as "0小时"
         if (h != 0)
+#ifdef __mips__
             hour = tr("%1小时").arg(h / 60);
+#else
+            hour = tr("%1小时").arg(h);
+#endif
     }
     return hour + min + sec;
 }

@@ -13,6 +13,9 @@ CRegMsgWindow::CRegMsgWindow(QString text, QWidget *parent, const char *name)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2,
         (QApplication::desktop()->height() - height()) / 2, width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     QLabel *label = new QLabel(text, this);
     if (QFile::exists(REG_ICONPATH + "POPUP_BG.png")) {
@@ -37,8 +40,10 @@ bool CRegMsgWindow::eventFilter(QObject *o, QEvent *e)
 
 void CRegMsgWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     startTimer(2000);
     QDialog::showEvent(e);
 }

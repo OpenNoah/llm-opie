@@ -146,7 +146,11 @@ int CReadZip::search_file(const char *name, int *offset, int *size)
         int fileOffset = lowhigh2highlow((unsigned char *)m_index + mid * ENTRY - 8, 4);
         int fileSize = lowhigh2highlow((unsigned char *)m_index + mid * ENTRY - 4, 4);
         memset(path, 0, 1024);
+#ifdef __mips__
         for (int i = 0; m_names[start + i] != '\r' && m_names[start + i]; i++)
+#else
+        for (int i = 0; m_names[start + i] != '\r' && m_names[start + i] && i < 1023; i++)
+#endif
             path[i] = m_names[start + i];
         int r;
         if (name[0] == '/')

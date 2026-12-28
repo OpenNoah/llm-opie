@@ -34,6 +34,9 @@ CSearchThread::CSearchThread(QWidget *parent, const char *)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QPixmap back(nk2_qembed_findData("POPUP_BG.png"));
     if (!back.isNull()) {
         setBackgroundPixmap(back);
@@ -53,6 +56,9 @@ CSearchThread::CSearchThread(QWidget *parent, const char *)
 void CSearchThread::start()
 {
     label->setText(g_msgblank + tr("正在搜索，请稍候..."));
+#ifndef __mips__
+    setTSState(ThreadRunning);          // vendor: only in the thread
+#endif
     pthread_t t;
     if (pthread_create(&t, NULL, search_thread, NULL) != 0) {
         label->setText(g_msgblank + tr("搜索出现异常错误"));
@@ -102,7 +108,9 @@ void CSearchThread::timerEvent(QTimerEvent *e)
 
 void *search_thread(void *)
 {
+#ifdef __mips__
     setTSState(ThreadRunning);
+#endif
     long status = 0;
     long offsets[MAX_QUESTIONS];
     long sizes[MAX_QUESTIONS];

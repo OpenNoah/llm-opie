@@ -101,7 +101,9 @@ void CTrunkWindow::save2db(QString &zip, QString &id, QString &text, QString tab
                             }
                             sqlite3_free(error);
                         } else {
+#ifndef NOAH_NO_SYNC
                             sync();
+#endif
                             if (messages) {
                                 CMsgWindow w(tr("收藏试题成功"), 2000);
                                 w.show();

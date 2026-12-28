@@ -68,6 +68,10 @@ CRubricIndex CSearchResult::getItem(int i)
                     if (g_sqSearch->NextResult(&offset, &size)) {
                         append(g_slPackage[g_currentPkgIndex], offset, size);
                     } else {
+#ifndef __mips__
+                        if ((int)g_psrList.count() - 1 <= (int)g_currentPkgIndex)
+                            break;
+#endif
                         // RE: vendor: after the last pack the outer loop goes on for ever if there are fewer questions than counted
 #ifndef __mips__
                         bool more = false;
@@ -90,7 +94,11 @@ CRubricIndex CSearchResult::getItem(int i)
                                     g_sqSearch = NULL;
                                 }
                                 g_sqSearch = BTCreate();
+#ifdef NOAH_HOST_ROOTFS
+                                g_sqSearch->Search(NOAH_PATH_C(file), (wchar_t *)key, g_nOption, g_nLevel, &status);
+#else
                                 g_sqSearch->Search(file, (wchar_t *)key, g_nOption, g_nLevel, &status);
+#endif
                                 delete[] file;
                                 delete[] key;
 #ifndef __mips__

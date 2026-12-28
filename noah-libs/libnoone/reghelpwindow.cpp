@@ -26,6 +26,9 @@ RegCHelpWindow::RegCHelpWindow(CReadZip *zip, QWidget *parent, const char *name)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2,
         (QApplication::desktop()->height() - height()) / 2, width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     m_label = new QLabel(tr("正在打开演示文件..."), this);
     m_label->setAlignment(AlignCenter);
@@ -50,6 +53,10 @@ void RegCHelpWindow::help(CReadZip *zip, QWidget *parent, const char *name)
         printf("file not found\n");
         return;
     }
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(zip->zipFileName()), QString("%1 %2 0").arg(offset).arg(size));
+    return;
+#endif
     AppLnk player(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (player.isValid()) {
         Global::terminate(&player);
@@ -81,6 +88,7 @@ void RegCHelpWindow::play()
             usleep(100);
         return;
     }
+#ifndef NOAH_HOST_PORT           // help() is what the window calls
     if (fork() == 0) {
         int ret = execlp("neplayer", "neplayer", m_zip->zipFileName(), QString::number(m_offset).latin1(),
             QString::number(m_size).latin1(), QString::number(0).latin1(), (char *)0);
@@ -89,12 +97,15 @@ void RegCHelpWindow::play()
         exit(1);
     }
     wait(0);
+#endif
 }
 
 void RegCHelpWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     QDialog::showEvent(e);
     startTimer(0);
 }

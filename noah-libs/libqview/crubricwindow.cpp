@@ -1,4 +1,9 @@
 // CRubricWindow: shows a question; reads it from the pack (libqview.so).
+#ifdef __mips__
+#define RANDOM_PART rand() * 1000000000     // vendor: overflows
+#else
+#define RANDOM_PART rand()
+#endif
 #include "crubricwindow.h"
 
 #include <dlfcn.h>
@@ -40,6 +45,12 @@
 #include "vmqdate.h"
 #include "vmqskinbutton.h"
 
+#ifdef NOAH_HOST_PORT
+#define QV_TMP qvTmp()           // this process's own
+#else
+#define QV_TMP "/tmp/qview/"
+#endif
+
 #define TITLE_ZOOM  ((WindowDecorationInterface::Button)4)
 
 static const char DATA_FILE[] = "topic.math/data";
@@ -47,7 +58,7 @@ static const char KPID_FILE[] = "topic.math/sort_kpid.index";
 
 QString CRubricWindow::getPhotoPath(QString &zip, QString &name)
 {
-    QString path = QString("/tmp/qview/") + name.right(name.length() - name.findRev('/') - 1);
+    QString path = QString(QV_TMP) + name.right(name.length() - name.findRev('/') - 1);
     if (!gs_loadZip(zip.latin1()) || !gs_zipFileList) {
         CMsgWindow w(tr("读取试题包中文件失败"), 2000);
         w.exec();
@@ -81,6 +92,10 @@ QString CRubricWindow::getPhotoPath(QString &zip, QString &name)
 
 void CRubricWindow::clearTempDir(QString path)
 {
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(path);
+    return;
+#endif
     QDir dir(path, QString::null, QDir::IgnoreCase, QDir::All);
     if (dir.exists()) {
         QStringList list = dir.entryList(QDir::Files);
@@ -745,7 +760,7 @@ QString string2img(QString text, QString path, int sup)
     QString date = VMQDateTime(QDateTime::currentDateTime()).format("yyyyMMDDHHNNSS");
     while (true) {
         // RE: vendor: the product overflows
-        file = path + date + "-" + QString::number((ulong)(rand() * 1000000000)) + ".png";
+        file = path + date + "-" + QString::number((ulong)(RANDOM_PART)) + ".png";
         if (!QFile::exists(file) || !QFileInfo(file).isFile())
             break;
     }
@@ -779,8 +794,12 @@ QString CRubricWindow::converRichText(QString &text, QString &zip)
         if (to == -1)
             break;
         // RE: vendor: the text to take is as long as from the start of "mathml", so it ends inside or after the end tag
+#ifdef __mips__
         QString math = s.mid(from, to - pos);
-        QString tag = ExtAskEdit::GetImage(math, "/tmp/qview/");
+#else
+        QString math = s.mid(from, to - from + 7);
+#endif
+        QString tag = ExtAskEdit::GetImage(math, QV_TMP);
         s.replace(pos, to - pos + QString("</math>").length(), tag);
         pos = s.find(QRegExp("mathml *= *<math>"), pos + tag.length());
     }
@@ -790,7 +809,7 @@ QString CRubricWindow::converRichText(QString &text, QString &zip)
         if (to == -1)
             break;
         QString sub = s.mid(pos + QString("<sub>").length(), to - pos - QString("<sub>").length());
-        QString tag = string2img(sub, "/tmp/qview/", 0);
+        QString tag = string2img(sub, QV_TMP, 0);
         s.replace(pos, to - pos + QString("</sub>").length(), tag);
         pos = s.find(QRegExp("<sub>"), pos + tag.length());
     }
@@ -800,7 +819,7 @@ QString CRubricWindow::converRichText(QString &text, QString &zip)
         if (to == -1)
             break;
         QString sub = s.mid(pos + QString("<sup>").length(), to - pos - QString("<sup>").length());
-        QString tag = string2img(sub, "/tmp/qview/", 1);
+        QString tag = string2img(sub, QV_TMP, 1);
         s.replace(pos, to - pos + QString("</sup>").length(), tag);
         pos = s.find(QRegExp("<sup>"), pos + tag.length());
     }

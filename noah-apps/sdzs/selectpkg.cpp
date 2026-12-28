@@ -195,7 +195,9 @@ void SelectPkg::FreshPackageRecord()
     if (m_progress)
         delete m_progress;
     m_progress = 0;
+#ifndef NOAH_NO_SYNC
     sync();
+#endif
 }
 
 QString SelectPkg::GetOneColumn(const char *text, const char *key)
@@ -389,16 +391,26 @@ void SelectPkg::showEvent(QShowEvent *e)
 void SelectPkg::timerEvent(QTimerEvent *)
 {
     killTimers();
+#ifndef NOAH_HOST_PORT           // vendor: all files in /tmp
     clearTempDir("/tmp/");
+#endif
     QDir settings("/Settings");
     settings.mkdir("sdzs");
     QDir tmp("/tmp");
+#ifndef NOAH_HOST_PORT
     tmp.mkdir("qview");
+#endif
     if (pkgCount() == 0)
         freshPkg();
+#ifdef NOAH_HOST_PORT           // they make widgets, which belong to this thread
+    openQview();
+    openTutorship();
+    setThreadState(SO_END);
+#else
     pthread_t thread;
     if (pthread_create(&thread, 0, loadso, 0) != 0)
         qDebug(" start thread failed \n");
+#endif
 }
 
 void SelectPkg::closeEvent(QCloseEvent *e)
@@ -407,6 +419,7 @@ void SelectPkg::closeEvent(QCloseEvent *e)
         setThreadState(SO_STOP);
     while (getThreadState() != SO_END && getThreadState() != SO_IDLE)
         ;
+#ifndef NOAH_HOST_PORT           // windows of theirs may still be there
     if (qview_handle) {
         dlclose(qview_handle);
         qview_handle = 0;
@@ -415,6 +428,7 @@ void SelectPkg::closeEvent(QCloseEvent *e)
         dlclose(tutorship_handle);
         tutorship_handle = 0;
     }
+#endif
     QDialog::closeEvent(e);
 }
 

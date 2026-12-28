@@ -17,6 +17,9 @@ CSTIconMsgWindow::CSTIconMsgWindow(QWidget *parent, const char *name)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     icon = new QLabel(this);
     label = new QLabel(this);
@@ -46,6 +49,9 @@ CSTGifMsgWindow::CSTGifMsgWindow(QString file, QString text, QWidget *parent, co
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QVBoxLayout *layout = new QVBoxLayout(this);
     QHBox *box = new QHBox(this);
     layout->addWidget(box);
@@ -81,6 +87,9 @@ CSTMsgWindow::CSTMsgWindow(QString text, int ms, QWidget *parent)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     QLabel *label = new QLabel(text, this);
     QPixmap back(nk2_qembed_findData("POPUP_BG.png"));
@@ -101,8 +110,10 @@ CSTMsgWindow::CSTMsgWindow(QString text, int ms, QWidget *parent)
 
 void CSTIconMsgWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     startTimer(2000);
     QWidget::showEvent(e);
 }
@@ -149,8 +160,10 @@ bool CSTMsgWindow::eventFilter(QObject *o, QEvent *e)
 
 void CSTMsgWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     timer = startTimer(interval);
     QWidget::showEvent(e);
 }

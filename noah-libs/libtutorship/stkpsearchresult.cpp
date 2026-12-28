@@ -142,7 +142,9 @@ ST_KPSearchResult::ST_KPSearchResult(QString k, QString z, std::vector<tagKp *> 
     : STQDialog(parent, name), keyword(k), zip(z)
 {
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+#ifndef NOAH_HOST_RESIZE
     setFixedSize(320, 214);
+#endif
     QFont f(font());
     f.setPointSize(12);
     setFont(f);

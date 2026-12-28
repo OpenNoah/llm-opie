@@ -46,8 +46,14 @@ CTTSearchThread::CTTSearchThread(QList<CRubricIndex> *l, QString &z, QString &k,
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     status = 0;
     unused = 0;
+#ifndef __mips__
+    pictureTimer = 0;
+#endif
     pollTimer = startTimer(500);
 }
 
@@ -112,6 +118,12 @@ int randArray(int *array, int n, int max)
 
 void CTTSearchThread::closeEvent(QCloseEvent *e)
 {
+#ifdef NOAH_HOST_PORT           // the thread uses this window
+    if (state == 1) {
+        e->ignore();
+        return;
+    }
+#endif
     QDialog::closeEvent(e);
 }
 
@@ -150,7 +162,12 @@ void CTTSearchThread::search()
             strcpy(file, zip.latin1());
             file[zip.length()] = 0;
             SearchQuestion *s = create();
+#ifdef NOAH_HOST_ROOTFS         // the engine opens the file itself
+            const QCString host = noahHostPathC(file);
+            int found = s->Search((char *)host.data(), (wchar_t *)key, 0, type, &status);
+#else
             int found = s->Search(file, (wchar_t *)key, 0, type, &status);
+#endif
             if (status >= 10001 && status <= 10006) {
                 destroy(s);
                 delete[] file;

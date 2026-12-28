@@ -96,9 +96,15 @@ void STQSkinButton::slotReleased()
 // RE: vendor: the wrong way round, an enabled button gets the picture for a disabled one
 void STQSkinButton::enabledChange(bool b)
 {
+#ifndef __mips__
+    b = !b;
+#endif
     if (b)
         setPixmap(pmDisabled);
     else
         setPixmap(pmNormal);
+#ifndef __mips__
+    b = !b;
+#endif
     QButton::enabledChange(b);
 }

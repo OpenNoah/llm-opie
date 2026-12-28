@@ -7,6 +7,9 @@ STQDialog::STQDialog(QWidget *parent, const char *name, WFlags f, bool b)
     : NMQWidget(parent, name, f | WType_TopLevel | WStyle_Dialog, b)
 {
     inLoop = false;
+#ifdef NOAH_HOST_RESIZE
+    qvPage(this);
+#endif
     qt_vendor_reserved = true;
 }
 

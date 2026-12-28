@@ -88,6 +88,10 @@ void CRubricListWindow::slot_delete()
                 char *error;
                 QString sql = "delete from " + table + QString(" where pkgid = \"%1\" and qid = %2 ;").arg(item->item.packId).arg(item->item.id);
                 if (sqlite3_get_table(db, sql.latin1(), &result, &rows, &cols, &error) == 0) {
+#ifndef __mips__
+                    sqlite3_free_table(result);
+                    sqlite3_close(db);
+#endif
                     // RE: vendor: here the table of the result is not freed and the data base stays open
                     CListViewItem *next = (CListViewItem *)item->nextSibling();
                     list->takeItem(item);

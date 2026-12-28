@@ -32,6 +32,9 @@ void CBTSearchThread::start()
         return;
     }
     label->setText(g_msgblank + tr("正在搜索，请稍候..."));
+#ifndef __mips__
+    setBTTSState(BTThreadRunning);      // vendor: only in the thread, the timer may see the last search's "done"
+#endif
     pthread_t t;
     if (pthread_create(&t, NULL, btsearch_thread, NULL) != 0) {
         label->setText(g_msgblank + tr("搜索出现异常错误"));
@@ -90,6 +93,9 @@ CBTSearchThread::CBTSearchThread(QWidget *parent, const char *)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QPixmap back(nk2_qembed_findData("POPUP_BG.png"));
     if (!back.isNull()) {
         setBackgroundPixmap(back);
@@ -108,7 +114,9 @@ CBTSearchThread::CBTSearchThread(QWidget *parent, const char *)
 
 void *btsearch_thread(void *)
 {
+#ifdef __mips__
     setBTTSState(BTThreadRunning);
+#endif
     KeyChar *key = new KeyChar[g_sKeyword.length() + 1];
     for (uint k = 0; k < g_sKeyword.length(); k++)
         key[k] = g_sKeyword.at(k).unicode();
@@ -127,7 +135,11 @@ void *btsearch_thread(void *)
             g_sqSearch = NULL;
         }
         g_sqSearch = BTCreate();
+#ifdef NOAH_HOST_ROOTFS     // the engine opens the file itself
+        int count = g_sqSearch->Search(NOAH_PATH_C(file), (wchar_t *)key, g_nOption, g_nLevel, &status);
+#else
         int count = g_sqSearch->Search(file, (wchar_t *)key, g_nOption, g_nLevel, &status);
+#endif
         g_psrList.prepend(new CPackageResult(i, status, count));
         delete[] file;
     }

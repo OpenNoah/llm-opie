@@ -30,6 +30,9 @@ STWaitDialog::STWaitDialog(const QString &t, QWidget *parent, const char *name)
     p.setColor(QColorGroup::Foreground, white);
     setPalette(p);
     setGeometry(place);
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     setBackgroundPixmap(QPixmap(nk2_qembed_findData("POPUP_BG.png")));
 }
 

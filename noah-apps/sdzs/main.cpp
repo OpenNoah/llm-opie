@@ -38,6 +38,7 @@ static inline void warnExit(int code)
 
 int main(int argc, char **argv)
 {
+#ifdef __mips__
     char buf[56];       // 48 used
     int code;
     char *p;
@@ -59,12 +60,22 @@ bad:
         warnExit(code);
     }
     puts("cmp ok");
+#endif
     {
         QPEApplication app(argc, argv, QApplication::GuiClient);
         qApp->setDefaultCodec(QTextCodec::codecForName("gbk"));
+#ifdef NOAH_HOST_PORT           // a PC's Return key
+        extern bool noahReturnIsEnter;
+        noahReturnIsEnter = true;
+#endif
         SelectPkg w(0, "selectpkg");
         w.showMaximized();
         app.setMainWidget(&w);
+#ifdef NOAH_HOST_PORT
+        int r = app.exec();
+        noahRemove(qvTmp().left(qvTmp().length() - 1));
+        return r;
+#endif
         return app.exec();
     }
 }

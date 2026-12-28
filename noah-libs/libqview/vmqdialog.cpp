@@ -12,6 +12,9 @@ VMQDialog::VMQDialog(QWidget *parent, const char *name, WFlags f, bool b)
     Global::hideInputMethod();
     qt_vendor_reserved = true;
     inLoop = false;
+#ifdef NOAH_HOST_RESIZE
+    qvPage(this);
+#endif
 }
 
 void VMQDialog::exec()

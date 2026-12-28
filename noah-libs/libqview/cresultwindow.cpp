@@ -6,6 +6,12 @@
 #include "csearchresult.h"
 #include "vmqskinbutton.h"
 
+#ifdef NOAH_HOST_PORT
+#define QV_TMP qvTmp()           // this process's own
+#else
+#define QV_TMP "/tmp/qview/"
+#endif
+
 CResultWindow::~CResultWindow()
 {
     if (rubric) {
@@ -17,7 +23,7 @@ CResultWindow::~CResultWindow()
 void CResultWindow::slot_piror()
 {
     if (current != 0) {
-        clearTempDir("/tmp/qview/");
+        clearTempDir(QV_TMP);
         current--;
         load();
     }
@@ -26,7 +32,7 @@ void CResultWindow::slot_piror()
 void CResultWindow::slot_next()
 {
     if (current != CSearchResult::total() - 1) {
-        clearTempDir("/tmp/qview/");
+        clearTempDir(QV_TMP);
         current++;
         load();
     }
@@ -57,7 +63,11 @@ void CResultWindow::load()
 void CResultWindow::showStatusMessage()
 {
     // RE: vendor: "%1" twice, the total is not shown at its place
+#ifdef __mips__
     setCaption(tr("第%1题(共%1题)").arg(current + 1).arg(CSearchResult::total()));
+#else
+    setCaption(tr("第%1题(共%2题)").arg(current + 1).arg(CSearchResult::total()));
+#endif
     hasNext = current + 1 < CSearchResult::total();
     hasPrior = current > 0;
 }

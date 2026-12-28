@@ -29,6 +29,9 @@ ST_KPSeniorSearch::ST_KPSeniorSearch(QString k, std::vector<tagKp *> *l, std::ve
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QPixmap back(nk2_qembed_findData("POPUP_BG.png"));
     if (!back.isNull()) {
         setBackgroundPixmap(back);

@@ -26,6 +26,9 @@ CPlayerWindow::CPlayerWindow(QString f, int o, int s, QWidget *parent, const cha
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2, (QApplication::desktop()->height() - height()) / 2,
                 width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     QLabel *label = new QLabel(tr("正在打开播放器..."), this);
     QPixmap back(nk2_qembed_findData("POPUP_BG.png"));
@@ -44,8 +47,10 @@ CPlayerWindow::CPlayerWindow(QString f, int o, int s, QWidget *parent, const cha
 
 void CPlayerWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     QWidget::showEvent(e);
     startTimer(0);
 }
@@ -59,6 +64,7 @@ void CPlayerWindow::timerEvent(QTimerEvent *)
 
 void CPlayerWindow::play()
 {
+#ifndef NOAH_HOST_PORT           // help() and the like start it instead
     if (fork() == 0) {
         if (execlp("neplayer", "neplayer", file.latin1(), QString::number(offset).latin1(), QString::number(size).latin1(),
                    QString::number(0).latin1(), NULL) == -1) {
@@ -68,11 +74,16 @@ void CPlayerWindow::play()
         exit(1);
     } else
         wait(NULL);
+#endif
 }
 
 void CPlayerWindow::play(const char *file, int offset, int size, QWidget *, const char *)
 {
     Global::hideInputMethod();
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(file), QString("%1 %2 0").arg(offset).arg(size));
+    return;
+#endif
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);

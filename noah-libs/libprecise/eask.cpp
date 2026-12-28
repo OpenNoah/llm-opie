@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/vfs.h>
 #include <unistd.h>
+#include <qpe/noahrootfs.h>
 
 #include "precise.h"
 #include "readzip.h"
@@ -163,6 +164,7 @@ static inline void warn_exit(int code)
 
 long EASKSearchFirstQuestion(char *file, const char *body, long type, long *offsets, long *sizes, long max, long *error)
 {
+#ifdef __mips__
     char buf[56];
     int code;
     memcpy(buf, check_src, 48);
@@ -187,6 +189,10 @@ long EASKSearchFirstQuestion(char *file, const char *body, long type, long *offs
 bad:
     warn_exit(code);
 good:
+#endif
+#ifndef __mips__
+    *error = 0;
+#endif
 
     LONG32 count = 0;
     int data_offset = 0, data_size = 0;
@@ -268,7 +274,7 @@ good:
 long GetDiskFreeSize(const char *path)
 {
     struct statfs st;
-    if (statfs(path, &st) != 0)
+    if (statfs(NOAH_PATH_C(path), &st) != 0)
         return -1;
     return st.f_bsize * st.f_bfree;
 }

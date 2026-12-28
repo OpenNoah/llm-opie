@@ -99,7 +99,11 @@ void STSampleViewWnd::initUI()
     a->connectItem(a->insertItem(Key_Escape), this, SLOT(close()));
     QAccel *b = new QAccel(this);
     // RE: vendor: the slot is procPrior(), so this key does nothing
+#ifdef __mips__
     b->connectItem(b->insertItem(Key_PageUp), this, SLOT(procPiror()));
+#else
+    b->connectItem(b->insertItem(Key_PageUp), this, SLOT(procPrior()));
+#endif
     QAccel *c = new QAccel(this);
     c->connectItem(c->insertItem(Key_PageDown), this, SLOT(procNext()));
 }

@@ -3,6 +3,8 @@
 #ifndef SQLITEDECL_H
 #define SQLITEDECL_H
 
+#ifdef NOAH_HOST_PORT           // <sqlite3.h> is there
+#else
 struct sqlite3;
 
 extern "C" {
@@ -15,5 +17,6 @@ void sqlite3_free(void *p);
 int sqlite3_get_table(sqlite3 *db, const char *sql, char ***result, int *rows, int *columns, char **error);
 void sqlite3_free_table(char **result);
 }
+#endif
 
 #endif

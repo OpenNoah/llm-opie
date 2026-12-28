@@ -1,4 +1,9 @@
 // The functions around a pack: its files, its description, texts and pictures, the list of favourites, the search (libtutorship.so).
+#ifdef __mips__
+#define RANDOM_PART rand() * 1000000000     // vendor: overflows
+#else
+#define RANDOM_PART rand()
+#endif
 #include "tutorship.h"
 
 #include <iostream>
@@ -28,7 +33,11 @@
 #include "stcplayerwindow.h"
 #include "stqdate.h"
 
+#ifdef NOAH_HOST_PORT
+#define TEMP_DIR qvTmp()         // this process's own
+#else
 static const char TEMP_DIR[] = "/tmp/qview/";
+#endif
 static const char IMG_TAG[] = "<img *src= *\" */";
 static const char IMG_END[] = "\"";
 static const char MATH_TAG[] = "mathml *= *<math>";
@@ -122,7 +131,11 @@ QString st_converRichText(QString &text, QString &zip)
         if (to == -1)
             break;
         // RE: vendor: the text to take is as long as from the start of "mathml", so it ends inside or after the end tag
+#ifdef __mips__
         QString math = s.mid(from, to - pos);
+#else
+        QString math = s.mid(from, to - from + 7);
+#endif
         QString tag = ExtAskEdit::GetImage(math, TEMP_DIR);
         s.replace(pos, to - pos + QString(MATH_END).length(), tag);
         pos = s.find(QRegExp(MATH_TAG), pos + tag.length());
@@ -181,7 +194,7 @@ QString st_string2img(QString text, QString path, int sup)
     QString date = STQDateTime(QDateTime::currentDateTime()).format("yyyyMMDDHHNNSS");
     while (true) {
         // RE: vendor: the product overflows
-        file = path + date + "-" + QString::number((ulong)(rand() * 1000000000)) + ".png";
+        file = path + date + "-" + QString::number((ulong)(RANDOM_PART)) + ".png";
         if (!QFile::exists(file) || !QFileInfo(file).isFile())
             break;
     }
@@ -338,6 +351,10 @@ void st_browse(QList<CRubricIndex> *list, QWidget *parent)
 
 void clearTempDir(QString path)
 {
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(path);
+    return;
+#endif
     QDir dir(path, QString::null, QDir::IgnoreCase, QDir::All);
     if (dir.exists()) {
         QStringList list = dir.entryList(QDir::Files);
@@ -348,6 +365,10 @@ void clearTempDir(QString path)
 
 void st_clearTempDir(QString path)
 {
+#ifdef NOAH_HOST_PORT
+    noahRemoveAll(path);
+    return;
+#endif
     QDir dir(path, QString::null, QDir::IgnoreCase, QDir::All);
     if (dir.exists()) {
         QStringList list = dir.entryList(QDir::Files);

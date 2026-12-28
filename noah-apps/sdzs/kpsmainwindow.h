@@ -48,6 +48,9 @@ private:
     void readConfig();
     void saveConfig();
     bool checkInput();
+#ifdef NOAH_HOST_RESIZE
+    void placeAll();
+#endif
 
     QWidget *m_unused1;             // RE: never used
     NK2LineEdit *m_input;

@@ -1,4 +1,9 @@
 // MathMLImageCreator: MathML to a PNG file (libAskEdit.so).
+#ifdef __mips__
+#define RANDOM_PART rand() * 1000000000
+#else
+#define RANDOM_PART rand()
+#endif
 #include "mathmlimagecreator.h"
 #include "inputhandle.h"
 #include "inputcolor.h"
@@ -99,7 +104,7 @@ QString MathMLImageCreator::getFilename(int, int)
     QString date = AEDateTime(QDateTime::currentDateTime()).format("yyyyMMDDHHNNSS");
     srand(time(0));
     do {
-        file = rootDir + date + "-" + QString::number((ulong)(rand() * 1000000000)) + ".png";
+        file = rootDir + date + "-" + QString::number((ulong)(RANDOM_PART)) + ".png";
     } while (QFile::exists(file) && QFileInfo(file).isFile());
     qDebug(("filename:" + file).latin1());
     return file;

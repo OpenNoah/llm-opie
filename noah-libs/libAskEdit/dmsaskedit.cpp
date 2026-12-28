@@ -36,6 +36,9 @@ DMSAskEditInfo DMSGetAskEditInfo(DMSAskEditInfo *old, QString &mathml)
     if (old->handle > 0) {
         ((InputHandle *)old->handle)->~InputHandle();
         operator delete((void *)old->handle);
+#ifndef __mips__
+        old->handle = 0;
+#endif
     }
     DMSAskEditInfo info = { 0, 0, 0 };
     if (!mathml.isNull())
