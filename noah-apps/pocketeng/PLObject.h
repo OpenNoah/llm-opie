@@ -3,6 +3,7 @@
 #ifndef PLOBJECT_H
 #define PLOBJECT_H
 
+#include <string.h>
 #include <qcstring.h>
 #include <qlist.h>
 #include <qstring.h>
@@ -22,6 +23,7 @@ public:
         if (list)
             delete list;
     }
+    void append(T *item) { list->append(item); }
     QList<T> *list;
 };
 
@@ -54,7 +56,7 @@ public:
     virtual QByteArray *getPronunciation() = 0;        // an mp3, 0: none
     virtual QString getExplain() = 0;
     virtual int getIndex() = 0;
-    virtual bool inherits(const char *name) const = 0;
+    virtual bool inherits(const char *name) const { return strcmp(name, "Word") == 0; }
     virtual int getID() = 0;
 };
 
@@ -65,7 +67,7 @@ public:
     virtual Group *ownerGroup() = 0;
     virtual int getIndex() = 0;
     virtual List<Word> *getWords() = 0;
-    virtual bool inherits(const char *name) const = 0;
+    virtual bool inherits(const char *name) const { return strcmp(name, "Division") == 0; }
     virtual int getID() = 0;
 };
 
@@ -89,7 +91,7 @@ public:
     virtual QString getName() = 0;
     virtual GroupExercise *getExerciseStat(Account *account) = 0;
     virtual List<Division> *getDivisions() = 0;
-    virtual bool inherits(const char *name) const = 0;
+    virtual bool inherits(const char *name) const { return strcmp(name, "Group") == 0; }
     virtual GroupTestLevel *getTestLevel(Account *account) = 0;
     virtual int getID() = 0;
 };
@@ -102,7 +104,7 @@ public:
     virtual QString getName() = 0;
     virtual List<Group> *getGroups() = 0;
     virtual int getIndex() = 0;
-    virtual bool inherits(const char *name) const = 0;
+    virtual bool inherits(const char *name) const { return strcmp(name, "Category") == 0; }
     virtual int getID() = 0;
 };
 
@@ -111,12 +113,12 @@ class Package
 public:
     virtual ~Package() {}
     virtual int getMID() = 0;
-    virtual int getVersion() = 0;
+    virtual QString getVersion() = 0;                  // "1.0.0"
     virtual QString getName() = 0;
     virtual QString getPath() = 0;
     virtual List<Category> *getCategories() = 0;
     virtual List<CategoryMap> *getCategoryMaps() = 0;
-    virtual bool inherits(const char *name) const = 0;
+    virtual bool inherits(const char *name) const { return strcmp(name, "Package") == 0; }
     virtual int getID() = 0;
 };
 
@@ -124,12 +126,12 @@ class PackageManager
 {
 public:
     virtual ~PackageManager() {}
-    virtual int renewPackages() = 0;
-    virtual void addPackage(Package *package) = 0;
-    virtual void removePackage(Package *package) = 0;
-    virtual void updatePackage(Package *package) = 0;
+    virtual bool renewPackages() = 0;
+    virtual bool addPackage(Package *package) = 0;
+    virtual bool removePackage(Package *package) = 0;
+    virtual bool updatePackage(Package *package) = 0;
     virtual Package *getCurrentPackage() = 0;
-    virtual void renewNFlashFileList() = 0;
+    virtual bool renewNFlashFileList() = 0;
 };
 
 class PackageManagerImpl : public PackageManager
@@ -137,12 +139,13 @@ class PackageManagerImpl : public PackageManager
 public:
     PackageManagerImpl();
     ~PackageManagerImpl();
-    int renewPackages();
-    void addPackage(Package *package);
-    void removePackage(Package *package);
-    void updatePackage(Package *package);
+    bool renewPackages();
+    bool addPackage(Package *package);
+    bool removePackage(Package *package);
+    bool updatePackage(Package *package);
     Package *getCurrentPackage();
-    void renewNFlashFileList();
+    bool renewNFlashFileList();
+    bool newPackage(QString path);
 };
 
 class ExerciseRecord
@@ -213,8 +216,8 @@ class AccountDAO
 public:
     virtual ~AccountDAO() {}
     virtual Account *createAccount(QString name) = 0;
-    virtual void deleteAccount(Account *account) = 0;
-    virtual void updateAccount(Account *account) = 0;
+    virtual bool deleteAccount(Account *account) = 0;
+    virtual bool updateAccount(Account *account) = 0;
     virtual Account *getAccount(QString name) = 0;
     virtual List<Account> *getAllAccounts() = 0;
 };
@@ -228,12 +231,12 @@ public:
     virtual List<Group> *getGroups(Category *category) = 0;
     virtual List<Division> *getDivisions(Group *group) = 0;
     virtual List<Word> *getWords(Division *division) = 0;
-    virtual void addPackage(Package *package) = 0;
-    virtual void removePackage(Package *package) = 0;
-    virtual void updatePackage(Package *package) = 0;
+    virtual bool addPackage(Package *package) = 0;
+    virtual bool removePackage(Package *package) = 0;
+    virtual bool updatePackage(Package *package) = 0;
     virtual Package *getPackage(int id) = 0;
-    virtual int getPackageVersion(int id) = 0;
-    virtual void updatePackageVersion(Package *package) = 0;
+    virtual QString getPackageVersion(int id) = 0;
+    virtual bool updatePackageVersion(Package *package) = 0;
 };
 
 class WelcomeDAO
@@ -252,26 +255,26 @@ public:
     virtual GroupExercise *getGroupExercise(Account *account, Group *group) = 0;
     virtual Division *getLastLearnedDivision(Account *account, Group *group) = 0;
     virtual List<Word> *getUnpassedWords(Division *division, Account *account) = 0;
-    virtual void clearRecords(Account *account) = 0;
+    virtual bool clearRecords(Account *account) = 0;
 };
 
 class StampDAO
 {
 public:
     virtual ~StampDAO() {}
-    virtual void saveStampHistory(StampHistory *history) = 0;
+    virtual bool saveStampHistory(StampHistory *history) = 0;
     virtual List<StampHistory> *getStampHistories(Account *account, QDate from, QDate to) = 0;
     virtual QDate getLastStampDate(Account *account) = 0;
-    virtual void clearHistories(Account *account) = 0;
+    virtual bool clearHistories(Account *account) = 0;
 };
 
 class TestDAO
 {
 public:
     virtual ~TestDAO() {}
-    virtual void saveGroupTestLevel(GroupTestLevel *level) = 0;
+    virtual bool saveGroupTestLevel(GroupTestLevel *level) = 0;
     virtual GroupTestLevel *getGroupTestLevel(Account *account, Group *group) = 0;
-    virtual void clearGroupTestLevel(Account *account) = 0;
+    virtual bool clearGroupTestLevel(Account *account) = 0;
 };
 
 class TransactionalDAO

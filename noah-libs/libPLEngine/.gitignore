@@ -1,0 +1,8 @@
+*.o
+*.d
+libPLEngine.so
+needed.*
+imports.*
+exports.*
+rpath.*
+.paths-*

@@ -48,8 +48,10 @@ int createNePlayProg(NOAH_READ read, void *arg, unsigned int len, char *id, T_NF
     play->dwNone = 0xffffffff;
     play->dwFields = 8;
     play->nOk = 0;
+#ifndef NOAH_PLAY_FIRST
     play->aucXor[0] = 0;
     play->aucXor[1] = 0;
+#endif
     if (!memcmp(str, "NEPLAYER", 9)) {
         memset(play->aucVersion, 0, 32);        /* and the keys */
         NOAH_COPY(play->aucVersion, buf, 0, 8, 5)
@@ -693,6 +695,10 @@ int get2EditonEnryptBasalInfo(NOAH_READ read, void *arg, unsigned int total, cha
     play->nOk = 1;
     if (!read(30, &c, 1, &done2, arg))
         NOAH_FAIL
+#ifdef NOAH_PLAY_FIRST
+    play->aucXor[0] = 0;
+    play->aucXor[1] = 0;
+#endif
     switch ((total % 10) * (c % 10) % 10) {
     case 0:
     case 5:
@@ -750,6 +756,13 @@ int noah_decrypt_secend_edition(NOAH_READ read, void *arg, unsigned int total, u
     /* back to the start of a block of 8 bytes, key bytes not counted */
     if (pos < play->dwResource && ((pos - next) & 7))
         while (cur) {
+#ifdef NOAH_PLAY_FIRST
+            if (NOAH_PLACE_BEFORE(cur))
+                next--;
+            cur--;
+            if (((cur - next) & 7) == 0)
+                break;          /* also if a key byte stands before it */
+#else
             if (((cur - next) & 7) == 0) {
                 if (NOAH_PLACE_BEFORE(cur)) {
                     next--;
@@ -761,6 +774,7 @@ int noah_decrypt_secend_edition(NOAH_READ read, void *arg, unsigned int total, u
             if (NOAH_PLACE_BEFORE(cur))
                 next--;
             cur--;
+#endif
         }
     if (pos != cur) {
         if (cur + 32 > total)

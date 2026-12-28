@@ -1,0 +1,9 @@
+*.o
+*.d
+libPLObjectImpl.so
+moc_*.cpp
+needed.*
+imports.*
+exports.*
+rpath.*
+.paths-*
