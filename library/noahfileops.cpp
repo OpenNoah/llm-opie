@@ -586,7 +586,7 @@ QCString noahNativeProgram( const QString &name, const QString &dir )
 #endif
 }
 
-bool noahLaunch( const QString &exec, const QString &file )
+bool noahLaunch( const QString &exec, const QString &file, const QString &after )
 {
     QStringList list = QStringList::split( QRegExp( "  *" ), exec );
     if ( list.isEmpty() )
@@ -595,6 +595,7 @@ bool noahLaunch( const QString &exec, const QString &file )
     if ( prog.isEmpty() )
         return FALSE;
     list.append( file );
+    list += QStringList::split( ' ', after );
 
     /* the device's encoding, as its launcher passes them; argv[0] bare */
     QStrList args;

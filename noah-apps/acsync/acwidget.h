@@ -2,6 +2,44 @@
 #ifndef ACWIDGET_H
 #define ACWIDGET_H
 
+#ifdef NOAH_HOST_PORT
+#include <unistd.h>
+#include <qpe/noahresize.h>
+class CSysThread;
+/* The windows' threads: one lock (libOSAL's noahgui.h) lets only one of the thread and the
+ * program's main thread run.  It changes hands in usleep() and while the main thread waits for
+ * events.  In the main thread usleep() with the state VP_STOPPED waits until the thread has
+ * ended; the vendor hoped for that. */
+void acInit();
+void acSleep( unsigned long us );
+void acStart( CSysThread *thread );     // from the thread itself: runs it again at its end
+bool acStopped();
+#define usleep(us) acSleep( us )
+#endif
+
+/* The place of the text in a window: 4, 4 and this size */
+#ifdef NOAH_HOST_RESIZE
+int acTextWidth();
+int acTextHeight();
+void acResize();                        // the window has another size
+#define AC_W acTextWidth()
+#define AC_H acTextHeight()
+
+/* The buttons spread over the lower edge, the text and the scroll bar get the rest. */
+inline void acLayout( NoahStretch &s, QWidget *w, QWidget *scroll )
+{
+    noahOwnLayout( w );
+    s.repeatRow( 100 );
+    s.repeatColumn( 0, 188, 160 );
+    for ( int x = 39; x < 300; x += 40 )
+        s.repeatColumn( 188, 214, x );
+    s.stretch( scroll );
+}
+#else
+#define AC_W 294
+#define AC_H 184
+#endif
+
 // The pictures of the buttons: normal, pressed, disabled. In every object that uses one of
 // them, as in the vendor's.
 static const struct {

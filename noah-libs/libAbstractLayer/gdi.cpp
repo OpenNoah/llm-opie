@@ -324,8 +324,14 @@ void NM_DeleteCompatibleDC(QPainter *dc)
 {
     if (!dc)
         return;
+#ifdef NOAH_HOST_PORT
+    QPaintDevice *device = dc->device();
+    delete dc;
+    delete device;
+#else
     delete dc->device();    /* before the painter that is active on it */
     delete dc;
+#endif
 }
 
 void NM_DeletePrivateDC(QPainter *dc)

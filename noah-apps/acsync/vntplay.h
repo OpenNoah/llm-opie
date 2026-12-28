@@ -13,6 +13,11 @@
 #define VP_NAME 51              /* a role's name with its 0 */
 #define VP_TEXT 256
 #define VP_ROWS 10              /* rows of a text on the screen */
+#ifdef NOAH_HOST_PORT
+#define VP_ROW_ENDS 11          /* the end of the last one too */
+#else
+#define VP_ROW_ENDS VP_ROWS
+#endif
 #define VP_HINT 129
 
 /* T_VntPlay.kind; 2: .nwf, known only to a function that nobody calls */
@@ -60,8 +65,8 @@ struct T_LyricNode {
     NM_LONG time;               /* ms */
     char text[2 * VP_TEXT];
     char chinese[VP_TEXT];
-    char *rows[VP_ROWS];
-    char *chineseRows[VP_ROWS];
+    char *rows[VP_ROW_ENDS];
+    char *chineseRows[VP_ROW_ENDS];
     NM_LONG typeset;            /* ? read, never set */
     NM_LONG number;
     T_LyricNode *prev;
@@ -87,8 +92,8 @@ struct T_TNTFileNode {
     NM_LONG number;
     char text[VP_TEXT];
     char chinese[VP_TEXT];
-    char *rows[VP_ROWS];
-    char *chineseRows[VP_ROWS];
+    char *rows[VP_ROW_ENDS];
+    char *chineseRows[VP_ROW_ENDS];
     NM_LONG typeset;
     T_Role *role;
 };
@@ -135,8 +140,8 @@ struct T_NWCFileNode {
     NM_LONG soundLen;
     char text[2 * VP_TEXT];
     char chinese[VP_TEXT];
-    char *rows[VP_ROWS];
-    char *chineseRows[VP_ROWS];
+    char *rows[VP_ROW_ENDS];
+    char *chineseRows[VP_ROW_ENDS];
     NM_LONG typeset;
     T_NWCFileNode *prev;
     T_NWCFileNode *next;

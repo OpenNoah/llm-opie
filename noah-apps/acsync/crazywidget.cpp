@@ -9,6 +9,7 @@
 #include <speakword.h>
 #include <qapplication.h>
 #include <qdatetime.h>
+#include <qtimer.h>
 #include <qfile.h>
 #include <qmessagebox.h>
 #include <qpixmap.h>
@@ -67,6 +68,10 @@ QString CrazyWidget::GetButtonTip( WindowDecorationInterface::Button button )
 
 void CrazyWidget::ButtonClicked( WindowDecorationInterface::Button button )
 {
+#ifndef __mips__
+    if ( button != 4 )
+        return;                         // Vendor bug: not checked
+#endif
     ( this->*m_titleButton[button - 4] )();
 }
 
@@ -96,7 +101,11 @@ void CrazyWidget::prevPage()
 }
 
 CrazyWidget::CrazyWidget( QWidget *parent )
+#ifdef NOAH_HOST_RESIZE
+    : NMQWidget( parent ), m_stretch( this, QSize( 320, 214 ) )
+#else
     : NMQWidget( parent )
+#endif
 {
     clearWFlags( WStyle_Minimize );
     QPixmap back( 320, 214 );
@@ -173,8 +182,21 @@ CrazyWidget::CrazyWidget( QWidget *parent )
     iCurSelBn = AC_PLAY;
     SetCustomButtons( 1 );
     m_titleButton[0] = &CrazyWidget::ChangeVolume;
+#ifdef NOAH_HOST_RESIZE
+    acLayout( m_stretch, this, m_scroll );
+#endif
     QWidget::showMaximized();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void CrazyWidget::resizeEvent( QResizeEvent *e )
+{
+    NMQWidget::resizeEvent( e );
+    m_stretch.apply();
+    acResize();
+    update();
+}
+#endif
 
 void CrazyWidget::ChangeVolume()
 {
@@ -336,6 +358,10 @@ compare:
             m_tVntPlay.state = VP_FL_PROMPT;
             AC_DrawFLPromtOnScreen( &m_tVntPlay );
             AC_FLPromtProess( &m_tVntPlay );
+#ifndef __mips__
+            if ( acStopped() )             // stop, or the window is closed
+                return;
+#endif
             switch ( m_tVntPlay.answer ) {
             case 0:
                 NM_LastPageVntPlay( &m_tVntPlay );
@@ -504,6 +530,10 @@ ask:
         m_tVntPlay.state = VP_ACT_PROMPT;
         AC_DrawACPromtOnScreen( &m_tVntPlay );
         AC_FLPromtProess( &m_tVntPlay );
+#ifndef __mips__
+        if ( acStopped() )             // stop, or the window is closed
+            return;
+#endif
         switch ( m_tVntPlay.answer ) {
         case 0:
             setEnabled( m_play, TRUE );
@@ -593,12 +623,17 @@ void CrazyWidget::procPlay()
 // A tap: answers a question on the screen, else the word below it is looked up.
 void CrazyWidget::mouseReleaseEvent( QMouseEvent *e )
 {
+#ifdef NOAH_HOST_PORT
+    int x = e->x() - 4;                 // Vendor bug: the text begins at 4, 4
+    int y = e->y() - 4;
+#else
     int x = e->x();
     int y = e->y();
+#endif
     char word[100];
     memset( word, 0, 100 );
-    NM_RECT r = { 0, 0, 293, 184 };
-    if ( x >= 0 && x < 295 && y < 185 && y >= 0 ) {
+    NM_RECT r = { 0, 0, AC_W - 1, AC_H };
+    if ( x >= 0 && x < AC_W + 1 && y < AC_H + 1 && y >= 0 ) {
         if ( !AC_LBUTTONUPOnFLReadPrompt( &m_tVntPlay, x, y ) )
             return;
         if ( !AC_LBUTTONUPOnActorSelect( &m_tVntPlay, x, y ) ) {
@@ -661,6 +696,9 @@ void CrazyWidget::mouseReleaseEvent( QMouseEvent *e )
                 int n = strlen( tnt->cur->text );
                 memcpy( text, tnt->cur->text, n );
                 memcpy( text + n, tnt->cur->chinese, strlen( tnt->cur->chinese ) );
+#ifndef __mips__
+                text[n + strlen( tnt->cur->chinese )] = 0;
+#endif
                 get_words_from_screen( text, m_tVntPlay.memDC, &r, m_tVntPlay.rowH, x, y, word, 100 );
             }
             break;
@@ -685,7 +723,11 @@ void CrazyWidget::mouseReleaseEvent( QMouseEvent *e )
         rect.setTop( r.top );
         rect.setRight( r.right );
         rect.setBottom( r.bottom );
+#ifdef NOAH_HOST_PORT
+        QPoint pos( e->globalPos() );
+#else
         QPoint pos( x, y + 26 );
+#endif
         NM_SetBrushColor( m_tVntPlay.memDC, color );
         NM_SetRasterOperation( m_tVntPlay.memDC, rop );
         CaptureWord capture( text, rect, pos, this, "CaptureWord", TRUE );
@@ -825,6 +867,10 @@ void CrazyWidget::setBnState( int state )
     // RE: -1 to 7 are let through, the table has 0 to 5
     if ( state < -1 || state > 7 )
         return;
+#ifndef __mips__
+    if ( state < 0 || state > 5 )
+        return;
+#endif
     for ( int i = 0; i < 8; i++ ) {
         if ( !BnCurState[state][i] )
             setEnabled( m_buttons->find( i ).data(), FALSE );
@@ -860,7 +906,11 @@ void CrazyWidget::wait( unsigned long ms )
 
 void CrazyWidget::start()
 {
+#ifdef NOAH_HOST_PORT
+    acStart( this );
+#else
     CSysThread::start();
+#endif
 }
 
 void CrazyWidget::stop()
@@ -1004,5 +1054,10 @@ void CrazyWidget::quit()
     NM_StopSound( &m_tVntPlay );
     NM_StopRecord( &m_tVntPlay );
     NM_StopPlayRecord( &m_tVntPlay );
+#ifdef NOAH_HOST_PORT
+    hide();
+    QTimer::singleShot( 0, this, SIGNAL( lostFoucs() ) );        // it deletes this window
+#else
     emit lostFoucs();
+#endif
 }

@@ -415,7 +415,7 @@ void MainListWindow::OpenFlash(QListBoxItem *item)
     if (file.right(4).lower() == ".nwf") {
 #ifdef NOAH_HOST_PORT           // also without the desktop
         if (noahCanExecute("neplayer"))
-            noahLaunch("neplayer", file);
+            noahLaunch("neplayer", file, "0 0 1");
         playing = false;
         return;
 #endif

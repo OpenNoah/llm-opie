@@ -5,6 +5,9 @@
 #include <nmqwidget.h>
 #include <qmap.h>
 #include <systhread.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 class QScrollBar;
 class button3State;
@@ -55,6 +58,9 @@ protected:
     void paintEvent( QPaintEvent * );
     void closeEvent( QCloseEvent * );
     void customEvent( QCustomEvent * );
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent( QResizeEvent * );
+#endif
 
 private:
     void ChangeVolume();
@@ -64,6 +70,9 @@ private:
     void parseData();
     void quit();
 
+#ifdef NOAH_HOST_RESIZE
+    NoahStretch m_stretch;
+#endif
     QString m_path;
     QScrollBar *m_scroll;               // a step is a sentence
     void ( DialogWidget::*m_titleButton[1] )();

@@ -22,6 +22,14 @@
 #include <string.h>
 #include <qdir.h>
 #include <qobjectlist.h>
+#ifdef NOAH_HOST_PORT
+#include <unistd.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahmedialist.h>
+#include <qpe/noahpage.h>
+#include <qpe/noahrootfs.h>
+#include "vntplay.h"
+#endif
 
 const char *imageArray[4] = { "clear_a.png", "delete_a.png", "auto_add_a.png", "add_a.png" };
 const char *imageArrayDown[4] = { "clear_b.png", "delete_b.png", "auto_add_b.png", "add_b.png" };
@@ -30,6 +38,10 @@ int NFlash::iKey = 0;
 
 void NFlash::ButtonClicked( WindowDecorationInterface::Button button )
 {
+#ifndef __mips__
+    if ( button < 4 || button > 7 )
+        return;                         // Vendor bug: not checked
+#endif
     ( this->*m_button[button - 4] )();
 }
 
@@ -67,7 +79,9 @@ QImage NFlash::GetButtonImage( WindowDecorationInterface::Button button, int sta
 // The first press only selects.
 void NFlash::Play( QListBoxItem *item )
 {
+#ifndef NOAH_HOST_PORT           // sounds are mixed
     system( "killall -9 audio" );
+#endif
     if ( m_current != item ) {
         m_current = item;
         return;
@@ -80,7 +94,11 @@ void NFlash::Play( QListBoxItem *item )
     QString file = m_files->find( id ).data().latin1();
     const char *name = file.latin1();
     // RE: vendor bug: never closed
+#ifdef NOAH_HOST_PORT
+    if ( access( NOAH_PATH_C( name ), R_OK ) == 0 ) {
+#else
     if ( fopen( name, "rb" ) ) {
+#endif
         if ( file.right( 4 ).lower() == ".nwf" ) {
             int kind;
             if ( m_type == SHOW_CRAZY )
@@ -89,6 +107,10 @@ void NFlash::Play( QListBoxItem *item )
                 kind = 2;
             else
                 kind = 0;
+#ifdef NOAH_HOST_PORT           // also without the desktop
+            noahLaunch( "neplayer", QTextCodec::codecForName( "gbk" )->toUnicode( name ), QString( "0 0 %1" ).arg( kind ) );
+            return;
+#endif
             AppLnk lnk( QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop" );
             if ( lnk.isValid() ) {
                 Global::terminate( &lnk );
@@ -103,7 +125,11 @@ void NFlash::Play( QListBoxItem *item )
                     m_crazy = new CrazyWidget;
                     connect( m_crazy, SIGNAL( lostFoucs() ), this, SLOT( destroy() ) );
                     m_crazy->setCurFilePath( file );
+#ifdef NOAH_HOST_PORT
+                    if ( iCurSelBn != -1 )      // the text could be read
+#else
                     if ( m_crazy )
+#endif
                         m_crazy->show();
                 }
             } else if ( m_type == SHOW_LISTEN ) {
@@ -111,7 +137,11 @@ void NFlash::Play( QListBoxItem *item )
                     m_listen = new ListenWidget;
                     connect( m_listen, SIGNAL( lostFoucs() ), this, SLOT( destroy() ) );
                     m_listen->setCurFilePath( name );
+#ifdef NOAH_HOST_PORT
+                    if ( iCurSelBn != -1 )
+#else
                     if ( m_listen )
+#endif
                         m_listen->show();
                 }
             }
@@ -120,7 +150,12 @@ void NFlash::Play( QListBoxItem *item )
                 m_dialog = new DialogWidget;
                 connect( m_dialog, SIGNAL( lostFoucs() ), this, SLOT( destroy() ) );
                 m_dialog->setCurFilePath( name );
+#ifdef NOAH_HOST_PORT
+                if ( iCurSelBn != -1 )
+                    m_dialog->show();
+#else
                 m_dialog->show();
+#endif
             }
         }
     } else
@@ -129,6 +164,15 @@ void NFlash::Play( QListBoxItem *item )
 
 NFlash::~NFlash()
 {
+#ifdef NOAH_HOST_PORT           // the list can be closed before the text's window; ends the thread
+    if ( m_crazy )
+        m_crazy->close();
+    if ( m_listen )
+        m_listen->close();
+    if ( m_dialog )
+        m_dialog->close();
+    destroy();
+#endif
     if ( m_list ) {
         delete m_list;
         m_list = 0;
@@ -330,6 +374,15 @@ void NFlash::AutoSearchFile()
 // Adds the texts below path to the list.
 void NFlash::SearchingLesson( const char *path )
 {
+#ifdef NOAH_HOST_PORT
+    const QStringList files = noahFindMedia( path, m_type == SHOW_DIALOG ? "nws" : "nwf mp3 vnt" );
+    for ( QStringList::ConstIterator it = files.begin(); it != files.end(); ++it ) {
+        const QString title = QTextCodec::codecForName( "gbk" )->toUnicode( ( *it ).mid( ( *it ).findRev( "/" ) + 1 ).latin1() );
+        iKey++;
+        m_list->insertItem( iKey, title.left( title.length() - 4 ) );
+        m_files->insert( iKey, *it );
+    }
+#else
     char cmd[256];
     memset( cmd, 0, 256 );
     char found[] = "/Settings/searchTmpFile";
@@ -370,6 +423,7 @@ void NFlash::SearchingLesson( const char *path )
         }
         file.close();
     }
+#endif
 }
 
 QString NFlash::GetButtonTip( WindowDecorationInterface::Button button )
@@ -407,6 +461,9 @@ void NFlash::keyReleaseEvent( QKeyEvent *e )
 
 void NFlash::AutoAddFile()
 {
+#ifdef NOAH_HOST_RESIZE         // over the window
+    m_waiter->move( noahPopupPos( this, ( 320 - m_waiter->width() ) / 2, ( 240 - m_waiter->height() ) / 2 ) );
+#endif
     m_waiter->startWait();
     QTimer::singleShot( 0, this, SLOT( AutoSearchFile() ) );
 }

@@ -6,6 +6,8 @@
 #include "vntplay.h"
 #include <qapplication.h>
 #include <qdatetime.h>
+#include <qtimer.h>
+#include <qmessagebox.h>
 #include <qpixmap.h>
 #include <qscrollbar.h>
 #include <qtextcodec.h>
@@ -33,6 +35,10 @@ char acText[128];
 
 void DialogWidget::ButtonClicked( WindowDecorationInterface::Button button )
 {
+#ifndef __mips__
+    if ( button != 4 )
+        return;                         // Vendor bug: not checked
+#endif
     ( this->*m_titleButton[button - 4] )();
 }
 
@@ -60,7 +66,11 @@ QImage DialogWidget::GetButtonImage( WindowDecorationInterface::Button button, i
 }
 
 DialogWidget::DialogWidget( QWidget *parent )
+#ifdef NOAH_HOST_RESIZE
+    : NMQWidget( parent ), m_stretch( this, QSize( 320, 214 ) )
+#else
     : NMQWidget( parent )
+#endif
 {
     clearWFlags( WStyle_Minimize );
     QPixmap back( 320, 214 );
@@ -136,8 +146,21 @@ DialogWidget::DialogWidget( QWidget *parent )
     iCurSelBn = AC_PLAY;
     SetCustomButtons( 1 );
     m_titleButton[0] = &DialogWidget::ChangeVolume;
+#ifdef NOAH_HOST_RESIZE
+    acLayout( m_stretch, this, m_scroll );
+#endif
     QWidget::showMaximized();
 }
+
+#ifdef NOAH_HOST_RESIZE
+void DialogWidget::resizeEvent( QResizeEvent *e )
+{
+    NMQWidget::resizeEvent( e );
+    m_stretch.apply();
+    acResize();
+    update();
+}
+#endif
 
 DialogWidget::~DialogWidget()
 {
@@ -281,6 +304,10 @@ compare:
             m_tVntPlay.state = VP_FL_PROMPT;
             AC_DrawFLPromtOnScreen( &m_tVntPlay );
             AC_FLPromtProess( &m_tVntPlay );
+#ifndef __mips__
+            if ( acStopped() )             // stop, or the window is closed
+                return;
+#endif
             switch ( m_tVntPlay.answer ) {
             case 0:
                 NM_LastPageVntPlay( &m_tVntPlay );
@@ -433,6 +460,10 @@ ask:
         m_tVntPlay.state = VP_ACT_PROMPT;
         AC_DrawACPromtOnScreen( &m_tVntPlay );
         AC_FLPromtProess( &m_tVntPlay );
+#ifndef __mips__
+        if ( acStopped() )             // stop, or the window is closed
+            return;
+#endif
         switch ( m_tVntPlay.answer ) {
         case 0:
             setEnabled( m_play, TRUE );
@@ -498,6 +529,14 @@ void DialogWidget::procPlay()
         iCurSelBn = AC_PLAY;
         setBnState( AC_PLAY );
         parseData();
+#ifndef __mips__                // Vendor bug: as in the other two windows
+        if ( !m_tVntPlay.data || !VP_DIALOGUE( &m_tVntPlay )->cur ) {
+            m_tVntPlay.ready = 0;
+            QMessageBox::information( this, QObject::tr( "waring" ), QObject::tr( "lrc file error" ), tr( "OK" ) );
+            quit();
+            return;
+        }
+#endif
         if ( !( (T_VntHead *)m_tVntPlay.data )->roles )
             setBnNOActer();
         setHeadNode( &m_tVntPlay );
@@ -670,6 +709,10 @@ void DialogWidget::proOrder()
 
 void DialogWidget::paintEvent( QPaintEvent * )
 {
+#ifndef __mips__
+    if ( !m_tVntPlay.ready || !m_tVntPlay.data || !VP_DIALOGUE( &m_tVntPlay )->cur )
+        return;
+#endif
     setBnState( iCurSelBn );
     NM_PlayCurPageVntPlay( &m_tVntPlay, 0 );
     if ( m_tVntPlay.state == VP_FL_PROMPT )
@@ -740,8 +783,13 @@ void DialogWidget::keyPressEvent( QKeyEvent *e )
 
 void DialogWidget::mouseReleaseEvent( QMouseEvent *e )
 {
+#ifdef NOAH_HOST_PORT
+    int x = e->x() - 4;                 // Vendor bug: the text begins at 4, 4
+    int y = e->y() - 4;
+#else
     int x = e->x();
     int y = e->y();
+#endif
     if ( !AC_LBUTTONUPOnFLReadPrompt( &m_tVntPlay, x, y ) )
         return;
     if ( !AC_LBUTTONUPOnActorSelect( &m_tVntPlay, x, y ) ) {
@@ -771,6 +819,10 @@ void DialogWidget::setBnState( int state )
     // RE: -1 to 7 are let through, the table has 0 to 5
     if ( state < -1 || state > 7 )
         return;
+#ifndef __mips__
+    if ( state < 0 || state > 5 )
+        return;
+#endif
     for ( int i = 0; i < 8; i++ ) {
         if ( !BnDCurState[state][i] )
             setEnabled( m_buttons->find( i ).data(), FALSE );
@@ -807,7 +859,11 @@ void DialogWidget::wait( unsigned long ms )
 
 void DialogWidget::start()
 {
+#ifdef NOAH_HOST_PORT
+    acStart( this );
+#else
     CSysThread::start();
+#endif
 }
 
 void DialogWidget::stop()
@@ -861,7 +917,12 @@ void DialogWidget::SetPage()
 void DialogWidget::parseData()
 {
     m_first = FALSE;
+#ifndef __mips__
+    if ( InitVntData( &m_tVntPlay, this, m_path ) )
+        return;
+#else
     InitVntData( &m_tVntPlay, this, m_path );
+#endif
     int n = NM_CountPagesNum( &m_tVntPlay, 0, 0 );
     NM_Random( &m_tVntPlay );
     m_scroll->setMinValue( 0 );
@@ -884,5 +945,10 @@ void DialogWidget::quit()
     NM_StopSound( &m_tVntPlay );
     NM_StopRecord( &m_tVntPlay );
     NM_StopPlayRecord( &m_tVntPlay );
+#ifdef NOAH_HOST_PORT
+    hide();
+    QTimer::singleShot( 0, this, SIGNAL( lostFoucs() ) );        // it deletes this window
+#else
     emit lostFoucs();
+#endif
 }

@@ -28,6 +28,13 @@
 volatile NM_LONG iCurSelBn = -1;
 #include "acwidget.h"
 #include "glyphs.h"
+#ifdef NOAH_HOST_PORT
+#include <pthread.h>
+#include <systhread.h>
+#include <qwidget.h>
+#include <qpe/noahrootfs.h>
+#include "../../noah-libs/libOSAL/noahgui.h"
+#endif
 
 extern "C" {
 #include "glyphs.inc"
@@ -59,6 +66,11 @@ T_NWCFile m_tNWCFile;
 volatile NM_LONG ac_scroll;
 NM_LONG iNodeNum;
 
+#ifdef NOAH_HOST_PORT
+#define VP_HOST(name) NOAH_PATH_C( name )
+#else
+#define VP_HOST(name) name
+#endif
 #define VP_FAIL 1
 #define VP_NO_MEMORY 10
 #define VP_CUT_CHAR 11
@@ -85,9 +97,9 @@ NM_LONG iNodeNum;
       || ( (c1) == 0xfe && (c2) == 0xa0 ) )
 
 /* the place of the list of choices: rows of 18 above y = 183 */
-#define VP_LIST_LEFT 100
-#define VP_LIST_RIGHT 200
-#define VP_LIST_BOTTOM 183
+#define VP_LIST_LEFT ( 100 + ( AC_W - 294 ) / 2 )
+#define VP_LIST_RIGHT ( 200 + ( AC_W - 294 ) / 2 )
+#define VP_LIST_BOTTOM ( AC_H - 1 )
 #define VP_LIST_ROW 18
 #define VP_LIST_FRAME(rc, n) \
     rc.left = VP_LIST_LEFT; \
@@ -442,11 +454,19 @@ int setRandomNode( T_VntPlay *vnt )
         if ( number ) {
             while ( p ) {
                 p = FirstOrderSuc( p );
+#ifndef __mips__
+                if ( !p )
+                    break;
+#endif
                 if ( p->number == number )
                     break;
             }
         }
         index++;
+#ifndef __mips__
+        if ( !p )
+            p = tnt->root;
+#endif
         tnt->cur = p;
         break;
     }
@@ -866,8 +886,13 @@ void *Malloc( unsigned int size )
     VP_READ3( n, base ) \
     fseek( fp, n, SEEK_SET );
 
+#ifdef __mips__
+#define VP_SIZE(size)
+#else
+#define VP_SIZE(size) , size
+#endif
 /* Row row of the texts at place: buf is as long as the longest */
-static void nwcText( FILE *fp, NM_LONG place, NM_LONG row, char *buf )
+static void nwcText( FILE *fp, NM_LONG place, NM_LONG row, char *buf VP_SIZE( NM_LONG size ) )
 {
     int base = 0;
     char c;
@@ -880,7 +905,12 @@ static void nwcText( FILE *fp, NM_LONG place, NM_LONG row, char *buf )
     VP_READ3( base, 64 )
     fseek( fp, base + place, SEEK_SET );
     while ( 1 ) {
+#ifndef __mips__                // Vendor bug: neither the end of the file nor the length is checked
+        if ( fread( &c, 1, 1, fp ) != 1 || n >= size - 1 )
+            break;
+#else
         fread( &c, 1, 1, fp );
+#endif
         if ( c == '\r' ) {
             i++;
             if ( i > row )
@@ -1124,7 +1154,7 @@ int NM_PausePlayRecord( T_VntPlay *vnt )
 
 /* Plays file, if it is there. */
 #define VP_PLAY_WAV \
-    FILE *fp = fopen( file, "rb" ); \
+    FILE *fp = fopen( VP_HOST( file ), "rb" ); \
     if ( fp ) { \
         InitPlayWAV(); \
         PlayWAVFile( file ); \
@@ -1229,7 +1259,7 @@ int NM_PlayFLRecord( T_VntPlay *vnt )
     StopRecordWAV(); \
     InitRecordWAV(); \
     name; \
-    remove( file ); \
+    remove( VP_HOST( file ) ); \
     RecordWAVFile( file );
 
 int NM_RecordVoice( T_VntPlay *vnt )
@@ -1546,7 +1576,7 @@ again:
             rows[i] = text;
         else
             chineseRows[i] = text;
-        if ( NM_TypeSet( vnt->memDC, 293, (unsigned char *)text, strlen( text ), NM_FALSE, &fit ) )
+        if ( NM_TypeSet( vnt->memDC, AC_W - 1, (unsigned char *)text, strlen( text ), NM_FALSE, &fit ) )
             break;
         text += fit;
         /* vendor: the last one is behind the end */
@@ -1680,7 +1710,7 @@ int NM_InsertIntoFile( FILE *fp, NM_LONG pos, const void *data, NM_LONG len )
 /* a part of a .vnt file, from and to in units of 100 ms; its bytes are XORed with 255 */
 #define VP_PLAY_VNT(from, to) \
     char *path = vnt->path; \
-    FILE *fp = fopen( path, "rb" ); \
+    FILE *fp = fopen( VP_HOST( path ), "rb" ); \
     if ( !fp ) \
         return 0; \
     fseek( fp, 0, SEEK_END ); \
@@ -1710,7 +1740,7 @@ int NM_PlayCycleSound( T_VntPlay *vnt )
         if ( !node->next )
             return 0;
         NM_LONG to = node->next->time;
-        FILE *fp = fopen( vnt->path, "rb" );
+        FILE *fp = fopen( VP_HOST( vnt->path ), "rb" );
         if ( !fp )
             return 0;
         fclose( fp );
@@ -1792,7 +1822,7 @@ int NM_PlaySound( T_VntPlay *vnt )
             return 0;
         T_NWCFile *nwc = VP_DIALOGUE( vnt );
         char *path = vnt->path;
-        FILE *fp = fopen( path, "rb" );
+        FILE *fp = fopen( VP_HOST( path ), "rb" );
         if ( !fp )
             return 0;
         fclose( fp );
@@ -1898,7 +1928,11 @@ int NM_DestroyVntPlay( T_VntPlay *vnt )
         fclose( vnt->fp );
         vnt->fp = 0;
     }
+#ifdef NOAH_HOST_PORT
+    if ( vnt->fd > 0 ) {
+#else
     if ( vnt->fd >= 0 ) {               /* vendor: 0 at the first call, so it closes stdin */
+#endif
         close( vnt->fd );
         vnt->fd = -1;
     }
@@ -1918,8 +1952,12 @@ int NM_DestroyVntPlay( T_VntPlay *vnt )
         DestroyNWC( VP_DIALOGUE( vnt ) );
         break;
     }
+#ifdef NOAH_HOST_PORT
+    noahRemoveTmp( "test*.wav;VP_RecordFL.wav" );
+#else
     sprintf( cmd, "rm %s*.wav", "/tmp/" );
     system( cmd );
+#endif
     memset( vnt, 0, sizeof( T_VntPlay ) );
     return 0;
 }
@@ -1940,7 +1978,7 @@ int NM_CreateVntPlay( T_VntPlay *vnt, NM_LONG fd, FILE *fp, QWidget *w )
     vnt->dc = NM_GetDC( w );
     if ( !vnt->dc )
         return VP_FAIL;
-    vnt->memDC = NM_CreateCompatibleDCEx( vnt->dc, 294, 184 );
+    vnt->memDC = NM_CreateCompatibleDCEx( vnt->dc, AC_W, AC_H );
     if ( !vnt->memDC )
         return VP_FAIL;
     vnt->fp = fp;
@@ -1975,6 +2013,9 @@ extern "C" void NM_BitBlt( QPainter *src, int x, int y, int w, int h, QPainter *
         ( head )->lastRole = role; \
     }
 
+#ifndef __mips__
+#define VP_BOUND(n, size) if ( ( n ) > (NM_LONG)( size ) - 1 ) n = ( size ) - 1;
+#endif
 /* A text of a .tnt file: "role: text", or the translation, "role(two bytes: colon of GBK)text" */
 int ExtractRolefromText( T_VntPlay *vnt, T_TNTFileNode *node, char *text )
 {
@@ -1982,13 +2023,21 @@ int ExtractRolefromText( T_VntPlay *vnt, T_TNTFileNode *node, char *text )
 
     if ( !vnt || !vnt->data || !node || !text )
         return VP_FAIL;
+#ifndef __mips__
+    if ( !( (T_VntHead *)vnt->data )->roles )
+        role = 0;                       /* vendor: one of the file before */
+#endif
     char mark[3] = { 0 };
     mark[0] = 0xa3;
     mark[1] = 0xba;
     char *p = strstr( text, mark );
     if ( p ) {
         if ( role ) {
+#ifndef __mips__
+            qstrncpy( role->chinese, text, QMIN( p - text + 1, VP_NAME ) );
+#else
             memmove( role->chinese, text, p - text );
+#endif
             memmove( node->chinese, p + 2, strlen( text ) + ( text - p ) - 2 );
             node->chinese[strlen( text ) + ( text - p ) - 2] = 0;
         }
@@ -2057,10 +2106,17 @@ void MakeTree( T_VntPlay *vnt, T_TNTFileNode *parent, T_TNTFileNode **node, NM_L
     ( *node )->parent = parent;
     ( *node )->number = iNodeNum;
     iNodeNum++;
+#ifndef __mips__
+    if ( iNodeNum > 20000 )              /* a damaged file: nodes in a circle */
+        return;
+#endif
     fseek( vnt->fp, place, SEEK_SET );
     memset( &record, 0xff, sizeof( record ) );
     if ( fread( &record, 1, sizeof( record ), vnt->fp ) != sizeof( record ) )
         return;
+#ifndef __mips__
+    VP_BOUND( record.textLen, VP_TEXT )
+#endif
     if ( record.textLen > 0 ) {
         fseek( vnt->fp, record.text, SEEK_SET );
 #ifdef __mips__
@@ -2106,11 +2162,16 @@ void NM_Wait( NM_DWORD ms )
 
 /* ---- the lists of choices on the screen ---- */
 
+#ifdef __mips__
+#define VP_FREE_FONT(font)      /* vendor: never freed */
+#else
+#define VP_FREE_FONT(font) NM_DestroyLogFont( font );
+#endif
 /* font: the size of the lists and hints for a while */
 #define VP_SET_FONT(size) \
     NM_SetFontSize( &font, size ); \
     { QFont *pf = NM_CreateLogFontIndirect( &font ); \
-    NM_SelectFont( vnt->memDC, pf ); }
+    NM_SelectFont( vnt->memDC, pf ); VP_FREE_FONT( pf ) }
 #define VP_SMALL_FONT \
     font = NM_GetCurFont( vnt->memDC ); \
     VP_SET_FONT( 16 )
@@ -2126,7 +2187,7 @@ void NM_Wait( NM_DWORD ms )
     NM_FillBox( mem, rc.left + 1, rc.top + 1, rc.right - rc.left - 1, rc.bottom - rc.top );
 #define VP_SHOW_SCREEN \
     if ( mem != dc ) \
-        NM_BitBlt( mem, 0, 0, 294, 184, dc, 4, 4, 0 );
+        NM_BitBlt( mem, 0, 0, AC_W, AC_H, dc, 4, 4, 0 );
 
 /* Which role is the user's? */
 int AC_DrawActSelectOnScreen( T_VntPlay *vnt )
@@ -2194,6 +2255,13 @@ int AC_DrawActSelectOnScreen( T_VntPlay *vnt )
 
 /* ---- loading ---- */
 
+#ifdef __mips__
+#define VP_TAG(to, from, end) memmove( to, from, end - ( from ) );
+#else                                   /* vendor: length not checked */
+#define VP_TAG(to, from, end) \
+    if ( end >= ( from ) ) \
+        qstrncpy( to, from, QMIN( end - ( from ) + 1, (int)sizeof( to ) ) );
+#endif
 /* A line of a .lrc file: [tag:value], or [min:s.1/100 s]...text, or more of the text before */
 int makeOneLyric( T_VntPlay *vnt, const char *line )
 {
@@ -2208,6 +2276,10 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
         if ( line[0] == '\r' && line[1] == '\n' && strlen( line ) == 2 )
             return 0;
         T_LyricNode *node = lyric->last;
+#ifndef __mips__
+        if ( !node || strlen( node->text ) + strlen( line ) >= sizeof( node->text ) )
+            return 0;
+#endif
         memmove( node->text + strlen( node->text ), line, strlen( line ) );
         return 0;
     }
@@ -2220,28 +2292,32 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
     char tag[3] = { 0 };
     memmove( tag, p + 1, 2 );
     if ( !strcmp( tag, "ti" ) ) {
-        memmove( lyric->title, p + 4, end - p - 4 );
+        VP_TAG( lyric->title, p + 4, end )
         return 0;
     }
     if ( !strcmp( tag, "ar" ) ) {
-        memmove( lyric->artist, p + 4, end - p - 4 );
+        VP_TAG( lyric->artist, p + 4, end )
         return 0;
     }
     if ( !strcmp( tag, "al" ) ) {
-        memmove( lyric->album, p + 4, end - p - 4 );
+        VP_TAG( lyric->album, p + 4, end )
         return 0;
     }
     if ( !strcmp( tag, "by" ) ) {
-        memmove( lyric->by, p + 4, end - p - 4 );
+        VP_TAG( lyric->by, p + 4, end )
         return 0;
     }
     if ( !strcmp( tag, "of" ) ) {
         char number[10] = { 0 };
-        memmove( number, colon + 1, end - colon - 1 );
+        VP_TAG( number, colon + 1, end )
         lyric->offset = atoi( number );
         return 0;
     }
     if ( !strcmp( tag, "au" ) ) {
+#ifndef __mips__
+        if ( !lyric->last )
+            return 0;
+#endif
         memmove( lyric->last->chinese, end + 1, strlen( line ) + ( line - end ) - 1 );
         return 0;
     }
@@ -2259,6 +2335,12 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
 #else
     while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec, &part ) == 3 && n < 17 ) {
 #endif
+#ifndef __mips__
+        if ( n == 16 )
+            break;
+        for ( int digits = s.find( ']' ) - s.find( '.' ) - 1; digits > 0 && digits < 3; digits++ )
+            part *= 10;                 /* now it is ms */
+#endif
         /* vendor: part, hundredths, is taken for ms */
         times[n] = ( min * 60 + sec ) * 1000 + part;
         n++;
@@ -2274,6 +2356,10 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
     while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec VP_PART ) == 2 ) {
 #else
     while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec VP_PART ) == 2 && n < 17 ) {
+#endif
+#ifndef __mips__
+        if ( n == 17 )
+            break;
 #endif
         times[n] = ( min * 60 + sec ) * 1000;
         n++;
@@ -2329,7 +2415,11 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
             char name[VP_NAME];
             memset( name, 0, sizeof( name ) );
             memset( name, 0, sizeof( name ) );
+#ifndef __mips__
+            memmove( name, end + 1, QMIN( text - end - 1, VP_NAME - 1 ) );
+#else
             memmove( name, end + 1, text - end - 1 );
+#endif
             role = RoleAssigned( vnt, name );
             if ( !role ) {
                 role = (T_Role *)Malloc( sizeof( T_Role ) );
@@ -2468,7 +2558,7 @@ static inline void nwcNode( T_VntPlay *vnt, int number, T_NWCFileNode *node )
                 for ( int row = 0; row < rows; row++ ) {
                     if ( k == number ) {
                         char name[VP_NAME] = { 0 };
-                        nwcText( fp, text, row, node->text );
+                        nwcText( fp, text, row, node->text VP_SIZE( sizeof( node->text ) ) );
                         nwcRole( node->text, name );
                         if ( name[0] ) {
                             T_Role *role = ( (T_VntHead *)vnt->data )->roles;
@@ -2486,12 +2576,17 @@ static inline void nwcNode( T_VntPlay *vnt, int number, T_NWCFileNode *node )
                                     head->lastRole = role;
                                     head->roles = role;
                                 } else
+                                {
                                     head->lastRole->next = role;    /* vendor: lastRole stays, so there are only two */
+#ifndef __mips__
+                                    head->lastRole = role;
+#endif
+                                }
                             }
                             node->role = role;
                         } else
                             node->role = 0;
-                        nwcText( fp, chinese, row, node->chinese );
+                        nwcText( fp, chinese, row, node->chinese VP_SIZE( sizeof( node->chinese ) ) );
                         nwcSound( fp, sound, row, node );
                         return;
                     }
@@ -2528,6 +2623,10 @@ unsigned char NM_LoadFileVntPlay( T_VntPlay *vnt )
                 return VP_FAIL;
             }
         }
+#ifndef __mips__
+        if ( !lyric->first )
+            return VP_FAIL;
+#endif
         T_LyricNode *node = lyric->first;
 #ifdef __mips__
         while ( node || n <= iNodeNum ) {   /* vendor: a file without texts crashes */
@@ -2552,7 +2651,13 @@ unsigned char NM_LoadFileVntPlay( T_VntPlay *vnt )
         fread( &tnt->header, sizeof( T_TNTHeader ), 1, vnt->fp );
         iNodeNum = 0;
         MakeTree( vnt, 0, &tnt->root, sizeof( T_TNTHeader ) );
+#ifndef __mips__
+        if ( !tnt->root )
+            return VP_FAIL;
+        vnt->count = iNodeNum;          /* vendor: one more, which the random order did not find */
+#else
         vnt->count = iNodeNum + 1;
+#endif
         tnt->cur = tnt->root;
         tnt->root->typeset = 0;
         pre = 0;
@@ -2634,11 +2739,15 @@ int InitVntData( T_VntPlay *vnt, QWidget *w, QString &file )
         return VP_FAIL;
     NM_DestroyVntPlay( vnt );
     NM_InitVntPlayVar( vnt );
-    fd = open( sound.ascii(), O_RDONLY );
+    fd = open( VP_HOST( sound.ascii() ), O_RDONLY );
     ext = file.right( 4 ).lower();
     vnt->soundKind = 0;
     memset( vnt->path, 0, sizeof( vnt->path ) - 1 );
+#ifdef NOAH_HOST_PORT
+    qstrncpy( vnt->path, sound.ascii(), sizeof( vnt->path ) );
+#else
     strcpy( vnt->path, sound.ascii() );
+#endif
     if ( ext.compare( QString( ".mp3" ) ) == 0 ) {
         file.replace( file.length() - 4, 4, QString( ".lrc" ) );
         vnt->kind = VP_LYRIC;
@@ -2649,10 +2758,14 @@ int InitVntData( T_VntPlay *vnt, QWidget *w, QString &file )
         vnt->soundKind = 1;
         vnt->kind = VP_NWC;
     }
-    fp = fopen( file.ascii(), "rb" );
+    fp = fopen( VP_HOST( file.ascii() ), "rb" );
     if ( !fp ) {
         if ( vnt->kind == VP_LYRIC || vnt->kind == VP_TNT )
             printf( "------------LRC file is no exit--------------\n" );
+#ifndef __mips__
+        if ( fd >= 0 )
+            close( fd );
+#endif
         return VP_FAIL;
     }
     if ( vnt->kind == VP_LYRIC )
@@ -2833,11 +2946,18 @@ int NM_RowTextOut( QPainter *dc, NM_LONG x, NM_LONG y, unsigned char *text, NM_L
 }
 
 /* The picture behind the texts; from y the same place as of the window */
+#ifdef NOAH_HOST_RESIZE         /* the window has it in its size */
+#define VP_BACKGROUND(y, h) \
+    const QPixmap *background = ( (QWidget *)vnt->dc->device() )->backgroundPixmap(); \
+    if ( background ) \
+        vnt->memDC->drawPixmap( 0, y, *background, 4, ( y ) + 4, AC_W, h );
+#else
 #define VP_BACKGROUND(y, h) \
     QPixmap background( 320, 214 ); \
     background.convertFromImage( \
         QImage( QString( QPEApplication::qpeDir() += QString( "pics/np1000/Acsync/" ) ) + acPictures.back ) ); \
     vnt->memDC->drawPixmap( 0, y, background, 4, ( y ) + 4, 294, h );
+#endif
 
 /* The current sentence, and hint below it */
 int NM_DrawVntPlay( T_VntPlay *vnt, const char *hint )
@@ -2859,7 +2979,7 @@ int NM_DrawVntPlay( T_VntPlay *vnt, const char *hint )
         NM_SetTextColor( mem, 0xffffff );
     else
         NM_SetTextColor( mem, 0 );
-    VP_BACKGROUND( 0, 184 )
+    VP_BACKGROUND( 0, AC_H )
     switch ( vnt->kind ) {
     case VP_LYRIC:
         lyric = VP_LRC( vnt );
@@ -2938,7 +3058,7 @@ again:
                 n = strlen( rows[i] ) - strlen( rows[i + 1] );
             else
                 n = strlen( rows[i] );
-            if ( n <= 0 || y >= 180 )
+            if ( n <= 0 || y >= AC_H - 4 )
                 break;
             NM_RowTextOut( mem, 1, y, (unsigned char *)rows[i], n, NM_FALSE, charset );
             y += vnt->rowH;
@@ -2979,14 +3099,14 @@ again:
         QFont font;
         VP_SMALL_FONT
         NM_GetTextWidth( mem, (unsigned char *)hint, strlen( hint ), &w );
-        NM_LONG x = ( 294 - w ) / 2;
-        VP_BACKGROUND( 154, 30 )
+        NM_LONG x = ( AC_W - w ) / 2;
+        VP_BACKGROUND( AC_H - 30, 30 )
         NM_GetFontHeight( mem );
-        NM_TextOutLen( mem, x, 166, hint, strlen( hint ) );
+        NM_TextOutLen( mem, x, AC_H - 18, hint, strlen( hint ) );
         VP_SET_FONT( vnt->fontSize )
     }
     if ( mem != dc )
-        NM_BitBlt( mem, 0, 0, 294, 184, dc, 4, 4, 0 );
+        NM_BitBlt( mem, 0, 0, AC_W, AC_H, dc, 4, 4, 0 );
     return 0;
 }
 
@@ -3012,12 +3132,12 @@ int NM_DrawHintStr( T_VntPlay *vnt, const char *hint )
     QPainter *mem = vnt->memDC ? vnt->memDC : dc;
     VP_SMALL_FONT
     NM_GetTextWidth( mem, (unsigned char *)hint, strlen( hint ), &w );
-    NM_LONG x = ( 294 - w ) / 2;
-    VP_BACKGROUND( 152, 32 )
+    NM_LONG x = ( AC_W - w ) / 2;
+    VP_BACKGROUND( AC_H - 32, 32 )
     NM_GetFontHeight( mem );
-    NM_TextOutLen( mem, x, 166, hint, strlen( hint ) );
+    NM_TextOutLen( mem, x, AC_H - 18, hint, strlen( hint ) );
     if ( mem != dc )
-        NM_BitBlt( mem, 0, 152, 294, 32, dc, 4, 156, 0 );
+        NM_BitBlt( mem, 0, AC_H - 32, AC_W, 32, dc, 4, AC_H - 28, 0 );
     VP_SET_FONT( vnt->fontSize )
     return 0;
 }
@@ -3030,9 +3150,9 @@ int NM_ClearHint( T_VntPlay *vnt )
     if ( !mem )
         mem = dc;
     NM_GetFontHeight( mem );
-    VP_BACKGROUND( 168, 16 )
+    VP_BACKGROUND( AC_H - 16, 16 )
     if ( mem != dc )
-        NM_BitBlt( mem, 0, 168, 294, 16, dc, 4, 172, 0 );
+        NM_BitBlt( mem, 0, AC_H - 16, AC_W, 16, dc, 4, AC_H - 12, 0 );
     return 0;
 }
 
@@ -3748,3 +3868,82 @@ const char *NM_GetWordAt( const char *text, QPainter *dc, NM_RECT *r, NM_LONG ro
     }
     return text + i;
 }
+
+#ifdef NOAH_HOST_PORT
+/* ---- the threads, see acwidget.h ---- */
+
+static CSysThread *acThread;
+static bool acRunning;
+static bool acAgain;
+
+static void *acRun( void * )
+{
+    noahGuiLock();
+    do {
+        acAgain = false;
+        acThread->run();
+    } while ( acAgain );
+    acRunning = false;
+    noahGuiUnlock();
+    return 0;
+}
+
+void acInit()
+{
+    noahGuiInit();
+    NM_AL_Adapter_Init();
+}
+
+bool acStopped()
+{
+    return iCurSelBn == -1 || m_tVntPlay.state == VP_STOPPED;
+}
+
+void acSleep( unsigned long us )
+{
+    if ( noahGuiIsMain() && m_tVntPlay.state == VP_STOPPED ) {
+        while ( acRunning )
+            noahGuiSleep( 2000 );
+    } else
+        noahGuiSleep( QMAX( us, 5000 ) );
+}
+
+void acStart( CSysThread *thread )
+{
+    if ( !noahGuiIsMain() ) {
+        acAgain = true;
+        return;
+    }
+    while ( acRunning )
+        noahGuiSleep( 2000 );
+    acThread = thread;
+    acRunning = true;
+    pthread_t id;
+    if ( pthread_create( &id, 0, acRun, 0 ) == 0 )
+        pthread_detach( id );
+    else
+        acRunning = false;
+}
+#endif
+
+#ifdef NOAH_HOST_RESIZE
+int acTextWidth()
+{
+    return m_tVntPlay.dc ? QMAX( ( (QWidget *)m_tVntPlay.dc->device() )->width() - 26, 294 ) : 294;
+}
+
+int acTextHeight()
+{
+    return m_tVntPlay.dc ? QMAX( ( (QWidget *)m_tVntPlay.dc->device() )->height() - 30, 184 ) : 184;
+}
+
+void acResize()
+{
+    if ( !m_tVntPlay.memDC )
+        return;
+    QFont font = NM_GetCurFont( m_tVntPlay.memDC );
+    NM_DeleteMemDC( m_tVntPlay.memDC );
+    m_tVntPlay.memDC = NM_CreateCompatibleDCEx( m_tVntPlay.dc, AC_W, AC_H );
+    NM_SelectFont( m_tVntPlay.memDC, &font );
+}
+#endif

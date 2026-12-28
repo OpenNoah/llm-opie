@@ -6,6 +6,9 @@
 #include "nflash.h"
 #include "nflashlist.h"
 #include "vntplay.h"
+#ifdef NOAH_HOST_PORT
+#include "acwidget.h"
+#endif
 #include <qpe/qpeapplication.h>
 #include <qtextcodec.h>
 #include <qtranslator.h>
@@ -15,9 +18,19 @@
 // RE: never used, the name is ours: the three names of the program
 int nameCount = 3;
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 int main( int argc, char **argv )
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#endif
     QPEApplication a( argc, argv );
+#ifdef NOAH_HOST_PORT
+    acInit();
+#endif
     QTranslator t( 0, 0 );
     QTranslator nmui( 0, 0 );
     QTranslator capture( 0, 0 );
@@ -31,6 +44,11 @@ int main( int argc, char **argv )
     char *name = argv[0];
     if ( !name )
         return 0;
+#ifdef NOAH_HOST_PORT
+    for ( char *p = name; *p; p++ )     // it may have a path here
+        if ( *p == '/' || *p == '\\' )
+            name = p + 1;
+#endif
     if ( !strcmp( name, "tshow" ) ) {
         NFlash w( 0, SHOW_CRAZY );
         a.setMainWidget( &w );

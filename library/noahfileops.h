@@ -51,8 +51,9 @@ QString noahUnpackBase( const QString &base );
 
 /* What Global::xxExecute asks the device's launcher to do: start @exec (a
  * launcher entry's command) on @file.  FALSE if there is no native
- * build of the program. */
-bool noahLaunch( const QString &exec, const QString &file );
+ * build of the program.  @after: arguments behind the file's name, with
+ * blanks between them. */
+bool noahLaunch( const QString &exec, const QString &file, const QString &after = QString::null );
 class QWidget;
 /* A message in place of something dangerous that is not compiled in: what it
  * @does on the device and @why it is not done here. */
