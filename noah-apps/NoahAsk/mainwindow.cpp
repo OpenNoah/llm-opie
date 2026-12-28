@@ -74,7 +74,12 @@ MainWindow::MainWindow(QWidget *parent, char *name)
     m_book = 0;
     m_layout = new QVBoxLayout(this);
     m_layout->addWidget(m_label);
+#ifdef NOAH_HOST_RESIZE
+    m_arbitrary->setFixedWidth(320);
+    m_layout->addWidget(m_arbitrary, 0, AlignHCenter);
+#else
     m_layout->addWidget(m_arbitrary);
+#endif
     m_layout->addStretch(54);
     m_help = new EKQSkinButton(QTextCodec::codecForName("GBK")->toUnicode("--动画演示--"), this, QIconSet());
     f = m_help->font();
@@ -146,13 +151,18 @@ bool MainWindow::event(QEvent *e)
     if (e->type() == QEvent::WindowDeactivate) {
         printf("MainWindow:: event is deactivate\n");
         m_ime = 0;
+#ifndef NOAH_HOST_RESIZE         // no input method of the device's
         resize(320, 214);
+#endif
         disconnect(m_channel, SIGNAL(received(const QCString &, const QByteArray &)), this,
                    SLOT(receive(const QCString &, const QByteArray &)));
     } else if (e->type() == QEvent::WindowActivate) {
         if (m_mode == Vague || m_mode == Precise)
             m_arbitrary->setFocus();
         else
+#ifndef __mips__
+            if (m_mode == KPoint)
+#endif
             m_kpoint->setFocus();
         QByteArray data;
         QDataStream stream(data, IO_WriteOnly);
@@ -164,6 +174,9 @@ bool MainWindow::event(QEvent *e)
         if (m_mode == Vague || m_mode == Precise)
             m_arbitrary->setFocus();
         else
+#ifndef __mips__
+            if (m_mode == KPoint)
+#endif
             m_kpoint->setFocus();
     }
     return NMQWidget::event(e);
@@ -179,6 +192,12 @@ void MainWindow::resizeEvent(QResizeEvent *e)
     } else
         m_label->show();
     QWidget::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE         // the page in the middle
+    const QPixmap back = qvPageBackground(QPixmap(nk2_qembed_findData("easknew.png")), width(), height(), 20, 222);
+    setBackgroundPixmap(back);
+    m_label->setBackgroundPixmap(back);
+    m_help->move(s_helpPos.x() + (width() - 320) / 2, s_helpPos.y());
+#endif
 }
 
 void MainWindow::showEvent(QShowEvent *e)
@@ -234,7 +253,12 @@ void MainWindow::ChangeUI(int mode)
         if (!m_book) {
             m_book = new BooknameAsk(this);
             m_book->setFixedHeight(55);
+#ifdef NOAH_HOST_RESIZE
+            m_book->setFixedWidth(320);
+            m_layout->insertWidget(1, m_book, 0, AlignHCenter);
+#else
             m_layout->insertWidget(1, m_book);
+#endif
             connect(m_book, SIGNAL(StartAskSignal( bool, QString & )), this, SLOT(StartSearch( bool, QString & )));
         }
         m_book->show();
@@ -247,7 +271,12 @@ void MainWindow::ChangeUI(int mode)
         if (!m_kpoint) {
             m_kpoint = new KPointAsk(this);
             m_kpoint->setFixedHeight(55);
+#ifdef NOAH_HOST_RESIZE
+            m_kpoint->setFixedWidth(320);
+            m_layout->insertWidget(1, m_kpoint, 0, AlignHCenter);
+#else
             m_layout->insertWidget(1, m_kpoint);
+#endif
             connect(m_kpoint, SIGNAL(StartAskSignal( bool, QString & )), this, SLOT(StartSearch( bool, QString & )));
         }
         m_kpoint->show();
@@ -493,7 +522,11 @@ void MainWindow::ButtonClicked(WindowDecorationInterface::Button button)
         menu->setCheckable(true);
         connect(menu, SIGNAL(activated( int )), this, SLOT(ChangeUI( int )));
         menu->setItemChecked(m_mode, true);
+#ifdef NOAH_HOST_RESIZE
+        menu->exec(mapToGlobal(QPoint(width(), 0)));        // Qt keeps it inside the window
+#else
         menu->exec(QPoint(320 - menu->width(), 26));
+#endif
         delete menu;
         break;
     }

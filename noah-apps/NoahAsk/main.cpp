@@ -31,6 +31,7 @@ static char s_checkExpect[49] = {
 
 int main(int argc, char **argv)
 {
+#ifdef __mips__
     char buf[56];       // 48 used
     int code;
     char *p;
@@ -51,12 +52,25 @@ int main(int argc, char **argv)
         goto bad;
     }
     puts("cmp ok");
+#endif
     {
         QPEApplication app(argc, argv, QApplication::GuiClient);
         qApp->setDefaultCodec(QTextCodec::codecForName("gbk"));
         QTranslator translator(0);
         translator.load("eask_cn", QPEApplication::qpeDir() + "i18n/zh_CN");
         app.installTranslator(&translator);
+#ifdef NOAH_HOST_PORT           // a PC's Return key
+        extern bool noahReturnIsEnter;
+        noahReturnIsEnter = true;
+        struct Clean
+        {
+            ~Clean()
+            {
+                noahRemove(qvTmp().left(qvTmp().length() - 1));
+                noahRemove(noahUnpackBase("/tmp/noahask/"));
+            }
+        } clean;
+#endif
         if (argc == 2) {
             FILE *f = fopen(argv[1], "rb");
             if (!f) {
@@ -77,6 +91,7 @@ int main(int argc, char **argv)
         app.setMainWidget(&w);
         return app.exec();
     }
+#ifdef __mips__
 bad:
     puts("WARING!!!");
     puts("NO COPYRIGTH BY NOAH (www.noahedu.com) FROM 2007 TO 2010");
@@ -84,4 +99,5 @@ bad:
     puts("BY FANYOOU@126.COM SKYPE:FANYOOU");
     puts("2007-07-18");
     exit(code);
+#endif
 }

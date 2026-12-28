@@ -97,10 +97,16 @@ void EKQSkinButton::slotReleased()
 // RE: vendor: the wrong way round, an enabled button gets the picture for a disabled one
 void EKQSkinButton::enabledChange(bool b)
 {
+#ifndef __mips__
+    b = !b;
+#endif
     if (b)
         setPixmap(m_disabled);
     else
         setPixmap(m_normal);
+#ifndef __mips__
+    b = !b;
+#endif
     QButton::enabledChange(b);
 }
 

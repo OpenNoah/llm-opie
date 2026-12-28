@@ -31,6 +31,9 @@ NK2_PlayWindow::NK2_PlayWindow(const QString &path, long offset, long size, QWid
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2,
                 (QApplication::desktop()->height() - height()) / 2, width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     m_label = new QLabel(tr("正在启动播放器"), this);
     m_label->setAlignment(AlignCenter);
@@ -49,8 +52,10 @@ NK2_PlayWindow::NK2_PlayWindow(const QString &path, long offset, long size, QWid
 
 void NK2_PlayWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     QDialog::showEvent(e);
     startTimer(0);
 }
@@ -64,6 +69,7 @@ void NK2_PlayWindow::timerEvent(QTimerEvent *)
 
 void NK2_PlayWindow::play()
 {
+#ifndef NOAH_HOST_PORT           // help() and the like start it instead
     if (fork() == 0) {
         char offset[100];
         char size[100];
@@ -79,11 +85,16 @@ void NK2_PlayWindow::play()
         exit(1);
     }
     wait(0);
+#endif
 }
 
 void NK2_PlayWindow::play(const char *path, int offset, int size, QWidget *, const char *)
 {
     Global::hideInputMethod();
+#ifdef NOAH_HOST_PORT           // also without the desktop
+    noahLaunch("neplayer", QTextCodec::codecForName("gbk")->toUnicode(path), QString("%1 %2 0").arg(offset).arg(size));
+    return;
+#endif
     AppLnk player(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
         if (player.isValid()) {
             Global::terminate(&player);

@@ -210,10 +210,15 @@ void ArbitraryAsk::EditExpress()
         qDebug("load NK2_ShowAskEdit from libAskEdit.so failed: %s", dlerror());
         return;
     }
+#ifdef NOAH_HOST_PORT           // the pictures stay while the text has them
+    QString path = noahUnpackBase("/tmp/noahask/");
+    noahMakeDirs(path);
+#else
     QDir dir("/");
     dir.mkdir("tmp");
     dir.cd("tmp");
     QString path = dir.absPath();
+#endif
     QStringList result = f(path, parentWidget());
     QString text = result.first();
     path = result[1];

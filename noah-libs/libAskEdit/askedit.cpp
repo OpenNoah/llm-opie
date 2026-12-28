@@ -316,6 +316,10 @@ void AskEdit::doDelete()
 // RE: vendor: a timer that still runs is not stopped.
 void AskEdit::resizeEditPane()
 {
+#ifndef __mips__
+    if (timer)
+        killTimer(timer);
+#endif
     timer = startTimer(20);
 }
 
@@ -376,7 +380,9 @@ bool AskEdit::event(QEvent *e)
     if (e->type() == QEvent::WindowDeactivate) {
         printf("MainWindow:: event is deactivate\n");
         imeShown = false;
+#ifndef NOAH_HOST_RESIZE         // no input method of the device's
         resize(320, 214);
+#endif
         disconnect(channel, SIGNAL(received(const QCString &, const QByteArray &)), this, SLOT(receive(const QCString &, const QByteArray &)));
     } else if (e->type() == QEvent::WindowActivate) {
         QByteArray data;
@@ -419,7 +425,11 @@ void AskEdit::ButtonClicked(WindowDecorationInterface::Button button)
 {
     switch (button) {
     case WindowDecorationInterface::ExtraA:
+#ifdef NOAH_HOST_RESIZE
+        menu->exec(mapToGlobal(QPoint(width(), 0)));        // Qt keeps it inside the window
+#else
         menu->exec(QPoint(320 - menu->width(), 26));
+#endif
         break;
     case WindowDecorationInterface::ExtraB:
         doClear();

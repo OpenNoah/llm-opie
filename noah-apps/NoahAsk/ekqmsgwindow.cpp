@@ -17,6 +17,9 @@ EKQMsgWindow::EKQMsgWindow(QString text, int time, QWidget *parent)
     resize(192, 56);
     setGeometry((QApplication::desktop()->width() - width()) / 2,
                 (QApplication::desktop()->height() - height()) / 2, width(), height());
+#ifdef NOAH_HOST_RESIZE
+    qvCentre(this);
+#endif
     QHBoxLayout *layout = new QHBoxLayout(this);
     QLabel *label = new QLabel(text, this);
     QPixmap background(nk2_qembed_findData("POPUP_BG.png"));
@@ -46,8 +49,10 @@ void EKQMsgWindow::timerEvent(QTimerEvent *e)
 
 void EKQMsgWindow::showEvent(QShowEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#endif
     m_timer = startTimer(m_time);
     QDialog::showEvent(e);
 }

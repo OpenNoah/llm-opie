@@ -128,41 +128,10 @@ void KPSMainWindow::slotInputBoxFocusIn()
 }
 
 #ifdef NOAH_HOST_RESIZE
-// The page in the middle of a wider window; its stripes go on to the edges
-static QPixmap pageBackground(int w, int h)
-{
-    QPixmap pix(kpsLoadPixmap(QString("background")));
-    if (pix.isNull() || (w == pix.width() && h == pix.height()))
-        return pix;
-    const QImage from = pix.convertToImage().convertDepth(32);
-    const int left = (w - from.width()) / 2;
-    const int free[2] = { 36, from.width() - 222 };     // columns without the title and the input, left and right
-    QImage to(w, h, 32);
-    for (int y = 0; y < h; y++) {
-        const QRgb *f = (const QRgb *)from.scanLine(QMIN(y, from.height() - 1));
-        QRgb *t = (QRgb *)to.scanLine(y);
-        for (int x = 0; x < w; x++) {
-            const int i = x - left;
-            const bool right = i >= from.width();
-            if (i >= 0 && !right) {
-                t[x] = f[i];
-                continue;
-            }
-            const int n = free[right];
-            int d = (right ? i - from.width() : -1 - i) % (2 * n);      // from the edge, there and back
-            if (d >= n)
-                d = 2 * n - 1 - d;
-            t[x] = f[right ? from.width() - 1 - d : d];
-        }
-    }
-    pix.convertFromImage(to);
-    return pix;
-}
-
 void KPSMainWindow::placeAll()
 {
     const int d = (width() - 320) / 2;
-    setBackgroundPixmap(pageBackground(width(), height()));
+    setBackgroundPixmap(qvPageBackground(QPixmap(kpsLoadPixmap(QString("background"))), width(), height(), 36, 222));
     m_input->move(s_inputRect.x() + d, s_inputRect.y());
     m_btnDown->move(s_btnDownRect.x() + d, s_btnDownRect.y());
     m_list->move(s_listRect.x() + d, s_listRect.y());

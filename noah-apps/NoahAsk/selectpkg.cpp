@@ -84,6 +84,7 @@ void unloadso()
         setThreadState(SO_STOP);
     while (getThreadState() != SO_END && getThreadState() != SO_IDLE)
         ;
+#ifndef NOAH_HOST_PORT           // windows of theirs may still be there
     if (qview_handle) {
         dlclose(qview_handle);
         qview_handle = 0;
@@ -96,6 +97,7 @@ void unloadso()
         dlclose(askedit_handle);
         askedit_handle = 0;
     }
+#endif
 }
 
 void clearTempDir(QString path)
@@ -443,16 +445,26 @@ void SelectPkg::showEvent(QShowEvent *e)
 void SelectPkg::timerEvent(QTimerEvent *)
 {
     killTimers();
+#ifndef NOAH_HOST_PORT           // vendor: all files in /tmp
     clearTempDir("/tmp/");
+#endif
     QDir settings("/Settings");
     settings.mkdir("eask");
     QDir tmp("/tmp");
+#ifndef NOAH_HOST_PORT
     tmp.mkdir("qview");
+#endif
     if (pkgCount() == 0)
         freshPkg();
+#ifdef NOAH_HOST_PORT           // they make widgets, which belong to this thread
+    openQview();
+    openTutorship();
+    setThreadState(SO_END);
+#else
     pthread_t thread;
     if (pthread_create(&thread, 0, loadso, 0) != 0)
         qDebug(" start thread failed \n");
+#endif
 }
 
 void SelectPkg::closeEvent(QCloseEvent *e)

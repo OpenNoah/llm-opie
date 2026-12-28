@@ -51,6 +51,9 @@ MathMLParseTemplet::MathMLParseTemplet(const QString &name, const QStringList &t
 // RE: vendor: the type is not set here.
 MathMLParseTemplet::MathMLParseTemplet(const QString &name, const QStringList &templet, const QString &skip_start, const QString &skip_end, const QStringList &skip_tag)
 {
+#ifndef __mips__
+    type = -1;
+#endif
     this->name = name;
     this->templet = templet;
     this->skip_tag = skip_tag;

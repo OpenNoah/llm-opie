@@ -137,9 +137,14 @@ void MyCanvas::keyPressEvent(QKeyEvent *e)
         handle->ensureCaretVisible();
         break;
     case Key_Escape:
+#ifdef __mips__
     case Key_Return:
+#endif
         emit keyEscPressed();
         break;
+#ifndef __mips__
+    case Key_Return:
+#endif
     case Key_Enter:
         emit keyEnterPressed();
         break;

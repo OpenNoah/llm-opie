@@ -113,7 +113,11 @@ QString MathMLImageCreator::getFilename(int, int)
 // RE: vendor: the number is added to the pointer of the empty text instead of being printed: formatNum(1) reads behind it.
 QString MathMLImageCreator::formatNum(int n)
 {
+#ifdef __mips__
     QString s = "" + n;
+#else
+    QString s = QString::number(n);
+#endif
     int len = 4 - s.length();
     for (int i = 0; i < len; i++)
         s = "0" + s;
