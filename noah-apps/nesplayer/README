@@ -1,0 +1,32 @@
+nesplayer: the NES player
+=========================
+
+FCE Ultra 0.98.13-pre with a Qt window around it. gameplatform starts it with the path of a .nes file. The vendor
+calls it "ZSNES" and has renamed its functions (FCEUI_... is zsnes_api_..., FCEUD_... is zsnes_..._cb); it has
+nothing to do with the SNES emulator of that name.
+
+Only the vendor's own files and the files changed by the vendor are here. All others are those of the public release
+fceu-0.98.13-pre (by Xodnizel, from FCE by Bero, GNU GPL version 2), unchanged. The changes were written again from
+the vendor's binary; "vendor:" marks them, "RE:" marks a fault of the vendor.
+
+  gamewnd.*, qtmain.cpp           the vendor's: window, keys, pause when another window comes up, time
+  vendornames.h                   the vendor's names as macros, included before every file
+  overlay/drivers/pc/             from the public driver for SDL: main.c and input.c without arguments, configuration,
+                                  commands and mouse; sound.c, video.c and throttle.c without SDL; settings.h from sdl.h
+  overlay/drivers/sexyal/...      oss.c: only /dev/dsp, a fixed size of the fragments
+  overlay/drivers/common/vidblit.c  Blit8ToHigh(): only 32 bits per pixel, no scaling
+  overlay/*                       without movies, network play, snapshots, saved states, sound recording and the
+                                  functions of the interface for them; some functions static or inline
+
+One of eight frames is shown. The picture starts at 30,8 of the framebuffer (ZSNES_FBDEV or /dev/fb0), which must have
+32 bits per pixel. Escape ends the game; F9 and F10 are the buttons A and B, Menu is Select, Enter is Start.
+
+To build as the vendor, with the release unpacked next to this file as fceu/:
+
+  make -f np1501.mk
+
+or with FCEU=<directory src of the release>. The release and overlay/ are copied together into src/.
+
+Result with gcc 4.1.2: every function and every section has the vendor's place and size; 543 of 546 named functions
+are identical, and 36 of 141448 words of the code differ. These are exchanged registers and operands and the order of
+instructions; the effect is the same.

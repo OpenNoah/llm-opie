@@ -1,0 +1,26 @@
+driller: the game "Miss Driller"
+================================
+
+Miss Driller 0.05 by Adas (GNU LGPL) in the version for the GP2X handheld, Drill2x, by Ken Fazzone, JyCet and others.
+Its source is kept in the public repository yui0/missdriller as src/*.orig with CBmps, Cffont, CInput and CTime.
+frame_skip is from the emulator gngeo (GNU GPL version 2 or later).
+
+The vendor compiled the C files as C++, so all of them are changed ("this" is a keyword there) and all are here.
+Written again from that source and the vendor's binary; "vendor:" marks larger changes, "RE:" a fault.
+
+  drill.cpp       the game. Vendor: paths under /mnt/Data/driller and /mnt/Settings/driller; a direction key digs
+                  at once; Escape ends; Chinese headings of the score lists, drawn with Qt into BMP files
+  mikmod.*        the vendor's: sound with SDL_mixer under the names of the MikMod version
+  CInput.*        keys of the device: F9 is button 0, F10 button 1, Enter button 2, Escape the new button 11
+  CBmps, Cffont, CTime, frame_skip   nearly as published
+
+main() is SDL's for Qt, with the vendor's changes: ../../noah-libs/libSDL-qtopia/src/main/qtopia/SDL_qtopia_main.cc.
+The pictures, sounds and music are not here; they are read from /mnt/Data/driller of the firmware.
+
+To build, with a directory holding SDL.h of SDL 1.2 and SDL_mixer.h of SDL_mixer 1.2:
+
+  make -f np1501.mk SDLINC=<directory>
+
+Result with gcc 4.1.2: every section has the vendor's place, size and content except for two words in SDL_main(),
+two instructions in exchanged order. The public source, built the same way without changes and without the sound file, gives
+37 of 95 identical functions.

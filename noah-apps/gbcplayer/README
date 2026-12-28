@@ -1,0 +1,29 @@
+gbcplayer: the Game Boy player
+=============================
+
+gnuboy 1.0.3 with a Qt window around it. gameplatform starts it with the path of a .gb or .gbc file.
+
+Only the vendor's own files and the files changed by the vendor are here. All others are those of the public release
+gnuboy-1.0.3 (by Laguna and Gilgamesh, GNU GPL version 2), unchanged; it is commit 29076d4 of github.com/rofl0r/gnuboy, the
+head of that repository is 1.0.4 and does not fit. The changes were written again from the vendor's binary; "vendor:" marks them, "RE:" marks a fault of the vendor.
+
+  gamewnd.*, qtmain.cpp        the vendor's: window, keys, pause when another window comes up
+  gnuboy/main.c                main() is called gnuboy_main()
+  gnuboy/emu.c                 only every fifth frame is shown
+  gnuboy/lcd.c, fb.h           the picture is drawn into fb_tmp
+  gnuboy/sys/linux/fbdev.c     vid_end() enlarges it from 160x144 to 240x216; no change of the video mode, no
+                               keyboard or joystick of gnuboy's own
+  gnuboy/sys/oss/oss.c         16 bit samples, 22050 Hz, two channels
+  gnuboy/exports.c             no joystick settings
+  gnuboy/sys/nix/config.h      what configure finds on the device
+
+vid_end() writes to a screen of 320x240 pixels with 4 bytes each, whatever the framebuffer says.
+
+To build as the vendor, with the release unpacked next to this file:
+
+  make -f np1501.mk
+
+or with GNUBOY=<directory>. The release and gnuboy/ are copied together into src/.
+
+Result with gcc 4.1.2: 206 of 208 functions are identical, and all data. The other two, zoom() and vid_end() with
+zoom() inlined, keep a loop counter that ours replaces by the offset it is computed with; the effect is the same.

@@ -1,0 +1,10 @@
+*.o
+*.d
+moc_*.cpp
+src/
+gnuboy-1.0.3
+gbcplayer
+needed.*
+imports.*
+/exports.*
+.paths-*

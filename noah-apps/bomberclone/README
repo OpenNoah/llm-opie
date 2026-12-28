@@ -1,0 +1,39 @@
+bomberclone: the game BomberClone
+=================================
+
+BomberClone 0.11.8 (by Steffen Pohle and others, GNU GPL). Only the files changed by the vendor are here, in overlay/;
+all others are those of the public release, unchanged. The changes were written again from the vendor's binary.
+"vendor:" marks places that need a word.
+
+  config.h                      as made by configure for the device
+  include/basic.h, ...          at most 8 players, shorter names, the size of the screen, two more functions
+  src/gfx.c, menu*.c, ...       a screen of 320x240 with 32 bits per pixel; all menus and texts smaller, a field of
+                                19x11, 13 pages of help
+  src/keyb.c, keybinput.c, ...  the keys of the device: F10 and F9, Enter on the keypad; a game starts with Right
+  src/network.c, netmenu.c, udp.c, broadcast.c   an ad-hoc wireless network for a game of several players (with
+                                libnoah_net_manager), broadcasts on three interfaces; the list of games of the
+                                internet is off
+  src/configuration.c           other defaults
+
+The password of the ad-hoc network is not in the source: adhockey.py reads it from the vendor's binary while building
+and writes src/adhockey.h (empty if there is no firmware).
+main() is SDL's for Qt, with the vendor's changes: ../../noah-libs/libSDL-qtopia/src/main/qtopia/SDL_qtopia_main.cc.
+The pictures and sounds are not here.
+
+To build, with the release unpacked next to this file as bomberclone-0.11.8/ and a directory holding SDL.h of SDL 1.2,
+SDL_image.h and SDL_mixer.h:
+
+  make -f np1501.mk SDLINC=<directory>
+
+or with BOMBER=<directory of the release>. The release and overlay/ are copied together into src/.
+
+Result with gcc 4.1.2 and -O0: code and data are the vendor's, word for word; only the order of the dynamic symbols
+differs. The unchanged release, built the same way, gives 179 of 377 identical functions.
+
+Faults of the vendor, kept on the device:
+  - some menus are 350 or 380 wide on a screen of 320; page 11 of the help has a picture at x = 450
+  - menu_formattext() does not use its argument max_chars
+  - of two players at one device the keys of the first cannot be set, only reset
+  - the ad-hoc network is opened again when joining a game, and nobody looks at the result
+  - the picture for waiting is written to /dev/fb with dd, without a check (left out off MIPS)
+In the public version too: menu_create_text() has a table of lines one entry too short, which malloc's rounding hides.

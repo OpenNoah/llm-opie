@@ -1,0 +1,12 @@
+*.o
+*.d
+moc_*.cpp
+/src/
+/bomberclone-0.11.8/
+bomberclone
+needed.*
+imports.*
+/exports.*
+.paths-*
+/sdl/
+!/overlay/include/

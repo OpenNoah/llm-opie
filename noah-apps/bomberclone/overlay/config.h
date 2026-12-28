@@ -1,0 +1,17 @@
+#define HAVE_FLOORF 1
+#define HAVE_LIBSDL_IMAGE 1
+#define HAVE_POWF 1
+#define HAVE_RINT 1
+#define HAVE_RINTF 1
+#define HAVE_SDL_MIXER 1
+#define HAVE_SQRTF 1
+#define HAVE_VPRINTF 1
+#define HAVE_VSNPRINTF 1
+#define PACKAGE "bomberclone"
+#define PACKAGE_BUGREPORT ""
+#define PACKAGE_NAME ""
+#define PACKAGE_STRING ""
+#define PACKAGE_TARNAME ""
+#define PACKAGE_VERSION ""
+#define STDC_HEADERS 1
+#define VERSION "0.11.8"

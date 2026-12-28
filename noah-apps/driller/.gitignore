@@ -1,0 +1,8 @@
+*.o
+*.d
+driller
+needed.*
+imports.*
+/exports.*
+.paths-*
+/sdl/

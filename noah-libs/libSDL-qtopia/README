@@ -1,0 +1,41 @@
+The vendor's changes in SDL (libSDL-1.2.so.0)
+=============================================
+
+These are the files of SDL that the vendor changed, not the whole library. They belong to the public release
+SDL-1.2.13 (libsdl.org, licence LGPL) and have the paths of that release. All other files are unchanged. The changes
+were written again from the vendor's binaries; "vendor:" marks them, "RE:" marks a fault of the vendor.
+
+  src/video/qtopia/SDL_sysvideo.cc   the picture goes straight to the framebuffer (SDL_FBDEV or /dev/fb0) with the
+                                     functions of ../fbcon/SDL_fbvideo.c, taken over here; the mode of the screen is
+                                     never changed and only 320x240 with 32 bits per pixel is known. The window of
+                                     Qt covers the screen and takes the keys
+  src/video/qtopia/SDL_lowvideo.h    the data for it, from ../fbcon/SDL_fbvideo.h
+  src/video/qtopia/SDL_QWin.cc       black, holds the keyboard; if it loses the focus the game waits three seconds
+                                     and comes back
+  src/video/qtopia/SDL_QPEApp.cc     only test output
+  src/main/qtopia/SDL_qtopia_main.cc main() of the programs, not in the library: asks for the password for games
+                                     first (libpassword) and has a black window behind the game. bomberclone,
+                                     driller and sfcplayer contain it; the first two are built with this file
+
+The test output is the vendor's.
+
+To build, with the headers of Qt 2.3.10, of this tree (include/, library/) and the MIPS toolchain on PATH:
+
+  tar xf SDL-1.2.13.tar.gz
+  cp -r src SDL-1.2.13/
+  cd SDL-1.2.13
+  ./configure --host=mipsel-linux --prefix=/usr --disable-esd --disable-arts --disable-pulseaudio --disable-alsa \
+      --disable-nas --disable-video-x11 --disable-video-fbcon --disable-video-directfb --disable-video-aalib \
+      --disable-video-opengl --disable-cdrom --disable-input-tslib --enable-video-qtopia CFLAGS="-g -O2 -DQWS -I..."
+  make
+
+Build inside the source tree: the paths in the library's texts are then the vendor's.
+
+Result with gcc 4.1.2: every section has the vendor's place, size and content except for one word of the code, a
+comparison with exchanged operands in FB_VideoInit(). The public driver does not compile with this compiler.
+
+Faults of the vendor, kept on the device and corrected elsewhere:
+  - a program that asks for SDL_DOUBLEBUF calls a null pointer in FB_FlipHWSurface() if the framebuffer has the memory
+    for two pictures
+  - if the framebuffer cannot be opened or read, SDL says that all is well and nothing is seen
+  - repaintRotation3() moves one byte for each pixel of two (never reached: nothing draws from the QImage)
