@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
+#include <qasciidict.h>
 #include <qpe/noahfileops.h>
 #include <qpe/qpeapplication.h>
 #include "gamescreen.h"
@@ -24,6 +25,7 @@ static QCString saves;                  // the host's name of SAVES
 static unsigned pad;                    // the buttons held, a bit for each RETRO_DEVICE_ID_JOYPAD_
 static QByteArray heard;                // a frame's sound
 static uint heardBytes;
+static QAsciiDict<QCString> settings(211);
 static volatile sig_atomic_t ended;     // by the game itself, or by a signal
 
 class Player : public GameScreen
@@ -202,6 +204,13 @@ static void message(enum retro_log_level level, const char *text, ...)
     va_end(args);
 }
 
+// The emulator's options all have their own defaults: "text; default|another|..."
+static const char *setting(const char *key)
+{
+    const QCString *s = settings.find(key);
+    return s ? s->data() : 0;
+}
+
 static bool environment(unsigned what, void *data)
 {
     switch (what) {
@@ -218,6 +227,17 @@ static bool environment(unsigned what, void *data)
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
         ((retro_log_callback *)data)->log = message;
         return true;
+    case RETRO_ENVIRONMENT_SET_VARIABLES:
+        for (const retro_variable *v = (const retro_variable *)data; v->key; v++) {
+            QCString value(v->value);
+            value = value.mid(value.find(';') + 1);
+            const int end = value.find('|');
+            settings.replace(v->key, new QCString((end < 0 ? value : value.left(end)).stripWhiteSpace()));
+        }
+        return true;
+    case RETRO_ENVIRONMENT_GET_VARIABLE:
+        ((retro_variable *)data)->value = setting(((retro_variable *)data)->key);
+        return ((retro_variable *)data)->value != 0;
     case RETRO_ENVIRONMENT_SET_GEOMETRY:
         if (window)
             window->setShape(*(const retro_game_geometry *)data);
@@ -412,6 +432,7 @@ int main(int argc, char **argv)
     signal(SIGTERM, stop);
 #ifdef SIGHUP
     signal(SIGHUP, stop);
+    signal(SIGPIPE, SIG_IGN);           // the display is gone: save first
 #endif
 
     retro_system_av_info av;
