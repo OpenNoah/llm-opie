@@ -19,6 +19,9 @@ HBBookSelector::HBBookSelector(QWidget *parent, const char *name, WFlags f, bool
     : NMQWidget(parent, name, f, hasTaskBar), m_title(0), m_current(0), m_unused(0), m_clicked(FALSE),
       m_col(0), m_row(0)
 {
+#ifndef __mips__
+    m_waiting = 0;
+#endif
     setFont(QFont(QString("noah"), 12));
     m_path = QString::fromLocal8Bit(ML_PIC_PATH);
     m_items.clear();
@@ -37,7 +40,11 @@ void HBBookSelector::initUI()
 
 void HBBookSelector::initIconView()
 {
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 214);
+#endif
     m_grid = new QGridLayout(this, 3, 4, 2, 2);
     for (int i = 0; i < 10; i++) {
         QString name = QTextCodec::codecForName("GBK")->toUnicode(subjectNames[i]);

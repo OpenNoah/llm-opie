@@ -5,8 +5,15 @@
 
 QString MlInfo("/opt/QtPalmtop/Settings/MultiLearning.conf");
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#endif
     QPEApplication a(argc, argv);
     QTranslator translator(0);
     translator.load(QString("./explorer_") + QTextCodec::locale() + ".qm");

@@ -1,6 +1,8 @@
 // nflash.cpp: the list of lessons
 #include "nflash.h"
+#ifndef NOAH_HOST_PORT          // there neplayer plays the lessons, in a window of its own
 #include "nflashplay.h"
+#endif
 #include "nmlistbox.h"
 #include "nmwaiter.h"
 #include <nmfilebrowser.h>
@@ -16,6 +18,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahmedialist.h>
+#include <qpe/noahrootfs.h>
+#include <qpe/noahpage.h>
+#include <qpe/global.h>
+#include <qpe/applnk.h>
+
+static const char *const lessonTypes[] = { "nwe", "nwc nwo", "nwo", "nwx", "nwm" };
+#endif
 
 const char *imageArray[4] = { "clear_a.png", "delete_a.png", "auto_add_a.png", "add_a.png" };
 const char *imageArrayDown[4] = { "clear_b.png", "delete_b.png", "auto_add_b.png", "add_b.png" };
@@ -34,7 +46,11 @@ int NFlash::updateList( int skip )
         char line[256];
         // RE: closeEvent() writes the place as a number over the "0000", read here the same way
         file.readLine( line, 255 );
+#ifdef NOAH_HOST_PORT           // vendor: as four bytes; row 10 is a line end, and an empty entry followed
+        last = atoi( line );
+#else
         memcpy( &last, line, 4 );
+#endif
         for ( int i = 0; file.readLine( line, 255 ) != -1; i++ ) {
             if ( i < skip )
                 continue;
@@ -51,7 +67,11 @@ int NFlash::updateList( int skip )
     }
     m_list->triggerUpdate( TRUE );
     m_list->sort( TRUE );
+#ifdef NOAH_HOST_PORT
+    if ( last < 0 || last > (int)m_list->count() - 1 )
+#else
     if ( last > m_list->count() - 1 )
+#endif
         last = 0;
     return last;
 }
@@ -102,10 +122,12 @@ NFlash::~NFlash()
         delete m_list;
         m_list = 0;
     }
+#ifndef NOAH_HOST_PORT
     if ( m_player ) {
         delete m_player;
         m_player = 0;
     }
+#endif
     if ( m_files ) {
         delete m_files;
         m_files = 0;
@@ -122,9 +144,13 @@ NFlash::~NFlash()
 
 void NFlash::AutoAddAllLesson()
 {
+#ifdef NOAH_HOST_PORT
+    noahWriteList( m_config, QStringList( "0000" ) );
+#else
     char cmd[128] = "";
     sprintf( cmd, "rm -f %s; echo '0000' > %s", m_config, m_config );
     system( cmd );
+#endif
     char path[256];
     memset( path, 0, 256 );
     m_files->clear();
@@ -157,7 +183,11 @@ void NFlash::Init()
     SetCustomButtons( 4 );
     showMaximized();
     setName( "NFlash" );
+#ifdef NOAH_HOST_PORT
+    m_player = 0;
+#else
     m_player = new NFlashPlay( this );
+#endif
     m_button[0] = &NFlash::ClearItems;
     m_button[1] = &NFlash::removeItem;
     m_button[2] = &NFlash::SearchAllLesson;
@@ -196,10 +226,21 @@ void NFlash::Play( QListBoxItem *item )
     int id = m_list->ID( item );
     QString file = m_files->find( id ).data().latin1();
     const char *name = file.latin1();
+#ifdef NOAH_HOST_PORT
+    if ( access( NOAH_PATH_C( name ), F_OK ) != 0 ) {
+#else
     if ( access( name, F_OK ) != 0 ) {
+#endif
         deleteItem();
         return;
     }
+#ifdef NOAH_HOST_PORT
+    AppLnk player( QPEApplication::qpeDir() + "apps2/undisplay/neplayer.desktop" );
+    if ( player.isValid() )
+        Global::terminate( &player );   // the lesson before
+    if ( !noahLaunch( "neplayer", QString::fromLocal8Bit( name ) ) )
+        QMessageBox::information( this, tr( "error" ), tr( "open file error!" ), tr( "ok" ) );
+#else
     // RE: vendor bug: never closed
     if ( fopen( name, "rb" ) ) {
         if ( !m_player->playLesson( file ) )
@@ -208,6 +249,7 @@ void NFlash::Play( QListBoxItem *item )
         QMessageBox::information( this, tr( "error" ), tr( "open file error!" ), tr( "ok" ) );
         qDebug( "play file error!" );
     }
+#endif
 }
 
 void NFlash::SetAppType( int type, int subject )
@@ -215,9 +257,15 @@ void NFlash::SetAppType( int type, int subject )
     static const char * const names[] = { "studysync", "examaid", "videoteach", "testroom", "neclassical" };
     char cmd[512];
     sprintf( m_config, "/Settings/%s/config.%d", names[type], subject );
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs( QString( "/Settings/" ) + names[type] );
+    if ( !QFile::exists( m_config ) )
+        noahWriteList( m_config, QStringList( "0000" ) );
+#else
     sprintf( cmd, "if [ ! -d '/Settings/%s' ]; then \n mkdir '/Settings/%s' \nfi \nif [ ! -f '%s' ]; then \n echo '0000' > '%s' \nfi",
              names[type], names[type], m_config, m_config );
     system( cmd );
+#endif
     m_files->clear();
     m_list->clear();
     m_type = type;
@@ -245,6 +293,9 @@ void NFlash::SetSearchPath( char *path )
 
 void NFlash::SearchAllLesson()
 {
+#ifdef NOAH_HOST_RESIZE         // over the window
+    m_waiter->move( noahPopupPos( this, ( 320 - m_waiter->width() ) / 2, ( 240 - m_waiter->height() ) / 2 ) );
+#endif
     m_waiter->startWait();
     QTimer::singleShot( 0, this, SLOT( AutoAddAllLesson() ) );
 }
@@ -271,10 +322,14 @@ void NFlash::endOpenFile()
                             break;
                         }
                     if ( it == m_files->end() ) {
+#ifdef NOAH_HOST_PORT
+                        noahAppendToList( m_config, QString::fromLatin1( path.local8Bit() ) );
+#else
                         char cmd[256];
                         memset( cmd, 0, 256 );
                         sprintf( cmd, "echo \"%s\" >> %s", path.local8Bit().data(), m_config );
                         system( cmd );
+#endif
                     }
                 } else if ( path.right( 3 ) != "/.." )
                     SearchingLesson( path.local8Bit() );
@@ -302,6 +357,9 @@ void NFlash::deleteItem()
     int id = m_list->ID( m_list->item( current ) );
     QMap<int, QString>::Iterator it = m_files->find( id );
     QString path = it.data().latin1();
+#ifdef NOAH_HOST_PORT
+    noahRemoveFromList( m_config, path );
+#else
     char old[257];
     char line[257];
     sprintf( old, "%s~", m_config );
@@ -326,6 +384,7 @@ void NFlash::deleteItem()
     }
     in.close();
     out.close();
+#endif
     int count = m_list->count();
     m_list->removeItem( current );
     m_files->remove( it );
@@ -395,7 +454,13 @@ void NFlash::closeEvent( QCloseEvent *e )
     int current = m_list->currentItem();
     QFile file( m_config );
     if ( file.open( IO_ReadWrite ) ) {
+#ifdef NOAH_HOST_PORT
+        char row[8];
+        sprintf( row, "%04d", current < 0 || current > 9999 ? 0 : current );
+        file.writeBlock( row, 4 );
+#else
         file.writeBlock( (const char *)&current, 4 );
+#endif
         file.close();
     }
     e->accept();
@@ -506,9 +571,13 @@ void NFlash::ClearItems()
         return;
     if ( QMessageBox::information( this, tr( "Delet all item" ), tr( "Delete all item?" ), tr( "ok" ), tr( "cancel" ) ) )
         return;
+#ifdef NOAH_HOST_PORT
+    noahWriteList( m_config, QStringList( "0000" ) );
+#else
     char cmd[128] = "";
     sprintf( cmd, "rm -f %s; echo '0000' > %s", m_config, m_config );
     system( cmd );
+#endif
     m_list->clear();
     m_files->clear();
     iKey = 0;
@@ -517,6 +586,20 @@ void NFlash::ClearItems()
 // Adds the files below path to the list that are not in it yet.
 void NFlash::SearchingLesson( const char *path )
 {
+#ifdef NOAH_HOST_PORT
+    QStringList known;
+    QFile file( m_config );
+    if ( file.open( IO_ReadOnly ) ) {
+        QByteArray data = file.readAll();
+        file.close();
+        known = QStringList::split( '\n', QString::fromLatin1( data.data(), data.size() ) );
+    }
+    QStringList found = noahFindMedia( path, lessonTypes[m_type] );
+    found.sort();
+    for ( QStringList::Iterator it = found.begin(); it != found.end(); ++it )
+        if ( !known.contains( *it ) )
+            noahAppendToList( m_config, *it );
+#else
     char cmd[512];
     memset( cmd, 0, 512 );
     const char *filters[] = { "*.nwe", "*.nw[co]", "*.nwo", "*.nwx", "*.nwm" };
@@ -525,4 +608,5 @@ void NFlash::SearchingLesson( const char *path )
     sprintf( cmd, "(sort \"%s\" \"%s~\" | uniq -d && cat \"%s~\") | sort | uniq -u >> \"%s\"",
              m_config, m_config, m_config, m_config );
     system( cmd );
+#endif
 }

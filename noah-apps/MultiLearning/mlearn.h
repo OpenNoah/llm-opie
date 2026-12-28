@@ -51,6 +51,11 @@ public slots:
     void FirstEntryInit();
     void keyPressEvent(QKeyEvent *e);
 
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *e);
+#endif
+
 private:
     void initUI();
     bool isHistoryExist() const;

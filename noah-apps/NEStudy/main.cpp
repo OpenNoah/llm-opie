@@ -7,12 +7,22 @@
 #include <string.h>
 #include "nflash.h"
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 int main( int argc, char **argv )
 {
     int type;
     int subject;
     int len;
     char *name = argv[0];
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+    for ( char *p = name; *p; p++ )     // it may have a path here
+        if ( *p == '/' || *p == '\\' )
+            name = p + 1;
+#endif
 
     if ( !strncmp( name, "Studysync", 9 ) ) {
         type = STUDY_SYNC;
@@ -72,6 +82,13 @@ int main( int argc, char **argv )
         else
             subject = -1;
     }
+
+#ifdef NOAH_HOST_PORT           // vendor: indexes of -1 for an unknown name
+    if ( type < 0 || subject < 0 ) {
+        type = STUDY_CLASSICAL;
+        subject = 0;
+    }
+#endif
 
     QPEApplication a( argc, argv );
     QTranslator t( 0, 0 );

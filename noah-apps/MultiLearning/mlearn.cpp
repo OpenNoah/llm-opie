@@ -30,6 +30,13 @@
 #include <qimage.h>
 #include <qregexp.h>            // not needed; with it the compiler makes the same code as the vendor's
 #include <nmfilebrowser.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahmedialist.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 inline void MLearn::repaintTitle()
 {
@@ -44,6 +51,11 @@ MLearn::MLearn(int subject, const QString &, QWidget *parent, const char *name, 
     : NMQDialog(parent, name, f), m_browser(0), m_item(0), m_button(0), m_dir("")
 {
     m_unused6 = 0;
+#ifndef __mips__                // vendor: the first two read before they are set
+    m_view = 0;
+    m_count = 0;
+    m_start = 0;
+#endif
     m_index = subject;
     QString title = QString::fromLatin1(subjectNames[subject]);
     m_subject = title.stripWhiteSpace();
@@ -59,6 +71,10 @@ MLearn::MLearn(int subject, const QString &, QWidget *parent, const char *name, 
 
 bool MLearn::isEmptyList() const
 {
+#ifndef __mips__
+    if (!m_view)
+        return true;
+#endif
     return m_view->firstChild() == 0;
 }
 
@@ -103,11 +119,33 @@ void MLearn::initDirList()
 
 void MLearn::deleteItem(int index)
 {
+#ifdef NOAH_HOST_PORT           // vendor: a size taken out is another file's too
+    if (index < 0 || index >= m_count)
+        return;
+    if (readAddConfig(m_dir)) {
+        QValueList<QString> rest;
+        for (int i = 0; i + 1 < (int)m_addList.count(); i += 2) {
+            if (m_addList[i] != m_files[index]) {
+                rest.append(m_addList[i]);
+                rest.append(m_addList[i + 1]);
+            }
+        }
+        m_addList = rest;
+        saveAddConfig(m_dir);
+    }
+    // vendor: the entries behind it keep their numbers and open the file after theirs
+    for (QListViewItem *it = m_view->firstChild(); it; it = it->nextSibling()) {
+        int n = it->text(3).toInt();
+        if (n > index)
+            it->setText(3, QString::number(n - 1));
+    }
+#else
     if (readAddConfig(m_dir)) {
         m_addList.remove(m_files[index]);
         m_addList.remove(m_sizes[index]);
         saveAddConfig(m_dir);
     }
+#endif
     for (int i = index; i < m_count - 1; i++) {
         m_files[i] = m_files[i + 1];
         m_sizes[i] = m_sizes[i + 1];
@@ -163,8 +201,10 @@ QString MLearn::getHistory()
 
 static inline void syncDisk()
 {
+#ifndef NOAH_HOST_PORT          // the device's flash
     sync();
     system("cat /proc/jz/ssfdc");
+#endif
 }
 
 void MLearn::updateFile()
@@ -320,6 +360,20 @@ void MLearn::readAll(const QString &dir)
     QString cardName = ML_CARD_PATH + m_subject + "/" + name + "/";
     QDir usrDir(usrPath);
     QDir cardDir(cardPath);
+#ifdef NOAH_HOST_PORT
+    QStringList names;
+    if (usrDir.isReadable())
+        names = noahFindMedia(usrName.latin1(), "nwc nwe nwf nwm nwo nwx");
+    if (cardDir.isReadable())
+        names += noahFindMedia(cardName.latin1(), "nwc nwe nwf nwm nwo nwx");
+    QList<QFileInfo> files;
+    files.setAutoDelete(TRUE);
+    for (QStringList::Iterator n = names.begin(); n != names.end(); ++n)
+        files.append(new QFileInfo(QString::fromLocal8Bit(*n)));
+    {
+        {
+            QListIterator<QFileInfo> it(files);
+#else
     if (usrDir.isReadable())
         ftw(usrName.latin1(), fn, 300);
     if (cardDir.isReadable())
@@ -334,6 +388,7 @@ void MLearn::readAll(const QString &dir)
         const QFileInfoList *list = d.entryInfoList(QString(ML_FILTER), QDir::Files, QDir::Time);
         if (list) {
             QFileInfoListIterator it(*list);
+#endif
             QFileInfo *info;
             while ((info = it.current())) {
                 m_item = new QListViewItem(m_view);
@@ -397,8 +452,13 @@ void MLearn::getAllFiles()
             usrBaseDir.mkdir(usrBase);
             syncDisk();
         }
+#ifdef NOAH_HOST_PORT
+        if (!usrDir.isReadable()) {      // vendor: asks for the directory above
+            usrDir.mkdir(usrPath);
+#else
         if (!usrBaseDir.isReadable()) {
             usrDir.mkdir(usrPath);
+#endif
             syncDisk();
         }
         for (int i = 0; i < m_dirCount; i++) {
@@ -459,7 +519,11 @@ void MLearn::endOpenFile()
                 double size = info.size() / 1024;
                 m_name = QString("%1K").arg(size, 0, 'f', 0);
             }
+#ifdef NOAH_HOST_PORT
+            m_sizes[n] = m_name;
+#else
             m_sizes[n] = m_sizeText;
+#endif
             QPixmap pix(m_path + info.extension(FALSE) + QString(".png"));
             m_item->setPixmap(0, pix);
             m_item->setText(1, info.baseName());
@@ -467,6 +531,9 @@ void MLearn::endOpenFile()
             m_item->setText(3, QString::number(n));
             m_start = 0;
             saveConfig(m_dir);
+#ifdef NOAH_HOST_PORT           // it can be deleted again
+            m_count = n + 1;
+#endif
             readAddConfig(m_dir);
             m_addList.append(info.filePath());
             m_addList.append(m_name);
@@ -538,7 +605,12 @@ void MLearn::browseFile(QListViewItem *item)
         m_file = m_files[index];
         QFileInfo info(m_file);
         if (!info.exists()) {
+#ifdef NOAH_HOST_PORT
+            m_view->setCurrentItem(item);
+            deleteItem(index);
+#else
             deleteItem(m_view->itemPos(item));  // RE: vendor: see deleteFile()
+#endif
             return;
         }
         if (m_file.isEmpty())
@@ -546,6 +618,11 @@ void MLearn::browseFile(QListViewItem *item)
         AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
         if (lnk.isValid()) {
             Global::terminate(&lnk);
+#ifdef NOAH_HOST_PORT           // also without the desktop
+            if (noahCanExecute(lnk.exec()))
+                noahLaunch(lnk.exec(), m_file);
+            return;
+#endif
             QString cmd = QString("%1######%2######%3######%4######%5").arg(lnk.exec()).arg(m_file)
                           .arg(0).arg(0).arg(2);
             Global::xxExecute(cmd);
@@ -555,7 +632,11 @@ void MLearn::browseFile(QListViewItem *item)
 
 void MLearn::initUI()
 {
+#ifdef NOAH_HOST_RESIZE
+    resize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     m_path = QString::fromLocal8Bit(ML_PIC_PATH);
     m_bar = new EZListItem(TRUE, TRUE, this);
     connect(m_bar, SIGNAL(isSelected(EZItembtn *)), this, SLOT(GetFilelist(EZItembtn *)));
@@ -575,10 +656,24 @@ void MLearn::initUI()
     m_view->setColumnWidth(0, 38);
     m_view->setColumnWidth(1, 202);
     m_view->setColumnWidth(2, 48);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_bar, 0, 0, NoahPage::End, 30);
+    page->add(m_view, 6, 32, NoahPage::End - 6, NoahPage::End - 2);
+#endif
     initDirList();
     connect(m_view, SIGNAL(clicked(QListViewItem *)), this, SLOT(browseFile(QListViewItem *)));
     connect(m_view, SIGNAL(returnPressed(QListViewItem *)), this, SLOT(browseFile(QListViewItem *)));
 }
+
+#ifdef NOAH_HOST_RESIZE
+void MLearn::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    if (m_view)                         // the names get the room
+        m_view->setColumnWidth(1, QMAX(width() - 118, 100));
+}
+#endif
 
 QString MLearn::GetButtonTip(WindowDecorationInterface::Button button)
 {
@@ -627,7 +722,11 @@ void MLearn::deleteFile()
 {
     QListViewItem *item = m_view->currentItem();
     if (item) {
+#ifdef NOAH_HOST_PORT
+        int index = item->text(3).toInt();
+#else
         int index = m_view->itemPos(item);  // RE: vendor: a position in pixels, not an index
+#endif
         QString text = tr("是否要删除该文件?");
         QMessageBox box(tr("删除"), text, QMessageBox::Information, QMessageBox::Yes, QMessageBox::No, 0,
                         this);
@@ -652,6 +751,10 @@ void MLearn::GetFilelist(EZItembtn *button)
         getAllFiles();
     else
         readAll(m_dir);
+#ifdef NOAH_HOST_PORT           // vendor: the files added by hand only after 刷新
+    if (!isAll())
+        readConfig(m_dir + "add");
+#endif
     m_view->setSelected(m_view->firstChild(), TRUE);
     repaintTitle();
 }
@@ -666,6 +769,13 @@ void MLearn::readConfig(QString dir)
                 return;
             int n = section(value);
             for (int i = 0; i < n; i += 2) {
+#ifdef NOAH_HOST_PORT
+                bool shown = s_sections[i].isEmpty();
+                for (int k = 0; k < m_count && !shown; k++)
+                    shown = m_files[k] == s_sections[i];
+                if (shown)
+                    continue;
+#endif
                 m_item = new QListViewItem(m_view);
                 m_name = s_sections[i];
                 m_sizeText = s_sections[i + 1];
