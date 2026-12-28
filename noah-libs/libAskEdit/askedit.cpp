@@ -119,7 +119,7 @@ void AskEdit::initUI()
 
     root = BBox::createStandardBox(handle);
     root->setID("#1#");
-    root->setMathTag(MT_ROOT);
+    root->setMathTag(MT_ROW);
     root->setLocation(CANVAS_MARGIN_SIZE, CANVAS_MARGIN_SIZE);
     handle->setCurrentBox(root);
     handle->setRoot(root);
