@@ -2,6 +2,9 @@
 
 #include "nk2waitdialog.h"
 #include "nk2embed.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 #include <qapplication.h>
 #include <qpalette.h>
@@ -108,6 +111,10 @@ NK2WaitDialog::NK2WaitDialog(const QString &text, QWidget *parent, const char *n
 {
     if (m_text.isEmpty())
         m_text = tr("Waiting please");
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parent, wdRect));
+#else
     setGeometry(wdRect);
+#endif
     setBackgroundPixmap(nk2LoadPixmap("bg_popup_small"));
 }

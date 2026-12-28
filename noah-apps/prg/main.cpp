@@ -10,8 +10,15 @@
 
 #include "ccmainwindow.h"
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;        // libqpe
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT           // the PC's Return key is not the device's, which goes back
+    noahReturnIsEnter = true;
+#endif
     QPEApplication app(argc, argv);
     app.setDefaultCodec(QTextCodec::codecForName("GBK"));
 

@@ -27,6 +27,10 @@
 #include "nk2config.h"
 #include "nk2skinbutton.h"
 #include "nk2waitdialog.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 int columnwidth = 280;
 
@@ -39,7 +43,12 @@ CCMainWindow::CCMainWindow(QString &file, QWidget *parent, const char *name)
 {
     signal(SIGINT, giac::ctrl_c_signal_handler);
     giac::child_id = 1;
+#ifdef NOAH_HOST_PORT
+    giac::secure_run = true;            // a program from elsewhere shall not write files
+    giac::MAX_RECURSION_LEVEL = 1000;
+#else
     giac::secure_run = false;
+#endif
     giac::read_env(DEVICE_CONTEXT, false);
     giac::withsqrt(true, DEVICE_CONTEXT);
     giac::set_decimal_digits(6, DEVICE_CONTEXT);
@@ -371,7 +380,12 @@ void CCMainWindow::procSave(QString name)
                 strcat(command, ".prg");
                 system(command);
 #else
+#ifdef NOAH_HOST_PORT
+                const QCString from(NOAH_PATH_C(newPath.local8Bit()));
+                rename(from, NOAH_PATH_C(path.local8Bit()));
+#else
                 rename(newPath.local8Bit(), path.local8Bit());
+#endif
 #endif
             }
             if (QFile::exists(path)) {
@@ -430,10 +444,17 @@ void CCMainWindow::procSetting()
     bool radian = giac::angle_radian(DEVICE_CONTEXT);
     bool complex = giac::complex_mode(DEVICE_CONTEXT);
     bool chinese = m_chinese;
+#ifdef NOAH_HOST_PORT           // over the program's window
+    CASConfigDlg *dlg = new CASConfigDlg(digits, radian, complex, chinese, this);
+#else
     CASConfigDlg *dlg = new CASConfigDlg(digits, radian, complex, chinese);
+#endif
     if (dlg->exec(false) == QDialog::Accepted) {
         QString s(dlg->m_digits);
-        giac::set_decimal_digits(s.toInt(), DEVICE_CONTEXT);
+#ifndef __mips__
+        if (s.toInt() > 0)              // vendor: takes 0 and an empty field
+#endif
+            giac::set_decimal_digits(s.toInt(), DEVICE_CONTEXT);
         giac::angle_radian(dlg->GetRadian(), DEVICE_CONTEXT);
         giac::complex_mode(dlg->GetComplex(), DEVICE_CONTEXT);
         dlg->GetApprox();
@@ -483,11 +504,20 @@ void CCMainWindow::clear()
 
 int CCMainWindow::GetDiskFreeSize(const char *path)
 {
+#ifdef NOAH_HOST_PORT
+    struct statfs s;
+    noahMakeDirs(prgDir);               // the firmware has it
+    if (statfs(NOAH_PATH_C(path), &s))
+        return 0;
+    const unsigned long long size = (unsigned long long)s.f_bsize * s.f_bavail;
+    return size > 0x7fffffff ? 0x7fffffff : size;
+#else
     struct statfs s;
     sync();
     if (statfs(path, &s))
         return 0;
     return s.f_bsize * s.f_bfree;
+#endif
 }
 
 bool CCMainWindow::IsCharDigit(char c)

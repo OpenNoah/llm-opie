@@ -7,10 +7,14 @@
 #include <signal.h>
 #include <stdio.h>
 #include <sys/types.h>
+#include <chrono>
+#include <condition_variable>
 #include <iostream>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "config.h"
@@ -56,6 +60,64 @@ inline void icas_eval(giac::gen &g, giac::gen &result, int &reading_file, std::s
     giac::printforlog += log.str();
 }
 
+}
+
+// Interrupts Giac after a minute. Its own time limit is not looked at in loops, only this flag is.
+class HostLimit
+{
+public:
+    HostLimit() : m_done(false), m_thread(&HostLimit::wait, this) {}
+    ~HostLimit()
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_done = true;
+        }
+        m_end.notify_one();
+        m_thread.join();
+        giac::ctrl_c = giac::interrupted = false;
+    }
+
+private:
+    void wait()
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        std::chrono::milliseconds time(60000);
+        while (!m_end.wait_for(lock, time, [this] { return m_done; })) {
+            giac::ctrl_c = giac::interrupted = true;    // Giac clears it, and the levels above would go on
+            time = std::chrono::milliseconds(1);
+        }
+    }
+
+    bool                    m_done;
+    std::mutex              m_mutex;
+    std::condition_variable m_end;
+    std::thread             m_thread;       // the last: it uses the others
+};
+
+// The question to its result, both for the history, and the result as text. Whatever Giac throws, also while it reads or
+// writes, becomes the text. The vendor's wait dialog means to end after three minutes, but its timer does not run
+// during the calculation.
+inline std::string hostCalculate(const char *question, giac::gen &g, giac::gen &result)
+{
+    std::string shown;
+    giac::ctrl_c = giac::interrupted = false;
+    giac::debug_struct *calls = giac::debug_ptr(DEVICE_CONTEXT);
+    calls->sst_at_stack.clear();                // an error leaves the calls it was in, and they count
+    calls->current_instruction_stack.clear();
+    calls->args_stack.clear();
+    HostLimit limit;
+    try {
+        int reading;
+        std::string file;
+        g = giac::gen(std::string(question ? question : ""), DEVICE_CONTEXT);
+        xcas::icas_eval(g, result, reading, file, DEVICE_CONTEXT);
+        shown = result.print(DEVICE_CONTEXT);
+    } catch (std::exception &e) {
+        shown = e.what();
+        result = giac::string2gen(shown, false);
+    }
+    return shown;
 }
 
 #endif // NGIACHOST_H

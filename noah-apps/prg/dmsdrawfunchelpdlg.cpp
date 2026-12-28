@@ -17,7 +17,11 @@ DMSDrawFuncHelpDlg::DMSDrawFuncHelpDlg(char *function, QWidget *parent, CCTableV
     QFont f(font());
     f.setPointSize(15);
     setFont(f);
+#ifdef NOAH_HOST_PORT
+    resize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     setCaption(tr("帮助"));
     m_browser = new QTextBrowser(this, "line");
     m_browser->setGeometry(0, 0, 320, 185);

@@ -1,0 +1,15 @@
+--- a/src/gen.cc
++++ b/src/gen.cc
+@@ -2381,8 +2381,10 @@
+ 	    {
+ 	      debug_struct * dbgptr=debug_ptr(contextptr);
+ 	      if ( int(dbgptr->sst_at_stack.size()) >= MAX_RECURSION_LEVEL){
+-		if ( int(dbgptr->sst_at_stack.size()) >= MAX_RECURSION_LEVEL+10){
+-		  gensizeerr(gettext("Too many recursions)"),evaled);
++		// noah-qws: always an error; the non recursive evaluator practically never ends for a
++		// function that calls itself for ever. prg allows more levels instead.
++		if (1 || int(dbgptr->sst_at_stack.size()) >= MAX_RECURSION_LEVEL+10){
++		  gensizeerr(gettext("Too many recursions"),evaled);
+ 		  return true;
+ 		}
+ #ifdef KHICAS

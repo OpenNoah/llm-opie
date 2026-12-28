@@ -2,6 +2,9 @@
 
 #include <qpainter.h>
 #include "cctableview.h"
+#ifdef NOAH_HOST_PORT
+#include <qregexp.h>
+#endif
 #include "ngiac.h"
 #include <qapplication.h>
 #include "ccpicture.h"
@@ -224,7 +227,13 @@ void CCTableView::copyEx1()
                           "    return(\"Wrong Argument!\");\n  }\n  if(n==0){\n    return(1);\n  }\n  else{\n"
                           "    return(factC(n-1)*n);\n  }\n}:;");
     m_example = &m_example1;
+#ifdef NOAH_HOST_PORT           // vendor: nothing gets the signal, its slot takes another type
+    m_example->replace(QRegExp("\t"), "  ");
+    setCurrentText(*m_example, true);
+    editorTextChanged();        // to its height
+#else
     emit signalInputExam(m_example);
+#endif
 }
 
 void CCTableView::copyEx2()
@@ -234,7 +243,13 @@ void CCTableView::copyEx2()
                           "  if(n<0 or n>50)\n  begin\n    return(\"Wrong Argument!\");\n  end\n  if(n==0)\n  begin\n"
                           "    return(1);\n  end\n  else\n  begin\n    return(factB(n-1)*n);\n  end\nend:;");
     m_example = &m_example2;
+#ifdef NOAH_HOST_PORT           // vendor: nothing gets the signal, its slot takes another type
+    m_example->replace(QRegExp("\t"), "  ");
+    setCurrentText(*m_example, true);
+    editorTextChanged();        // to its height
+#else
     emit signalInputExam(m_example);
+#endif
 }
 
 // The question of the current row to Giac, the result into the row below
@@ -251,21 +266,38 @@ void CCTableView::procEnterPressed()
         if (question.isEmpty()) {
             addBlankRows();
         } else {
+#ifdef __mips__
             giac::gen g(std::string(question.latin1()), contextptr);
             giac::gen result;
+#else
+            giac::gen g, result;        // read below, where errors are caught
+#endif
             int readingFile;
             std::string fileName;
             readingFile = 0;
             NK2WaitDialog *wait = new NK2WaitDialog(tr("正在计算,请稍候..."), this, "WaitDlg");
             wait->start();
             qApp->processEvents();
+#ifdef __mips__
             xcas::icas_eval(g, result, readingFile, fileName, DEVICE_CONTEXT);
+#else
+            const std::string shown = hostCalculate(question.latin1(), g, result);
+#endif
             wait->stop();
+#ifdef __mips__
             giac::history_in(contextptr).push_back(g);
             giac::history_out(contextptr).push_back(result);
+#else                                   // ans() looks where the calculation is
+            giac::history_in(DEVICE_CONTEXT).push_back(g);
+            giac::history_out(DEVICE_CONTEXT).push_back(result);
+#endif
             QString answer(giac::printforparse.c_str());
             answer += QString(giac::printforlog.c_str());
+#ifdef __mips__
             answer += QString(result.print().c_str());
+#else
+            answer += QString(shown.c_str());
+#endif
             appendQA(question, answer, row);
             setCurrentCell(row + 2, 1);
             giac::printforlog.clear();
@@ -286,12 +318,28 @@ void CCTableView::copyEx4()
                           "\t\t   return(\"Wrong Argument!\");\n\t end\n\t for j from 1 to n do\n  \t  SUM:=SUM+j^2;\n"
                           "\t end\n\t return(SUM);\nend:;");
     m_example = &m_example4;
+#ifdef NOAH_HOST_PORT           // vendor: nothing gets the signal, its slot takes another type
+    m_example->replace(QRegExp("\t"), "  ");
+    setCurrentText(*m_example, true);
+    editorTextChanged();        // to its height
+#else
     emit signalInputExam(m_example);
+#endif
 }
 
 void CCTableView::resizeEvent(QResizeEvent *e)
 {
     CCQTable::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE
+    const int width = QMAX(e->size().width() - 40, 100);
+    if (width != columnwidth) {
+        columnwidth = width;
+        for (int row = 0; row < numRows(); row++) {     // the line ends are others
+            if (row % 2 == 0 || !text(row, 1).isEmpty())
+                resetRowHeight(row);
+        }
+    }
+#endif
     setColumnWidth(1, columnwidth);
 }
 
@@ -362,7 +410,9 @@ void CCTableView::clear()
     QMultiLineEdit *edit = (QMultiLineEdit *)cellWidget(0, 1);
     if (edit)
         edit->setText("");
+#ifndef NOAH_HOST_RESIZE
     columnwidth = 280;
+#endif
     setColumnWidth(1, columnwidth);
     horizontalScrollBar()->setValue(0);
 }
@@ -373,7 +423,13 @@ void CCTableView::copyEx3()
     m_example3 += QString("sumC(n):={\n\t local SUM,j;\n\t SUM:=0;\n\t if(n<=0){\n\t\t return(\"Wrong Argument!\");\n"
                           "\t }\n\t for(j:=1;j<=n;j++){\n\t\t SUM:=SUM+j^2;\n\t }\n\t return(SUM);\n}:;");
     m_example = &m_example3;
+#ifdef NOAH_HOST_PORT           // vendor: nothing gets the signal, its slot takes another type
+    m_example->replace(QRegExp("\t"), "  ");
+    setCurrentText(*m_example, true);
+    editorTextChanged();        // to its height
+#else
     emit signalInputExam(m_example);
+#endif
 }
 
 bool CCTableView::getQuestionList(QStringList &list)

@@ -11,6 +11,25 @@
 #include <qstring.h>
 #include <string.h>
 
+#ifdef NOAH_HOST_PORT
+// The firmware has the same pictures as files; so nothing of the vendor's is built in.
+#include <qimage.h>
+#include <qpainter.h>
+#include <qpe/qpeapplication.h>
+static inline QPixmap nk2LoadPixmap(const QString &name)
+{
+    QPixmap pm;
+    const QString file = name == "bg_popup_small" ? QString("vainteract/skin1/msgbackpix") : "nk2pub/" + name;
+    pm.convertFromImage(QImage(QPEApplication::qpeDir() + "pics/np1000/" + file + ".png"));
+    QPixmap whole(pm.size());           // the file's corners are transparent
+    whole.fill();
+    QPainter p(&whole);
+    p.drawPixmap(0, 0, pm);
+    p.end();
+    return whole;
+}
+#else
+
 #include "nk2embed_p.h"
 
 static const struct Embed {
@@ -67,5 +86,7 @@ static inline QPixmap nk2LoadPixmap(const QString &name)
     }
     return pm;
 }
+
+#endif // NOAH_HOST_PORT
 
 #endif // NK2EMBED_H
