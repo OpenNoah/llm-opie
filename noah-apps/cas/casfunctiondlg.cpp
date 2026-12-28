@@ -346,8 +346,8 @@ void CASFunctionDlg::initUI(QString text, int language, int period)
 
 void CASFunctionDlg::initTitleWidgets()
 {
-    static const char *names[] = { "ask", "change" };
     static const char *titles[] = { "帮助", "公式输入" };
+    static const char *names[] = { "ask", "change" };
     for (int i = 0; i < 2; i++) {
         m_titleButtons[i] = new NK2SkinButton(customBar(), casPixmap(names[i]), casPixmap(QString(names[i]) + "_clk"),
                                               casPixmap(QString(names[i]) + "_gry"), tr(titles[i]));

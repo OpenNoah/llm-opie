@@ -37,7 +37,11 @@
 #include "ccqtable.h"
 #include <qlineedit.h>
 #include "casfunction.h"        // not needed; with it the compiler makes the same code as the vendor's
+#ifdef CCQ_V1
+#include <vector>               // as the next line
+#else
 #include <iostream>             // not needed; with it the compiler makes the same code as the vendor's
+#endif
 #include <stdlib.h>
 #include <qmap.h>               // not needed; with it the compiler makes the same code as the vendor's
 #include <qpainter.h>
@@ -56,7 +60,7 @@
 #endif
 
 // vendor: the first state of this class (cas) edits a cell in a QLineEdit, as Qt does, the later one (prg) in a
-// QMultiLineEdit
+// QMultiLineEdit. CCQ_V1, with CCQ_LINE_EDIT: the state before that (libcas), nearer to Qt.
 #ifdef CCQ_LINE_EDIT
 typedef QLineEdit Editor;
 #define EDITOR "QLineEdit"
@@ -366,7 +370,9 @@ QWidget *CCQTableItem::createEditor() const
 {
 #ifdef CCQ_LINE_EDIT
     QLineEdit *e = new QLineEdit( table()->viewport() );
+#ifndef CCQ_V1
     e->setInputMethodEnable( FALSE );	// vendor
+#endif
     e->setFrame( FALSE );
 #else
     // vendor: a multi line editor
@@ -1246,10 +1252,17 @@ void CCQTable::drawContents( QPainter *p, int cx, int cy, int cw, int ch )
 		    colw += columnWidth( i + itm->col() );
 	    }
 
-	    // Translate painter and draw the cell (vendor: the branch of QT_NO_TRANSFORMATIONS)
+	    // Translate painter and draw the cell (vendor: the later states have the branch of QT_NO_TRANSFORMATIONS)
+#ifdef CCQ_V1
+	    p->saveWorldMatrix();
+	    p->translate( colp, rowp );
+	    paintCell( p, r, c, QRect( colp, rowp, colw, rowh ), isSelected( r, c ) );
+	    p->restoreWorldMatrix();
+#else
 	    p->translate( colp, rowp );
 	    paintCell( p, r, c, QRect( colp, rowp, colw, rowh ), isSelected( r, c ) );
 	    p->translate( -colp, -rowp );
+#endif
 
 	    rowp = oldrp;
 	    rowh = oldrh;
@@ -1259,9 +1272,16 @@ void CCQTable::drawContents( QPainter *p, int cx, int cy, int cw, int ch )
     // draw indication of current cell
     QRect focusRect = cellGeometry( curRow, curCol );
 
+#ifdef CCQ_V1
+    p->saveWorldMatrix();
+    p->translate( focusRect.x(), focusRect.y() );
+    paintFocus( p, focusRect );
+    p->restoreWorldMatrix();
+#else
     p->translate( focusRect.x(), focusRect.y() );
     paintFocus( p, focusRect );
     p->translate( -focusRect.x(), -focusRect.y() );
+#endif
 
     // Paint empty rects
     paintEmptyArea( p, cx, cy, cw, ch );
@@ -1932,6 +1952,12 @@ bool CCQTable::eventFilter( QObject *o, QEvent *e )
 	if ( isEditing() && editorWidget && o == editorWidget ) {
 	    itm = item( editRow, editCol );
 	    QKeyEvent *ke = (QKeyEvent*)e;
+#ifdef CCQ_V1
+	    // vendor: keys of the device
+	    if ( ke->key() == Key_F21 || ke->key() == Key_F22 || ke->key() == Key_F23 || ke->key() == Key_F24 ||
+		 ke->key() == Key_F25 )
+		return FALSE;
+#endif
 	    if ( ke->key() == Key_Escape ) {
 		if ( !itm || itm->editType() == CCQTableItem::OnTyping )
 		    endEdit( editRow, editCol, FALSE, edMode != Editing );
@@ -2127,6 +2153,7 @@ void CCQTable::keyPressEvent( QKeyEvent* e )
 	tmpRow = numRows() - 1;
 	navigationKey = TRUE;
 	break;
+#ifndef CCQ_V1
     case Key_F2:
 	if ( beginEdit( tmpRow, tmpCol, FALSE ) ) {
 	    edMode = Editing;
@@ -2134,6 +2161,7 @@ void CCQTable::keyPressEvent( QKeyEvent* e )
 	    editCol = tmpCol;
 	}
 	break;
+#endif
     default: // ... or start in-place editing
 	if ( e->text()[ 0 ].isPrint() ) {
 	    CCQTableItem *itm = item( tmpRow, tmpCol );
@@ -2444,6 +2472,13 @@ static bool inUpdateGeometries = FALSE;
 #ifndef CCQ_LINE_EDIT
 void CCQTable::editorTextChanged()
 {
+}
+#endif
+
+#ifdef CCQ_V1
+void CCQTable::keykey( QKeyEvent *e )
+{
+    keyPressEvent( e );
 }
 #endif
 

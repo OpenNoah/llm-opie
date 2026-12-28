@@ -10,7 +10,7 @@
 #include <qwsmanager_qws.h>
 #include <qpe/global.h>
 #include <string.h>
-#ifdef NK2_CAS
+#if defined(NK2_CAS) && !defined(NK2_LIBCAS)
 #include <iostream>
 #endif
 
@@ -37,7 +37,7 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
 {
     if (!e)
         return;
-#ifdef NK2_CAS
+#if defined(NK2_CAS) && !defined(NK2_LIBCAS)
     switch (e->key()) {
     case Key_Menu:
         return;

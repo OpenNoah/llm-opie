@@ -17,7 +17,7 @@ CXXFLAGS ?= -O2 -fPIC -fno-exceptions -fno-rtti -DQWS -w
 VENDOR   ?= $(LIBDIR)/libimport_casdms.so
 NCMP     ?= ../../../np1501/scripts/ncmp.py
 RPATH    ?= /home/1500/source/np1500_sdk/qt-2.3.10/lib
-INCPATH   = -I. -I../libdms -I../../include -I../../library -I../../noah-apps/nkpublic/src -I$(QTINC)
+INCPATH   = -I. -I../libdms -I../../include -I../../library -I../../noah-apps/nkpublic/src -I$(QTINC) -I../libcas
 LIBS      = -lcas -ldms -lqte -lstdc++ -lm -lgcc_s -lc
 
 TARGET = libimport_casdms.so

@@ -93,8 +93,8 @@ void CCMainWindow::initUI()
 
 void CCMainWindow::initTitleWidgets()
 {
-    static const char *names[] = { "calculate", "open", "save", "clear", "setting", "ask" };
     static const char *titles[] = { "计算", "打开", "保存", "清屏", "设置", "帮助" };
+    static const char *names[] = { "calculate", "open", "save", "clear", "setting", "ask" };
     for (int i = 0; i < 6; i++) {
         m_buttons[i] = new NK2SkinButton(customBar(), casPixmap(names[i]), casPixmap(QString(names[i]) + "_clk"),
                                          casPixmap(QString(names[i]) + "_gry"), GBK(titles[i]));

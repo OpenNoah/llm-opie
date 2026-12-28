@@ -26,7 +26,7 @@ void NK2WaitDialog::start()
     }
     show();
     qApp->installEventFilter(this);
-#ifdef NK2_CAS
+#if defined(NK2_CAS) && !defined(NK2_LIBCAS)
     m_stepTimer->start(100, TRUE);
     m_timeoutTimer->start(1000, TRUE);
 #else
@@ -45,7 +45,7 @@ void NK2WaitDialog::stop()
     hide();
 }
 
-#ifdef NK2_CAS
+#if defined(NK2_CAS) && !defined(NK2_LIBCAS)
 #define WAIT_DOTS 6
 #else
 #define WAIT_DOTS 3
@@ -90,7 +90,7 @@ NK2WaitDialog::~NK2WaitDialog()
 
 void NK2WaitDialog::procOneStep()
 {
-#ifdef NK2_CAS
+#if defined(NK2_CAS) && !defined(NK2_LIBCAS)
     m_step = 1;
     m_text += QString(".");
 #else

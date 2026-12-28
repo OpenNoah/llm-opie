@@ -1,0 +1,9 @@
+*.o
+*.d
+*.so
+moc_*.cpp
+nk2embed_p.h
+needed.*
+imports.*
+exports.*
+.paths-*

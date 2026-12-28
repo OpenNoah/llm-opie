@@ -1,7 +1,7 @@
 #ifndef CASHELPTEXT_H
 #define CASHELPTEXT_H
 
-// The help texts of the calculators. prg shows all_help only.
+// The help texts of the calculators. prg shows all_help only. CASHELP_V1: the state of libcas, which shows the rest too.
 
 // 4 * (number of the function + 1), not used
 int shelpNum[150] = {
@@ -22,6 +22,9 @@ char *yongtu = "用途: ";
 char *lizi = "例子: ";
 char *changliang = "常量: ";
 
+#ifdef CASHELP_V1
+#include "casabout.h"            // the text about the algebra program
+#else
 char *all_help =
     "                函数编程  V2.0\n"
     "1 函数编程简介\n"
@@ -350,6 +353,13 @@ char *all_help =
     "\t end\n"
     "\t return(SUM);\n"
     "end:; ";
+#endif
+
+#ifdef CASHELP_V1
+#define SHELP_SIGN "sgn"        // vendor: out of order for the search, and the lists have sign()
+#else
+#define SHELP_SIGN "sign"
+#endif
 
 char *shelp[150] = {
     "abcuv", "abs", "acos", "acos2asin", "acos2atan", "acot", "acsc", "asec", "asin", "asin2acos", "asin2atan",
@@ -362,7 +372,7 @@ char *shelp[150] = {
     "isprime", "jordan", "l1norm", "l2norm", "lagrange", "lcm", "lcoeff", "limit", "ln", "lnexpand", "log10", "logb",
     "max", "mean", "median", "min", "minpoly", "minus", "mod", "newtonSolver", "nextprime", "normald", "parfrac",
     "pcoeff", "perm", "poisson", "polynom", "preval", "quadratic", "quorem", "rand", "rank", "rational", "re", "ref",
-    "resultant", "round", "sec", "series", "sign", "simplify", "sin", "sincos", "solve", "sqrt", "stddev", "student",
+    "resultant", "round", "sec", "series", SHELP_SIGN, "simplify", "sin", "sincos", "solve", "sqrt", "stddev", "student",
     "sturm", "submat", "subsop", "subst", "sum", "svd", "sylvester", "tan", "tan2cossin2", "tan2sincos",
     "tan2sincos2", "taylor", "tcollect", "texpand", "tlin", "trace", "tran", "trig", "trig2exp", "trigcos", "trigsin",
     "trigtan", "tsimplify", "union", "variance", "zzzzz",
@@ -717,7 +727,11 @@ char *shelpExp[151][4] = {
       "([[4,1],[-4,0]])",
       "([[-2,-2,1],[-2,1,-2],[1,-2,-2]])" },
     { "(Vect)",
+#ifdef CASHELP_V1
+      "向量一模,返回向量Vect中元素绝对值的最大数\n      与向量维数的乘积",
+#else
       "向量一模,返回向量Vect中元素的绝对值之和",
+#endif
       "([3,-4,2])",
       "([10,52,48,572])" },
     { "(Vect)",

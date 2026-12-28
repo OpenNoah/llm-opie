@@ -267,6 +267,10 @@ public slots:
 #ifndef CCQ_LINE_EDIT
     virtual void editorTextChanged();	// vendor: the text of the open editor has changed
 #endif
+#ifdef CCQ_V1
+public:					// not "slots": moc does not look at #ifdef; libcas/Makefile
+    void keykey( QKeyEvent *e );	// vendor: a key from outside
+#endif
 
 protected:
     void drawContents( QPainter *p, int cx, int cy, int cw, int ch );
