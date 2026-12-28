@@ -90,6 +90,9 @@ void MSErrFavorite::setSubFlag(int index, int sub, int value)
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
         m_doc.save(stream, 4);
+#ifndef __mips__
+        stream.unsetDevice();   // RE: vendor: the stream still writes to fp when it ends, after fclose()
+#endif
         fclose(fp);
     } else {
         if (QFile::exists(tr(m_strFile)))
@@ -184,6 +187,9 @@ int MSErrFavorite::saveDataToFile()
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
         m_doc.save(stream, 4);
+#ifndef __mips__
+        stream.unsetDevice();   // RE: vendor: the stream still writes to fp when it ends, after fclose()
+#endif
         fclose(fp);
         ret = 1;
     } else {
@@ -345,6 +351,9 @@ int MSErrFavorite::SaveERRData(int *list, int count)
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
         m_doc.save(stream, 4);
+#ifndef __mips__
+        stream.unsetDevice();   // RE: vendor: the stream still writes to fp when it ends, after fclose()
+#endif
         fclose(fp);
         ret = 1;
     } else {
@@ -812,6 +821,9 @@ int MSErrFavorite::clearCurrSection()
         QTextStream stream(fp, IO_WriteOnly);
         stream.setEncoding(QTextStream::Latin1);
         m_doc.save(stream, 4);
+#ifndef __mips__
+        stream.unsetDevice();   // RE: vendor: the stream still writes to fp when it ends, after fclose()
+#endif
         fclose(fp);
         ret = 1;
     } else {

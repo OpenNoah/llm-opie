@@ -664,6 +664,9 @@ bool saveUsrInfoDoc()
             iniNodes();
         UsrInfoDoc.documentElement().setAttribute("version", MSGlobal::version);
         UsrInfoDoc.save(stream, 4);
+#ifndef __mips__
+        stream.unsetDevice();   // RE: vendor: the stream still writes to fp when it ends, after fclose()
+#endif
         fclose(fp);
         return true;
     }
