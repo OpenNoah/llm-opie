@@ -797,17 +797,16 @@ void NSSDirClass::setDirInfo( int size )
             m_iNoteStart = name.mid( tab + 1, tab2 - tab - 1 ).toInt();
             m_iNoteCount = name.mid( tab2 + 1, end - tab2 - 1 ).toInt();
         }
-    } else {
-        if ( sign == 0x62 ) {
-            int tab = name.find( QChar( '\t' ) );
-            if ( tab != -1 ) {
-                m_name.push_back( name.left( tab ) );
-                m_brief.push_back( name.right( name.length() - tab - 1 ) );
-                if ( buf )
-                    delete[] buf;
-                return;
-            }
+    } else if ( sign == 0x62 ) {
+        int tab = name.find( QChar( '\t' ) );
+        if ( tab != -1 ) {
+            m_name.push_back( name.left( tab ) );
+            m_brief.push_back( name.right( name.length() - tab - 1 ) );
         }
+        if ( buf )
+            delete[] buf;
+        return;
+    } else {
         name = text.left( end );
         m_name.push_back( QString( name ) );
     }

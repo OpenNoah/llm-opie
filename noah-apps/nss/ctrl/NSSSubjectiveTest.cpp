@@ -178,7 +178,7 @@ void NSSSubjectiveTest::handShow()
         m_userAnswer = "";
         if ( m_kind == 0 ) {
             QStringList list;
-            for ( int i = 0; i < (int)m_buttons.count(); i++ ) {
+            for ( uint i = 0; i < m_buttons.count(); i++ ) {
                 QString file = m_buttons.at( i )->nameText();
                 if ( file == "" )
                     list.append( " " );

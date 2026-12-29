@@ -171,10 +171,9 @@ void NSSThemeHandle::getLineParse( STLineTest *data )
     QStringList right;
     QStringList::Iterator it;
     for ( it = lines.begin(); it != lines.end(); ++it ) {
-        if ( ( *it ).find( "&&" ) == -1 ) {
-            if ( ( *it ).stripWhiteSpace() != "" )
-                data->title = ( *it ).stripWhiteSpace();
-        } else {
+        if ( ( *it ).find( "&&" ) == -1 && ( *it ).stripWhiteSpace() != "" )
+            data->title = ( *it ).stripWhiteSpace();
+        else {                                  // vendor: an empty line too, as an empty pair
             QStringList parts = QStringList::split( "&&", *it );
             QString answer = "";
             int i = 0;

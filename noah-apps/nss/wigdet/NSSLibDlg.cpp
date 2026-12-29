@@ -311,8 +311,10 @@ void NSSLibDlg::changeBook()
         if ( m_pDriver )
             delete m_pDriver;
         m_pDriver = new NSSDriver( file );
-        if ( !m_pDriver )
+        if ( !m_pDriver ) {
             printf( "set file fail and return---------------\n" );
+            return;
+        }
         m_sections.clear();
         m_chapters.clear();
         QObjectListIt it( *children() );
