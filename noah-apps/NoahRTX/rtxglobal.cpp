@@ -249,6 +249,10 @@ void saveConfig()
 // Starts the browser
 void execIE(const char *path)
 {
+#ifdef NOAH_HOST_PORT
+    if (!noahLaunch("konqueror", GBK_QSTRING(path)))
+        noahNotSupported();
+#else
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/nettrial/" + "01konqbrowser.desktop");
     if (lnk.isValid()) {
         Global::terminate(&lnk);
@@ -260,6 +264,7 @@ void execIE(const char *path)
         sprintf(buf, "konqueror######%s", path);
         Global::xxExecute(GBK_QSTRING(buf), QString::null);
     }
+#endif
 }
 
 // Starts the player. Nothing calls it.

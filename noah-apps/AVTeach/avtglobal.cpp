@@ -236,7 +236,8 @@ void RunNEPlayer(const char *fileName)
 void RunBrowser(const char *url)
 {
 #ifdef NOAH_HOST_PORT
-    noahNotSupported();         // the web browser has no host build
+    if (!noahLaunch("konqueror", QTextCodec::codecForName("GBK")->toUnicode(url)))
+        noahNotSupported();
 #else
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/nettrial/" + "01konqbrowser.desktop");
     if (lnk.isValid()) {
