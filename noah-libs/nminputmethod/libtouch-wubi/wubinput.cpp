@@ -50,15 +50,16 @@ bool wubInputQWS::filter( int unicode, int keycode, int modifiers, bool isPress,
 }
 
 // The key under (x, y): entries 1.. of the key map, enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value.
 ushort wubInput::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 void wubInput::mouseMoveEvent( QMouseEvent * )
@@ -102,12 +103,14 @@ int wubInput::acceptByImeEngine2( ushort key, bool isPress )
 
 // A key of the touch keyboard: a-z, 0/1/2 (zh/ch/sh) and, with pinyin typed,
 // Backspace go to the engine on the press, and are swallowed on the release.
-// Residue: block layout (8 bytes shorter than the vendor's; several forms tried).
 bool wubInput::acceptByImeEngine( ushort key, bool isPress )
 {
-    if ( !isPress )
-        return ( key >= 'a' && key <= 'z' ) || key == Qt::Key_Backspace
-               || key == '0' || key == '1' || key == '2';
+    if ( !isPress ) {
+        if ( ( key >= 'a' && key <= 'z' ) || key == Qt::Key_Backspace
+             || key == '0' || key == '1' )
+            return TRUE;
+        return key == '2';
+    }
     if ( ( key >= 'a' && key <= 'z' ) || key == Qt::Key_Backspace
          || key == '0' || key == '1' || key == '2' ) {
         if ( key == Qt::Key_Backspace ) {
@@ -218,15 +221,15 @@ void wubInput::initKeyEngine()
 
 // QPE/PinYinKeyBD charFeedback(QString): a character typed elsewhere; a GBK
 // character brings up its associations.
-// Residue: scheduling/register choice (`this` in another saved register).
 void wubInput::charFeedback( QString str )
 {
-    if ( str.length() ) {
-        QString s = QTextCodec::codecForName( "gbk" )->fromUnicode( str );
-        ushort ch = *(const ushort *)s.ascii();
-        if ( ( ch & 0xff00 ) && ( ch & 0xff ) )
-            emit signalSearchByChar( ch );
-    }
+    if ( !str.length() )
+        return;
+    QString s = QTextCodec::codecForName( "gbk" )->fromUnicode( str );
+    ushort ch = *(const ushort *)s.ascii();
+    if ( ( ch & 0xff00 ) == 0 || ( ch & 0xff ) == 0 )
+        return;
+    emit signalSearchByChar( ch );
 }
 
 void wubInput::qcopReceive( const QCString &msg, const QByteArray &data )
@@ -283,8 +286,6 @@ bool wubInput::callKeyInputWidget( int unicode, int keycode, int modifiers, bool
 // (highlighted while pressed or picked), a disabled key grayed out, the others up
 // or down. Keys 0xf050..0xf057 are not drawn. Vendor quirk kept: the disabled
 // picture and frame are one pixel narrower (and the frame lower) than the key.
-// Residue: register allocation/spill choice (same structure and frame layout;
-// 0x18 bytes longer than the vendor's).
 void wubInput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
 {
     if ( k == 0 || k->key == 0 || m_pKeymap->pm[0] == 0 )
@@ -294,19 +295,16 @@ void wubInput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
     if ( (ushort)( key - KEY_CAND0 ) < 11 ) {
         int index = key - KEY_CAND0;
         if ( index < (int)m_candList.count() ) {
-            if ( !k->pressed && index != m_selected ) {
-                if ( k->rect.isValid() ) {
-                    painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
-                                        k->rect.width(), k->rect.height() );
-                    painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
-                }
-            } else {
+            if ( k->pressed || index == m_selected ) {
                 QPen pen( p->pen() );
                 painter.setPen( Qt::white );
-                painter.fillRect( k->rect.x(), k->rect.y(), k->rect.width(), k->rect.height(),
-                                  QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
+                painter.fillRect( k->rect, QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
                 painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
                 painter.setPen( pen );
+            } else if ( k->rect.isValid() ) {
+                painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
+                                    k->rect.width(), k->rect.height() );
+                painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
             }
         }
     } else if ( (ushort)( key - KEY_FUNC ) > 7 ) {
@@ -713,7 +711,8 @@ void wubInput::resetState()
     DrawFunction();
 }
 
-// Residue: register coalescing in the inlined QStringList destructors (D0/D1/D2).
+// Residue: register coalescing in the inlined QStringList destructors; which of D0, D1
+// and D2 match follows the rest of the file.
 wubInput::~wubInput()
 {
     if ( input_qws ) {

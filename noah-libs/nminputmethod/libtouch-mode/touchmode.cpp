@@ -76,16 +76,16 @@ void touchModeFrameSpec::unloadInputMethod()
 }
 
 // The tab under (x, y), enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value (8 lines;
-// the same as in the other plugins).
 ushort touchModeFrameSpec::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 // Deletes the pictures (shared by consecutive entries).
@@ -495,16 +495,16 @@ void touchModeFrameChn::unloadInputMethod()
 }
 
 // The tab under (x, y), enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value (8 lines;
-// the same as in the other plugins).
 ushort touchModeFrameChn::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 // Deletes the pictures (shared by consecutive entries).
@@ -1189,16 +1189,16 @@ void touchModeFrame::slotTimeOut()
 }
 
 // The tab under (x, y), enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value (8 lines;
-// the same as in the other plugins).
 ushort touchModeFrame::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 2; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 void touchModeFrame::mouseReleaseEvent( QMouseEvent *e )

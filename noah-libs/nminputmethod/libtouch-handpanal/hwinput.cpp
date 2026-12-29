@@ -163,16 +163,16 @@ void HWinput::ShowHandWrite( bool on )
 }
 
 // The key under (x, y): entries 1.. of the key map, enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value (8 lines;
-// the same as in the other plugins).
 ushort HWinput::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 // Finds the page end from m_pageStart (at most s_aMaxCountPerpage candidates) and enables
@@ -407,7 +407,6 @@ HWinput::HWinput( QWidget *parent, const char *name, WFlags f )
 
 // Draws one key on the widget (not on `p`): a candidate slot with its candidate in the
 // middle (highlighted while pressed or picked); the other keys up, down or (disabled) gray.
-// Residue: register allocation/spill choice (144 lines; as in the other plugins).
 void HWinput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
 {
     if ( k == 0 || k->key == 0 || k->pm[0] == 0 || k->pm[1] == 0 )
@@ -417,37 +416,31 @@ void HWinput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
         int index = k->key - KEY_CAND0;
         int x = ( k->rect.width() - 20 ) / 2;
         int y = ( k->rect.height() - 20 ) / 2;
-        if ( !k->pressed && index != m_selected ) {
-            if ( k->enabled ) {
-                painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
-                                    k->rect.width(), k->rect.height() );
-                painter.drawText( k->rect.x() + x + 2, k->rect.y() + y + 19, m_candList[index + m_pageStart] );
-            } else {
-                painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[2], k->rect.x(), k->rect.y(),
-                                    k->rect.width(), k->rect.height() );
-            }
-        } else {
+        if ( k->pressed || index == m_selected ) {
             QPen pen( p->pen() );
             painter.setPen( Qt::white );
-            painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[0], k->rect.x(), k->rect.y(),
-                                k->rect.width(), k->rect.height() );
+            painter.drawPixmap( k->rect.topLeft(), *k->pm[0], k->rect );
             painter.drawText( k->rect.x() + x + 2, k->rect.y() + y + 19, m_candList[index + m_pageStart] );
             painter.setPen( pen );
+        } else {
+            if ( k->enabled ) {
+                painter.drawPixmap( k->rect.topLeft(), *k->pm[1], k->rect );
+                painter.drawText( k->rect.x() + x + 2, k->rect.y() + y + 19, m_candList[index + m_pageStart] );
+            } else {
+                painter.drawPixmap( k->rect.topLeft(), *k->pm[2], k->rect );
+            }
         }
     } else {
-        QPixmap *pm;
-        if ( !k->enabled ) {
-            if ( k->toggled )
-                pm = k->pm[0];
+        if ( k->enabled || k->toggled ) {
+            QPixmap *pm;
+            if ( !k->toggled && !k->pressed )
+                pm = k->pm[1];
             else
-                pm = k->pm[2];
-        } else if ( k->toggled || k->pressed ) {
-            pm = k->pm[0];
+                pm = k->pm[0];
+            painter.drawPixmap( k->rect.topLeft(), *pm, k->rect );
         } else {
-            pm = k->pm[1];
+            painter.drawPixmap( k->rect.topLeft(), *k->pm[2], k->rect );
         }
-        painter.drawPixmap( k->rect.x(), k->rect.y(), *pm, k->rect.x(), k->rect.y(),
-                            k->rect.width(), k->rect.height() );
     }
 }
 

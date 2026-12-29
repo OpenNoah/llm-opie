@@ -55,15 +55,16 @@ bool busInputQWS::filter( int unicode, int keycode, int modifiers, bool isPress,
 }
 
 // The key under (x, y): entries 1.. of the key map, enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value.
 ushort busInput::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 void busInput::mouseMoveEvent( QMouseEvent * )
@@ -107,7 +108,6 @@ void busInput::initKeyEngine()
     BUSHOU_Initialise();
 }
 
-// Residue: register allocation and spills (355 lines).
 // Draws one key on the widget (not on `p`): a candidate slot with its candidate
 // (highlighted while pressed or picked); the other keys up, down or (disabled)
 // gray. Keys 0xf050..0xf057 are not drawn.
@@ -120,31 +120,29 @@ void busInput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
     if ( (ushort)( key - KEY_CAND0 ) < 9 ) {
         int index = key - KEY_CAND0;
         if ( index < (int)m_candList.count() ) {
-            if ( !k->pressed && index != m_selected ) {
-                if ( k->rect.isValid() ) {
-                    painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
-                                        k->rect.width(), k->rect.height() );
-                    painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
-                }
-            } else {
+            if ( k->pressed || index == m_selected ) {
                 QPen pen( p->pen() );
                 painter.setPen( Qt::white );
-                painter.fillRect( k->rect.x(), k->rect.y(), k->rect.width(), k->rect.height(),
-                                  QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
+                painter.fillRect( k->rect, QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
                 painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
                 painter.setPen( pen );
+            } else if ( k->rect.isValid() ) {
+                painter.drawPixmap( k->rect.topLeft(), *k->pm[1], k->rect );
+                painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
             }
         }
     } else if ( (ushort)( key - KEY_FUNC ) > 7 ) {
         QPixmap *pm;
-        if ( !k->enabled )
-            pm = k->pm[2];
-        else if ( !k->toggled && !k->pressed )
-            pm = k->pm[1];
-        else
-            pm = k->pm[0];
-        painter.drawPixmap( k->rect.x(), k->rect.y(), *pm, k->rect.x(), k->rect.y(),
-                            k->rect.width(), k->rect.height() );
+        if ( !k->enabled ) {
+            painter.drawPixmap( k->rect.topLeft(), *k->pm[2], k->rect );
+        } else {
+            QPixmap *pm;
+            if ( !k->toggled && !k->pressed )
+                pm = k->pm[1];
+            else
+                pm = k->pm[0];
+            painter.drawPixmap( k->rect.topLeft(), *pm, k->rect );
+        }
     }
 }
 
@@ -523,8 +521,8 @@ void busInput::sendKeyEvent( ushort unicode, ushort keycode, ushort modifiers, b
         QWSServer::sendKeyEvent( unicode, keycode, modifiers, isPress, autoRepeat );
 }
 
-// Residue: register coalescing in the inlined QStringList destructors (D0, D1;
-// D2 is identical).
+// Residue: register coalescing in the inlined QStringList destructors; which of D0, D1
+// and D2 match follows the rest of the file.
 busInput::~busInput()
 {
     BUSHOU_Uninitialise();

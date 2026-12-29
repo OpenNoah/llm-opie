@@ -54,16 +54,16 @@ bool bihInputQWS::filter( int unicode, int keycode, int modifiers, bool isPress,
 }
 
 // The key under (x, y): entries 1.. of the key map, enabled ones only; 0 if none.
-// Residue: a constant hoisted differently and an `andi` on the return value (8 lines;
-// the same as in the other plugins).
 ushort bihInput::CheckClickArea( int x, int y )
 {
+    int key = 0;
     for ( T_NMSoftKeymap *k = m_pKeymap + 1; k->key != 0xffff; k++ ) {
-        if ( k->enabled && x >= k->rect.left() && x <= k->rect.right()
-             && y >= k->rect.top() && y <= k->rect.bottom() )
-            return k->key;
+        if ( k->enabled && k->rect.contains( x, y ) ) {
+            key = k->key;
+            break;
+        }
     }
-    return 0;
+    return key;
 }
 
 void bihInput::mouseMoveEvent( QMouseEvent * )
@@ -233,30 +233,25 @@ bool bihInput::callKeyInputWidget( int unicode, int keycode, int modifiers, bool
 // (highlighted while pressed or picked), a disabled key grayed out, the others up
 // or down. Keys 0xf050..0xf057 are not drawn. Vendor quirk kept: the disabled
 // picture and frame are one pixel narrower (and the frame lower) than the key.
-// Residue: register allocation/spill choice (same structure and frame layout;
-// 0x18 bytes longer than the vendor's; libtouch-pinyin's source, the same residue).
 void bihInput::drawKeyPixmap( QPainter *p, T_NMSoftKeymap *k )
 {
     if ( k == 0 || k->key == 0 || m_pKeymap->pm[0] == 0 )
         return;
     QPainter painter( this );
     ushort key = k->key;
-    if ( (ushort)( key - KEY_CAND0 ) < 11 ) {
+    if ( (ushort)( key - KEY_CAND0 ) < 9 ) {
         int index = key - KEY_CAND0;
         if ( index < (int)m_candList.count() ) {
-            if ( !k->pressed && index != m_selected ) {
-                if ( k->rect.isValid() ) {
-                    painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
-                                        k->rect.width(), k->rect.height() );
-                    painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
-                }
-            } else {
+            if ( k->pressed || index == m_selected ) {
                 QPen pen( p->pen() );
                 painter.setPen( Qt::white );
-                painter.fillRect( k->rect.x(), k->rect.y(), k->rect.width(), k->rect.height(),
-                                  QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
+                painter.fillRect( k->rect, QBrush( QColor( 0x22, 0x5a, 0xa8 ) ) );
                 painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
                 painter.setPen( pen );
+            } else if ( k->rect.isValid() ) {
+                painter.drawPixmap( k->rect.x(), k->rect.y(), *k->pm[1], k->rect.x(), k->rect.y(),
+                                    k->rect.width(), k->rect.height() );
+                painter.drawText( k->rect.x(), k->rect.y() + 17, m_candList[index + m_pageStart] );
             }
         }
     } else if ( (ushort)( key - KEY_FUNC ) > 7 ) {
@@ -418,8 +413,8 @@ void bihInput::UnInvertSelectArea()
     }
 }
 
-// Residue: register coalescing in the inlined QStringList destructors (D0 59, D1 51,
-// D2 48 lines; which of them match follows the rest of the file).
+// Residue: register coalescing in the inlined QStringList destructors; which of D0, D1
+// and D2 match follows the rest of the file.
 bihInput::~bihInput()
 {
     BIHUA_Uninitialize();

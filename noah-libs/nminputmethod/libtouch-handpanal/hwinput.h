@@ -143,9 +143,9 @@ public slots:
     void writingEnd( SamplePoint *points, int count );
     void show();
     void hide();
-    void ShowHandWrite( bool );
 
 protected slots:
+    void ShowHandWrite( bool );
     void InvertSelectArea();
     void UnInvertSelectArea();
     void sendKeyEvent( ushort unicode, ushort keycode, ushort modifiers, bool isPress, bool autoRepeat );
