@@ -268,8 +268,10 @@ void VLPackage::parseInfo()
     /* 0x4d5cc4-0x4d5cf0, reached from the non-root branch and from the
      * loop exit (0x4d68d4): the document is deleted and the pointer
      * cleared once the fields are copied (added 2026-12-18) */
-    delete m_pInfoDoc;
-    m_pInfoDoc = 0;
+    if (m_pInfoDoc) {
+        delete m_pInfoDoc;
+        m_pInfoDoc = 0;
+    }
 }
 
 void VLPackage::parseTagConfig()

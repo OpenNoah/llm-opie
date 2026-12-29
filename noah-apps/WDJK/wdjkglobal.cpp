@@ -88,10 +88,10 @@ bool GetContent(int offset, int size, Tag_Sentence *sentence, QString path)
 void getNext10()
 {
     int offset = 0, size = 0;
-    VTSentence *page = 0;
     Tag_Sentence sentence;
     int more = sqSearch->NextResult(&offset, &size);
     MaxLines = 0;
+    VTSentence *page = 0;
     while (more) {
         if (page == 0)
             page = new VTSentence;

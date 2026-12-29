@@ -193,8 +193,10 @@ void VLPackage::parseInfo()
             child = child.nextSibling();
         }
     }
-    delete m_pInfoDoc;
-    m_pInfoDoc = 0;
+    if (m_pInfoDoc) {
+        delete m_pInfoDoc;
+        m_pInfoDoc = 0;
+    }
 }
 
 void VLPackage::parseTagConfig()

@@ -1722,11 +1722,13 @@ void VLMCanvasView::adjustObject()
             }
         } else {
             if (!(gu_ding_dian[PHY_NO].s92 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(sqrt(pow(px, 2) + pow(py, 2)) / 20 * gu_ding_dian[PHY_NO].d32);
+                double r = sqrt(pow(px, 2) + pow(py, 2)) / 20;
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value = QString::number(r * gu_ding_dian[PHY_NO].d32);
                 myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s92)].value;
             }
             if (!(gu_ding_dian[PHY_NO].s96 == "0")) {
-                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(xy_to_rad(px, py));
+                double rad = xy_to_rad(px, py);
+                myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value = QString::number(rad);
                 myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].s64 = myallbl.b[myallbl.nametoindex(gu_ding_dian[PHY_NO].s96)].value;
             }
         }

@@ -48,7 +48,7 @@ void vlcExeSet::testEncrypt()
     int size = ftell(fp);
     rewind(fp);
     uchar* buf = (uchar*)malloc(size + 1);
-    for (int i = 0; i < size + 1; i++)
+    for (uint i = 0; i < size + 1; i++)
         buf[i] = 0;
     fread(buf, size, 1, fp);
     fclose(fp);
