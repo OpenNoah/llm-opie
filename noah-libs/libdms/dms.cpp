@@ -175,8 +175,6 @@ int DMS::istmpFile(const char *name)
 #endif
 }
 
-#endif
-
 void DMS::loadDMS()
 {
 #ifdef NOAH_HOST_ROOTFS
@@ -215,6 +213,7 @@ int detect_Process(char *name)
     pclose(fp);
     return 0;
 }
+#endif
 
 void DMS::customEvent(QCustomEvent *e)
 {
@@ -243,8 +242,6 @@ void DMS::resizeEvent(QResizeEvent *e)
     QWidget::resizeEvent(e);
 }
 
-#endif
-
 void DMS::polish()
 {
     QWidget::polish();
@@ -264,6 +261,7 @@ void createProcess(char *name, const char *arg)
         printf("--------wait 000000 011-------\n");
     }
 }
+#endif
 
 void DMS::clickedPlayBt()
 {

@@ -35,6 +35,21 @@ bool DMSLine::AntiSawTooth = false;
 
 static inline void screenColor(int x, int y, int *r, int *g, int *b);
 
+#ifdef NOAH_HOST_PORT
+// The colour below a place of the drawing. A window has no frame buffer of its own there; the canvas is painted into a
+// pixmap first, which has what lies below (the device takes the colour of the picture before).
+QColor hostPixel(QPainter &p, int x, int y)
+{
+    if (p.device() && p.device()->devType() == QInternal::Pixmap) {
+        QPixmap *pixmap = (QPixmap *)p.device();
+        const QPoint at = p.xForm(QPoint(x, y));
+        if (pixmap->depth() == 32 && pixmap->rect().contains(at))
+            return QColor(*((QRgb *)pixmap->scanLine(at.y()) + at.x()) | 0xff000000);
+    }
+    return QColor(Qt::white);
+}
+#endif
+
 // one point of a smoothed line: alpha of its colour over what is on the screen
 static inline void drawAlphaPoint(QPainter &p, int x, int y, double alpha, int r, int g, int b)
 {
@@ -540,21 +555,6 @@ bool DMSLine::IsSetPoint(DMSPoint *point)
 {
     return point != 0;
 }
-
-#ifdef NOAH_HOST_PORT
-// The colour below a place of the drawing. A window has no frame buffer of its own there; the canvas is painted into a
-// pixmap first, which has what lies below (the device takes the colour of the picture before).
-QColor hostPixel(QPainter &p, int x, int y)
-{
-    if (p.device() && p.device()->devType() == QInternal::Pixmap) {
-        QPixmap *pixmap = (QPixmap *)p.device();
-        const QPoint at = p.xForm(QPoint(x, y));
-        if (pixmap->depth() == 32 && pixmap->rect().contains(at))
-            return QColor(*((QRgb *)pixmap->scanLine(at.y()) + at.x()) | 0xff000000);
-    }
-    return QColor(Qt::white);
-}
-#endif
 
 int DMSLine::rtti() const
 {
