@@ -88,38 +88,43 @@ void NSSLibDlg::initChapter()
         layout->addWidget( button );
         button->show();
         m_pDriver->cdDir( i );
-        for ( int j = 0; j < count; j++ ) {
-            if ( first + j < sections && m_sectionNames.at( first + j ) != "" ) {
-                NSSSectionBtn *section = new NSSSectionBtn( tr( m_sectionNames.at( first + j ).latin1() ), m_pContent );
-                connect( section, SIGNAL( clicked() ), this, SLOT( sectionBtnClicked() ) );
-                m_sections.append( section );
-                QVBoxLayout *row = new QVBoxLayout();
-                row->addWidget( section, 1, AlignRight );
-                row->setSpacing( 5 );
-                layout->addLayout( row );
-                section->hide();
-                QString key = "/" + QString::number( i ) + "/" + QString::number( m_pDriver->getOriginIndex( m_sectionNames.at( first + j ) ) );
-                NSSMedalDom medals;
-                NSSMedal medal = medals.getMedalItem( m_bookId, key );
-                section->setShowFlag( 0 );
-                if ( medal.awardCount > 0 ) {
-                    if ( medal.readCount > 0 )
-                        section->setShowFlag( 3 );
-                    else
-                        section->setShowFlag( 1 );
+        if ( count > 0 ) {
+            for ( int j = 0; j < count; j++ ) {
+                if ( first + j < sections && m_sectionNames.at( first + j ) != "" ) {
+                    NSSSectionBtn *section = new NSSSectionBtn( tr( m_sectionNames.at( first + j ).latin1() ), m_pContent );
+                    connect( section, SIGNAL( clicked() ), this, SLOT( sectionBtnClicked() ) );
+                    m_sections.append( section );
+                    QVBoxLayout *row = new QVBoxLayout();
+                    row->addWidget( section, 1, AlignRight );
+                    row->setSpacing( 5 );
+                    layout->addLayout( row );
+                    section->hide();
+                    QString key = "/" + QString::number( i ) + "/" + QString::number( m_pDriver->getOriginIndex( m_sectionNames.at( first + j ) ) );
+                    NSSMedalDom medals;
+                    NSSMedal medal = medals.getMedalItem( m_bookId, key );
+                    section->setShowFlag( 0 );
+                    if ( medal.awardCount > 0 ) {
+                        if ( medal.readCount > 0 )
+                            section->setShowFlag( 3 );
+                        else
+                            section->setShowFlag( 1 );
+                    }
+                    else if ( medal.readCount > 0 )
+                        section->setShowFlag( 2 );
                 }
-                else if ( medal.readCount > 0 )
-                    section->setShowFlag( 2 );
             }
         }
+        else {
+            // The medal of the chapter itself; with lessons the button shows its arrow
+            NSSMedalDom medals;
+            NSSMedal medal = medals.getMedalItem( m_bookId, "/" + QString::number( i ) );
+            button->setShowFlag( 0 );
+            if ( medal.awardCount > 0 )
+                button->setShowFlag( 3 );
+            else if ( medal.readCount > 0 )
+                button->setShowFlag( 4 );
+        }
         first += count;
-        NSSMedalDom medals;
-        NSSMedal medal = medals.getMedalItem( m_bookId, "/" + QString::number( i ) );
-        button->setShowFlag( 0 );
-        if ( medal.awardCount > 0 )
-            button->setShowFlag( 3 );
-        else if ( medal.readCount > 0 )
-            button->setShowFlag( 4 );
         layout->addSpacing( 5 );
         m_pDriver->backDir();
     }
