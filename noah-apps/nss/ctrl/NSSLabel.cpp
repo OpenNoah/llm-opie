@@ -129,15 +129,13 @@ void ScoreLabel::drawContents( QPainter *p )
         QList<int> list;
         list.setAutoDelete( true );
         list = getIntToPixmapSup( m_score );
-        std::cout << "count = " << (int)list.count() << std::endl;
+        int n = list.count();
+        std::cout << "count = " << n << std::endl;
         p->setPen( QColor( 171, 220, 112 ) );
         QFontMetrics fm( font() );
-        int w = fm.width( tr( "得分：" ) );
-        int h = fm.height();
-        p->drawText( 20, 5, w, h, AlignVCenter, tr( "得分：" ) );
+        p->drawText( 20, 5, fm.width( tr( "得分：" ) ), fm.height(), AlignVCenter, tr( "得分：" ) );
         int left = fm.width( tr( "得分：" ) );
         int x = left;
-        int n = list.count();
         for ( int i = 0; i < n; i++ ) {
             p->drawPixmap( x, 0, m_figures[*list.at( i )] );
             x += m_figures[*list.at( i )].width();
@@ -145,9 +143,9 @@ void ScoreLabel::drawContents( QPainter *p )
         int y = m_figures[*list.at( 0 )].height();
         list.clear();
         p->drawPixmap( left + 15, y - 5, m_line );
-        w = m_line.width() + 15;
-        if ( w < (int)list.count() * 40 )           // vendor: the list is empty by now
-            setFixedWidth( left + (int)list.count() * 40 );
+        int w = m_line.width() + 15;
+        if ( w < n * 40 )
+            setFixedWidth( left + n * 40 );
         else
             setFixedWidth( left + w );
     }

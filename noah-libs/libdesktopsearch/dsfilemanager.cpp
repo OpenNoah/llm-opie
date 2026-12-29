@@ -231,7 +231,7 @@ void DSFileManager::saveCheckBoxStatus()
                 item += i;
                 if (item.current()->text(1).stripWhiteSpace().isEmpty()) {
                     QMessageBox::warning(this, tr("提示"), tr("这不是一个文件"), tr("确定"));
-                    m_check[i]->setChecked(FALSE);       // vendor: the box of the other list
+                    m_check[i + DS_FILE_ROWS]->setChecked(FALSE);
                     m_marked[m_page * DS_FILE_ROWS + i] = FALSE;
                     return;
                 }
@@ -881,6 +881,7 @@ void DSFileManager::sortColumnSecond()
 void DSFileManager::readTypeListFile()
 {
     int n = 0;
+    int rows = 0;
     g_strFile.erase(g_strFile.begin(), g_strFile.end());
     for (int i = 0; i < (int)g_strPageFile.size(); i++)
         g_strPageFile[i].erase(g_strPageFile[i].begin(), g_strPageFile[i].end());
@@ -908,9 +909,11 @@ void DSFileManager::readTypeListFile()
                 if (f.exists()) {
                     n++;
                     g_strFile.push_back(QTextCodec::codecForName("GBK")->fromUnicode(line));
-                    if (g_strFile.size() == DS_FILE_ROWS) {
+                    rows++;
+                    if (rows == DS_FILE_ROWS) {
                         g_strPageFile.push_back(g_strFile);
                         g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                        rows = 0;
                     }
                 }
             }
@@ -921,11 +924,11 @@ void DSFileManager::readTypeListFile()
         g_strPageFile.push_back(g_strFile);
         g_strFile.erase(g_strFile.begin(), g_strFile.end());
     }
+    m_page = 0;
     m_typeList->clear();
     m_total = n;
-    m_page = 0;
-    if (g_strPageFile.size()) {
-        m_pages = g_strPageFile.size();
+    m_pages = g_strPageFile.size();
+    if (m_pages) {
         for (int i = (int)g_strPageFile[m_page].size() - 1; i >= 0; i--) {
             QString file = g_strPageFile[m_page][i].stripWhiteSpace();
             QFileInfo fi(file);
@@ -1094,8 +1097,8 @@ void DSFileManager::readNoTypeFile()
         m_noTypeList->clear();
         m_total = 0;
         m_page = 0;
-        if (g_strPageFile.size()) {
-            m_pages = g_strPageFile.size();
+        m_pages = g_strPageFile.size();
+        if (m_pages) {
             for (int i = (int)g_strPageFile[m_page].size() - 1; i >= 0; i--) {
                 m_total++;
                 QString file = g_strPageFile[m_page][i].stripWhiteSpace();
@@ -1178,8 +1181,8 @@ void DSFileManager::readNoTypeFile()
         }
         m_noTypeList->clear();
         m_page = 0;
-        if (g_strPageFile.size()) {
-            m_pages = g_strPageFile.size();
+        m_pages = g_strPageFile.size();
+        if (m_pages) {
             for (int i = (int)g_strPageFile[m_page].size() - 1; i >= 0; i--) {
                 QString file = g_strPageFile[m_page][i].stripWhiteSpace();
                 QFileInfo fi(file);

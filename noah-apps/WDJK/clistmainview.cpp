@@ -103,10 +103,9 @@ void CListMainView::initialRecord()
 // The table, and three empty favourites when the database is new.
 int CListMainView::createDataBase()
 {
-    // Vendor bug: this string is never freed, sqlite3_free() below gets another one (or 0).
+    // RE: one variable for all statements: of the three inserted rows only the last text is freed.
     char *sql = sqlite3_mprintf("create table if not exists Jzsx(%q %q,%q %q)", JZSX_TITLE, JZSX_TITLE_TYPE,
                                 JZSX_SENTENCES, JZSX_SENTENCES_TYPE);
-    char *insert = 0;
     int ret = sqlite3_exec(m_db, sql, 0, 0, 0);
     if (ret != 0) {
         QMessageBox::warning(this, GBK("提示"), GBK("磁盘空间已满!"), GBK("确定"));
@@ -116,15 +115,15 @@ int CListMainView::createDataBase()
         if (sqlite3_open(JZSX_DB, &m_db) != 0)
             return -1;
         for (int i = 0; i < 3; i++) {
-            insert = sqlite3_mprintf("insert into %q values('%q','%q');", "Jzsx",
+            sql = sqlite3_mprintf("insert into %q values('%q','%q');", "Jzsx",
                                      (const char *)GBK("收藏句库%1").arg(i + 1).utf8(), "");
-            if (sqlite3_exec(m_db, insert, 0, 0, 0) != 0) {
+            if (sqlite3_exec(m_db, sql, 0, 0, 0) != 0) {
                 QMessageBox::warning(this, GBK("添加"), GBK("添加错误！"), GBK("确定"));
                 return -3;
             }
         }
     }
-    sqlite3_free(insert);
+    sqlite3_free(sql);
     sqlite3_close(m_db);
     return ret;
 }

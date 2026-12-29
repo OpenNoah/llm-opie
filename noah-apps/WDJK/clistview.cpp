@@ -97,11 +97,7 @@ void CListView::deleteOneRecord(QListViewItem *item)
         return;
     char *sql = sqlite3_mprintf("delete from %q where rowid=%u;", JZSX_TABLE, item->text(2).toUInt());
     if (sqlite3_exec(db, sql, 0, 0, 0) == 0) {
-#ifdef __mips__
-        sql = sqlite3_mprintf("VACUUM %q;");                // vendor bug: no argument for %q
-#else
         sql = sqlite3_mprintf("VACUUM %q;", JZSX_TABLE);
-#endif
         sqlite3_exec(db, sql, 0, 0, 0);
         sqlite3_free(sql);
         sqlite3_close(db);
