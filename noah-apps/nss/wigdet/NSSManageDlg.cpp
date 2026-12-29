@@ -29,52 +29,6 @@ NSSTrainBtn::NSSTrainBtn( QWidget *parent, const char *name )
     setFixedSize( m_back.width(), m_back.height() );
 }
 
-void NSSTrainBtn::mouseReleaseEvent( QMouseEvent *e )
-{
-    if ( m_state == -1 )
-        return;
-    emit clicked();
-    m_bPressed = false;
-    QWidget::mouseReleaseEvent( e );
-    update();
-}
-
-void NSSTrainBtn::setIndexAndState( int index, int state )
-{
-    m_index = index;
-    m_state = state;
-    update();
-}
-
-void NSSTrainBtn::mousePressEvent( QMouseEvent *e )
-{
-    if ( m_state == -1 )
-        return;
-    m_bPressed = true;
-    QWidget::mousePressEvent( e );
-    update();
-}
-
-QPixmap NSSTrainBtn::getStateToPix( int state )
-{
-    QPixmap pm;
-    switch ( state ) {
-    case RIGHT:
-        pm = getLocalPixmap( "manage_right" );
-        break;
-    case HALFRIGHT:
-        pm = getLocalPixmap( "manage_half right" );
-        break;
-    case WRONG:
-        pm = getLocalPixmap( "manage_wrong" );
-        break;
-    default:
-        pm = getLocalPixmap( "manage_notdo" );
-        break;
-    }
-    return pm;
-}
-
 void NSSTrainBtn::drawContents( QPainter *p )
 {
     if ( !p || m_index == -1 )
@@ -115,6 +69,52 @@ void NSSTrainBtn::drawContents( QPainter *p )
     }
 }
 
+QPixmap NSSTrainBtn::getStateToPix( int state )
+{
+    QPixmap pm;
+    switch ( state ) {
+    case RIGHT:
+        pm = getLocalPixmap( "manage_right" );
+        break;
+    case HALFRIGHT:
+        pm = getLocalPixmap( "manage_half right" );
+        break;
+    case WRONG:
+        pm = getLocalPixmap( "manage_wrong" );
+        break;
+    default:
+        pm = getLocalPixmap( "manage_notdo" );
+        break;
+    }
+    return pm;
+}
+
+void NSSTrainBtn::mousePressEvent( QMouseEvent *e )
+{
+    if ( m_state == -1 )
+        return;
+    m_bPressed = true;
+    QWidget::mousePressEvent( e );
+    update();
+}
+
+void NSSTrainBtn::setIndexAndState( int index, int state )
+{
+    m_index = index;
+    m_state = state;
+    update();
+}
+
+void NSSTrainBtn::mouseReleaseEvent( QMouseEvent *e )
+{
+    if ( m_state == -1 )
+        return;
+    emit clicked();
+    m_bPressed = false;
+    QWidget::mouseReleaseEvent( e );
+    update();
+}
+
 NSSManageDlg::NSSManageDlg( int mode, NSSDriver *driver, int reserved, QWidget *parent, const char *name )
     : NSSQDialog( parent, name )
 {
@@ -134,316 +134,6 @@ NSSManageDlg::NSSManageDlg( int mode, NSSDriver *driver, int reserved, QWidget *
     readlibInfo();
     readAnswerInfo();
     initUI();
-}
-
-NSSManageDlg::~NSSManageDlg()
-{
-    m_buttons.clear();
-    if ( m_pStates ) {
-        delete[] m_pStates;
-        m_pStates = 0;
-    }
-}
-
-void NSSManageDlg::closeDlg()
-{
-    close();
-}
-
-// Adds what the tester brought up when it closed.
-// RE: empty, not called.
-void NSSManageDlg::clear()
-{
-}
-
-void NSSManageDlg::getTesterData()
-{
-    NSSExerciseResult result = m_pTester->m_result;
-    m_result.type = result.type;
-    m_result.time += result.time;
-    m_result.integral += result.integral;
-    m_result.captured += result.captured;
-    m_result.full += result.full;
-}
-
-void NSSManageDlg::readlibInfo()
-{
-    if ( !m_pDriver )
-        return;
-    m_file = m_pDriver->getFile();
-    m_path = m_pDriver->getIndexPwd();
-    m_bookId = m_pDriver->m_iBookId;
-    int mark = m_pDriver->m_pDir->getDirMark( m_pDriver->m_iIndex );
-    switch ( mark ) {
-    case -1:
-        m_count = m_pDriver->m_pContentDir->m_iTestCount;
-        if ( m_count > MAXCOUNT ) {
-            m_count = 0;
-            return;
-        }
-        for ( int i = 0; i < m_count; i++ ) {
-            m_pDriver->setReadTest( i );
-            int score = 0;
-            if ( i < m_count - 1 )
-                score = 100 / m_count;
-            else if ( i == m_count - 1 )
-                score = 100 - i * ( 100 / m_count );
-            m_fullScore += score;
-            m_scores.append( score );
-        }
-        break;
-    case 2:
-        m_count = m_pDriver->m_pContentDir->m_iTestCount;
-        if ( m_count > MAXCOUNT ) {
-            m_count = 0;
-            return;
-        }
-        for ( int i = 0; i < m_count; i++ ) {
-            m_pDriver->setReadTest( i );
-            int score = 0;
-            if ( i < m_count - 1 )
-                score = 100 / m_count;
-            else if ( i == m_count - 1 )
-                score = 100 - i * ( 100 / m_count );
-            m_fullScore += score;
-            m_scores.append( score );
-        }
-        break;
-    default:
-        std::cout << "readlibInfo error-------" << std::endl;
-    }
-}
-
-void NSSManageDlg::readAnswerInfo()
-{
-    if ( m_count <= 0 )
-        return;
-    ExamAnswer answer;
-    answer.path = m_path;
-    NSSAnswerDom answers( m_file );
-    if ( !m_pStates ) {
-        m_pStates = new int[m_count];
-        for ( int i = 0; i < m_count; i++ ) {
-            m_pStates[i] = NSSTrainBtn::NOTDONE;
-            answer.directory = m_path + "/" + QString::number( i );
-            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-                if ( answer.score == 0 )
-                    m_pStates[i] = NSSTrainBtn::WRONG;
-                else if ( answer.score == m_scores[i] )
-                    m_pStates[i] = NSSTrainBtn::RIGHT;
-                else
-                    m_pStates[i] = NSSTrainBtn::HALFRIGHT;
-            }
-            else
-                m_pStates[i] = NSSTrainBtn::NOTDONE;
-        }
-    }
-}
-
-void NSSManageDlg::setPowerText( QString text )
-{
-    if ( m_pCue )
-        m_pCue->setText( tr( ( "<font color=\"#536f59\">" + QString( "&nbsp;" ) + text + "</font>" ).latin1() ) );
-}
-
-// RE: not called.
-void NSSManageDlg::setErrorCue( bool errors, bool done )
-{
-    QString text( "" );
-    if ( errors ) {
-        if ( done ) {
-            QString cue[2] = { "错题全部攻克完毕，恭喜你获得了100分。", "通过几轮错题攻克你已经完全掌握了这些题，做得不错！" };
-            text = cue[rand() % 2];
-        }
-        else
-            text = "错题按遗忘轨迹进行了排期，请记得每天去错题本查看应攻克的题。加油！";
-    }
-    else {
-        QString cue[2] = { "还有错题未攻克哦！快去错题本看看吧。", "有错题需要攻克哦，赶快行动吧！" };
-        text = cue[rand() % 2];
-    }
-    setPowerText( text );
-}
-
-void NSSManageDlg::setGradeCue( int score )
-{
-    QString text( "" );
-    if ( score >= 0 && score < 60 ) {
-        QString cue[3] = { "请先打好基础，再来重新挑战吧。", "建议先好好学习本部分知识。", "先好好学习再来挑战吧。" };
-        text = cue[rand() % 3];
-    }
-    else if ( score >= 60 && score < 80 ) {
-        QString cue[2] = { "要继续加强巩固哦！", "一般，建议攻克错题查漏补缺。" };
-        text = cue[rand() % 2];
-    }
-    else if ( score >= 80 && score < 100 ) {
-        QString cue[3] = { "做得不错，但还可以更好！", "有潜力，记得坚持攻克错题哦！", "再努力一把就完美了！" };
-        text = cue[rand() % 3];
-    }
-    else {
-        QString cue[3] = { "完美！", "太棒了！", "非常优秀！" };
-        text = cue[rand() % 3];
-    }
-    m_pCue->setText( tr( ( "&nbsp;<font color=\"#Fde896\" size=\"48\">" + QString::number( score )
-                           + "</font><font color=\"#Fde896\">&nbsp;分</font>" + QString( "&nbsp;&nbsp;" ) + "<font color=\"#536f59\">" + text
-                           + "</font>" ).latin1() ) );
-}
-
-void NSSManageDlg::initState()
-{
-    m_pMedal->hide();
-    if ( m_mode == NSSTester::MOREEXERCISE ) {
-        setPowerText( "这里的题目数量不定，你可以随时按需练习，对错不会记录，请自由训练吧！" );
-        return;
-    }
-    int done = 0;
-    int free = 0;
-    int score = 0;
-    int freeScore = 0;
-    for ( int i = 0; i < m_count; i++ ) {
-        ExamAnswer answer;
-        answer.path = m_path;
-        answer.directory = m_path + "/" + QString::number( i );
-        NSSAnswerDom answers( m_file );
-        if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-            if ( answer.type == 1 ) {
-                free++;
-                freeScore += answer.score;
-            }
-            else
-                score += answer.score;
-            done++;
-        }
-    }
-    if ( m_count == done )
-        m_state = 2;
-    else {
-        m_state = 0;
-        if ( done == 0 ) {
-            if ( m_mode == NSSTester::ERRORBOOK )
-                setPowerText( "这里的题目由易到难，现在开始学习吧！" );
-            else
-                setPowerText( "这里的题目由易到难，现在开始挑战吧！" );
-        }
-        else
-            setPowerText( "继续挑战吧！" );
-    }
-    if ( m_state == 2 ) {
-        if ( free < 1 && score >= 0 )
-            setGradeCue( score );
-        m_pStart->show();
-        m_pStart->setNormalPixmap( QPixmap( NSS_PIC( "browsing.png" ) ) );
-        m_pStart->setHitPixmap( QPixmap( NSS_PIC( "browsing_hit.png" ) ) );
-        m_pClear->show();
-        if ( m_fullScore == freeScore + score ) {
-            NSSMedalDom medal;
-            if ( !medal.addMedalItem( m_bookId, m_path, NSSMedalDom::AWARD, 1 ) )
-                printf( "add medal failed!" );
-            if ( m_pMedal ) {
-                m_pMedal->show();
-                m_pMedal->move( 250, 0 );
-            }
-        }
-    }
-    else {
-        m_pStart->show();
-        m_pStart->setNormalPixmap( QPixmap( NSS_PIC( "answer.png" ) ) );
-        m_pStart->setHitPixmap( QPixmap( NSS_PIC( "answer_hit.png" ) ) );
-        m_pClear->hide();
-    }
-}
-
-void NSSManageDlg::clearExerciseNote()
-{
-    if ( NMMessageDialog::information( 0, tr( "现在清空答题记录吗？" ), tr( "确定" ), tr( "取消" ), QString::null ) != 1 )
-        return;
-    ExamAnswer answer;
-    answer.path = m_path;
-    NSSAnswerDom answers( m_file );
-    if ( answers.delAnswerItemPath( answer ) ) {
-        QString key = QString::number( m_bookId ) + m_path;
-        key = key.replace( QRegExp( "\\/" ), "#" );
-        NSSMedalDom medal;
-        medal.delMedalItem( m_bookId, m_path );
-        QString cmd = "rm  -rf " + ( QString( NSS_SETTINGS ) + "/imgs/" ) + key + "*";
-        system( cmd.latin1() );
-        for ( int i = 0; i < m_count; i++ )
-            m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
-        m_state = 0;
-        initState();
-        NSSMainWindow::RefreshCount();
-    }
-}
-
-void NSSManageDlg::startDoExercise()
-{
-    if ( m_mode == NSSTester::EXERCISE )
-        NSSPublic::PubIntoType = INTO_COLLECTION;
-    else
-        NSSPublic::PubIntoType = INTO_CALENDAR;
-    m_pTester = new NSSTester( m_mode, m_pDriver, this );
-    connect( m_pTester, SIGNAL( closeTester() ), this, SLOT( getTesterData() ) );
-    m_pTester->initData( m_state, m_mode, m_pDriver->getIndexPwd() );
-    m_pTester->exec();
-    if ( m_pTester )
-        delete m_pTester;
-    NSSPublic::PubIntoType = INTO_LEARN;
-    ExamAnswer answer;
-    answer.path = m_path;
-    for ( int i = 0; i < m_count; i++ ) {
-        answer.directory = m_path + "/" + QString::number( i );
-        NSSAnswerDom answers( m_file );
-        if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-            if ( answer.score == 0 )
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
-            else if ( answer.score == m_scores[i] )
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
-            else
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
-        }
-        else
-            m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
-    }
-    initState();
-    NSSMainWindow::RefreshCount();
-}
-
-void NSSManageDlg::loadSubInfo()
-{
-    NSSTrainBtn *button = (NSSTrainBtn *)sender();
-    for ( uint i = 0; i < m_buttons.count(); i++ ) {
-        if ( button == m_buttons.at( i ) ) {
-            NSSPublic::PubIntoType = INTO_LEARN;
-            if ( m_mode == NSSTester::EXERCISE )
-                NSSPublic::PubIntoType = INTO_COLLECTION;
-            else
-                NSSPublic::PubIntoType = INTO_CALENDAR;
-            m_pTester = new NSSTester( m_mode, m_pDriver, this );
-            connect( m_pTester, SIGNAL( closeTester() ), this, SLOT( getTesterData() ) );
-            m_pTester->loadOneData( m_state, m_mode, m_pDriver->getIndexPwd(), i );
-            m_pTester->exec();
-            if ( m_pTester )
-                delete m_pTester;
-            NSSPublic::PubIntoType = INTO_LEARN;
-            ExamAnswer answer;
-            answer.path = m_path;
-            NSSAnswerDom answers( m_file );
-            answer.directory = m_path + "/" + QString::number( i );
-            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-                if ( answer.score == 0 )
-                    button->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
-                else if ( answer.score == m_scores[i] )
-                    button->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
-                else
-                    button->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
-            }
-            else
-                button->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
-            initState();
-            NSSMainWindow::RefreshCount();
-            break;
-        }
-    }
 }
 
 void NSSManageDlg::initUI()
@@ -547,4 +237,313 @@ void NSSManageDlg::initUI()
     layout->addStretch();
     layout->setSpacing( 10 );
     initState();
+}
+
+void NSSManageDlg::loadSubInfo()
+{
+    NSSTrainBtn *button = (NSSTrainBtn *)sender();
+    for ( uint i = 0; i < m_buttons.count(); i++ ) {
+        if ( button == m_buttons.at( i ) ) {
+            NSSPublic::PubIntoType = INTO_LEARN;
+            if ( m_mode == NSSTester::EXERCISE )
+                NSSPublic::PubIntoType = INTO_COLLECTION;
+            else
+                NSSPublic::PubIntoType = INTO_CALENDAR;
+            m_pTester = new NSSTester( m_mode, m_pDriver, this );
+            connect( m_pTester, SIGNAL( closeTester() ), this, SLOT( getTesterData() ) );
+            m_pTester->loadOneData( m_state, m_mode, m_pDriver->getIndexPwd(), i );
+            m_pTester->exec();
+            if ( m_pTester )
+                delete m_pTester;
+            NSSPublic::PubIntoType = INTO_LEARN;
+            ExamAnswer answer;
+            answer.path = m_path;
+            NSSAnswerDom answers( m_file );
+            answer.directory = m_path + "/" + QString::number( i );
+            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
+                if ( answer.score == 0 )
+                    button->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
+                else if ( answer.score == m_scores[i] )
+                    button->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+                else
+                    button->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+            }
+            else
+                button->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
+            initState();
+            NSSMainWindow::RefreshCount();
+        }
+    }
+}
+
+void NSSManageDlg::startDoExercise()
+{
+    if ( m_mode == NSSTester::EXERCISE )
+        NSSPublic::PubIntoType = INTO_COLLECTION;
+    else
+        NSSPublic::PubIntoType = INTO_CALENDAR;
+    m_pTester = new NSSTester( m_mode, m_pDriver, this );
+    connect( m_pTester, SIGNAL( closeTester() ), this, SLOT( getTesterData() ) );
+    m_pTester->initData( m_state, m_mode, m_pDriver->getIndexPwd() );
+    m_pTester->exec();
+    if ( m_pTester )
+        delete m_pTester;
+    NSSPublic::PubIntoType = INTO_LEARN;
+    ExamAnswer answer;
+    answer.path = m_path;
+    for ( int i = 0; i < m_count; i++ ) {
+        answer.directory = m_path + "/" + QString::number( i );
+        NSSAnswerDom answers( m_file );
+        if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
+            if ( answer.score == 0 )
+                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
+            else if ( answer.score == m_scores[i] )
+                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+            else
+                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+        }
+        else
+            m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
+    }
+    initState();
+    NSSMainWindow::RefreshCount();
+}
+
+void NSSManageDlg::clearExerciseNote()
+{
+    if ( NMMessageDialog::information( 0, tr( "现在清空答题记录吗？" ), tr( "确定" ), tr( "取消" ), QString::null ) != 1 )
+        return;
+    ExamAnswer answer;
+    answer.path = m_path;
+    NSSAnswerDom answers( m_file );
+    if ( answers.delAnswerItemPath( answer ) ) {
+        QString key = QString::number( m_bookId ) + m_path;
+        key = key.replace( QRegExp( "\\/" ), "#" );
+        NSSMedalDom medal;
+        medal.delMedalItem( m_bookId, m_path );
+        QString cmd = "rm  -rf " + ( QString( NSS_SETTINGS ) + "/imgs/" ) + key + "*";
+        system( cmd.latin1() );
+        for ( int i = 0; i < m_count; i++ )
+            m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
+        m_state = 0;
+        initState();
+        NSSMainWindow::RefreshCount();
+    }
+}
+
+void NSSManageDlg::initState()
+{
+    m_pMedal->hide();
+    if ( m_mode == NSSTester::MOREEXERCISE ) {
+        setPowerText( "这里的题目数量不定，你可以随时按需练习，对错不会记录，请自由训练吧！" );
+        return;
+    }
+    int done = 0;
+    int free = 0;
+    int score = 0;
+    int freeScore = 0;
+    for ( int i = 0; i < m_count; i++ ) {
+        ExamAnswer answer;
+        answer.path = m_path;
+        answer.directory = m_path + "/" + QString::number( i );
+        NSSAnswerDom answers( m_file );
+        if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
+            if ( answer.type == 1 ) {
+                free++;
+                freeScore += answer.score;
+            }
+            else
+                score += answer.score;
+            done++;
+        }
+    }
+    if ( m_count == done )
+        m_state = 2;
+    else {
+        m_state = 0;
+        if ( done == 0 ) {
+            if ( m_mode == NSSTester::ERRORBOOK )
+                setPowerText( "这里的题目由易到难，现在开始学习吧！" );
+            else
+                setPowerText( "这里的题目由易到难，现在开始挑战吧！" );
+        }
+        else
+            setPowerText( "继续挑战吧！" );
+    }
+    if ( m_state == 2 ) {
+        if ( free < 1 && score >= 0 )
+            setGradeCue( score );
+        m_pStart->show();
+        m_pStart->setNormalPixmap( QPixmap( NSS_PIC( "browsing.png" ) ) );
+        m_pStart->setHitPixmap( QPixmap( NSS_PIC( "browsing_hit.png" ) ) );
+        m_pClear->show();
+        if ( m_fullScore == freeScore + score ) {
+            NSSMedalDom medal;
+            if ( !medal.addMedalItem( m_bookId, m_path, NSSMedalDom::AWARD, 1 ) )
+                printf( "add medal failed!" );
+            if ( m_pMedal ) {
+                m_pMedal->show();
+                m_pMedal->move( 250, 0 );
+            }
+        }
+    }
+    else {
+        m_pStart->show();
+        m_pStart->setNormalPixmap( QPixmap( NSS_PIC( "answer.png" ) ) );
+        m_pStart->setHitPixmap( QPixmap( NSS_PIC( "answer_hit.png" ) ) );
+        m_pClear->hide();
+    }
+}
+
+void NSSManageDlg::setGradeCue( int score )
+{
+    QString text( "" );
+    if ( score >= 0 && score < 60 ) {
+        QString cue[3] = { "请先打好基础，再来重新挑战吧。", "建议先好好学习本部分知识。", "先好好学习再来挑战吧。" };
+        text = cue[rand() % 3];
+    }
+    else if ( score >= 60 && score < 80 ) {
+        QString cue[2] = { "要继续加强巩固哦！", "一般，建议攻克错题查漏补缺。" };
+        text = cue[rand() % 2];
+    }
+    else if ( score >= 80 && score < 100 ) {
+        QString cue[3] = { "做得不错，但还可以更好！", "有潜力，记得坚持攻克错题哦！", "再努力一把就完美了！" };
+        text = cue[rand() % 3];
+    }
+    else {
+        QString cue[3] = { "完美！", "太棒了！", "非常优秀！" };
+        text = cue[rand() % 3];
+    }
+    m_pCue->setText( tr( ( "&nbsp;<font color=\"#Fde896\" size=\"48\">" + QString::number( score )
+                           + "</font><font color=\"#Fde896\">&nbsp;分</font>" + QString( "&nbsp;&nbsp;" ) + "<font color=\"#536f59\">" + text
+                           + "</font>" ).latin1() ) );
+}
+
+void NSSManageDlg::setPowerText( QString text )
+{
+    if ( m_pCue )
+        m_pCue->setText( tr( ( "<font color=\"#536f59\">" + QString( "&nbsp;" ) + text + "</font>" ).latin1() ) );
+}
+
+// RE: not called.
+void NSSManageDlg::setErrorCue( bool errors, bool done )
+{
+    QString text( "" );
+    if ( errors ) {
+        if ( done ) {
+            QString cue[2] = { "错题全部攻克完毕，恭喜你获得了100分。", "通过几轮错题攻克你已经完全掌握了这些题，做得不错！" };
+            text = cue[rand() % 2];
+        }
+        else
+            text = "错题按遗忘轨迹进行了排期，请记得每天去错题本查看应攻克的题。加油！";
+    }
+    else {
+        QString cue[2] = { "还有错题未攻克哦！快去错题本看看吧。", "有错题需要攻克哦，赶快行动吧！" };
+        text = cue[rand() % 2];
+    }
+    setPowerText( text );
+}
+
+void NSSManageDlg::readAnswerInfo()
+{
+    if ( m_count <= 0 )
+        return;
+    ExamAnswer answer;
+    answer.path = m_path;
+    NSSAnswerDom answers( m_file );
+    if ( !m_pStates ) {
+        m_pStates = new int[m_count];
+        for ( int i = 0; i < m_count; i++ ) {
+            m_pStates[i] = NSSTrainBtn::NOTDONE;
+            answer.directory = m_path + "/" + QString::number( i );
+            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
+                if ( answer.score == 0 )
+                    m_pStates[i] = NSSTrainBtn::WRONG;
+                else if ( answer.score == m_scores[i] )
+                    m_pStates[i] = NSSTrainBtn::RIGHT;
+                else
+                    m_pStates[i] = NSSTrainBtn::HALFRIGHT;
+            }
+            else
+                m_pStates[i] = NSSTrainBtn::NOTDONE;
+        }
+    }
+}
+
+NSSManageDlg::~NSSManageDlg()
+{
+    m_buttons.clear();
+    if ( m_pStates ) {
+        delete[] m_pStates;
+        m_pStates = 0;
+    }
+}
+
+void NSSManageDlg::readlibInfo()
+{
+    if ( !m_pDriver )
+        return;
+    m_file = m_pDriver->getFile();
+    m_path = m_pDriver->getIndexPwd();
+    m_bookId = m_pDriver->m_iBookId;
+    int mark = m_pDriver->m_pDir->getDirMark( m_pDriver->m_iIndex );
+    switch ( mark ) {
+    case -1:
+        m_count = m_pDriver->m_pContentDir->m_iTestCount;
+        if ( m_count > MAXCOUNT ) {
+            m_count = 0;
+            return;
+        }
+        for ( int i = 0; i < m_count; i++ ) {
+            m_pDriver->setReadTest( i );
+            int score = 0;
+            if ( i < m_count - 1 )
+                score = 100 / m_count;
+            else if ( i == m_count - 1 )
+                score = 100 - i * ( 100 / m_count );
+            m_fullScore += score;
+            m_scores.append( score );
+        }
+        break;
+    case 2:
+        m_count = m_pDriver->m_pContentDir->m_iTestCount;
+        if ( m_count > MAXCOUNT ) {
+            m_count = 0;
+            return;
+        }
+        for ( int i = 0; i < m_count; i++ ) {
+            m_pDriver->setReadTest( i );
+            int score = 0;
+            if ( i < m_count - 1 )
+                score = 100 / m_count;
+            else if ( i == m_count - 1 )
+                score = 100 - i * ( 100 / m_count );
+            m_fullScore += score;
+            m_scores.append( score );
+        }
+        break;
+    default:
+        std::cout << "readlibInfo error-------" << std::endl;
+    }
+}
+
+void NSSManageDlg::getTesterData()
+{
+    NSSExerciseResult result = m_pTester->m_result;
+    m_result.type = result.type;
+    m_result.time += result.time;
+    m_result.integral += result.integral;
+    m_result.captured += result.captured;
+    m_result.full += result.full;
+}
+
+void NSSManageDlg::closeDlg()
+{
+    close();
+}
+
+// Adds what the tester brought up when it closed.
+// RE: empty, not called.
+void NSSManageDlg::clear()
+{
 }

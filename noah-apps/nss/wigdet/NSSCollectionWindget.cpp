@@ -26,39 +26,6 @@ NSSCollectionWindget::NSSCollectionWindget( QWidget *parent )
     installEventFilter( this );
 }
 
-// What was deleted is taken out of the file by writing it anew.
-NSSCollectionWindget::~NSSCollectionWindget()
-{
-    removeEventFilter( this );
-    releaseKeyboard();
-    if ( m_pFile ) {
-        delete m_pFile;
-        m_pFile = 0;
-    }
-    if ( m_bChanged ) {
-        m_pFile = new NSSErrorFile;
-        if ( m_pFile ) {
-            if ( m_pFile->open( "/tmp/nsstmp.dat", NSSErrorFile::FAVORITES ) ) {
-                for ( ErrorSubject *subject = m_subjects.first(); subject; subject = m_subjects.next() )
-                    m_pFile->AddItem( *subject, true );
-                if ( m_pFile )
-                    delete m_pFile;
-                QString cmd = "mv -f %1  %2 ";
-                cmd = cmd.arg( "/tmp/nsstmp.dat" ).arg( QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE );
-                system( cmd.latin1() );
-            }
-        }
-    }
-}
-
-void NSSCollectionWindget::readBook()
-{
-    if ( !m_pFile )
-        m_pFile = new NSSErrorFile;
-    if ( m_pFile->open( QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE, NSSErrorFile::FAVORITES ) )
-        m_subjects = m_pFile->getErrorSubjects( 0, -1 );
-}
-
 void NSSCollectionWindget::initUI()
 {
     QString subjects[10] = { "全部", "语文", "英语", "数学", "物理", "化学", "地理", "生物", "历史", "政治" };
@@ -119,6 +86,61 @@ void NSSCollectionWindget::initUI()
     selectedSubject( subject );
 }
 
+// What was deleted is taken out of the file by writing it anew.
+NSSCollectionWindget::~NSSCollectionWindget()
+{
+    removeEventFilter( this );
+    releaseKeyboard();
+    if ( m_pFile ) {
+        delete m_pFile;
+        m_pFile = 0;
+    }
+    if ( m_bChanged ) {
+        m_pFile = new NSSErrorFile;
+        if ( m_pFile ) {
+            if ( m_pFile->open( "/tmp/nsstmp.dat", NSSErrorFile::FAVORITES ) ) {
+                for ( ErrorSubject *subject = m_subjects.first(); subject; subject = m_subjects.next() )
+                    m_pFile->AddItem( *subject, true );
+                if ( m_pFile )
+                    delete m_pFile;
+                QString cmd = "mv -f %1  %2 ";
+                cmd = cmd.arg( "/tmp/nsstmp.dat" ).arg( QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE );
+                system( cmd.latin1() );
+            }
+        }
+    }
+}
+
+void NSSCollectionWindget::readBook()
+{
+    if ( !m_pFile )
+        m_pFile = new NSSErrorFile;
+    if ( m_pFile->open( QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE, NSSErrorFile::FAVORITES ) )
+        m_subjects = m_pFile->getErrorSubjects( 0, -1 );
+}
+
+void NSSCollectionWindget::clickedLeft()
+{
+    if ( m_page > 0 ) {
+        getCheckedResult();
+        m_page--;
+        if ( m_page < 0 )
+            m_page = 0;
+        showItem();
+    }
+}
+
+void NSSCollectionWindget::clickedRight()
+{
+    if ( m_page < m_pages - 1 ) {
+        getCheckedResult();
+        m_page++;
+        if ( m_page > m_pages - 1 )
+            m_page = m_pages - 1;
+        showItem();
+    }
+}
+
 void NSSCollectionWindget::selectedSubject( int subject )
 {
     if ( m_subject == subject )
@@ -147,6 +169,33 @@ void NSSCollectionWindget::getSelectList()
         }
     }
     initItem();
+}
+
+void NSSCollectionWindget::deleteItem()
+{
+    getCheckedResult();
+    for ( uint i = 0; i < m_items.count(); i++ ) {
+        if ( m_items[i].checked ) {
+            if ( NMMessageDialog::information( this, tr( "确定从收藏夹中删除所选题目？" ), tr( "确定" ), tr( "取消" ), QString::null ) == 1 ) {
+                for ( uint j = 0; j < m_items.count(); j++ ) {
+                    if ( m_items[j].checked ) {
+                        m_bChanged = true;
+                        QValueList<SelectItem> rest;
+                        for ( uint k = 0; k < m_items.count(); k++ ) {
+                            if ( !m_items[k].checked )
+                                rest.append( m_items[k] );
+                            else
+                                m_subjects.remove( m_items[k].subject );
+                        }
+                        m_items = rest;
+                        initItem();
+                    }
+                }
+            }
+            return;
+        }
+    }
+    NMMessageDialog::information( this, tr( "请选择题目" ), tr( "确定" ), QString::null, QString::null );
 }
 
 void NSSCollectionWindget::initItem()
@@ -188,7 +237,7 @@ void NSSCollectionWindget::showItem()
                 m_pList->insertItem( item.id, i - first, 0, tr( text.latin1() ) );
                 QStringList names = QStringList::split( "/", driver.getPwd() );
                 m_pList->insertItem( item.id, i - first, 1, tr( names[1].latin1() ) );
-                char date[16];
+                char date[56];
                 sprintf( date, "%d.%02d.%02d", item.subject->year, item.subject->month, item.subject->day );
                 m_pList->insertItem( item.id, i - first, 2, tr( date ) );
                 m_pList->setItemCheched( i - first, item.checked );
@@ -204,6 +253,21 @@ void NSSCollectionWindget::showItem()
     }
     else
         m_pPage->setText( tr( QString( "第%1/%2页" ).arg( m_page + 1 ).arg( m_pages ).latin1() ) );
+}
+
+// Starts the exercise, the subject is kept.
+void NSSCollectionWindget::closeWin()
+{
+    Config config( "nssconfig" );
+    config.setGroup( "COLLECTIONSUBJECT" );
+    config.writeEntry( "subject", QString::number( m_subject ) );
+    getCheckedResult();
+    QList<ErrorSubject> list = getConquerList();
+    list.setAutoDelete( true );
+    if ( list.count() == 0 )
+        NMMessageDialog::information( this, tr( "您没有选择收藏题目" ), tr( "确定" ), QString::null, QString::null );
+    else
+        accept();
 }
 
 // Takes over what is ticked on this page.
@@ -233,70 +297,6 @@ QList<ErrorSubject> NSSCollectionWindget::getConquerList()
         }
     }
     return list;
-}
-
-// Starts the exercise, the subject is kept.
-void NSSCollectionWindget::closeWin()
-{
-    Config config( "nssconfig" );
-    config.setGroup( "COLLECTIONSUBJECT" );
-    config.writeEntry( "subject", QString::number( m_subject ) );
-    getCheckedResult();
-    QList<ErrorSubject> list = getConquerList();
-    list.setAutoDelete( true );
-    if ( list.count() == 0 )
-        NMMessageDialog::information( this, tr( "您没有选择收藏题目" ), tr( "确定" ), QString::null, QString::null );
-    else
-        accept();
-}
-
-void NSSCollectionWindget::clickedLeft()
-{
-    if ( m_page > 0 ) {
-        getCheckedResult();
-        m_page--;
-        if ( m_page < 0 )
-            m_page = 0;
-        showItem();
-    }
-}
-
-void NSSCollectionWindget::clickedRight()
-{
-    if ( m_page < m_pages - 1 ) {
-        getCheckedResult();
-        m_page++;
-        if ( m_page > m_pages - 1 )
-            m_page = m_pages - 1;
-        showItem();
-    }
-}
-
-void NSSCollectionWindget::deleteItem()
-{
-    getCheckedResult();
-    for ( uint i = 0; i < m_items.count(); i++ ) {
-        if ( m_items[i].checked ) {
-            if ( NMMessageDialog::information( this, tr( "确定从收藏夹中删除所选题目？" ), tr( "确定" ), tr( "取消" ), QString::null ) == 1 ) {
-                for ( uint j = 0; j < m_items.count(); j++ ) {
-                    if ( m_items[j].checked ) {
-                        m_bChanged = true;
-                        QValueList<SelectItem> rest;
-                        for ( uint k = 0; k < m_items.count(); k++ ) {
-                            if ( !m_items[k].checked )
-                                rest.append( m_items[k] );
-                            else
-                                m_subjects.remove( m_items[k].subject );
-                        }
-                        m_items = rest;
-                        initItem();
-                    }
-                }
-            }
-            return;
-        }
-    }
-    NMMessageDialog::information( this, tr( "请选择题目" ), tr( "确定" ), QString::null, QString::null );
 }
 
 bool NSSCollectionWindget::eventFilter( QObject *o, QEvent *e )

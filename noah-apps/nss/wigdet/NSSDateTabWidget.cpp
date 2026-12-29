@@ -53,10 +53,9 @@ void NSSDateButton::drawContents( QPainter *p )
 {
     if ( !p )
         return;
-    int h = height();
-    int w = width();
+    QSize s = size();
     if ( parentWidget() ) {
-        QPixmap back( QSize( w, h ) );
+        QPixmap back( s );
         back.fill( parentWidget(), x(), y() );
         p->drawPixmap( QPoint( 0, 0 ), back );
     }
@@ -66,17 +65,25 @@ void NSSDateButton::drawContents( QPainter *p )
     else
         p->drawPixmap( 0, 8, m_normal );
     if ( "" != m_text ) {
+        int w = s.width();
+        int h = s.height();
         p->setFont( QFont( "Noah", 24, 50 ) );
         if ( m_text.find( "*" ) != -1 ) {
             QString day = m_text.left( m_text.find( "*" ) );
             QString week = m_text.right( m_text.length() - m_text.find( "*" ) - 1 );
-            p->setPen( m_bSelected ? QPen( black, 1 ) : QPen( white, 1 ) );
+            if ( m_bSelected )
+                p->setPen( QPen( black, 1 ) );
+            else
+                p->setPen( QPen( white, 1 ) );
             p->drawText( 10, 7, w, h, AlignLeft, day );
             p->setPen( QPen( red, 1 ) );
             p->drawText( day.length() * 8 + 10, 7, w, h, AlignLeft, week );
         }
         else {
-            p->setPen( m_bSelected ? QPen( black, 1 ) : QPen( white, 1 ) );
+            if ( m_bSelected )
+                p->setPen( QPen( black, 1 ) );
+            else
+                p->setPen( QPen( white, 1 ) );
             p->drawText( 10, 7, w, h, AlignTop, m_text );
         }
         if ( m_type == 0 )

@@ -142,7 +142,8 @@ void NSSThemeHandle::getFillInParse( STFillTest *data )
 
 void NSSThemeHandle::getMoreFillInParse( STSubjectiveTest *data )
 {
-    QStringList list = QStringList::split( "_", " " + m_text + " " );
+    QString s = " " + m_text + " ";
+    QStringList list = QStringList::split( "_", s );
     QString text = list.join( "%1" );
     data->text = text.stripWhiteSpace();
     data->count = text.contains( "%1" );

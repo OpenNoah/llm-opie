@@ -100,7 +100,8 @@ QStringList NSSLearningWidget::getParts( QString text, const QString &begin, con
 QString NSSLearningWidget::breakText( const QString &text, int count )
 {
     QString result( "" );
-    QFontMetrics fm( font() );
+    QFont f = font();
+    QFontMetrics fm( f );
     int w = fm.width( text );
     float lines = w / count;
     if ( w % count )
@@ -159,9 +160,9 @@ void NSSLearningWidget::setContent( void *data )
         break;
     case TEXTBOOK:
         m_kind = "5";
-        if ( name.compare( "典例精析" ) == 0 )
+        if ( m_labFile.compare( "典例精析" ) == 0 )
             pic = "analysis_typical";
-        else if ( name.compare( "语法讲解" ) == 0 )
+        else if ( m_labFile.compare( "语法讲解" ) == 0 )
             pic = "grammar_say";
         else
             pic = "photo_text";
@@ -214,8 +215,8 @@ void NSSLearningWidget::setContent( void *data )
     }
     m_pButton->setNormalPixmap( normal );
     m_pButton->setHitPixmap( hit );
-    m_pName->setFixedWidth( hit.width() );
-    m_pDescribe->setFixedWidth( hit.width() );
+    m_pName->setFixedWidth( normal.width() );
+    m_pDescribe->setFixedWidth( normal.width() );
     QString text = QTextCodec::codecForName( "GBK" )->fromUnicode( NSSPublic::getShortString(
         QTextCodec::codecForName( "GBK" )->toUnicode( name.latin1() ), m_pButton->width() * 2 - 10, m_pButton->font() ) );
     m_pName->setText( tr( text.latin1() ) );
@@ -277,10 +278,7 @@ void NSSLearningWidget::addIntegral( int minutes )
 {
     if ( minutes <= 0 )
         return;
-    {
-        NSSCalendarDom calendar( QString( NSS_SETTINGS ) + "/calendar.cax" );
-        calendar.addTime( minutes );
-    }
+    NSSCalendarDom( QString( NSS_SETTINGS ) + "/calendar.cax" ).addTime( minutes );
     int kind;
     if ( m_kind == "6" )
         kind = 9;
@@ -294,10 +292,7 @@ void NSSLearningWidget::addIntegral( int minutes )
         kind = 11;
     else
         kind = 6;
-    {
-        NSSCalendarDom integral( QString( NSS_SETTINGS ) + "/integral.inx" );
-        integral.addTimeAddIntegral( minutes, minutes, kind, 0 );
-    }
+    NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, kind, 0 );
     if ( m_pDriver && minutes > 2 ) {
         NSSMedalDom medal;
         if ( !medal.addMedalItem( m_bookId, m_path, NSSMedalDom::READ, 1 ) )
@@ -322,7 +317,14 @@ void NSSLearningWidget::loadProject()
     case VIDEO:
     {
         QString film( m_film );
-        if ( !film.isEmpty() ) {
+        if ( film.isEmpty() ) {
+            NSSLOG( 287, ( "avx or avy file do not finded:%s", m_name.latin1() ) );
+            QString text( "请从www.noahedu.com网站上下载名师视频文件:" );
+            text += m_name;
+            text += ".(avx、avy),放在u盘或者tf卡上.";
+            NMMessageDialog::information( this, tr( text.latin1() ), tr( "确定" ), QString::null, QString::null );
+        }
+        else {
             m_caption = "学习 《" + m_name + "》海淀名师";
             if ( m_runap )
                 return;
@@ -332,13 +334,6 @@ void NSSLearningWidget::loadProject()
             NSSPublic::execute( "AVTeachplayer", true, film.latin1(), 0 );
             addIntegral( time.elapsed() / 60000 );
             m_runap = false;
-        }
-        else {
-            NSSLOG( 287, ( "avx or avy file do not finded:%s", m_name.latin1() ) );
-            QString text( "请从www.noahedu.com网站上下载名师视频文件:" );
-            text += m_name;
-            text += ".(avx、avy),放在u盘或者tf卡上.";
-            NMMessageDialog::information( this, tr( text.latin1() ), tr( "确定" ), QString::null, QString::null );
         }
         break;
     }
@@ -435,6 +430,7 @@ void NSSLearningWidget::loadProject()
         QString name( "" );
         QStringList list = QStringList::split( "/", " " + m_pDriver->getPwd() + " " );
         if ( list.count() == 3 ) {
+            name = list[0] + "《";
             name += list[1] + "》 ";
             name += list[2];
             name = name.stripWhiteSpace();

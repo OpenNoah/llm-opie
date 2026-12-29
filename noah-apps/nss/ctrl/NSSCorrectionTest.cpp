@@ -13,42 +13,6 @@
 #include "NSSThemeHandle.h"
 #include "mycdqlabel.h"
 
-NSSCorrectionTest::NSSCorrectionTest( QWidget *parent )
-    : NSSExerciseBase( parent )
-{
-    m_bEnabled = true;
-    m_mode = 1;
-    m_pButton = 0;
-    m_pLine = 0;
-    m_pText = 0;
-    m_pLayout = 0;
-    initUI();
-}
-
-NSSCorrectionTest::~NSSCorrectionTest()
-{
-    if ( !m_buttons.isEmpty() ) {
-        for ( uint i = 0; i < m_buttons.count(); i++ )
-            delete m_buttons.at( i );
-    }
-    m_buttons.clear();
-    if ( m_pLine )
-        delete m_pLine;
-    if ( m_pText )
-        delete m_pText;
-    if ( m_pLayout )
-        delete m_pLayout;
-}
-
-void NSSCorrectionTest::initUI()
-{
-    m_pText = new MyCDQLabel( m_pContent );
-    m_pText->setBackgroundColor( white );
-    m_pText->setTextFormat( RichText );
-    m_pLayout = new QHBoxLayout( m_pContent );
-    m_pLayout->addWidget( m_pText );
-}
-
 void NSSCorrectionTest::setContent( void *data )
 {
     STCorrectionTest *test = (STCorrectionTest *)data;
@@ -78,33 +42,6 @@ void NSSCorrectionTest::setContent( void *data )
     m_pLayout->addSpacing( 20 );
     QString text = NSSPublic::setImageContent( list.join( "<br>" ), m_pContent );
     m_pText->setText( tr( ( test->title + text ).latin1() ) );
-}
-
-// The pencil when the picture is there.
-void NSSCorrectionTest::setButtonImage( NSSPushButton *button, QString file )
-{
-    if ( m_bEnabled ) {
-        QPixmap pm;
-        if ( !pm.load( tr( ( QString( NSS_SETTINGS ) + "/imgs/" + file ).latin1() ), "PNG" ) ) {
-            button->setNormalPixmap( QPixmap( NSS_PIC( "answer_btn.png" ) ) );
-            button->setHitPixmap( QPixmap( NSS_PIC( "answer_btn_hit.png" ) ) );
-        }
-        else {
-            button->setNormalPixmap( QPixmap( NSS_PIC( "edit_btn.png" ) ) );
-            button->setHitPixmap( QPixmap( NSS_PIC( "edit_btn_hit.png" ) ) );
-        }
-    }
-}
-
-// The names of the pictures
-void NSSCorrectionTest::setUserAnswer( const QString &answer )
-{
-    m_userAnswer = answer;
-    QStringList list = QStringList::split( ";", answer );
-    if ( !m_buttons.isEmpty() ) {
-        for ( int i = 0; i < (int)m_buttons.count(); i++ )
-            setButtonImage( m_buttons.at( i ), list[i].stripWhiteSpace() );
-    }
 }
 
 void NSSCorrectionTest::handShow()
@@ -157,6 +94,33 @@ void NSSCorrectionTest::handShow()
         delete m_pDlg;
 }
 
+// The names of the pictures
+void NSSCorrectionTest::setUserAnswer( const QString &answer )
+{
+    m_userAnswer = answer;
+    QStringList list = QStringList::split( ";", answer );
+    if ( !m_buttons.isEmpty() ) {
+        for ( int i = 0; i < (int)m_buttons.count(); i++ )
+            setButtonImage( m_buttons.at( i ), list[i].stripWhiteSpace() );
+    }
+}
+
+// The pencil when the picture is there.
+void NSSCorrectionTest::setButtonImage( NSSPushButton *button, QString file )
+{
+    if ( m_bEnabled ) {
+        QPixmap pm;
+        if ( !pm.load( tr( ( QString( NSS_SETTINGS ) + "/imgs/" + file ).latin1() ), "PNG" ) ) {
+            button->setNormalPixmap( QPixmap( NSS_PIC( "answer_btn.png" ) ) );
+            button->setHitPixmap( QPixmap( NSS_PIC( "answer_btn_hit.png" ) ) );
+        }
+        else {
+            button->setNormalPixmap( QPixmap( NSS_PIC( "edit_btn.png" ) ) );
+            button->setHitPixmap( QPixmap( NSS_PIC( "edit_btn_hit.png" ) ) );
+        }
+    }
+}
+
 void NSSCorrectionTest::setExamEnabled( bool on )
 {
     m_bEnabled = on;
@@ -174,4 +138,40 @@ void NSSCorrectionTest::setExamEnabled( bool on )
             }
         }
     }
+}
+
+NSSCorrectionTest::~NSSCorrectionTest()
+{
+    if ( !m_buttons.isEmpty() ) {
+        for ( uint i = 0; i < m_buttons.count(); i++ )
+            delete m_buttons.at( i );
+    }
+    m_buttons.clear();
+    if ( m_pLine )
+        delete m_pLine;
+    if ( m_pText )
+        delete m_pText;
+    if ( m_pLayout )
+        delete m_pLayout;
+}
+
+NSSCorrectionTest::NSSCorrectionTest( QWidget *parent )
+    : NSSExerciseBase( parent )
+{
+    m_bEnabled = true;
+    m_mode = 1;
+    m_pButton = 0;
+    m_pLine = 0;
+    m_pText = 0;
+    m_pLayout = 0;
+    initUI();
+}
+
+void NSSCorrectionTest::initUI()
+{
+    m_pText = new MyCDQLabel( m_pContent );
+    m_pText->setBackgroundColor( white );
+    m_pText->setTextFormat( RichText );
+    m_pLayout = new QHBoxLayout( m_pContent );
+    m_pLayout->addWidget( m_pText );
 }

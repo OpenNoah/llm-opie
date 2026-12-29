@@ -439,12 +439,14 @@ bool NSSAnswerDom::addInfoId( QString path, int id )
         answers = createAnswerNode( root );
     if ( path == "" )
         return false;
-    QDomNode node = loadPathNode( answers, path );
-    if ( node.isNull() ) {
-        QDomElement p = createPathNode( answers, path );
-        p.setAttribute( "infoId", id );
-    } else
-        node.toElement().setAttribute( "infoId", id );
+    else {
+        QDomNode node = loadPathNode( answers, path );
+        if ( node.isNull() ) {
+            QDomElement p = createPathNode( answers, path );
+            p.setAttribute( "infoId", id );
+        } else
+            node.toElement().setAttribute( "infoId", id );
+    }
     return saveAnswer();
 }
 

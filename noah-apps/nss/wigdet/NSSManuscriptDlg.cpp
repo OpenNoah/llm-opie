@@ -71,9 +71,7 @@ void NSSManuscriptDlg::initUI()
             size = "1";
         normalName = NSS_PIC( BUTTONSPIXAMP[i] + size + ".png" );
         hitName = NSS_PIC( BUTTONSPIXAMP[i] + size + "_hit.png" );
-        QPixmap normal( normalName );
-        QPixmap hit( hitName );
-        NSSPushButton *button = new NSSPushButton( normal, hit, this );
+        NSSPushButton *button = new NSSPushButton( QPixmap( normalName ), QPixmap( hitName ), this );
         connect( button, SIGNAL( play(int) ), this, SLOT( selectedItem(int) ) );
         button->move( x, height() - 1 - m_barHeight / 2 - button->height() / 2 - 7 );
         button->setBackgroundPixmap( m_back );
@@ -85,9 +83,7 @@ void NSSManuscriptDlg::initUI()
         x += button->width() + 6;
     }
     if ( m_paper == PAPER ) {
-        QPixmap normal( NSS_PIC( "close.png" ) );
-        QPixmap hit( NSS_PIC( "close_hit.png" ) );
-        NSSPushButton *button = new NSSPushButton( normal, hit, this );
+        NSSPushButton *button = new NSSPushButton( QPixmap( NSS_PIC( "close.png" ) ), QPixmap( NSS_PIC( "close_hit.png" ) ), this );
         connect( button, SIGNAL( play(int) ), this, SLOT( selectedItem(int) ) );
         button->move( 300 - button->width(), height() - 1 - m_barHeight / 2 - button->height() / 2 - 7 );
         button->setBackgroundPixmap( m_back );
@@ -96,9 +92,7 @@ void NSSManuscriptDlg::initUI()
         m_buttons.append( button );
     }
     else {
-        QPixmap normal( NSS_PIC( "complete.png" ) );
-        QPixmap hit( NSS_PIC( "complete_hit.png" ) );
-        NSSPushButton *button = new NSSPushButton( normal, hit, this );
+        NSSPushButton *button = new NSSPushButton( QPixmap( NSS_PIC( "complete.png" ) ), QPixmap( NSS_PIC( "complete_hit.png" ) ), this );
         connect( button, SIGNAL( play(int) ), this, SLOT( selectedItem(int) ) );
         button->move( 300 - button->width(), height() - 1 - m_barHeight / 2 - button->height() / 2 - 7 );
         button->setBackgroundPixmap( m_back );
@@ -106,9 +100,7 @@ void NSSManuscriptDlg::initUI()
         button->setId( CLOSE );
         m_buttons.append( button );
         if ( m_paper == BIG ) {
-            QPixmap normal( NSS_PIC( "addlong.png" ) );
-            QPixmap hit( NSS_PIC( "addlong_hit.png" ) );
-            NSSPushButton *button = new NSSPushButton( normal, hit, this );
+            NSSPushButton *button = new NSSPushButton( QPixmap( NSS_PIC( "addlong.png" ) ), QPixmap( NSS_PIC( "addlong_hit.png" ) ), this );
             connect( button, SIGNAL( play(int) ), this, SLOT( selectedItem(int) ) );
             button->move( x, height() - 1 - m_barHeight / 2 - button->height() / 2 - 7 );
             button->setBackgroundPixmap( m_back );

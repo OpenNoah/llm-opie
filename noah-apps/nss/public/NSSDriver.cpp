@@ -107,35 +107,6 @@ QString ExtractByteString( char stop, char *src, int size, bool clear, char *eng
 
 // ---- NSSContentDir
 
-NSSContentDir::NSSContentDir( NSSDriver *driver, QFile *file, int tab, int base, int sign )
-{
-    m_pFile = file;
-    m_pDriver = driver;
-    m_iTab = tab;
-    m_iBase = base;
-    m_iSign = sign;
-    m_iStart = 1;
-    m_iWordNumber = 0;
-    m_bOk = false;
-    m_iTestCount = 0;
-    m_iCourseCount = 0;
-    m_iSpecialCount = 0;
-    m_strKnow = "";
-}
-
-void NSSContentDir::init()
-{
-    m_bOk = false;
-    m_iTestCount = 0;
-    m_iCourseCount = 0;
-    m_iStart = 1;
-    m_iWordNumber = 0;
-    m_testAddr.clear();
-    m_courseAddr.clear();
-    m_mp3Addr.clear();
-    m_lrcAddr.clear();
-}
-
 void NSSContentDir::loadContentDir( int addr )
 {
     init();
@@ -287,6 +258,69 @@ void NSSContentDir::loadLibDetailDir()
     }
 }
 
+QString NSSContentDir::getKnowContent( const QString &dir, bool raw )
+{
+    if ( !raw )
+        return dealFileAndHtml( m_pDriver, m_strKnow, dir, true );
+    return m_strKnow;
+}
+
+NSSContentDir::NSSContentDir( NSSDriver *driver, QFile *file, int tab, int base, int sign )
+{
+    m_pFile = file;
+    m_pDriver = driver;
+    m_iTab = tab;
+    m_iBase = base;
+    m_iSign = sign;
+    m_iStart = 1;
+    m_iWordNumber = 0;
+    m_bOk = false;
+    m_iTestCount = 0;
+    m_iCourseCount = 0;
+    m_iSpecialCount = 0;
+    m_strKnow = "";
+}
+
+int NSSContentDir::getWordAddr( int index )
+{
+    int addr = -1;
+    if ( index >= 0 && index < m_iSpecialCount )
+        addr = m_wordAddr.at( index );
+    return addr;
+}
+
+int NSSContentDir::getTestAddr( int index )
+{
+    int addr = -1;
+    if ( index >= 0 && index < m_iTestCount )
+        addr = m_testAddr.at( index );
+    return addr;
+}
+
+int NSSContentDir::getCourseAddr( int index )
+{
+    int addr = -1;
+    if ( index >= 0 && index < m_iCourseCount )
+        addr = m_courseAddr.at( index );
+    return addr;
+}
+
+int NSSContentDir::getMp3Addr( int index )
+{
+    int addr = -1;
+    if ( index >= 0 && index < m_iMp3Count )
+        addr = m_mp3Addr.at( index );
+    return addr;
+}
+
+int NSSContentDir::getLrcAddr( int index )
+{
+    int addr = -1;
+    if ( index >= 0 && index < m_iMp3Count )
+        addr = m_lrcAddr.at( index );
+    return addr;
+}
+
 // The addresses of the words.
 void NSSContentDir::loadSpecialDir( int addr )
 {
@@ -319,169 +353,23 @@ void NSSContentDir::loadSpecialDir( int addr )
         delete[] buf;
 }
 
-int NSSContentDir::getTestAddr( int index )
+void NSSContentDir::init()
 {
-    int addr = -1;
-    if ( index >= 0 && index < m_iTestCount )
-        addr = m_testAddr.at( index );
-    return addr;
-}
-
-int NSSContentDir::getWordAddr( int index )
-{
-    int addr = -1;
-    if ( index >= 0 && index < m_iSpecialCount )
-        addr = m_wordAddr.at( index );
-    return addr;
-}
-
-int NSSContentDir::getCourseAddr( int index )
-{
-    int addr = -1;
-    if ( index >= 0 && index < m_iCourseCount )
-        addr = m_courseAddr.at( index );
-    return addr;
-}
-
-int NSSContentDir::getMp3Addr( int index )
-{
-    int addr = -1;
-    if ( index >= 0 && index < m_iMp3Count )
-        addr = m_mp3Addr.at( index );
-    return addr;
-}
-
-int NSSContentDir::getLrcAddr( int index )
-{
-    int addr = -1;
-    if ( index >= 0 && index < m_iMp3Count )
-        addr = m_lrcAddr.at( index );
-    return addr;
-}
-
-QString NSSContentDir::getKnowContent( const QString &dir, bool raw )
-{
-    if ( !raw )
-        return dealFileAndHtml( m_pDriver, m_strKnow, dir, true );
-    return m_strKnow;
+    m_bOk = false;
+    m_iTestCount = 0;
+    m_iCourseCount = 0;
+    m_iStart = 1;
+    m_iWordNumber = 0;
+    m_testAddr.clear();
+    m_courseAddr.clear();
+    m_mp3Addr.clear();
+    m_lrcAddr.clear();
 }
 
 // ---- NSSWordClass
 
-NSSWordClass::NSSWordClass( NSSDriver *driver, QFile *file )
-{
-    m_pDriver = driver;
-    m_pFile = file;
-    m_bOk = false;
-}
-
 NSSWordClass::~NSSWordClass()
 {
-}
-
-void NSSWordClass::init()
-{
-    m_bOk = false;
-    m_iSound = 0;
-    m_iEgSound = 0;
-    m_iPicture = 0;
-    m_iId = 0;
-    m_strWord = "";
-    m_strSymbol = "";
-    m_strType = "";
-    m_strExplain = "";
-    m_strExample = "";
-    m_strEgExplain = "";
-    m_iIndex = 0;
-}
-
-QString NSSWordClass::getWord( const QString &dir, bool files )
-{
-    m_strWord = dealFileAndHtml( m_pDriver, m_strWord, dir, files );
-    return m_strWord;
-}
-
-QString NSSWordClass::getWordSymbol( const QString &dir, bool files )
-{
-    m_strSymbol = dealFileAndHtml( m_pDriver, m_strSymbol, dir, files );
-    return m_strSymbol;
-}
-
-QString NSSWordClass::getWordType( const QString &dir, bool files )
-{
-    m_strType = dealFileAndHtml( m_pDriver, m_strType, dir, files );
-    return m_strType;
-}
-
-QString NSSWordClass::getWordExplain( const QString &dir, bool files )
-{
-    m_strExplain = dealFileAndHtml( m_pDriver, m_strExplain, dir, files );
-    return m_strExplain;
-}
-
-QString NSSWordClass::getWordExample( const QString &dir, bool files )
-{
-    m_strExample = dealFileAndHtml( m_pDriver, m_strExample, dir, files );
-    return m_strExample;
-}
-
-QString NSSWordClass::getWordEgExplain( const QString &dir, bool files )
-{
-    m_strEgExplain = dealFileAndHtml( m_pDriver, m_strEgExplain, dir, files );
-    return m_strEgExplain;
-}
-
-void NSSWordClass::loadNSSWord( NSSWordClass *word )
-{
-    m_pFile = word->m_pFile;
-    m_bOk = word->m_bOk;
-    m_iSound = word->m_iSound;
-    m_iEgSound = word->m_iEgSound;
-    m_iPicture = word->m_iPicture;
-    m_iId = word->m_iId;
-    m_strWord = word->getWord( 0 );
-    m_strSymbol = word->getWordSymbol( 0 );
-    m_strType = word->getWordType( 0 );
-    m_strExplain = word->getWordExplain( 0 );
-    m_strExample = word->getWordExample( 0 );
-    m_strEgExplain = word->getWordEgExplain( 0 );
-    m_iIndex = word->m_iIndex;
-    m_pDriver = word->m_pDriver;
-}
-
-void NSSWordClass::setValue( QString value )
-{
-    QString text = value;
-    int pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_iId = text.left( pos ).toInt();
-        text = text.right( text.length() - pos - 1 );
-    }
-    pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_strWord = text.left( pos );
-        text = text.right( text.length() - pos - 1 );
-    }
-    pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_strSymbol = text.left( pos );
-        text = text.right( text.length() - pos - 1 );
-    }
-    pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_strType = text.left( pos );
-        text = text.right( text.length() - pos - 1 );
-    }
-    pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_strExplain = text.left( pos );
-        text = text.right( text.length() - pos - 1 );
-    }
-    pos = text.find( QChar( '\t' ) );
-    if ( pos != -1 ) {
-        m_strExample = text.left( pos );
-        m_strEgExplain = text.right( text.length() - pos - 1 );
-    }
 }
 
 void NSSWordClass::loadWordInfo( int addr, int base )
@@ -551,57 +439,122 @@ void NSSWordClass::loadWordInfo( int addr, int base )
     m_bOk = true;
 }
 
-// ---- NSSTestClass
+void NSSWordClass::setValue( QString value )
+{
+    QString text = value;
+    int pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_iId = text.left( pos ).toInt();
+        text = text.right( text.length() - pos - 1 );
+    }
+    pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_strWord = text.left( pos );
+        text = text.right( text.length() - pos - 1 );
+    }
+    pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_strSymbol = text.left( pos );
+        text = text.right( text.length() - pos - 1 );
+    }
+    pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_strType = text.left( pos );
+        text = text.right( text.length() - pos - 1 );
+    }
+    pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_strExplain = text.left( pos );
+        text = text.right( text.length() - pos - 1 );
+    }
+    pos = text.find( QChar( '\t' ) );
+    if ( pos != -1 ) {
+        m_strExample = text.left( pos );
+        m_strEgExplain = text.right( text.length() - pos - 1 );
+    }
+}
 
-NSSTestClass::NSSTestClass( NSSDriver *driver, QFile *file )
+void NSSWordClass::loadNSSWord( NSSWordClass *word )
+{
+    m_pFile = word->m_pFile;
+    m_bOk = word->m_bOk;
+    m_iSound = word->m_iSound;
+    m_iEgSound = word->m_iEgSound;
+    m_iPicture = word->m_iPicture;
+    m_iId = word->m_iId;
+    m_strWord = word->getWord( 0 );
+    m_strSymbol = word->getWordSymbol( 0 );
+    m_strType = word->getWordType( 0 );
+    m_strExplain = word->getWordExplain( 0 );
+    m_strExample = word->getWordExample( 0 );
+    m_strEgExplain = word->getWordEgExplain( 0 );
+    m_iIndex = word->m_iIndex;
+    m_pDriver = word->m_pDriver;
+}
+
+QString NSSWordClass::getWord( const QString &dir, bool files )
+{
+    m_strWord = dealFileAndHtml( m_pDriver, m_strWord, dir, files );
+    return m_strWord;
+}
+
+QString NSSWordClass::getWordSymbol( const QString &dir, bool files )
+{
+    m_strSymbol = dealFileAndHtml( m_pDriver, m_strSymbol, dir, files );
+    return m_strSymbol;
+}
+
+QString NSSWordClass::getWordType( const QString &dir, bool files )
+{
+    m_strType = dealFileAndHtml( m_pDriver, m_strType, dir, files );
+    return m_strType;
+}
+
+QString NSSWordClass::getWordExplain( const QString &dir, bool files )
+{
+    m_strExplain = dealFileAndHtml( m_pDriver, m_strExplain, dir, files );
+    return m_strExplain;
+}
+
+QString NSSWordClass::getWordExample( const QString &dir, bool files )
+{
+    m_strExample = dealFileAndHtml( m_pDriver, m_strExample, dir, files );
+    return m_strExample;
+}
+
+QString NSSWordClass::getWordEgExplain( const QString &dir, bool files )
+{
+    m_strEgExplain = dealFileAndHtml( m_pDriver, m_strEgExplain, dir, files );
+    return m_strEgExplain;
+}
+
+NSSWordClass::NSSWordClass( NSSDriver *driver, QFile *file )
 {
     m_pDriver = driver;
     m_pFile = file;
     m_bOk = false;
 }
 
-NSSTestClass::~NSSTestClass()
-{
-}
-
-void NSSTestClass::init()
+void NSSWordClass::init()
 {
     m_bOk = false;
-    m_iType = 0;
+    m_iSound = 0;
+    m_iEgSound = 0;
+    m_iPicture = 0;
     m_iId = 0;
-    m_iScore = 0;
-    m_strMain = "";
-    m_strAnswer = "";
-    m_strParse = "";
-    m_strContent = "";
+    m_strWord = "";
+    m_strSymbol = "";
+    m_strType = "";
+    m_strExplain = "";
+    m_strExample = "";
+    m_strEgExplain = "";
     m_iIndex = 0;
 }
 
-void NSSTestClass::setValue( int index, QString value )
+// ---- NSSTestClass
+
+NSSTestClass::~NSSTestClass()
 {
-    switch ( index ) {
-    case 0:
-        m_iType = value.toInt();
-        break;
-    case 1:
-        m_iId = atoi( value.latin1() );
-        break;
-    case 2:
-        m_iScore = value.toInt();
-        break;
-    case 3:
-        m_strMain = value;
-        break;
-    case 4:
-        m_strAnswer = value;
-        break;
-    case 5:
-        m_strParse = value;
-        break;
-    case 6:
-        m_strContent = value;
-        break;
-    }
 }
 
 void NSSTestClass::loadTestInfo( int addr )
@@ -675,37 +628,54 @@ QString NSSTestClass::getTestContent( const QString &dir, bool files )
     return m_strContent;
 }
 
-// ---- NSSDirClass
-
-NSSDirClass::NSSDirClass( NSSDriver *driver, QFile *file, int base )
+NSSTestClass::NSSTestClass( NSSDriver *driver, QFile *file )
 {
-    char buf[4];
-    m_pFile = file;
     m_pDriver = driver;
-    m_iBase = base;
-    m_bOk = false;
-    m_pFile->at( m_iBase );
-    m_pFile->readBlock( buf, 4 );
-    m_iDirOffset = convertCharToInt( buf, 4 );
-    m_pFile->readBlock( buf, 4 );
-    m_iNameOffset = convertCharToInt( buf, 4 );
-}
-
-NSSDirClass::~NSSDirClass()
-{
-    m_info.clear();
-}
-
-void NSSDirClass::init()
-{
-    m_iCount = 0;
-    m_mark.clear();
-    m_nameAddr.clear();
-    m_name.clear();
-    m_sign.clear();
-    m_addr.clear();
+    m_pFile = file;
     m_bOk = false;
 }
+
+void NSSTestClass::setValue( int index, QString value )
+{
+    switch ( index ) {
+    case 0:
+        m_iType = value.toInt();
+        break;
+    case 1:
+        m_iId = atoi( value.latin1() );
+        break;
+    case 2:
+        m_iScore = value.toInt();
+        break;
+    case 3:
+        m_strMain = value;
+        break;
+    case 4:
+        m_strAnswer = value;
+        break;
+    case 5:
+        m_strParse = value;
+        break;
+    case 6:
+        m_strContent = value;
+        break;
+    }
+}
+
+void NSSTestClass::init()
+{
+    m_bOk = false;
+    m_iType = 0;
+    m_iId = 0;
+    m_iScore = 0;
+    m_strMain = "";
+    m_strAnswer = "";
+    m_strParse = "";
+    m_strContent = "";
+    m_iIndex = 0;
+}
+
+// ---- NSSDirClass
 
 void NSSDirClass::loadDirInfo( int addr )
 {
@@ -815,7 +785,8 @@ void NSSDirClass::setDirInfo( int size )
             int slash = path.findRev( "/" );
             path = path.left( slash + 1 ) + name.left( tab );
             QString info = name.right( name.length() - tab - 1 );
-            m_info[path] = info;
+            if ( !m_info.contains( path ) )
+                m_info.insert( path, info );
         }
     } else if ( sign == SIGN_NOTES ) {
         int tab = name.find( QChar( '\t' ) );
@@ -844,46 +815,20 @@ void NSSDirClass::setDirInfo( int size )
         delete[] buf;
 }
 
-int NSSDirClass::getDirMark( int index )
+NSSDirClass::~NSSDirClass()
 {
-    int mark = -1;
-    if ( index >= 0 && index < m_iCount )
-        mark = m_mark.at( index );
-    return mark;
+    m_info.clear();
 }
 
-int NSSDirClass::getDirContentSign( int index )
+void NSSDirClass::init()
 {
-    int sign = -1;
-    if ( index >= 0 && index < m_iCount )
-        sign = m_sign.at( index );
-    return sign;
-}
-
-int NSSDirClass::getDirIndex( QString name )
-{
-    int ret = -1;
-    for ( int i = 0; i < m_iCount; i++ ) {
-        if ( m_name.at( i ) == name ) {
-            ret = i;
-            break;
-        }
-    }
-    return ret;
-}
-
-QString NSSDirClass::getInitName( int index )
-{
-    if ( index >= 0 && index < m_iCount )
-        return m_name.at( index );
-    return "";
-}
-
-QString NSSDirClass::getBrief( int index )
-{
-    if ( index >= 0 && index < (int)m_brief.size() )
-        return m_brief.at( index );
-    return "";
+    m_iCount = 0;
+    m_mark.clear();
+    m_nameAddr.clear();
+    m_name.clear();
+    m_sign.clear();
+    m_addr.clear();
+    m_bOk = false;
 }
 
 QString NSSDirClass::getDirName( int index )
@@ -926,7 +871,96 @@ QString NSSDirClass::getInfo( const QString &path )
     return "";
 }
 
+NSSDirClass::NSSDirClass( NSSDriver *driver, QFile *file, int base )
+{
+    char buf[4];
+    m_pFile = file;
+    m_pDriver = driver;
+    m_iBase = base;
+    m_bOk = false;
+    m_pFile->at( m_iBase );
+    m_pFile->readBlock( buf, 4 );
+    m_iDirOffset = convertCharToInt( buf, 4 );
+    m_pFile->readBlock( buf, 4 );
+    m_iNameOffset = convertCharToInt( buf, 4 );
+}
+
+int NSSDirClass::getDirMark( int index )
+{
+    int mark = -1;
+    if ( index >= 0 && index < m_iCount )
+        mark = m_mark.at( index );
+    return mark;
+}
+
+int NSSDirClass::getDirContentSign( int index )
+{
+    int sign = -1;
+    if ( index >= 0 && index < m_iCount )
+        sign = m_sign.at( index );
+    return sign;
+}
+
+QString NSSDirClass::getBrief( int index )
+{
+    if ( index >= 0 && index < (int)m_brief.size() )
+        return m_brief.at( index );
+    return "";
+}
+
+int NSSDirClass::getDirIndex( QString name )
+{
+    int ret = -1;
+    for ( int i = 0; i < m_iCount; i++ ) {
+        if ( m_name.at( i ) == name ) {
+            ret = i;
+            break;
+        }
+    }
+    return ret;
+}
+
+QString NSSDirClass::getInitName( int index )
+{
+    if ( index >= 0 && index < m_iCount )
+        return m_name.at( index );
+    return "";
+}
+
 // ---- NSSDriver
+
+NSSDriver::~NSSDriver()
+{
+    if ( m_pFile ) {
+        m_pFile->close();
+        if ( m_pFile )
+            delete m_pFile;
+        m_pFile = 0;
+    }
+    if ( m_pDir ) {
+        delete m_pDir;
+        m_pDir = 0;
+    }
+    if ( m_pContentDir ) {
+        delete m_pContentDir;
+        m_pContentDir = 0;
+    }
+    if ( m_pWord ) {
+        delete m_pWord;
+        m_pWord = 0;
+    }
+    if ( m_pEngCode ) {
+        delete[] m_pEngCode;
+        m_pEngCode = 0;
+    }
+    if ( m_pChnCode ) {
+        delete[] m_pChnCode;
+        m_pChnCode = 0;
+    }
+    m_tmpFiles.clear();
+    clearNSSTestList();
+    clearNSSWordList();
+}
 
 NSSDriver::NSSDriver( QString file )
 {
@@ -970,43 +1004,425 @@ NSSDriver::NSSDriver( QString file )
         m_bOk = readDirLib( 0 );
 }
 
-NSSDriver::~NSSDriver()
-{
-    if ( m_pFile ) {
-        m_pFile->close();
-        if ( m_pFile )
-            delete m_pFile;
-        m_pFile = 0;
-    }
-    if ( m_pDir ) {
-        delete m_pDir;
-        m_pDir = 0;
-    }
-    if ( m_pContentDir ) {
-        delete m_pContentDir;
-        m_pContentDir = 0;
-    }
-    if ( m_pWord ) {
-        delete m_pWord;
-        m_pWord = 0;
-    }
-    if ( m_pEngCode ) {
-        delete[] m_pEngCode;
-        m_pEngCode = 0;
-    }
-    if ( m_pChnCode ) {
-        delete[] m_pChnCode;
-        m_pChnCode = 0;
-    }
-    m_tmpFiles.clear();
-    clearNSSTestList();
-    clearNSSWordList();
-}
-
 struct UnalignedInt
 {
     int value;
 } __attribute__( ( packed ) );
+
+int NSSDriver::cdDirAbsPath( QString path )
+{
+    iDirDepth = -1;
+    QString full = path;
+    m_strIndexPath = "/";
+    QString name = "";
+    int ret = false;
+    if ( m_bOk && m_pDir ) {
+        if ( "/" == path.left( 1 ) ) {
+            readDirLib( 0 );
+            path = path.mid( 1 );
+            int pos = path.find( "/" );
+            while ( pos > 0 ) {
+                name = path.left( pos );
+                cdDir( name );
+                path = path.mid( pos + 1 );
+                pos = path.find( "/" );
+                iDirDepth++;
+            }
+            if ( path.length() )
+                cdDir( path );
+            m_strPath = full;
+            ret = true;
+        }
+    }
+    clearNSSTestList();
+    clearNSSWordList();
+    return ret;
+}
+
+// The same with the numbers of the entries.
+int NSSDriver::cdDirIndexAbsPath( QString path )
+{
+    iDirDepth = -1;
+    QString full = path;
+    m_strIndexPath = "/";
+    m_strPath = "/";
+    int ret = false;
+    if ( m_bOk && m_pDir ) {
+        if ( "/" == path.left( 1 ) ) {
+            readDirLib( 0 );
+            path = path.mid( 1 );
+            int pos = path.find( "/" );
+            while ( pos > 0 ) {
+                int index = path.left( pos ).toInt();
+                cdDir( index );
+                path = path.mid( pos + 1 );
+                pos = path.find( "/" );
+                iDirDepth++;
+            }
+            if ( path.length() )
+                cdDir( path.toInt() );
+            ret = true;
+        }
+    }
+    clearNSSTestList();
+    clearNSSWordList();
+    return ret;
+}
+
+// RE: not called.
+int NSSDriver::getPercent( QString path, int index )
+{
+    QString old = m_strPath;
+    cdDirIndexAbsPath( path );
+    if ( m_pContentDir ) {
+        int count = m_pContentDir->m_iTestCount;
+        if ( index < count - 1 )
+            return 100 / count;
+        if ( index == count - 1 )
+            return 100 - ( count - 1 ) * ( 100 / count );
+    }
+    return 0;
+}
+
+int NSSDriver::backDir()
+{
+    int ret = false;
+    if ( m_bOk && m_pDir ) {
+        if ( m_bContent ) {
+            m_bContent = false;
+            decPwd();
+            ret = true;
+        } else {
+            int parent = m_pDir->m_iParent;
+            if ( parent >= 0 ) {
+                m_bOk = readDirLib( parent );
+                if ( m_bOk ) {
+                    decPwd();
+                    ret = true;
+                }
+            }
+        }
+    }
+    clearNSSTestList();
+    clearNSSWordList();
+    return ret;
+}
+
+void NSSDriver::clearNSSWordList()
+{
+    int count = m_wordMap.count();
+    if ( count ) {
+        int done = 0;
+        for ( int i = 0; done < count && i < 100; i++ ) {
+            NSSWordClass *word = m_wordMap[i];
+            if ( word ) {
+                delete word;
+                done++;
+            }
+        }
+        m_wordMap.clear();
+        delWordSportFile();
+    }
+}
+
+void NSSDriver::delWordSportFile()
+{
+    system( ( "rm -rf " + ( QString( NSS_TMP_DIR ) + NSS_WORD_DIR ) ).latin1() );
+}
+
+// RE: not called.
+void NSSDriver::delTmpFile()
+{
+    system( ( "rm -rf " + QString( NSS_TMP_DIR ) ).latin1() );
+}
+
+// The sound of a word.
+int NSSDriver::setReadSound( QString &file, int addr )
+{
+    if ( addr == -1 )
+        return false;
+    if ( !m_pFile->at( addr + m_iSoundTab ) ) {
+        printf( "---------setReadSound: seek error----\n" );
+        return false;
+    }
+    char *buf = new char[4];
+    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+        printf( "---------setReadSound: read error----\n" );
+        if ( buf )
+            delete[] buf;
+        return false;
+    }
+    int size = convertCharToInt( buf, 4 );
+    if ( buf )
+        delete[] buf;
+    QString dir = QString( NSS_TMP_DIR ) + NSS_WORD_DIR;
+    CREATEDIR( dir );
+    QString name = getTempFileName( dir );
+    if ( name.length() == 0 )
+        return false;
+    name += QString( ".mp3" );
+    FILE *fp = fopen( name.latin1(), "wb" );
+    if ( !fp ) {
+        printf( "----------create mp3 file error-----\n" );
+        return false;
+    }
+    char *data = new char[size];
+    if ( !data ) {
+        fclose( fp );
+        return false;
+    }
+    if ( m_pFile->readBlock( data, size ) != size ) {
+        delete[] data;
+        fclose( fp );
+        return false;
+    }
+    DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
+    fwrite( data, size, 1, fp );
+    fflush( fp );
+    fclose( fp );
+    delete[] data;
+    file = name;
+    return true;
+}
+
+// Its picture.
+int NSSDriver::setReadPicture( QString &file, int addr )
+{
+    if ( addr == -1 )
+        return false;
+    if ( !m_pFile->at( addr + m_iPictureTab ) ) {
+        printf( "---------setReadSound: seek error----\n" );
+        return false;
+    }
+    char *buf = new char[4];
+    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+        printf( "---------setReadSound: read error----\n" );
+        if ( buf )
+            delete[] buf;
+        return false;
+    }
+    int size = convertCharToInt( buf, 4 );
+    if ( buf )
+        delete[] buf;
+    QString dir = QString( NSS_TMP_DIR ) + NSS_WORD_DIR;
+    CREATEDIR( QString( NSS_TMP_DIR ) + NSS_WORD_DIR );
+    QString name = getTempFileName( QString( NSS_TMP_DIR ) + NSS_WORD_DIR );
+    if ( name.length() == 0 )
+        return false;
+    name += QString( ".gif" );
+    FILE *fp = fopen( name.latin1(), "wb" );
+    if ( !fp ) {
+        printf( "----------create gif file error-----\n" );
+        return false;
+    }
+    char *data = new char[size];
+    if ( !data ) {
+        fclose( fp );
+        return false;
+    }
+    if ( m_pFile->readBlock( data, size ) != size ) {
+        delete[] data;
+        fclose( fp );
+        return false;
+    }
+    DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
+    fwrite( data, size, 1, fp );
+    fflush( fp );
+    fclose( fp );
+    delete[] data;
+    file = name;
+    return true;
+}
+
+void NSSDriver::decPwd()
+{
+    int pos = m_strPath.findRev( "/" );
+    if ( pos >= 0 ) {
+        m_strPath = m_strPath.left( pos );
+        if ( m_strPath.length() < 2 ) {
+            m_strPath = "/";
+            m_strName = "";
+            iDirDepth = 1;
+        } else {
+            pos = m_strPath.findRev( "/" );
+            if ( pos >= 0 ) {
+                m_strName = m_strPath.mid( pos + 1 );
+                iDirDepth--;
+            }
+        }
+    }
+    pos = m_strIndexPath.findRev( "/" );
+    if ( pos >= 0 ) {
+        m_strIndexPath = m_strIndexPath.left( pos );
+        if ( m_strIndexPath.length() < 2 ) {
+            m_strIndexPath = "/";
+            m_iIndex = -1;
+        } else {
+            pos = m_strIndexPath.findRev( "/" );
+            // Vendor bug: the number is taken from the path of the names.
+            if ( pos >= 0 )
+                m_iIndex = m_strPath.mid( pos + 1 ).toInt();
+        }
+    }
+}
+
+int NSSDriver::cdDir( QString name )
+{
+    if ( !m_bOk || !m_pDir )
+        return false;
+    int index = m_pDir->getDirIndex( name );
+    if ( index < 0 )
+        return false;
+    return cdDir( index );
+}
+
+int NSSDriver::cdDir( int index )
+{
+    m_bContent = false;
+    if ( !m_bOk || !m_pDir )
+        return false;
+    int mark = m_pDir->getDirMark( index );
+    QString name = m_pDir->getInitName( index );
+    m_iMark = mark;
+    if ( mark == 1 ) {
+        m_iSign = m_pDir->getDirContentSign( index );
+        m_bOk = readDirLib( m_pDir->m_addr.at( index ) );
+    } else if ( mark == 2 ) {
+        m_iSign = m_pDir->getDirContentSign( index );
+        m_bOk = readDirContentLib( m_pDir->m_addr.at( index ) );
+        if ( m_bOk )
+            m_bContent = true;
+    }
+    if ( !m_bOk )
+        return false;
+    if ( !name.isNull() ) {
+        if ( m_strIndexPath.right( 1 ) == "/" )
+            m_strIndexPath += QString::number( index );
+        else
+            m_strIndexPath += "/" + QString::number( index );
+        m_iIndex = index;
+        addPwd( name );
+    }
+    return true;
+}
+
+bool NSSDriver::readDirContentLib( int addr )
+{
+    if ( m_pContentDir ) {
+        delete m_pContentDir;
+        m_pContentDir = 0;
+    }
+    m_pContentDir = new NSSContentDir( this, m_pFile, m_iContentTab, m_iDetailTab, m_iSign );
+    if ( m_iSign == SIGN_WORD ) {
+        m_pContentDir->loadContentDir( addr );
+        m_pContentDir->loadSpecialDir( m_iSpecialTab );
+    } else
+        m_pContentDir->loadContentDir( addr );
+    return m_pContentDir->m_bOk;
+}
+
+bool NSSDriver::readDirLib( int addr )
+{
+    if ( !m_pDir )
+        m_pDir = new NSSDirClass( this, m_pFile, m_iDirTab );
+    m_pDir->loadDirInfo( addr );
+    return m_pDir->m_bOk;
+}
+
+void NSSDriver::clearNSSTestList()
+{
+    int count = m_testMap.count();
+    if ( count ) {
+        int done = 0;
+        for ( int i = 0; done < count && i < 100; i++ ) {
+            if ( m_testMap.contains( i ) ) {
+                NSSTestClass *test = m_testMap[i];
+                if ( test ) {
+                    delete test;
+                    done++;
+                }
+            }
+        }
+        m_testMap.clear();
+    }
+}
+
+int NSSDriver::setReadTest( int index )
+{
+    if ( !m_pContentDir )
+        return false;
+    if ( m_testMap.contains( index ) ) {
+        NSSTestClass *test = m_testMap[index];
+        if ( test ) {
+            m_pTest = test;
+            return true;
+        }
+    }
+    int addr = m_pContentDir->getTestAddr( index );
+    if ( addr < 0 )
+        return false;
+    return readTestLib( addr, index );
+}
+
+int NSSDriver::readTestLib( int addr, int index )
+{
+    int base = m_iTestTab;
+    NSSTestClass *test = new NSSTestClass( this, m_pFile );
+    m_testMap.insert( index, test );
+    test->loadTestInfo( base + addr );
+    m_pTest = test;
+    test->m_iIndex = index;
+    return test->m_bOk;
+}
+
+int NSSDriver::readWordLib( int addr, int index )
+{
+    int base = m_iWordTab;
+    if ( !m_pWord )
+        m_pWord = new NSSWordClass;
+    NSSWordClass *word = new NSSWordClass( this, m_pFile );
+    m_wordMap.insert( index, word );
+    word->loadWordInfo( base + addr, m_iWordTab );
+    word->m_iIndex = index;
+    m_pWord->loadNSSWord( word );
+    return word->m_bOk;
+}
+
+// RE: not called.
+int NSSDriver::setReadWord( int index )
+{
+    if ( !m_pContentDir )
+        return false;
+    if ( m_wordMap.count() && m_wordMap.contains( index ) ) {
+        NSSWordClass *word = m_wordMap[index];
+        if ( word ) {
+            word->loadNSSWord( word );
+            return true;
+        }
+    }
+    int addr = m_pContentDir->getWordAddr( index );
+    if ( addr < 0 )
+        return false;
+    return readWordLib( addr, index );
+}
+
+// RE: not called.
+int NSSDriver::setReadWordFrom( int index )
+{
+    if ( !m_pContentDir )
+        return false;
+    if ( m_wordMap.count() && m_wordMap.contains( index ) ) {
+        NSSWordClass *word = m_wordMap[index];
+        if ( word ) {
+            m_pWord->loadNSSWord( word );
+            return true;
+        }
+    }
+    int addr = m_pContentDir->getWordAddr( m_pContentDir->m_iStart - 1 + index );
+    if ( addr < 0 )
+        return false;
+    return readWordLib( addr, index );
+}
 
 bool NSSDriver::readLibHeader()
 {
@@ -1139,6 +1555,49 @@ void NSSDriver::readFileInfoLib()
     }
 }
 
+int NSSDriver::setAddrReadOther( int addr, const QString &dir )
+{
+    if ( !m_pContentDir )
+        return false;
+    return readOtherFileLib( addr, dir );
+}
+
+int NSSDriver::setAddrReadName( int addr, const QString &dir )
+{
+    if ( !m_pContentDir )
+        return false;
+    return readOtherName( addr, dir );
+}
+
+int NSSDriver::setReadLab( const QString &dir )
+{
+    return readOtherFileLib( m_iLabAddr, dir );
+}
+
+QString NSSDriver::getLabFile( const QString &dir )
+{
+    if ( readOtherFileLib( m_iLabAddr, dir ) )
+        return m_strOtherFile;
+    return QString::null;
+}
+
+int NSSDriver::getOriginIndex( QString name )
+{
+    if ( m_pDir )
+        return m_pDir->getDirIndex( name );
+    return -1;
+}
+
+void NSSDriver::addPwd( QString name )
+{
+    if ( m_strPath.right( 1 ) == "/" )
+        m_strPath += name;
+    else
+        m_strPath += "/" + name;
+    m_strName = name;
+    iDirDepth++;
+}
+
 bool NSSDriver::readExtractTab()
 {
     if ( !m_pFile->at( m_iEngTab ) ) {
@@ -1162,214 +1621,25 @@ bool NSSDriver::readExtractTab()
     return true;
 }
 
-bool NSSDriver::readDirLib( int addr )
+int NSSDriver::getLabType()
 {
-    if ( !m_pDir )
-        m_pDir = new NSSDirClass( this, m_pFile, m_iDirTab );
-    m_pDir->loadDirInfo( addr );
-    return m_pDir->m_bOk;
-}
-
-bool NSSDriver::readDirContentLib( int addr )
-{
-    if ( m_pContentDir ) {
-        delete m_pContentDir;
-        m_pContentDir = 0;
+    if ( m_iLabAddr + m_iOtherTab >= 0xfffffff ) {
+        printf( "getLabType------------addr------error------------------\n" );
+        return -1;
     }
-    m_pContentDir = new NSSContentDir( this, m_pFile, m_iContentTab, m_iDetailTab, m_iSign );
-    if ( m_iSign == SIGN_WORD ) {
-        m_pContentDir->loadContentDir( addr );
-        m_pContentDir->loadSpecialDir( m_iSpecialTab );
-    } else
-        m_pContentDir->loadContentDir( addr );
-    return m_pContentDir->m_bOk;
-}
-
-int NSSDriver::cdDir( int index )
-{
-    m_bContent = false;
-    if ( !m_bOk || !m_pDir )
-        return false;
-    int mark = m_pDir->getDirMark( index );
-    QString name = m_pDir->getInitName( index );
-    m_iMark = mark;
-    if ( mark == 1 ) {
-        m_iSign = m_pDir->getDirContentSign( index );
-        m_bOk = readDirLib( m_pDir->m_addr.at( index ) );
-    } else if ( mark == 2 ) {
-        m_iSign = m_pDir->getDirContentSign( index );
-        m_bOk = readDirContentLib( m_pDir->m_addr.at( index ) );
-        if ( m_bOk )
-            m_bContent = true;
+    char type;
+    if ( !m_pFile->at( m_iLabAddr + m_iOtherTab ) ) {
+        printf( "---------readOtherFileLib: seek error----\n" );
+        return -1;
     }
-    if ( !m_bOk )
-        return false;
-    if ( !name.isNull() ) {
-        if ( m_strIndexPath.right( 1 ) == "/" )
-            m_strIndexPath += QString::number( index );
-        else
-            m_strIndexPath += "/" + QString::number( index );
-        m_iIndex = index;
-        addPwd( name );
+    if ( m_pFile->readBlock( &type, 1 ) != 1 ) {
+        printf( "---------readOtherFileLib: read error----\n" );
+        return 0;
     }
-    return true;
-}
-
-int NSSDriver::cdDir( QString name )
-{
-    if ( !m_bOk || !m_pDir )
-        return false;
-    int index = m_pDir->getDirIndex( name );
-    if ( index < 0 )
-        return false;
-    return cdDir( index );
-}
-
-int NSSDriver::cdDirAbsPath( QString path )
-{
-    iDirDepth = -1;
-    QString full = path;
-    m_strIndexPath = "/";
-    QString name = "";
-    int ret = false;
-    if ( m_bOk && m_pDir ) {
-        if ( "/" == path.left( 1 ) ) {
-            readDirLib( 0 );
-            path = path.mid( 1 );
-            int pos = path.find( "/" );
-            while ( pos > 0 ) {
-                name = path.left( pos );
-                cdDir( name );
-                path = path.mid( pos + 1 );
-                pos = path.find( "/" );
-                iDirDepth++;
-            }
-            if ( path.length() )
-                cdDir( path );
-            m_strPath = full;
-            ret = true;
-        }
-    }
-    clearNSSTestList();
-    clearNSSWordList();
-    return ret;
-}
-
-// The same with the numbers of the entries.
-int NSSDriver::cdDirIndexAbsPath( QString path )
-{
-    iDirDepth = -1;
-    QString full = path;
-    m_strIndexPath = "/";
-    m_strPath = "/";
-    int ret = false;
-    if ( m_bOk && m_pDir ) {
-        if ( "/" == path.left( 1 ) ) {
-            readDirLib( 0 );
-            path = path.mid( 1 );
-            int pos = path.find( "/" );
-            while ( pos > 0 ) {
-                int index = path.left( pos ).toInt();
-                cdDir( index );
-                path = path.mid( pos + 1 );
-                pos = path.find( "/" );
-                iDirDepth++;
-            }
-            if ( path.length() )
-                cdDir( path.toInt() );
-            ret = true;
-        }
-    }
-    clearNSSTestList();
-    clearNSSWordList();
-    return ret;
-}
-
-// RE: not called.
-int NSSDriver::getPercent( QString path, int index )
-{
-    QString old = m_strPath;
-    cdDirIndexAbsPath( path );
-    if ( m_pContentDir ) {
-        int count = m_pContentDir->m_iTestCount;
-        if ( index < count - 1 )
-            return 100 / count;
-        if ( index == count - 1 )
-            return 100 - ( count - 1 ) * ( 100 / count );
-    }
-    return 0;
-}
-
-int NSSDriver::backDir()
-{
-    int ret = false;
-    if ( m_bOk && m_pDir ) {
-        if ( m_bContent ) {
-            m_bContent = false;
-            decPwd();
-            ret = true;
-        } else {
-            int parent = m_pDir->m_iParent;
-            if ( parent >= 0 ) {
-                m_bOk = readDirLib( parent );
-                if ( m_bOk ) {
-                    decPwd();
-                    ret = true;
-                }
-            }
-        }
-    }
-    clearNSSTestList();
-    clearNSSWordList();
-    return ret;
-}
-
-void NSSDriver::addPwd( QString name )
-{
-    if ( m_strPath.right( 1 ) == "/" )
-        m_strPath += name;
-    else
-        m_strPath += "/" + name;
-    m_strName = name;
-    iDirDepth++;
-}
-
-void NSSDriver::decPwd()
-{
-    int pos = m_strPath.findRev( "/" );
-    if ( pos >= 0 ) {
-        m_strPath = m_strPath.left( pos );
-        if ( m_strPath.length() < 2 ) {
-            m_strPath = "/";
-            m_strName = "";
-            iDirDepth = 1;
-        } else {
-            pos = m_strPath.findRev( "/" );
-            if ( pos >= 0 ) {
-                m_strName = m_strPath.mid( pos + 1 );
-                iDirDepth--;
-            }
-        }
-    }
-    pos = m_strIndexPath.findRev( "/" );
-    if ( pos >= 0 ) {
-        m_strIndexPath = m_strIndexPath.left( pos );
-        if ( m_strIndexPath.length() < 2 ) {
-            m_strIndexPath = "/";
-            m_iIndex = -1;
-        } else {
-            pos = m_strIndexPath.findRev( "/" );
-            // Vendor bug: the number is taken from the path of the names.
-            if ( pos >= 0 )
-                m_iIndex = m_strPath.mid( pos + 1 ).toInt();
-        }
-    }
-}
-
-int NSSDriver::getOriginIndex( QString name )
-{
-    if ( m_pDir )
-        return m_pDir->getDirIndex( name );
+    if ( type == 20 )
+        return 0;
+    else if ( type == 21 )
+        return 1;
     return -1;
 }
 
@@ -1408,275 +1678,6 @@ QString NSSDriver::getSubjectInfo()
         break;
     }
     return name;
-}
-
-int NSSDriver::readTestLib( int addr, int index )
-{
-    int base = m_iTestTab;
-    NSSTestClass *test = new NSSTestClass( this, m_pFile );
-    m_testMap.insert( index, test );
-    test->loadTestInfo( base + addr );
-    m_pTest = test;
-    test->m_iIndex = index;
-    return test->m_bOk;
-}
-
-int NSSDriver::setReadTest( int index )
-{
-    if ( !m_pContentDir )
-        return false;
-    if ( m_testMap.contains( index ) ) {
-        NSSTestClass *test = m_testMap[index];
-        if ( test ) {
-            m_pTest = test;
-            return true;
-        }
-    }
-    int addr = m_pContentDir->getTestAddr( index );
-    if ( addr < 0 )
-        return false;
-    return readTestLib( addr, index );
-}
-
-void NSSDriver::clearNSSTestList()
-{
-    int count = m_testMap.count();
-    if ( count ) {
-        int done = 0;
-        for ( int i = 0; done < count && i < 100; i++ ) {
-            if ( m_testMap.contains( i ) ) {
-                NSSTestClass *test = m_testMap[i];
-                if ( test ) {
-                    delete test;
-                    done++;
-                }
-            }
-        }
-        m_testMap.clear();
-    }
-}
-
-int NSSDriver::readWordLib( int addr, int index )
-{
-    int base = m_iWordTab;
-    if ( !m_pWord )
-        m_pWord = new NSSWordClass;
-    NSSWordClass *word = new NSSWordClass( this, m_pFile );
-    m_wordMap.insert( index, word );
-    word->loadWordInfo( base + addr, m_iWordTab );
-    word->m_iIndex = index;
-    m_pWord->loadNSSWord( word );
-    return word->m_bOk;
-}
-
-// RE: not called.
-int NSSDriver::setReadWord( int index )
-{
-    if ( !m_pContentDir )
-        return false;
-    if ( m_wordMap.count() && m_wordMap.contains( index ) ) {
-        NSSWordClass *word = m_wordMap[index];
-        if ( word ) {
-            word->loadNSSWord( word );
-            return true;
-        }
-    }
-    int addr = m_pContentDir->getWordAddr( index );
-    if ( addr < 0 )
-        return false;
-    return readWordLib( addr, index );
-}
-
-// RE: not called.
-int NSSDriver::setReadWordFrom( int index )
-{
-    if ( !m_pContentDir )
-        return false;
-    if ( m_wordMap.count() && m_wordMap.contains( index ) ) {
-        NSSWordClass *word = m_wordMap[index];
-        if ( word ) {
-            m_pWord->loadNSSWord( word );
-            return true;
-        }
-    }
-    int addr = m_pContentDir->getWordAddr( m_pContentDir->m_iStart - 1 + index );
-    if ( addr < 0 )
-        return false;
-    return readWordLib( addr, index );
-}
-
-void NSSDriver::clearNSSWordList()
-{
-    int count = m_wordMap.count();
-    if ( count ) {
-        int done = 0;
-        for ( int i = 0; done < count && i < 100; i++ ) {
-            NSSWordClass *word = m_wordMap[i];
-            if ( word ) {
-                delete word;
-                done++;
-            }
-        }
-        m_wordMap.clear();
-        delWordSportFile();
-    }
-}
-
-void NSSDriver::delWordSportFile()
-{
-    system( ( "rm -rf " + ( QString( NSS_TMP_DIR ) + NSS_WORD_DIR ) ).latin1() );
-}
-
-// RE: not called.
-void NSSDriver::delTmpFile()
-{
-    system( ( "rm -rf " + QString( NSS_TMP_DIR ) ).latin1() );
-}
-
-// The sound of a word.
-int NSSDriver::setReadSound( QString &file, int addr )
-{
-    if ( addr == -1 )
-        return false;
-    if ( !m_pFile->at( addr + m_iSoundTab ) ) {
-        printf( "---------setReadSound: seek error----\n" );
-        return false;
-    }
-    char *buf = new char[4];
-    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-        printf( "---------setReadSound: read error----\n" );
-        if ( buf )
-            delete[] buf;
-        return false;
-    }
-    int size = convertCharToInt( buf, 4 );
-    if ( buf )
-        delete[] buf;
-    QString dir = QString( NSS_TMP_DIR ) + NSS_WORD_DIR;
-    CREATEDIR( dir );
-    QString name = getTempFileName( dir );
-    if ( name.length() == 0 )
-        return false;
-    name += QString( ".mp3" );
-    FILE *fp = fopen( name.latin1(), "wb" );
-    if ( !fp ) {
-        printf( "----------create mp3 file error-----\n" );
-        return false;
-    }
-    char *data = new char[size];
-    if ( !data ) {
-        fclose( fp );
-        return false;
-    }
-    if ( m_pFile->readBlock( data, size ) != size ) {
-        delete[] data;
-        fclose( fp );
-        return false;
-    }
-    DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
-    fwrite( data, size, 1, fp );
-    fflush( fp );
-    fclose( fp );
-    delete[] data;
-    file = name;
-    return true;
-}
-
-// Its picture.
-int NSSDriver::setReadPicture( QString &file, int addr )
-{
-    if ( addr == -1 )
-        return false;
-    if ( !m_pFile->at( addr + m_iPictureTab ) ) {
-        printf( "---------setReadSound: seek error----\n" );
-        return false;
-    }
-    char *buf = new char[4];
-    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-        printf( "---------setReadSound: read error----\n" );
-        if ( buf )
-            delete[] buf;
-        return false;
-    }
-    int size = convertCharToInt( buf, 4 );
-    if ( buf )
-        delete[] buf;
-    QString dir = QString( NSS_TMP_DIR ) + NSS_WORD_DIR;
-    CREATEDIR( QString( NSS_TMP_DIR ) + NSS_WORD_DIR );
-    QString name = getTempFileName( QString( NSS_TMP_DIR ) + NSS_WORD_DIR );
-    if ( name.length() == 0 )
-        return false;
-    name += QString( ".gif" );
-    FILE *fp = fopen( name.latin1(), "wb" );
-    if ( !fp ) {
-        printf( "----------create gif file error-----\n" );
-        return false;
-    }
-    char *data = new char[size];
-    if ( !data ) {
-        fclose( fp );
-        return false;
-    }
-    if ( m_pFile->readBlock( data, size ) != size ) {
-        delete[] data;
-        fclose( fp );
-        return false;
-    }
-    DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
-    fwrite( data, size, 1, fp );
-    fflush( fp );
-    fclose( fp );
-    delete[] data;
-    file = name;
-    return true;
-}
-
-int NSSDriver::getLabType()
-{
-    if ( m_iLabAddr + m_iOtherTab >= 0xfffffff ) {
-        printf( "getLabType------------addr------error------------------\n" );
-        return -1;
-    }
-    char type;
-    if ( !m_pFile->at( m_iLabAddr + m_iOtherTab ) ) {
-        printf( "---------readOtherFileLib: seek error----\n" );
-        return -1;
-    }
-    if ( m_pFile->readBlock( &type, 1 ) != 1 ) {
-        printf( "---------readOtherFileLib: read error----\n" );
-        return 0;
-    }
-    if ( type == 20 )
-        return 0;
-    else if ( type == 21 )
-        return 1;
-    return -1;
-}
-
-int NSSDriver::setReadLab( const QString &dir )
-{
-    return readOtherFileLib( m_iLabAddr, dir );
-}
-
-QString NSSDriver::getLabFile( const QString &dir )
-{
-    if ( readOtherFileLib( m_iLabAddr, dir ) )
-        return m_strOtherFile;
-    return QString::null;
-}
-
-int NSSDriver::setAddrReadOther( int addr, const QString &dir )
-{
-    if ( !m_pContentDir )
-        return false;
-    return readOtherFileLib( addr, dir );
-}
-
-int NSSDriver::setAddrReadName( int addr, const QString &dir )
-{
-    if ( !m_pContentDir )
-        return false;
-    return readOtherName( addr, dir );
 }
 
 // Names of the files that come out of the package, by their kind.
@@ -1718,81 +1719,44 @@ int NSSDriver::setAddrReadName( int addr, const QString &dir )
     else if ( type == 23 )               \
         name += QString( ".nwc" );
 
-// A file of the package goes into dir, or into the temporary directory.
-bool NSSDriver::readOtherFileLib( int addr, const QString &dir )
+// The addresses between two 0x11 become pictures and buttons.
+QString NSSDriver::findAddressInString( QString text, const QString &dir )
 {
-    if ( addr + m_iOtherTab > MAX_ADDR ) {
-        printf( "readOtherFileLib------------addr------error------------------\n" );
-        return false;
+    QString str = "";
+    QString path = dir;
+    if ( path.right( 1 ) != "/" )
+        path += QString( "/" );
+    int start = text.find( QChar( 0x11 ) );
+    int end = text.find( QChar( 0x11 ), start + 1 );
+    bool ok = start >= 0 && start < end;
+    QString type;
+    int pos = 0;
+    while ( ok ) {
+        str += text.mid( pos, start - pos );
+        int addr = atoi( text.mid( start + 1, end - start - 1 ).latin1() );
+        pos = end + 1;
+        if ( readOtherFileLib( addr, path ) ) {
+            QString file = m_strOtherFile;
+            type = file.right( 4 );
+            if ( type == ".gif" || type == ".jpg" || type == ".png" || type == ".bmp" ) {
+                str += QString( "<img src=\"" );
+                str += file;
+                str += QString( "\"/>" );
+            } else {
+                str += QString( "<btn src=\"" );
+                str += file;
+                str += QString( "\"/>" );
+                m_tmpFiles.push_back( file );
+            }
+        } else
+            ok = false;
+        start = text.find( QChar( 0x11 ), pos );
+        end = text.find( QChar( 0x11 ), start + 1 );
+        if ( start < 0 || start >= end )
+            ok = false;
     }
-    if ( !m_pFile->at( addr + m_iOtherTab ) ) {
-        printf( "---------readOtherFileLib: seek error----\n" );
-        return false;
-    }
-    char type;
-    if ( m_pFile->readBlock( &type, 1 ) != 1 ) {
-        printf( "---------readOtherFileLib: read error----\n" );
-        return false;
-    }
-    char *buf = new char[4];
-    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-        printf( "---------readOtherFileLib: read error----\n" );
-        if ( buf )
-            delete[] buf;
-        return false;
-    }
-    int size = convertCharToInt( buf, 4 );
-    if ( buf )
-        delete[] buf;
-    if ( size > MAX_ADDR ) {
-        printf( "readOtherFileLib------------length------error------------------\n" );
-        return false;
-    }
-    QString name;
-    if ( dir.length() == 0 )
-        name = getTempFileName( QString( NSS_TMP_DIR ) );
-    else {
-        CREATEDIR( dir );
-        name = getTempFileName( dir );
-    }
-    if ( name.length() == 0 )
-        return false;
-    ADD_EXTENSION( name, type )
-    FILE *fp = fopen( name.latin1(), "wb" );
-    m_iOtherPos = m_pFile->at();
-    if ( !fp ) {
-        printf( "----------create file error-----\n" );
-        return false;
-    }
-    char *data = new char[size];
-    if ( !data || m_pFile->readBlock( data, size ) != size ) {
-        if ( data )
-            delete[] data;
-        fclose( fp );
-        return false;
-    }
-    if ( type == 1 || type == 2 || type == 4 || type == 13 || type == 14 || type == 16 || type == 17 )
-        DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
-    else if ( type == 18 )
-        DecodeTextData( addr, DECODE_KEY, (unsigned char *)data, size );
-    m_strOtherName = "";
-    int n = 0;
-    for ( int i = 0; i < size; i++ ) {
-        if ( data[i] == 0 ) {
-            n = i;
-            break;
-        }
-        m_strOtherName += data[i];
-    }
-    m_iOtherPos = n + m_iOtherPos + 1;
-    m_iOtherSize = size - n - 1;
-    if ( type != 5 && type != 6 && type != 15 && type != 22 )
-        fwrite( data + strlen( m_strOtherName.latin1() ) + 1, size - strlen( m_strOtherName.latin1() ) - 1, 1, fp );
-    fflush( fp );
-    fclose( fp );
-    delete[] data;
-    m_strOtherFile = name;
-    return true;
+    str += text.mid( pos );
+    return str;
 }
 
 // Only its name.
@@ -1903,8 +1867,8 @@ bool NSSDriver::readOtherFileNwf( const QString &file, int addr )
     return true;
 }
 
-// Where a film lies in the package.
-bool NSSDriver::getOtherFileLibAddr( int addr, int &pos, int &size )
+// A file of the package goes into dir, or into the temporary directory.
+bool NSSDriver::readOtherFileLib( int addr, const QString &dir )
 {
     if ( addr + m_iOtherTab > MAX_ADDR ) {
         printf( "readOtherFileLib------------addr------error------------------\n" );
@@ -1921,35 +1885,62 @@ bool NSSDriver::getOtherFileLibAddr( int addr, int &pos, int &size )
     }
     char *buf = new char[4];
     if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+        printf( "---------readOtherFileLib: read error----\n" );
         if ( buf )
             delete[] buf;
         return false;
     }
-    int length = convertCharToInt( buf, 4 );
+    int size = convertCharToInt( buf, 4 );
     if ( buf )
         delete[] buf;
-    if ( length > MAX_ADDR )
-        return false;
-    int start = m_pFile->at();
-    int n = length;
-    if ( n >= 0x200 )
-        n = 0x200;
-    buf = new char[n];
-    if ( !buf )
-        return false;
-    if ( m_pFile->readBlock( buf, n ) != n || ( type != 4 && type != 13 ) ) {
-        delete[] buf;
+    if ( size > MAX_ADDR ) {
+        printf( "readOtherFileLib------------length------error------------------\n" );
         return false;
     }
-    for ( int i = 0; i < n; i++ ) {
-        if ( buf[i] == 0 ) {
-            pos = i + start + 1;
-            size = length - i - 1;
-            printf( "swf or avi info:%d   %d \n", pos, size );
+    QString name;
+    if ( dir.length() == 0 )
+        name = getTempFileName( QString( NSS_TMP_DIR ) );
+    else {
+        CREATEDIR( dir );
+        name = getTempFileName( dir );
+    }
+    if ( name.length() == 0 )
+        return false;
+    ADD_EXTENSION( name, type )
+    FILE *fp = fopen( name.latin1(), "wb" );
+    m_iOtherPos = m_pFile->at();
+    if ( !fp ) {
+        printf( "----------create file error-----\n" );
+        return false;
+    }
+    char *data = new char[size];
+    if ( !data || m_pFile->readBlock( data, size ) != size ) {
+        if ( data )
+            delete[] data;
+        fclose( fp );
+        return false;
+    }
+    if ( type == 1 || type == 2 || type == 4 || type == 13 || type == 14 || type == 16 || type == 17 )
+        DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
+    else if ( type == 18 )
+        DecodeTextData( addr, DECODE_KEY, (unsigned char *)data, size );
+    m_strOtherName = "";
+    int n = 0;
+    for ( int i = 0; i < size; i++ ) {
+        if ( data[i] == 0 ) {
+            n = i;
             break;
         }
+        m_strOtherName += data[i];
     }
-    delete[] buf;
+    m_iOtherPos = n + m_iOtherPos + 1;
+    m_iOtherSize = size - n - 1;
+    if ( type != 5 && type != 6 && type != 15 && type != 22 )
+        fwrite( data + strlen( m_strOtherName.latin1() ) + 1, size - strlen( m_strOtherName.latin1() ) - 1, 1, fp );
+    fflush( fp );
+    fclose( fp );
+    delete[] data;
+    m_strOtherFile = name;
     return true;
 }
 
@@ -2006,44 +1997,54 @@ QString NSSDriver::getOtherNewFileName( int addr )
     return m_strOtherName;
 }
 
-// The addresses between two 0x11 become pictures and buttons.
-QString NSSDriver::findAddressInString( QString text, const QString &dir )
+// Where a film lies in the package.
+bool NSSDriver::getOtherFileLibAddr( int addr, int &pos, int &size )
 {
-    QString str = "";
-    QString path = dir;
-    if ( path.right( 1 ) != "/" )
-        path += QString( "/" );
-    int start = text.find( QChar( 0x11 ) );
-    int end = text.find( QChar( 0x11 ), start + 1 );
-    bool ok = start >= 0 && start < end;
-    QString type;
-    int pos = 0;
-    while ( ok ) {
-        str += text.mid( pos, start - pos );
-        QString num = text.mid( start + 1, end - start - 1 );
-        pos = end + 1;
-        if ( readOtherFileLib( atoi( num.latin1() ), path ) ) {
-            QString file = m_strOtherFile;
-            type = file.right( 4 );
-            if ( type == ".gif" || type == ".jpg" || type == ".png" || type == ".bmp" ) {
-                str += QString( "<img src=\"" );
-                str += file;
-                str += QString( "\"/>" );
-            } else {
-                str += QString( "<btn src=\"" );
-                str += file;
-                str += QString( "\"/>" );
-                m_tmpFiles.push_back( file );
-            }
-        } else
-            ok = false;
-        start = text.find( QChar( 0x11 ), pos );
-        end = text.find( QChar( 0x11 ), start + 1 );
-        if ( start < 0 || start >= end )
-            ok = false;
+    if ( addr + m_iOtherTab > MAX_ADDR ) {
+        printf( "readOtherFileLib------------addr------error------------------\n" );
+        return false;
     }
-    str += text.mid( pos );
-    return str;
+    if ( !m_pFile->at( addr + m_iOtherTab ) ) {
+        printf( "---------readOtherFileLib: seek error----\n" );
+        return false;
+    }
+    char type;
+    if ( m_pFile->readBlock( &type, 1 ) != 1 ) {
+        printf( "---------readOtherFileLib: read error----\n" );
+        return false;
+    }
+    char *buf = new char[4];
+    if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+        if ( buf )
+            delete[] buf;
+        return false;
+    }
+    int length = convertCharToInt( buf, 4 );
+    if ( buf )
+        delete[] buf;
+    if ( length > MAX_ADDR )
+        return false;
+    int start = m_pFile->at();
+    int n = length;
+    if ( n >= 0x200 )
+        n = 0x200;
+    buf = new char[n];
+    if ( !buf )
+        return false;
+    if ( m_pFile->readBlock( buf, n ) != n || ( type != 4 && type != 13 ) ) {
+        delete[] buf;
+        return false;
+    }
+    for ( int i = 0; i < n; i++ ) {
+        if ( buf[i] == 0 ) {
+            pos = i + start + 1;
+            size = length - i - 1;
+            printf( "swf or avi info:%d   %d \n", pos, size );
+            break;
+        }
+    }
+    delete[] buf;
+    return true;
 }
 
 // ---- texts

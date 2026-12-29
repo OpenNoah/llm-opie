@@ -98,9 +98,7 @@ void NSSSearchFileDialog::initUI()
     QPalette pal( m_pLabel->palette() );
     pal.setColor( QColorGroup::Foreground, white );
     m_pLabel->setPalette( pal );
-    QPixmap normal( QString( getenv( "OPIEDIR" ) ) + "/pics/public/control/msgdlg_bt0.png" );
-    QPixmap hit( QString( getenv( "OPIEDIR" ) ) + "/pics/public/control/msgdlg_bt1.png" );
-    NSSPushButton *cancel = new NSSPushButton( normal, hit, this );
+    NSSPushButton *cancel = new NSSPushButton( QPixmap( QString( getenv( "OPIEDIR" ) ) + "/pics/public/control/msgdlg_bt0.png" ), QPixmap( QString( getenv( "OPIEDIR" ) ) + "/pics/public/control/msgdlg_bt1.png" ), this );
     connect( cancel, SIGNAL( clicked() ), this, SLOT( closeWin() ) );
     cancel->setText( tr( "取消" ) );
     cancel->setTextColor( white );

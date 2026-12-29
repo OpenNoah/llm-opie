@@ -264,7 +264,7 @@ void NSSMultiListDlg::loadData( MLTagsContent *content, int index )
                                         int count = dir->m_iCourseCount;
                                         for ( int n = 0; n < count; n++ ) {
                                             MLLearningContent *item = new MLLearningContent;
-                                            item->name = m_pDriver->m_strName;
+                                            item->name = m_pDriver->getName();
                                             item->addr = QString::number( dir->getCourseAddr( n ) );
                                             item->type = NSSLearningWidget::GUIDE;
                                             item->path = m_pDriver->getIndexPwd();
@@ -329,7 +329,7 @@ void NSSMultiListDlg::loadData( MLTagsContent *content, int index )
                             int count = dir->m_iCourseCount;
                             for ( int n = 0; n < count; n++ ) {
                                 MLLearningContent *item = new MLLearningContent;
-                                item->name = m_pDriver->m_strName;
+                                item->name = m_pDriver->getName();
                                 item->addr = QString::number( dir->getCourseAddr( n ) );
                                 item->type = NSSLearningWidget::GUIDE;
                                 item->path = m_pDriver->getIndexPwd();

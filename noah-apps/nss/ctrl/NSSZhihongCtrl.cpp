@@ -183,9 +183,7 @@ void NSSZhihongCtrl::viewportMouseReleaseEvent( QMouseEvent *e )
                 QPainter p( &m_pencil );
                 p.setPen( m_pen );
                 p.setBrush( m_brush );
-                QPoint from = viewportToContents( m_start );
-                QPoint to = viewportToContents( m_end );
-                QPointArray points = getRect( from, to, 16 );
+                QPointArray points = getRect( viewportToContents( m_start ), viewportToContents( m_end ), 16 );
                 p.drawPolygon( points, true );
                 p.end();
                 m_saved = m_pencil;
@@ -203,9 +201,7 @@ void NSSZhihongCtrl::viewportMouseReleaseEvent( QMouseEvent *e )
                 if ( !m_pencil.isNull() ) {
                     QPainter p( &m_pencil );
                     p.setPen( m_linePen );
-                    QPoint from = viewportToContents( m_start );
-                    QPoint to = viewportToContents( m_end );
-                    p.drawLine( from, to );
+                    p.drawLine( viewportToContents( m_start ), viewportToContents( m_end ) );
                     p.end();
                     QPoint pos = viewportToContents( r.topLeft() );
                     bitBlt( &m_saved, pos.x(), pos.y(), &m_pencil, pos.x(), pos.y(), r.width(), r.height() );
@@ -248,9 +244,7 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
             QPainter p( &m_pencil );
             p.setPen( m_pen );
             p.setBrush( m_brush );
-            QPoint from = viewportToContents( m_start );
-            QPoint to = viewportToContents( m_end );
-            QPointArray points = getRect( from, to, 16 );
+            QPointArray points = getRect( viewportToContents( m_start ), viewportToContents( m_end ), 16 );
             p.drawPolygon( points, true );
             p.end();
             QRect r( m_start, m_end );
@@ -295,9 +289,7 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
             if ( !m_pencil.isNull() ) {
                 QPainter p( &m_pencil );
                 p.setPen( m_linePen );
-                QPoint from = viewportToContents( m_start );
-                QPoint to = viewportToContents( m_end );
-                p.drawLine( from, to );
+                p.drawLine( viewportToContents( m_start ), viewportToContents( m_end ) );
                 p.end();
                 QPoint pos = viewportToContents( r.topLeft() );
                 bitBlt( &m_saved, pos.x(), pos.y(), &m_pencil, pos.x(), pos.y(), r.width(), r.height() );

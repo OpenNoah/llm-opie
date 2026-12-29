@@ -4,6 +4,29 @@
 #include "NSSThemeHandle.h"
 #include "mycdqlabel.h"
 
+void NSSLineBase::setUserAnswer( const QString &answer )
+{
+    m_userAnswer = answer;
+    QStringList list = QStringList::split( ";", answer );
+    m_pLines->setAnswerLine( list );
+}
+
+void NSSLineBase::setAnswer()
+{
+    m_userAnswer = "";
+    QStringList list = m_pLines->getAnswerList();
+    m_userAnswer = list.join( ";" );
+    NSSExerciseBase::saveAnswerFile();
+}
+
+void NSSLineBase::setContent( void *data )
+{
+    STLineTest *test = (STLineTest *)data;
+    QString title = test->title;
+    m_pTitle->setText( tr( title.latin1() ) );
+    m_pLines->setContent( test );
+}
+
 NSSLineBase::NSSLineBase( int type, QWidget *parent )
     : NSSExerciseBase( parent )
 {
@@ -32,29 +55,6 @@ void NSSLineBase::initUI()
     layout->addSpacing( 10 );
     layout->addWidget( m_pLines );
     connect( m_pLines, SIGNAL( lineClicked() ), this, SLOT( setAnswer() ) );
-}
-
-void NSSLineBase::setContent( void *data )
-{
-    STLineTest *test = (STLineTest *)data;
-    QString title = test->title;
-    m_pTitle->setText( tr( title.latin1() ) );
-    m_pLines->setContent( test );
-}
-
-void NSSLineBase::setAnswer()
-{
-    m_userAnswer = "";
-    QStringList list = m_pLines->getAnswerList();
-    m_userAnswer = list.join( ";" );
-    NSSExerciseBase::saveAnswerFile();
-}
-
-void NSSLineBase::setUserAnswer( const QString &answer )
-{
-    m_userAnswer = answer;
-    QStringList list = QStringList::split( ";", answer );
-    m_pLines->setAnswerLine( list );
 }
 
 int NSSLineBase::calculateScore()

@@ -29,7 +29,7 @@ struct MLLearningContent
 
     int     type;       // NSSLearningWidget::Type
     QString path;       // in the directories of the package, by numbers
-    QString labFile;    // argument for the laboratory programs
+    QString labFile;    // argument for the laboratory programs; for a text the name of its section
     QString addr;       // number of the file in the package
     QString name;
     QString describe;

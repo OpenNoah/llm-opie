@@ -499,7 +499,7 @@ QString NSSPublic::string2img( QString text, QString dir, int type )
     CREATEDIR( dir );
     static QMap<QString, QString> supMap;
     static QMap<QString, QString> subMap;
-    QString name = QString::null;
+    QString name;
     QMap<QString, QString> *map = type == 0 ? &subMap : &supMap;
     if ( map->contains( text ) && QFile::exists( QObject::tr( ( *map )[text].latin1() ) ) )
         name = ( *map )[text];
@@ -556,7 +556,7 @@ QString NSSPublic::string2img( QString text, QString dir, int type )
     } else
         path = name;
     pm.save( path, "PNG" );
-    ( *map )[text] = path;
+    map->insert( text, path );
     QString img( "<img src = \"" );
     img = img + path + "\" />";
     img += br;

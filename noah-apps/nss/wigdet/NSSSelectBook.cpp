@@ -151,8 +151,8 @@ void NSSSelectBook::addTags()
 // are looked for.
 void NSSSelectBook::ReAddTags( const QStringList &dirs, bool subDirs, bool search )
 {
-    m_files.clear();
     QStringList files;
+    m_files.clear();
     Config config( "nssconfig" );
     config.setGroup( "SEARCHFILES" );
     files = config.readListEntry( QString::number( m_subject ), ',' );

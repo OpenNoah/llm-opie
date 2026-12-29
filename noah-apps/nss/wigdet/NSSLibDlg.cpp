@@ -98,8 +98,7 @@ void NSSLibDlg::initChapter()
                 row->setSpacing( 5 );
                 layout->addLayout( row );
                 section->hide();
-                QString path = "/" + QString::number( i ) + "/";
-                QString key = path + QString::number( m_pDriver->getOriginIndex( m_sectionNames.at( first + j ) ) );
+                QString key = "/" + QString::number( i ) + "/" + QString::number( m_pDriver->getOriginIndex( m_sectionNames.at( first + j ) ) );
                 NSSMedalDom medals;
                 NSSMedal medal = medals.getMedalItem( m_bookId, key );
                 section->setShowFlag( 0 );
@@ -325,10 +324,7 @@ void NSSLibDlg::changeBook()
 void NSSLibDlg::addIntegral( int minutes, int integral )
 {
     if ( minutes > 0 ) {
-        {
-            NSSCalendarDom calendar( QString( NSS_SETTINGS ) + "/calendar.cax" );
-            calendar.addTime( minutes );
-        }
+        NSSCalendarDom( QString( NSS_SETTINGS ) + "/calendar.cax" ).addTime( minutes );
         int type;
         if ( m_kind == "6" )
             type = 9;
@@ -342,10 +338,7 @@ void NSSLibDlg::addIntegral( int minutes, int integral )
             type = 11;
         else
             type = 6;
-        {
-            NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integrals.addTimeAddIntegral( minutes, minutes + integral, type, integral );
-        }
+        NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes + integral, type, integral );
         if ( m_pDriver && minutes >= 3 ) {
             NSSMedalDom medal;
             QString path = "/" + QString::number( m_chapter ) + "/" + QString::number( m_section );
@@ -354,8 +347,7 @@ void NSSLibDlg::addIntegral( int minutes, int integral )
         }
     }
     else if ( integral > 0 ) {
-        NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-        integrals.addTimeAddIntegral( minutes, minutes + integral, 6, integral );
+        NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes + integral, 6, integral );
     }
     if ( minutes + integral > 0 ) {
         RZCalendarContent item;
@@ -363,8 +355,7 @@ void NSSLibDlg::addIntegral( int minutes, int integral )
         item.path = m_key;
         item.showType = m_kind;
         item.showContent = m_text;
-        NSSCalendarDom calendar( QString( NSS_SETTINGS ) + "/calendar.cax" );
-        calendar.addCalendarItem( item );
+        NSSCalendarDom( QString( NSS_SETTINGS ) + "/calendar.cax" ).addCalendarItem( item );
     }
 }
 
@@ -520,12 +511,10 @@ void NSSLibDlg::interOtherUI( int sign, int )
                 m_result.type = 8;
             else
                 m_result.type = 7;
-            NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integrals.addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
         }
         else {
-            NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integrals.addTimeAddIntegral( minutes, minutes, 7, 0 );
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
         }
         m_bBusy = false;
         break;
@@ -659,12 +648,10 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
                 m_result.type = 8;
             else
                 m_result.type = 7;
-            NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integrals.addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
         }
         else {
-            NSSCalendarDom integrals( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integrals.addTimeAddIntegral( minutes, minutes, 7, 0 );
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
         }
     }
     else if ( sign == 0x80 ) {

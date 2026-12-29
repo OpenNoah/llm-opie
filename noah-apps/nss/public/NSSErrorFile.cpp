@@ -136,18 +136,15 @@ void NSSErrorFile::closefile()
         m_changed = true;
         m_length = length;
     }
-    if ( !m_changed ) {
-        fclose( m_fp );
-        m_fp = 0;
-        return;
+    if ( m_changed ) {
+        fseek( m_fp, 15, SEEK_SET );
+        fwrite( &m_length, 1, 4, m_fp );
+        fseek( m_fp, 23, SEEK_SET );
+        fwrite( &m_count, 1, 4, m_fp );
+        fwrite( &m_first, 1, 4, m_fp );
+        fwrite( &m_last, 1, 4, m_fp );
+        fflush( m_fp );
     }
-    fseek( m_fp, 15, SEEK_SET );
-    fwrite( &m_length, 1, 4, m_fp );
-    fseek( m_fp, 23, SEEK_SET );
-    fwrite( &m_count, 1, 4, m_fp );
-    fwrite( &m_first, 1, 4, m_fp );
-    fwrite( &m_last, 1, 4, m_fp );
-    fflush( m_fp );
     fclose( m_fp );
     m_fp = 0;
 }

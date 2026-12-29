@@ -190,6 +190,7 @@ public:
     int subject() const { return m_iSubject; }
     int bookId() const { return m_iBookId; }
     QString getFile() const { return m_strFile; }
+    QString getName() const { return m_strName; }
     QString getPwd() const { return m_strPath; }
     QString getIndexPwd() const { return m_strIndexPath; }
     QString getOtherFile() const { return m_strOtherFile; }

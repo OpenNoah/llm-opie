@@ -9,33 +9,6 @@
 #include "NSSThemeHandle.h"
 #include "mycdqlabel.h"
 
-NSSSingleSubject::NSSSingleSubject( QWidget *parent )
-    : NSSExerciseBase( parent )
-{
-    m_selected = -1;
-    m_labelState = 3;
-    m_mode = 0;
-    m_pAnswer = 0;
-    connect( this, SIGNAL( stateChanged(int) ), this, SLOT( setLabelState(int) ) );
-    initUI();
-}
-
-NSSSingleSubject::~NSSSingleSubject()
-{
-}
-
-void NSSSingleSubject::initUI()
-{
-    m_pTitle = new MyCDQLabel( m_pContent );
-    m_pTitle->setBackgroundColor( white );
-    m_pGroup = new QButtonGroup( m_pContent );
-    m_pGroup->setFrameStyle( QFrame::NoFrame );
-    QVBoxLayout *layout = new QVBoxLayout( m_pContent );
-    layout->addWidget( m_pTitle );
-    layout->addWidget( m_pGroup );
-    connect( m_pGroup, SIGNAL( clicked(int) ), this, SLOT( groupClicked(int) ) );
-}
-
 void NSSSingleSubject::setContent( void *data )
 {
     if ( !data )
@@ -115,6 +88,16 @@ void NSSSingleSubject::setRadioBtnText( const QStringList &list )
     m_pGroup->setBackgroundColor( white );
 }
 
+int NSSSingleSubject::calculateScore()
+{
+    if ( m_userAnswer.length() != 0 && strcmp( m_userAnswer.latin1(), m_parseAnswer.stripWhiteSpace().latin1() ) == 0 ) {
+        m_labelState = RIGHT;
+        return m_fullScore;
+    }
+    m_labelState = WRONG;
+    return 0;
+}
+
 void NSSSingleSubject::groupClicked( int id )
 {
     m_selected = id;
@@ -122,12 +105,6 @@ void NSSSingleSubject::groupClicked( int id )
     setAnswerText( answer );
     m_userAnswer = answer;
     NSSExerciseBase::saveAnswerFile();
-}
-
-void NSSSingleSubject::setAnswerText( QString text )
-{
-    if ( m_pAnswer )
-        m_pAnswer->setText( text );
 }
 
 void NSSSingleSubject::setUserAnswer( const QString &answer )
@@ -183,14 +160,38 @@ QString NSSSingleSubject::selected() const
     return text;
 }
 
-int NSSSingleSubject::calculateScore()
+NSSSingleSubject::NSSSingleSubject( QWidget *parent )
+    : NSSExerciseBase( parent )
 {
-    if ( m_userAnswer.length() != 0 && strcmp( m_userAnswer.latin1(), m_parseAnswer.stripWhiteSpace().latin1() ) == 0 ) {
-        m_labelState = RIGHT;
-        return m_fullScore;
-    }
-    m_labelState = WRONG;
-    return 0;
+    m_selected = -1;
+    m_labelState = 3;
+    m_mode = 0;
+    m_pAnswer = 0;
+    connect( this, SIGNAL( stateChanged(int) ), this, SLOT( setLabelState(int) ) );
+    initUI();
+}
+
+NSSSingleSubject::~NSSSingleSubject()
+{
+}
+
+void NSSSingleSubject::initUI()
+{
+    m_pTitle = new MyCDQLabel( m_pContent );
+    m_pTitle->setBackgroundColor( white );
+    m_pGroup = new QButtonGroup( m_pContent );
+    m_pGroup->setFrameStyle( QFrame::NoFrame );
+    QVBoxLayout *layout = new QVBoxLayout( m_pContent );
+    layout->addWidget( m_pTitle );
+    layout->addWidget( m_pGroup );
+    connect( m_pGroup, SIGNAL( clicked(int) ), this, SLOT( groupClicked(int) ) );
+}
+
+void NSSSingleSubject::setExamEnabled( bool on )
+{
+    int n = m_pGroup->count();
+    for ( int i = 0; i < n; i++ )
+        m_pGroup->find( i )->setEnabled( on );
 }
 
 void NSSSingleSubject::setLabelState( int state )
@@ -199,9 +200,8 @@ void NSSSingleSubject::setLabelState( int state )
         m_pAnswer->setLabelState( m_labelState );
 }
 
-void NSSSingleSubject::setExamEnabled( bool on )
+void NSSSingleSubject::setAnswerText( QString text )
 {
-    int n = m_pGroup->count();
-    for ( int i = 0; i < n; i++ )
-        m_pGroup->find( i )->setEnabled( on );
+    if ( m_pAnswer )
+        m_pAnswer->setText( text );
 }
