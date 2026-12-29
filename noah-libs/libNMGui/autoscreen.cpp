@@ -51,14 +51,12 @@ AutoScreen::~AutoScreen()
     ttsfunc_dlclose();
 }
 
-/* Not identical: the vendor has the function's end twice. */
 bool ttsfunc_dlclose()
 {
     if ( !s_tts.lib )
         return TRUE;
     if ( dlclose( s_tts.lib ) == 0 ) {
-        s_tts.getCurrentState = 0;
-        s_tts.lib = 0;
+        memset( &s_tts, 0, sizeof( s_tts ) );
         return TRUE;
     }
     return FALSE;

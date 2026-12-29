@@ -388,8 +388,9 @@ void NMIME_LianXiangImeApp( unsigned short ch, char *key, char *cands )
 #endif
         strcpy( key, (char *)s_input );
         strcpy( cands, buf );
-    } else if ( state != 0 && state <= 3 ) {
-        NMIME_InitAllBuff();
+    } else if ( state != 0 ) {
+        if ( state <= 3 )
+            NMIME_InitAllBuff();
     }
 }
 

@@ -685,7 +685,7 @@ void RCBButton::drawButton( QPainter *p )
     int hm = rect().bottom() - rect().top();
     int a = wm - 3;
     int b = hm - 3;
-    for (;;) {
+    while ( i < n ) {
         p->moveTo( j, i );
         p->lineTo( a, i );
         p->lineTo( wm, j );
@@ -698,12 +698,12 @@ void RCBButton::drawButton( QPainter *p )
         i++;
         wm--;
         hm--;
-        if ( n <= i )
-            break;
-        p->drawLine( i, j, j, i );
-        p->drawLine( i, b, j, hm );
-        p->drawLine( a, i, wm, j );
-        p->drawLine( a, hm, wm, b );
+        if ( i < n ) {
+            p->drawLine( i, j, j, i );
+            p->drawLine( i, b, j, hm );
+            p->drawLine( a, i, wm, j );
+            p->drawLine( a, hm, wm, b );
+        }
         j++;
         a--;
         b--;

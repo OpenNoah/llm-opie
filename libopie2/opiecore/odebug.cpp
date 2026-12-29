@@ -146,7 +146,7 @@ void DebugBackend::debug(unsigned short level, unsigned int, const QString& data
     //QString areaName = (oApp) ? oApp->appName() : "<unknown>";
     QString areaName;
     if ( oApp ) areaName = oApp->appName();
-    else areaName = "<unknown>";
+    else areaName = "";         // np1501 vendor: empty, not "<unknown>"
 
     // np1501 vendor: always to stderr, and then to the place that is set
     debugShel( areaName, data );

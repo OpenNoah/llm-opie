@@ -197,7 +197,7 @@ void ComposeMail::addAttachment()
                 return;
             }
         }
-        while ( it != NULL ) {
+        for ( ; it != NULL; it = (AttachViewItem *) it->nextSibling() ) {
             if ( lnk.file().compare( it->getAttachment()->getDocLnk().file() ) == 0 )
                 return;
             QFileInfo fileInfo( it->getAttachment()->getDocLnk().file() );
@@ -207,7 +207,6 @@ void ComposeMail::addAttachment()
                                   tr( "Yes" ), QString::null, 0, 1 );
                 return;
             }
-            it = (AttachViewItem *) it->nextSibling();
         }
             Attachment *att = new Attachment( lnk );
             (void) new AttachViewItem( attList, att );
