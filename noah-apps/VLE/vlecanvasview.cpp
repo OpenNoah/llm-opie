@@ -226,9 +226,6 @@ void VLECanvasView::initUI()
     new_all_data();
     bitmap_path = PICS_PATH + "obj/";
     show_sign = 0;
-#ifdef NOAH_HOST_PORT
-    m_pressed = 0;      /* vendor: unset until the first press, procTiming() reads it */
-#endif
     QFont f = font();
     f.setPointSize(12);
     setFont(f);
