@@ -54,6 +54,12 @@ QString noahUnpackBase( const QString &base );
  * build of the program.  @after: arguments behind the file's name, with
  * blanks between them. */
 bool noahLaunch( const QString &exec, const QString &file, const QString &after = QString::null );
+/* The same with a list of arguments (they may have blanks), and with the
+ * process's number for noahRunning(); 0 if there is no native build (the
+ * popup says so) or it did not start. */
+long noahStart( const QString &exec, const QStringList &args );
+/* Whether a program started by noahStart() still runs. */
+bool noahRunning( long pid );
 class QWidget;
 /* A message in place of something dangerous that is not compiled in: what it
  * @does on the device and @why it is not done here. */

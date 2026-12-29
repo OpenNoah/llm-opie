@@ -7,6 +7,7 @@
 #include <qpixmap.h>
 #include <qsize.h>
 #include <qstring.h>
+#include <qstringlist.h>
 
 class QWidget;
 class NSSDriver;
@@ -80,6 +81,18 @@ public:
 
     static int PubIntoType;
 };
+
+#ifdef NOAH_HOST_ROOTFS
+// Host builds: programs are started as children (one at a time) and asked for.
+// The arguments are GBK bytes, one per QChar.
+#define NSS_FIRST_LOOK 500
+bool nssStart( const QString &program, const QStringList &args );
+bool nssRunning();
+// A file that cannot be read is kept as <name>.bad, the vendor deletes it.
+void nssKeepBad( const QString &name );
+#else
+#define NSS_FIRST_LOOK 5000
+#endif
 
 void checkDisk();
 int checkDiskSize( const QString &path, int size );

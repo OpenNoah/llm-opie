@@ -25,6 +25,9 @@
 #include <qpe/applnk.h>
 #include <qpe/global.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahfileops.h>       // host builds
+#include <qpe/noahpage.h>
+#include <qpe/noahrootfs.h>         // NOAH_PATH_C
 #include "NSSDriver.h"
 #include "NSSPublic.h"
 #include "NSSThemeHandle.h"
@@ -92,6 +95,17 @@ int checkDiskSize( const QString &path, int size )
 QPixmap NSSPublic::catchScreen( int x, int y, int w, int h )
 {
     QPixmap pm;
+#ifdef NOAH_HOST_PORT
+    // host: what the window below shows there; the screen is not ours
+    if ( QWidget *page = noahPageOf( 0 ) ) {
+        const QPoint o = page->mapToGlobal( QPoint( 0, 0 ) );
+        pm = QPixmap( w, h );
+        pm.fill( Qt::white );
+        const QPixmap all = QPixmap::grabWidget( page );
+        bitBlt( &pm, o.x() - x, o.y() - y, &all );
+        return pm;
+    }
+#endif
     if ( qt_screen ) {
         QImage img( qt_screen->base(), qt_screen->width(), qt_screen->height(), qt_screen->depth(), 0, 0,
                     QImage::LittleEndian );
@@ -160,6 +174,34 @@ NSSExerciseBase *NSSPublic::CreateExerciseByID( int type, QWidget *parent, bool 
     return widget;
 }
 
+#ifdef NOAH_HOST_ROOTFS
+static long s_program = 0;
+
+bool nssStart( const QString &program, const QStringList &args )
+{
+    QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
+    QStringList list;
+    for ( QStringList::ConstIterator it = args.begin(); it != args.end(); ++it )
+        list.append( gbk->toUnicode( ( *it ).latin1() ) );
+    s_program = noahStart( program, list );
+    return s_program != 0;
+}
+
+bool nssRunning()
+{
+    if ( s_program && !noahRunning( s_program ) )
+        s_program = 0;
+    return s_program != 0;
+}
+
+void nssKeepBad( const QString &name )
+{
+    const QString file = QObject::tr( name.latin1() );
+    noahRename( file, file + ".bad" );
+}
+#endif
+
+#ifndef NOAH_HOST_ROOTFS    // host: nssStart()
 // RE: not called.
 void NSSPublic::execute( const QString &app, const QString &arg, bool wait )
 {
@@ -219,6 +261,8 @@ void NSSPublic::execute( const QString &app, bool wait, const char *arg, ... )
         ::wait( 0 );
 }
 
+#endif
+
 // RE: not called.
 int getDiskFreeSize( const char *path )
 {
@@ -230,12 +274,12 @@ int getDiskFreeSize( const char *path )
     else if ( info.isFile() ) {
         dir = info.dirPath( true );
         struct stat st;
-        if ( stat( path, &st ) == 0 )
+        if ( stat( NOAH_PATH_C( path ), &st ) == 0 )
             size = st.st_blocks * st.st_blksize - st.st_size;
     } else
         return size;
     struct statfs fs;
-    if ( statfs( path, &fs ) == 0 )
+    if ( statfs( NOAH_PATH_C( path ), &fs ) == 0 )
         size += fs.f_bfree * fs.f_bsize;
     else {
         NSSLOG( 706, ( strerror( errno ) ) )
@@ -249,6 +293,22 @@ QString NSSPublic::getAVXfFileNameById( const QString &id )
 {
     QTime time;
     time.start();
+#ifdef NOAH_HOST_ROOTFS
+    const char *dirs[3] = { "/mnt/UsrDisk/视频", "/mnt/UsrDisk/九科同步", "/mnt/mmc" };
+    for ( int i = 0; i < 3; i++ ) {
+        const QStringList files = noahFind( QObject::tr( dirs[i] ), "*.[aA][vV]?" );
+        for ( QStringList::ConstIterator it = files.begin(); it != files.end(); ++it ) {
+            QFile file( *it );
+            char buf[256] = "";
+            if ( !QFileInfo( *it ).isFile() || !file.open( IO_ReadOnly ) || !file.at( 12 ) || file.readBlock( buf, 255 ) <= 0 )
+                continue;
+            buf[255] = 0;
+            if ( id == QString( buf ) )
+                return QString( QTextCodec::codecForName( "GBK" )->fromUnicode( *it ) );
+        }
+    }
+    return QString::null;
+#else
     QStringList cmds;
     cmds.append( QString( "find %1  -type f  -iname \"*.av?\" " ).arg( QString( "/mnt/UsrDisk/视频" ) ) );
     cmds.append( QString( "find %1  -type f  -iname \"*.av?\" " ).arg( QString( "/mnt/UsrDisk/九科同步" ) ) );
@@ -296,6 +356,7 @@ QString NSSPublic::getAVXfFileNameById( const QString &id )
     }
     printf( "--------search time:%dms----------\n", time.elapsed() );
     return name;
+#endif
 }
 
 // The text, cut and with three points at the end if it is wider than width.
@@ -341,6 +402,9 @@ QString NSSPublic::getSubjectPixmapFileName( const QString &file )
 // The directory with all above it.
 bool CREATEDIR( const QString &dir )
 {
+#ifdef NOAH_HOST_ROOTFS
+    return noahMakeDirs( QObject::tr( dir.latin1() ) ) == 0;
+#else
     if ( QFileInfo( QObject::tr( dir.latin1() ) ).exists()
          && ( QFileInfo( QObject::tr( dir.latin1() ) ).isDir() || QFileInfo( QObject::tr( dir.latin1() ) ).isSymLink() ) )
         return true;
@@ -366,12 +430,20 @@ bool CREATEDIR( const QString &dir )
         path += QString( "/" );
     }
     return true;
+#endif
 }
 
 // Deletes a file, or a directory with all in it.
 void DELETEDIR( QString dir )
 {
     QFileInfo info( QObject::tr( dir.latin1() ) );
+#ifdef NOAH_HOST_ROOTFS
+    if ( !info.exists() )
+        return;
+    while ( dir.right( 1 ) == "/" )
+        dir.truncate( dir.length() - 1 );
+    noahRemove( QObject::tr( dir.latin1() ) );
+#else
     if ( info.exists() ) {
         if ( info.isDir() ) {
             QDir d( dir );
@@ -399,6 +471,7 @@ void DELETEDIR( QString dir )
         } else
             NSSLOG( 1010, ( "do not know file type  : %s", dir.latin1() ) )
     }
+#endif
 }
 
 // RE: not called.
@@ -419,6 +492,25 @@ void NSSPublic::runApplication( const char *app, int n, const char *arg, ... )
 void NSSPublic::runDesktop( const char *desktop, int n, const char *arg, ... )
 {
     va_list ap;
+#ifdef NOAH_HOST_ROOTFS
+    // Vendor bug: this firmware's laboratories have other .desktop files, so
+    // nothing was started.
+    QString program;
+    if ( strstr( desktop, "00VLP" ) )
+        program = "VLP";
+    else if ( strstr( desktop, "01VLC" ) )
+        program = "VLC";
+    else
+        program = AppLnk( QPEApplication::qpeDir() + desktop ).exec();
+    QStringList args;
+    va_start( ap, arg );
+    for ( int i = 0; arg != 0 && i < n && i < 4; i++ ) {
+        args.append( arg );
+        arg = va_arg( ap, const char * );
+    }
+    va_end( ap );
+    nssStart( program, args );
+#else
     AppLnk app( QPEApplication::qpeDir() + desktop );
     if ( app.isValid() ) {
         Global::terminate( &app );
@@ -431,8 +523,20 @@ void NSSPublic::runDesktop( const char *desktop, int n, const char *arg, ... )
         va_end( ap );
         Global::xxExecute( cmd );
     }
+#endif
 }
 
+#ifdef NOAH_HOST_ROOTFS
+bool NSSPublic::program_exists( const QString & )
+{
+    return nssRunning();
+}
+
+bool NSSPublic::program_exists_1( const QString & )
+{
+    return nssRunning();
+}
+#else
 // Whether the program of a .desktop file runs.
 bool NSSPublic::program_exists( const QString &desktop )
 {
@@ -473,6 +577,7 @@ bool NSSPublic::program_exists_1( const QString &name )
     pclose( fp );
     return ret;
 }
+#endif
 
 // The addresses between two 0x11 become pictures.
 QString NSSPublic::dealwithImg( NSSDriver *driver, QString text, const QString &dir )
@@ -610,6 +715,13 @@ QString getTempFileName( const QString &dir )
         name = dir + "nssXXXXXX";
     else
         name = dir + "/" + "nssXXXXXX";
+#ifdef NOAH_HOST_ROOTFS
+    static int number = 0;
+    do
+        name = name.left( name.length() - 6 ) + QString().sprintf( "%06x", ++number & 0xffffff );
+    while ( QFile::exists( QObject::tr( name.latin1() ) ) );
+    return name;
+#else
     char *buf = new char[strlen( name.latin1() ) + 1];
     strcpy( buf, name.latin1() );
     int fd = mkstemp( buf );
@@ -625,6 +737,7 @@ QString getTempFileName( const QString &dir )
     if ( buf )
         delete[] buf;
     return name;
+#endif
 }
 
 // Large pictures of a text become small ones that open a window when touched.

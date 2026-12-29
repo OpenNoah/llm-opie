@@ -15,6 +15,7 @@
 #include <qregexp.h>
 #include <qtextcodec.h>
 #include <bookdecode.h>
+#include <qpe/noahrootfs.h>         // NOAH_PATH_C
 #include "NSSDriver.h"
 #include "NSSPublic.h"
 
@@ -1128,13 +1129,21 @@ void NSSDriver::clearNSSWordList()
 
 void NSSDriver::delWordSportFile()
 {
+#ifdef NOAH_HOST_ROOTFS
+    DELETEDIR( QString( NSS_TMP_DIR ) + NSS_WORD_DIR );
+#else
     system( ( "rm -rf " + ( QString( NSS_TMP_DIR ) + NSS_WORD_DIR ) ).latin1() );
+#endif
 }
 
 // RE: not called.
 void NSSDriver::delTmpFile()
 {
+#ifdef NOAH_HOST_ROOTFS
+    DELETEDIR( NSS_TMP_DIR );
+#else
     system( ( "rm -rf " + QString( NSS_TMP_DIR ) ).latin1() );
+#endif
 }
 
 // The sound of a word.
@@ -1162,7 +1171,7 @@ int NSSDriver::setReadSound( QString &file, int addr )
     if ( name.length() == 0 )
         return false;
     name += QString( ".mp3" );
-    FILE *fp = fopen( name.latin1(), "wb" );
+    FILE *fp = fopen( NOAH_PATH_C( name.latin1() ), "wb" );
     if ( !fp ) {
         printf( "----------create mp3 file error-----\n" );
         return false;
@@ -1211,7 +1220,7 @@ int NSSDriver::setReadPicture( QString &file, int addr )
     if ( name.length() == 0 )
         return false;
     name += QString( ".gif" );
-    FILE *fp = fopen( name.latin1(), "wb" );
+    FILE *fp = fopen( NOAH_PATH_C( name.latin1() ), "wb" );
     if ( !fp ) {
         printf( "----------create gif file error-----\n" );
         return false;
@@ -1800,7 +1809,7 @@ bool NSSDriver::readOtherName( int addr, const QString &dir )
     if ( name.length() == 0 )
         return false;
     ADD_EXTENSION( name, type )
-    FILE *fp = fopen( name.latin1(), "wb" );
+    FILE *fp = fopen( NOAH_PATH_C( name.latin1() ), "wb" );
     if ( !fp ) {
         printf( "----------create file error-----\n" );
         return false;
@@ -1844,7 +1853,7 @@ bool NSSDriver::readOtherFileNwf( const QString &file, int addr )
     int size = convertCharToInt( buf, 4 );
     if ( buf )
         delete[] buf;
-    FILE *fp = fopen( file.latin1(), "wb" );
+    FILE *fp = fopen( NOAH_PATH_C( file.latin1() ), "wb" );
     if ( !fp ) {
         printf( "----------create file error-----\n" );
         return false;
@@ -1908,7 +1917,7 @@ bool NSSDriver::readOtherFileLib( int addr, const QString &dir )
     if ( name.length() == 0 )
         return false;
     ADD_EXTENSION( name, type )
-    FILE *fp = fopen( name.latin1(), "wb" );
+    FILE *fp = fopen( NOAH_PATH_C( name.latin1() ), "wb" );
     m_iOtherPos = m_pFile->at();
     if ( fp ) {
         char *data = new char[size];

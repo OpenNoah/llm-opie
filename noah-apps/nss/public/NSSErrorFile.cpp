@@ -1,8 +1,10 @@
 // The error book and the favourites: files of fixed records.
 #include <iostream>
 #include <qfileinfo.h>
+#include <qfile.h>
 #include <qobject.h>
 #include <qtextcodec.h>
+#include <qpe/noahrootfs.h>         // NOAH_PATH_C
 #include "NSSErrorFile.h"
 #include "NSSPublic.h"
 #include "NSSDriver.h"
@@ -58,11 +60,16 @@ bool NSSErrorFile::open( const QString &name, FILETYPE type )
     QTextCodec *codec = QTextCodec::codecForName( "GBK" );
     CREATEDIR( codec->fromUnicode( QFileInfo( QObject::tr( name.latin1() ) ).dirPath( TRUE ) ) );
 
-    FILE *fp = fopen( name.latin1(), "rb+" );
+    FILE *fp = fopen( NOAH_PATH_C( name.latin1() ), "rb+" );
     if ( !fp ) {
         NSSLOG( 0x93, ( "open file %s failed \n", name.latin1() ) );
+#ifdef NOAH_HOST_ROOTFS
+        if ( QFile::exists( QObject::tr( name.latin1() ) ) )
+            nssKeepBad( name );
+#else
         remove( name.latin1() );
-        fp = fopen( name.latin1(), "wb+" );
+#endif
+        fp = fopen( NOAH_PATH_C( name.latin1() ), "wb+" );
         if ( !fp ) {
             perror( "create file " );
             NSSLOG( 0x9d, ( "create file %s failed \n", name.latin1() ) );
@@ -84,12 +91,20 @@ bool NSSErrorFile::open( const QString &name, FILETYPE type )
         if ( strcmp( logo, "ERRORBOOK" ) != 0 ) {
             fclose( fp );
             NSSLOG( 0xb0, ( "create file %s failed  : Logo error \n", name.latin1() ) );
+#ifdef NOAH_HOST_ROOTFS     // host: else the book stays unusable
+            nssKeepBad( name );
+            return open( name, type );
+#endif
             return false;
         }
     } else if ( type == FAVORITES ) {
         if ( strcmp( logo, "FAVORITES" ) != 0 ) {
             fclose( fp );
             NSSLOG( 0xb8, ( "create file %s failed : Logo error  \n", name.latin1() ) );
+#ifdef NOAH_HOST_ROOTFS
+            nssKeepBad( name );
+            return open( name, type );
+#endif
             return false;
         }
     }
@@ -97,6 +112,11 @@ bool NSSErrorFile::open( const QString &name, FILETYPE type )
     if ( length != m_length ) {
         fclose( fp );
         NSSLOG( 0xc1, ( "create file %s failed : filelen error \n", name.latin1() ) );
+#ifdef NOAH_HOST_ROOTFS
+        initData();
+        nssKeepBad( name );
+        return open( name, type );
+#endif
         return false;
     }
     fseek( fp, 4, SEEK_CUR );
@@ -115,8 +135,8 @@ int NSSErrorFile::reset()
         return FileNotOpen;
     initData();
     closefile();
-    remove( m_name.latin1() );
-    m_fp = fopen( m_name.latin1(), "wb+" );
+    remove( NOAH_PATH_C( m_name.latin1() ) );
+    m_fp = fopen( NOAH_PATH_C( m_name.latin1() ), "wb+" );
     if ( !m_fp ) {
         perror( "create file " );
         return FileNoCreate;
@@ -275,8 +295,17 @@ void NSSErrorFile::writeItem( ErrorSubject item, int pos )
     rec.next = -1;
     rec.valid = 1;
     // Vendor bug: with an empty list (m_last is -1) this writes over byte 0xde of the file.
+#ifdef NOAH_HOST_PORT
+    if ( m_last != -1 )
+#endif
     fseek( m_fp, m_last + HEADER_LEN + NEXT_OFFSET, SEEK_SET );
+#ifdef NOAH_HOST_PORT
+    const bool first = m_last == -1;
+#endif
     m_last = pos - HEADER_LEN;
+#ifdef NOAH_HOST_PORT
+    if ( !first )
+#endif
     fwrite( &m_last, 1, 4, m_fp );
     if ( m_count == 0 )
         m_first = pos - HEADER_LEN;

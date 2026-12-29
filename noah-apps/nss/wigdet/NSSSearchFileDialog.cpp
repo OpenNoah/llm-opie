@@ -5,6 +5,8 @@
 #include <sys/select.h>
 #include <qapplication.h>
 #include <qfile.h>
+#include <qdir.h>
+#include <qtextcodec.h>
 #include <qfontmetrics.h>
 #include <qlabel.h>
 #include <qlayout.h>
@@ -75,7 +77,9 @@ NSSSearchFileDialog::~NSSSearchFileDialog()
     }
     if ( m_pPattern )
         delete[] m_pPattern;
+#ifndef NOAH_HOST_ROOTFS
     remove( LISTFILE );
+#endif
     pthread_mutex_destroy( &m_mutex );
 }
 
@@ -131,7 +135,11 @@ void NSSSearchFileDialog::showMessgae()
     pthread_t thread = 0;
     pthread_create( &thread, 0, searchThread, this );
     m_textTimer = startTimer( 1000 );
+#ifdef NOAH_HOST_PORT
+    m_endTimer = startTimer( 100 );     // it is over by then
+#else
     m_endTimer = startTimer( 2000 );
+#endif
 }
 
 int NSSSearchFileDialog::exec()
@@ -201,6 +209,17 @@ void NSSSearchFileDialog::timerEvent( QTimerEvent *e )
     if ( e->timerId() == m_textTimer ) {
         killTimer( m_textTimer );
         m_textTimer = 0;
+#ifdef NOAH_HOST_PORT
+        if ( pthread_mutex_trylock( &m_mutex ) == 0 ) {
+            const QString now = m_current;
+            pthread_mutex_unlock( &m_mutex );
+            if ( now != m_text ) {
+                m_text = now;
+                m_pLabel->setText( getShortPathInfo( tr( m_text.latin1() ) ) );
+            }
+        }
+        m_textTimer = startTimer( 50 );
+#else
         if ( pthread_mutex_trylock( &m_mutex ) == 0 ) {
             m_textTimer = startTimer( 50 );
         } else {
@@ -212,6 +231,7 @@ void NSSSearchFileDialog::timerEvent( QTimerEvent *e )
             pthread_mutex_unlock( &m_mutex );
             m_textTimer = startTimer( 50 );
         }
+#endif
     }
     else if ( e->timerId() == m_endTimer ) {
         killTimer( m_endTimer );
@@ -250,6 +270,16 @@ std::vector<const char *> NSSSearchFileDialog::getlist( const char *file )
 
 void NSSSearchFileDialog::searchDir( const char *dir )
 {
+#ifdef NOAH_HOST_ROOTFS     // pattern: "*.xxx"
+    QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
+    QString path = gbk->toUnicode( dir );
+    if ( path.right( 1 ) != "/" )
+        path += "/";
+    const QStringList names = QDir( path ).entryList( QDir::Files | QDir::Hidden );
+    for ( QStringList::ConstIterator it = names.begin(); it != names.end(); ++it )
+        if ( ( *it ).lower().right( strlen( m_pPattern ) - 1 ) == QString( m_pPattern + 1 ).lower() )
+            m_files.push_back( qstrdup( gbk->fromUnicode( path + *it ) ) );
+#else
     char cmd[1024];
     if ( dir[strlen( dir ) - 1] == '/' )
         sprintf( cmd, "find %s -maxdepth 1 -iname \"%s\" -type f > %s", dir, m_pPattern, LISTFILE );
@@ -259,7 +289,20 @@ void NSSSearchFileDialog::searchDir( const char *dir )
     std::vector<const char *> list = getlist( LISTFILE );
     for ( std::vector<const char *>::iterator it = list.begin(); it != list.end(); ++it )
         m_files.push_back( *it );
+#endif
 }
+
+#ifdef NOAH_HOST_ROOTFS
+// dir and the directories in it, links not followed
+static void subDirs( const QString &dir, std::vector<const char *> &list )
+{
+    list.push_back( qstrdup( QTextCodec::codecForName( "GBK" )->fromUnicode( dir ) ) );
+    const QStringList names = QDir( dir ).entryList( QDir::Dirs | QDir::NoSymLinks );
+    for ( QStringList::ConstIterator it = names.begin(); it != names.end(); ++it )
+        if ( *it != "." && *it != ".." )
+            subDirs( dir + ( dir.right( 1 ) == "/" ? "" : "/" ) + *it, list );
+}
+#endif
 
 void NSSSearchFileDialog::run()
 {
@@ -267,12 +310,16 @@ void NSSSearchFileDialog::run()
     if ( !m_bNoSubDirs ) {
         std::vector<const char *> dirs;
         for ( uint i = 0; i < m_dirs.size(); i++ ) {
+#ifdef NOAH_HOST_ROOTFS
+            subDirs( QTextCodec::codecForName( "GBK" )->toUnicode( m_dirs[i] ), dirs );
+#else
             char cmd[1024];
             sprintf( cmd, "find  %s  -type d > %s", m_dirs[i], LISTFILE );
             system( cmd );
             std::vector<const char *> list = getlist( LISTFILE );
             for ( std::vector<const char *>::iterator it = list.begin(); it != list.end(); ++it )
                 dirs.push_back( *it );
+#endif
         }
         clearNSSStringList( m_dirs );
         m_dirs = dirs;
@@ -281,7 +328,11 @@ void NSSSearchFileDialog::run()
     for ( std::vector<const char *>::iterator it = m_dirs.begin(); it != m_dirs.end() && !m_bStop; ++it ) {
         if ( ( *it )[0] ) {
             pthread_mutex_lock( &m_mutex );
+#ifdef NOAH_HOST_PORT
+            strncpy( m_current, *it, 255 );
+#else
             strcpy( m_current, *it );
+#endif
             m_current[255] = 0;
             pthread_mutex_unlock( &m_mutex );
         }

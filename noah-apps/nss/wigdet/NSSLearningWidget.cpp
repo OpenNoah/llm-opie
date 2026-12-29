@@ -13,6 +13,8 @@
 #include "../../noah-libs/libvideodecryptkey/videodecryptkey.h"
 #include "NSSCalendarDom.h"
 #include "NSSDriver.h"
+#include <qpe/noahfileops.h>       // host builds
+#include <qpe/noahrootfs.h>
 #include "NSSLearningWidget.h"
 #include "NSSManageDlg.h"
 #include "NSSMedalDom.h"
@@ -264,8 +266,8 @@ QString NSSLearningWidget::saveDmsFile( QString text )
 {
     QString file = NSS_MULT + "dmsfile.dsi";
     QString data( text );
-    remove( file.latin1() );
-    FILE *f = fopen( file.latin1(), "w+" );
+    remove( NOAH_PATH_C( file.latin1() ) );
+    FILE *f = fopen( NOAH_PATH_C( file.latin1() ), "w+" );
     if ( f ) {
         fwrite( data.latin1(), 1, strlen( data.latin1() ), f );
         fflush( f );
@@ -329,11 +331,17 @@ void NSSLearningWidget::loadProject()
             if ( m_runap )
                 return;
             m_runap = true;
+#ifdef NOAH_HOST_ROOTFS     // host: the window goes on living meanwhile
+            nssStart( "AVTeachplayer", QStringList( film ) );
+            m_time.start();
+            m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
+#else
             QTime time;
             time.start();
             NSSPublic::execute( "AVTeachplayer", true, film.latin1(), (char *)0 );
             addIntegral( time.elapsed() / 60000 );
             m_runap = false;
+#endif
         }
         break;
     }
@@ -363,11 +371,21 @@ void NSSLearningWidget::loadProject()
             m_runap = false;
             return;
         }
-        FILE *f = fopen( file.latin1(), "w+" );
+        FILE *f = fopen( NOAH_PATH_C( file.latin1() ), "w+" );
         if ( f ) {
             fwrite( head, 1, 0x10000, f );
             fflush( f );
             fclose( f );
+#ifdef NOAH_HOST_ROOTFS
+            QStringList args( m_pDriver->getFile() );
+            args.append( QString::number( pos + 0x2800 ) );
+            args.append( QString::number( size - 0x2800 ) );
+            args.append( file );
+            nssStart( "flash", args );
+            m_time.start();
+            m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
+            break;
+#else
             QTime time;
             time.start();
             NSSPublic::execute( "flash", true, m_pDriver->getFile().latin1(), QString::number( pos + 0x2800 ).latin1(),
@@ -375,6 +393,7 @@ void NSSLearningWidget::loadProject()
             addIntegral( time.elapsed() / 60000 );
             system( ( QString( "rm -rf " ) + NSS_MULT ).latin1() );
             m_runap = false;
+#endif
         }
         m_runap = false;
         break;
@@ -418,7 +437,7 @@ void NSSLearningWidget::loadProject()
         NSSPublic::runDesktop( "apps2/dynamaths/01dms.desktop", 2, "-nss", file.latin1() );
         m_desktop = "apps2/dynamaths/01dms.desktop";
         m_time.start();
-        m_pProgramTimer->start( 5000, TRUE );
+        m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
         m_pDriver->cdDirAbsPath( pwd );
         break;
     }
@@ -456,13 +475,23 @@ void NSSLearningWidget::loadProject()
         QString mp3File = m_pDriver->getOtherFile();
         m_pDriver->setAddrReadOther( lrc, NSS_MULT );
         QString lrcFile = m_pDriver->getOtherFile();
+#ifdef NOAH_HOST_ROOTFS
+        // host: no program here takes the folder; 音乐天地 plays the recording and shows its text
+        title = name;
+        title.replace( QRegExp( "[/\\\\]" ), " " );
+        const QString mp3Name = NSS_MULT + title + ".mp3";
+        noahRename( tr( mp3File.latin1() ), tr( mp3Name.latin1() ) );
+        noahRename( tr( lrcFile.latin1() ), tr( ( NSS_MULT + title + ".lrc" ).latin1() ) );
+        nssStart( "audio", QStringList( mp3Name ) );
+#else
         rename( mp3File.latin1(), ( NSS_MULT + title + ".mp3" ).latin1() );
         rename( lrcFile.latin1(), ( NSS_MULT + title + ".lrc" ).latin1() );
         QString dir = NSS_MULT;
         NSSPublic::runDesktop( "apps/2Improve/04reread.desktop", 2, "-d", dir.latin1() );
+#endif
         m_desktop = "apps/2Improve/04reread.desktop";
         m_time.start();
-        m_pProgramTimer->start( 5000, TRUE );
+        m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
         m_pDriver->cdDirAbsPath( pwd );
         break;
     }
@@ -487,7 +516,7 @@ void NSSLearningWidget::loadProject()
         NSSPublic::runDesktop( "apps2/virtuallab/00VLP.desktop", 3, file.latin1(), "-p", m_labFile.latin1() );
         m_desktop = "apps2/virtuallab/00VLP.desktop";
         m_time.start();
-        m_pProgramTimer->start( 5000, TRUE );
+        m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
         break;
     }
     case CHEMISTRY:
@@ -511,7 +540,7 @@ void NSSLearningWidget::loadProject()
         NSSPublic::runDesktop( "/apps2/virtuallab/01VLC.desktop", 3, file.latin1(), "-p", m_labFile.latin1() );
         m_desktop = "/apps2/virtuallab/01VLC.desktop";
         m_time.start();
-        m_pProgramTimer->start( 5000, TRUE );
+        m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
         break;
     }
     case EXERCISE:
@@ -581,7 +610,7 @@ void NSSLearningWidget::loadProject()
                                QString::number( pos ).latin1(), QString::number( size ).latin1() );
         m_desktop = "/apps2/undisplay/AVTeachplayer.desktop";
         m_time.start();
-        m_pProgramTimer->start( 5000, TRUE );
+        m_pProgramTimer->start( NSS_FIRST_LOOK, TRUE );
         break;
     }
     }

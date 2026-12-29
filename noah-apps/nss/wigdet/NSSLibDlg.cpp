@@ -66,6 +66,14 @@ NSSLibDlg::~NSSLibDlg()
 
 void NSSLibDlg::closeDlg()
 {
+#ifdef NOAH_HOST_PORT
+    // host: also while the program it started runs, in its own window
+    if ( m_pTimer->isActive() ) {
+        m_pTimer->stop();
+        addIntegral( m_time.elapsed() / 60000, 0 );
+        m_bBusy = false;
+    }
+#endif
     if ( !m_bBusy )
         close();
 }
@@ -474,7 +482,7 @@ void NSSLibDlg::interOtherUI( int sign, int )
                                QString::number( m_pDriver->m_iOtherSize ).latin1(), "2" );
         m_desktop = "apps2/undisplay/neplayer.desktop";
         m_time.start();
-        m_pTimer->start( 5000, true );
+        m_pTimer->start( NSS_FIRST_LOOK, true );
         addCalendarContent( "4", "" );
         break;
     }
@@ -522,21 +530,33 @@ void NSSLibDlg::interOtherUI( int sign, int )
                 text += QFileInfo( film ).fileName();
                 text += ".(avx、avy),放在u盘或者tf卡上.";
                 NMMessageDialog::information( this, tr( text.latin1() ), tr( "确定" ), QString::null, QString::null );
+#ifdef NOAH_HOST_PORT
+                m_bBusy = false;
+#endif
                 return;
             }
             NSSLOG( 991, ( "avx or avy file do finded:%s", file.latin1() ) );
             // Vendor bug: m_bBusy is set already, the film is never started here,
             // and the dialog no longer closes.
+#ifdef NOAH_HOST_PORT
+            {
+#else
             if ( !m_bBusy ) {
+#endif
                 m_bBusy = true;
                 NSSPublic::runDesktop( "/apps2/undisplay/AVTeachplayer.desktop", 1, file.latin1() );
                 m_desktop = "/apps2/undisplay/AVTeachplayer.desktop";
                 m_time.start();
-                m_pTimer->start( 5000, true );
+                m_pTimer->start( NSS_FIRST_LOOK, true );
                 addCalendarContent( "2", "学习 《" + name + "》海淀名师" );
+#ifdef NOAH_HOST_PORT
+                return;
+#endif
             }
+#ifndef NOAH_HOST_PORT
             else
                 return;
+#endif
         }
         m_bBusy = false;
         break;
@@ -677,7 +697,7 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
             m_desktop = "apps2/undisplay/neplayer.desktop";
 #endif
             m_time.start();
-            m_pTimer->start( 5000, true );
+            m_pTimer->start( NSS_FIRST_LOOK, true );
             addCalendarContent( "4", "" );
         }
         break;

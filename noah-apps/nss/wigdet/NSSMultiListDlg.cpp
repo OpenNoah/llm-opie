@@ -42,6 +42,9 @@ NSSMultiListDlg::~NSSMultiListDlg()
             m_tags.at( i )->list.clear();
     }
     m_tags.clear();
+#ifdef NOAH_HOST_PORT
+    NSSLearningWidget::m_runap = false;     // closed while the program it started runs
+#endif
     DELETEDIR( NSS_MULT );
     m_pDriver->cdDirAbsPath( m_path );
     releaseKeyboard();
@@ -49,8 +52,12 @@ NSSMultiListDlg::~NSSMultiListDlg()
 
 void NSSMultiListDlg::back()
 {
+#ifdef NOAH_HOST_PORT
+    reject();
+#else
     if ( !NSSLearningWidget::m_runap )
         reject();
+#endif
 }
 
 bool NSSMultiListDlg::eventFilter( QObject *o, QEvent *e )

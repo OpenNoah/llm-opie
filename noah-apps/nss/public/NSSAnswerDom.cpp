@@ -5,6 +5,7 @@
 #include <qfile.h>
 #include <qobject.h>
 #include <qtextstream.h>
+#include <qpe/noahrootfs.h>         // NOAH_PATH_C
 #include "NSSAnswerDom.h"
 #include "NSSDriver.h"
 #include "NSSPublic.h"
@@ -49,6 +50,9 @@ bool NSSAnswerDom::loadAnswer()
     if ( !m_doc.setContent( &file ) ) {
         NSSLOG( 91, ( " load dom:%s failed", m_fileName.latin1() ) )
         file.close();
+#ifdef NOAH_HOST_ROOTFS     // a new one is written over it
+        nssKeepBad( m_fileName );
+#endif
         return false;
     }
     file.close();
@@ -57,15 +61,20 @@ bool NSSAnswerDom::loadAnswer()
 
 bool NSSAnswerDom::saveAnswer()
 {
-    FILE *fp = fopen( m_fileName.latin1(), "w+" );
+    FILE *fp = fopen( NOAH_PATH_C( m_fileName.latin1() ), "w+" );
     if ( !fp ) {
+#ifndef NOAH_HOST_ROOTFS    // host: what is there stays
         if ( QFile::exists( QObject::tr( m_fileName.latin1() ) ) )
             QFile::remove( QObject::tr( m_fileName.latin1() ) );
+#endif
         return false;
     }
     QTextStream stream( fp, IO_WriteOnly );
     stream.setEncoding( QTextStream::Latin1 );
     m_doc.save( stream, 4 );
+#ifdef NOAH_HOST_PORT
+    stream.unsetDevice();       // before fclose()
+#endif
     fflush( fp );
     fclose( fp );
     return true;

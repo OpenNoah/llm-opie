@@ -19,6 +19,7 @@
 #include "NSSMedalDom.h"
 #include "NSSPublic.h"
 #include "NSSPushButton.h"
+#include <qpe/noahfileops.h>       // host builds
 #include "NSSTester.h"
 #include "NSSThemeHandle.h"
 #include "mycdqlabel.h"
@@ -721,8 +722,14 @@ NSSTester::~NSSTester()
     if ( m_mode == MOREEXERCISE ) {
         QString key = QString::number( m_pDriver->m_iBookId ) + m_pDriver->getIndexPwd();
         key = key.replace( QRegExp( "\\/" ), "#" );
+#ifdef NOAH_HOST_ROOTFS
+        // Vendor bug: "1#1*" is 1#10's too
+        noahRemoveAll( QString( NSS_SETTINGS ) + "/imgs/" + key + "#" );
+        noahRemoveAll( QString( NSS_SETTINGS ) + "/imgs/" + key + "_" );
+#else
         QString cmd = "rm  -rf " + ( QString( NSS_SETTINGS ) + "/imgs/" ) + key + "*";
         system( cmd.latin1() );
+#endif
     }
     if ( m_mode == ERRORBOOK ) {
         if ( m_data.count() ) {

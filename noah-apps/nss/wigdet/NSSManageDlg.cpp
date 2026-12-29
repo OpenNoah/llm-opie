@@ -10,6 +10,7 @@
 #include "NSSDriver.h"
 #include "NSSLabel.h"
 #include "NSSMainWindow.h"
+#include <qpe/noahfileops.h>       // host builds
 #include "NSSManageDlg.h"
 #include "NSSMedalDom.h"
 #include "NSSPublic.h"
@@ -329,8 +330,14 @@ void NSSManageDlg::clearExerciseNote()
         key = key.replace( QRegExp( "\\/" ), "#" );
         NSSMedalDom medal;
         medal.delMedalItem( m_bookId, m_path );
+#ifdef NOAH_HOST_ROOTFS
+        // Vendor bug: "1#1*" is 1#10's too
+        noahRemoveAll( QString( NSS_SETTINGS ) + "/imgs/" + key + "#" );
+        noahRemoveAll( QString( NSS_SETTINGS ) + "/imgs/" + key + "_" );
+#else
         QString cmd = "rm  -rf " + ( QString( NSS_SETTINGS ) + "/imgs/" ) + key + "*";
         system( cmd.latin1() );
+#endif
         for ( int i = 0; i < m_count; i++ )
             m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
         m_state = 0;

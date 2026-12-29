@@ -1,5 +1,6 @@
 #include <dlfcn.h>
 #include <qtimer.h>
+#include <qpe/noahrootfs.h>         // NOAH_PATH_C
 #include "NSSLoadMadExport.h"
 #include "NSSPublic.h"
 
@@ -115,7 +116,7 @@ void NSSPLayMp3::playmp3( const QString &file, int times )
             NSSLOG( 181, ( "get function: %s failed;error :%s", "repeatPlaymp3", dlerror() ) )
             return;
         }
-        if ( play( file.latin1(), times ) == 0 ) {
+        if ( play( NOAH_PATH_C( file.latin1() ), times ) == 0 ) {
             printf( "----------------play mp3 :%s -------------------\n", file.latin1() );
             state = PLAYING;
             m_chechTimer->start( 1000, true );

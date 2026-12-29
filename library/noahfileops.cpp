@@ -602,6 +602,47 @@ QCString noahNativeProgram( const QString &name, const QString &dir )
 #endif
 }
 
+long noahStart( const QString &exec, const QStringList &args )
+{
+    if ( !noahCanExecute( exec ) )
+        return 0;
+    const QStringList list = QStringList::split( QRegExp( "  *" ), exec ) + args;
+    const QCString prog = noahNativeProgram( list[0] );
+    QStrList bytes;
+    for ( QStringList::ConstIterator it = list.begin(); it != list.end(); ++it )
+        bytes.append( (*it).local8Bit() );
+    char **argv = new char *[bytes.count() + 1];
+    int n = 0;
+    for ( char *a = bytes.first(); a; a = bytes.next() )
+        argv[n++] = a;
+    argv[n] = 0;
+#ifdef _WIN32
+    const pid_t pid = noah_spawn( prog, argv );
+#else
+    const pid_t pid = fork();
+    if ( pid == 0 ) {
+        setsid();
+        for ( int fd = 3; fd < 1024; fd++ )
+            close( fd );
+        execv( prog, argv );
+        _exit( 127 );
+    }
+#endif
+    delete[] argv;
+    return pid > 0 ? pid : 0;
+}
+
+bool noahRunning( long pid )
+{
+    if ( pid <= 0 )
+        return FALSE;
+#ifdef _WIN32
+    return running( pid );
+#else
+    return waitpid( (pid_t)pid, 0, WNOHANG ) == 0;      /* a child */
+#endif
+}
+
 bool noahLaunch( const QString &exec, const QString &file, const QString &after )
 {
     QStringList list = QStringList::split( QRegExp( "  *" ), exec );

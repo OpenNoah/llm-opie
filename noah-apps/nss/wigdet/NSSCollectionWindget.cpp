@@ -9,6 +9,7 @@
 #include <qpe/config.h>
 #include "../../noah-libs/libnm/nmmessagedialog.h"
 #include "NSSCollectionListCtrl.h"
+#include <qpe/noahfileops.h>       // host builds
 #include "NSSCollectionWindget.h"
 #include "NSSDriver.h"
 #include "NSSPublic.h"
@@ -98,14 +99,21 @@ NSSCollectionWindget::~NSSCollectionWindget()
     if ( m_bChanged ) {
         m_pFile = new NSSErrorFile;
         if ( m_pFile ) {
+#ifdef NOAH_HOST_ROOTFS
+            DELETEDIR( "/tmp/nsstmp.dat" );     // left by a crash
+#endif
             if ( m_pFile->open( "/tmp/nsstmp.dat", NSSErrorFile::FAVORITES ) ) {
                 for ( ErrorSubject *subject = m_subjects.first(); subject; subject = m_subjects.next() )
                     m_pFile->AddItem( *subject, true );
                 if ( m_pFile )
                     delete m_pFile;
+#ifdef NOAH_HOST_ROOTFS
+                noahRename( "/tmp/nsstmp.dat", QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE );
+#else
                 QString cmd = "mv -f %1  %2 ";
                 cmd = cmd.arg( "/tmp/nsstmp.dat" ).arg( QString( NSS_ERRORBOOK_DIR ) + NSS_FAVORITES_FILE );
                 system( cmd.latin1() );
+#endif
             }
         }
     }
