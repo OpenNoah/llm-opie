@@ -69,12 +69,12 @@ void IterateNet::compute()
             break;
 #endif
         p.setPen(Qt::red);
-        if (i & 1) {
-            m_424[i] = m_424[i - 1];
-            m_824[i] = m_424[i] * m_368 * (1 - m_424[i]);
-        } else {
+        if (!(i & 1)) {
             m_824[i] = m_824[i - 1];
             m_424[i] = m_824[i];
+        } else {
+            m_424[i] = m_424[i - 1];
+            m_824[i] = m_424[i] * m_368 * (1 - m_424[i]);
         }
         p.drawLine(dmsPix(XtoScreenX(m_424[i - 1])), dmsPix(YtoScreenY(m_824[i - 1])), dmsPix(XtoScreenX(m_424[i])),
                    dmsPix(YtoScreenY(m_824[i])));

@@ -298,21 +298,23 @@ void DMS4P::load(QDataStream &s)
         int count;
         s >> count;
         for (i = GetOutsidePoints(); i < count; i++) {
-            if (!m_368.at(i)) {
+            if (m_368.at(i)) {
+                m_368.at(i)->loadBaseAttr(s);
+            } else {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
-            m_368.at(i)->loadBaseAttr(s);
         }
         ShowMe();
         for (i = 0; i < count; i++) {
-            if (!m_400.at(i)) {
+            if (m_400.at(i)) {
+                m_400.at(i)->loadBaseAttr(s);
+            } else {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
-            m_400.at(i)->loadBaseAttr(s);
         }
     }
     setModified(true);

@@ -16,13 +16,44 @@
 #include "dmssetmapdlg.h"
 #include "nmqdialog.h"
 
-void DMSSetMapDlg::ShowMatch()
+void DMSSetMapDlg::FillData(DMSGroup *group)
 {
-    m_220->setCurrentItem(m_216->currentItem());
+    m_232 = group;
+    QList<DMSPoint> *list = &group->m_460;
+    for (int i = 0; i < (int)list->count(); i++) {
+        if (m_232->IsFree(list->at(i)))
+            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()));
+        else
+            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()) + tr("(*)"));
+        m_220->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()));
+    }
+    m_216->setCurrentItem(0);
+    m_220->setCurrentItem(0);
 }
 
-DMSSetMapDlg::~DMSSetMapDlg()
+void DMSSetMapDlg::OnBegin()
 {
+    m_232->SetMapString();
+    QString str = tr("已记录:") + QTextCodec::codecForName("GBK")->toUnicode(QString::number(((QCollection &)m_232->m_588).count()).latin1()) + tr(" 组映射表。\n需要再设置一组吗？");
+    if (QMessageBox::information(0, tr("提示"), str, tr("是"), tr("否"), "", 0, 2) != 0)
+        accept();
+}
+
+void DMSSetMapDlg::OnOK()
+{
+    int n2;
+    int n = m_216->text(m_216->currentItem()).find(tr("(*)"));
+    if (n == -1) {
+        n = m_216->currentItem();
+        n2 = m_220->currentItem();
+        QString str(m_220->text(n));
+        m_220->changeItem(m_220->text(n2), n);
+        m_220->changeItem(str, n2);
+        m_220->setCurrentItem(n);
+        m_232->Swap(n, n2);
+    } else {
+        QMessageBox::warning(0, tr("提示"), tr("不可对非自由点(带*的项)进行\n设置，它们的位置已被约束。"));
+    }
 }
 
 DMSSetMapDlg::DMSSetMapDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
@@ -52,42 +83,11 @@ DMSSetMapDlg::DMSSetMapDlg(QWidget *parent, const char *name, bool ok, WFlags wF
     setCaption(tr("映射(左->右)"));
 }
 
-void DMSSetMapDlg::OnOK()
+DMSSetMapDlg::~DMSSetMapDlg()
 {
-    int n2;
-    int n = m_216->text(m_216->currentItem()).find(tr("(*)"));
-    if (n == -1) {
-        n = m_216->currentItem();
-        n2 = m_220->currentItem();
-        QString str(m_220->text(n));
-        m_220->changeItem(m_220->text(n2), n);
-        m_220->changeItem(str, n2);
-        m_220->setCurrentItem(n);
-        m_232->Swap(n, n2);
-    } else {
-        QMessageBox::warning(0, tr("提示"), tr("不可对非自由点(带*的项)进行\n设置，它们的位置已被约束。"));
-    }
 }
 
-void DMSSetMapDlg::OnBegin()
+void DMSSetMapDlg::ShowMatch()
 {
-    m_232->SetMapString();
-    QString str = tr("已记录:") + QTextCodec::codecForName("GBK")->toUnicode(QString::number(((QCollection &)m_232->m_588).count()).latin1()) + tr(" 组映射表。\n需要再设置一组吗？");
-    if (QMessageBox::information(0, tr("提示"), str, tr("是"), tr("否"), "", 0, 2) != 0)
-        accept();
-}
-
-void DMSSetMapDlg::FillData(DMSGroup *group)
-{
-    m_232 = group;
-    QList<DMSPoint> *list = &group->m_460;
-    for (int i = 0; i < (int)list->count(); i++) {
-        if (m_232->IsFree(list->at(i)))
-            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()));
-        else
-            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()) + tr("(*)"));
-        m_220->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(list->at(i)->m_124).latin1()));
-    }
-    m_216->setCurrentItem(0);
-    m_220->setCurrentItem(0);
+    m_220->setCurrentItem(m_216->currentItem());
 }

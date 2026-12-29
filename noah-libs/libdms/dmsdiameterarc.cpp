@@ -12,25 +12,10 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSDiameterArc::DMSDiameterArc(QCanvas *canvas)
-    : DMSArc(canvas)
+void DMSDiameterArc::setArcName()
 {
-    setPen(QPen(Qt::black, 1, SolidLine));
-    m_456 = true;
-    m_448 = 180;
-}
-
-DMSDiameterArc::~DMSDiameterArc()
-{
-    hide();
-}
-
-void DMSDiameterArc::getHandlePoint(QList<DMSPoint> &list)
-{
-    getCenter();
-    list.append(m_408);
-    list.append(m_412);
-    list.append(m_416);
+    QString name = "弧" + m_412->dmsName() + m_416->dmsName();
+    setDmsNameStr(name);
 }
 
 void DMSDiameterArc::ComputePoint()
@@ -79,6 +64,31 @@ void DMSDiameterArc::ComputePoint()
     DMSArc::ComputePoint();
 }
 
+void DMSDiameterArc::getHandlePoint(QList<DMSPoint> &list)
+{
+    getCenter();
+    list.append(m_408);
+    list.append(m_412);
+    list.append(m_416);
+}
+
+void DMSDiameterArc::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_412->m_76;
+    s << m_416->m_76;
+    DMSArc::save(s);
+    m_408->saveBaseAttr(s);
+}
+
+DMSDiameterArc::DMSDiameterArc(QCanvas *canvas)
+    : DMSArc(canvas)
+{
+    setPen(QPen(Qt::black, 1, SolidLine));
+    m_456 = true;
+    m_448 = 180;
+}
+
 void DMSDiameterArc::setXYRadius()
 {
     tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO;
@@ -95,19 +105,9 @@ void DMSDiameterArc::setXYRadius()
     m_440 = circle.r;
 }
 
-void DMSDiameterArc::setXYCircle()
+DMSDiameterArc::~DMSDiameterArc()
 {
-    setXYRadius();
-    m_432 = m_440 * M_PI;
-}
-
-void DMSDiameterArc::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_412->m_76;
-    s << m_416->m_76;
-    DMSArc::save(s);
-    m_408->saveBaseAttr(s);
+    hide();
 }
 
 void DMSDiameterArc::load(QDataStream &s)
@@ -161,8 +161,8 @@ void DMSDiameterArc::loadBaseAttr(QDataStream &s)
         m_408->loadBaseAttr(s);
 }
 
-void DMSDiameterArc::setArcName()
+void DMSDiameterArc::setXYCircle()
 {
-    QString name = "弧" + m_412->dmsName() + m_416->dmsName();
-    setDmsNameStr(name);
+    setXYRadius();
+    m_432 = m_440 * M_PI;
 }

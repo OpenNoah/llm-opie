@@ -13,16 +13,6 @@
 #include "dmsobjectlist.h"
 #include "dmsthreepointangle.h"
 
-DMSCalculate::DMSCalculate(QCanvas *canvas)
-    : DMSVariables(canvas)
-{
-    m_456 = 0;
-}
-
-DMSCalculate::~DMSCalculate()
-{
-}
-
 void DMSCalculate::ComputePoint()
 {
     QString text = "";      // not used in the end
@@ -68,6 +58,16 @@ void DMSCalculate::ComputePoint()
         }
     }
     DMSVariables::ComputePoint();
+}
+
+DMSCalculate::DMSCalculate(QCanvas *canvas)
+    : DMSVariables(canvas)
+{
+    m_456 = 0;
+}
+
+DMSCalculate::~DMSCalculate()
+{
 }
 
 void DMSCalculate::load(QDataStream &s)
@@ -213,12 +213,12 @@ void DMSCalculate::loadBaseAttr(QDataStream &s)
     DMSVariables::loadBaseAttr(s);
 }
 
-void DMSCalculate::showCalculate()
-{
-    ComputePoint();
-}
-
 int DMSCalculate::rtti() const
 {
     return 0xa02;
+}
+
+void DMSCalculate::showCalculate()
+{
+    ComputePoint();
 }

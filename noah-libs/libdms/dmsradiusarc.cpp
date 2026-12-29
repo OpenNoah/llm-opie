@@ -15,25 +15,12 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSRadiusArc::DMSRadiusArc(QCanvas *canvas)
-    : DMSArc(canvas)
+void DMSRadiusArc::setArcName()
 {
-    setPen(QPen(Qt::black, 1, SolidLine));
-    m_456 = true;
-    m_460 = 101;
-    m_457 = false;
-    m_468 = false;
-    m_464 = (tag_CDMSPOINT *)malloc(m_460 * sizeof(tag_CDMSPOINT));
-    printf("made DMSRadiusArc\n");
-}
-
-DMSRadiusArc::~DMSRadiusArc()
-{
-    if (m_464) {
-        free(m_464);
-        m_464 = 0;
-    }
-    hide();
+    bool shown = dmsNameShown();
+    QString name = "弧" + m_412->dmsName() + m_416->dmsName();
+    setDmsNameStr(name);
+    setDmsHideName(shown);
 }
 
 void DMSRadiusArc::getHandlePoint(QList<DMSPoint> &list)
@@ -61,10 +48,12 @@ void DMSRadiusArc::ComputePoint()
     double x2 = second->m_368;
     double y2 = second->m_376;
     int moved = 0;      // 1: the first point gives the radius, 2: the second
-    if (first->m_45 || m_408->m_45)
+    if (!(first->m_45 || m_408->m_45)) {
+        if (second->m_45)
+            moved = 2;
+    } else {
         moved = 1;
-    else if (second->m_45)
-        moved = 2;
+    }
     if (moved == 2) {
         x1 = second->m_368;
         y1 = second->m_376;
@@ -131,6 +120,64 @@ void DMSRadiusArc::ComputePoint()
     printf("---DMSRadiusArc:: 11 m_pCenter( %f,%f ) r = %f---------\n", m_408->m_368, m_408->m_376, m_400);
 }
 
+DMSRadiusArc::DMSRadiusArc(QCanvas *canvas)
+    : DMSArc(canvas)
+{
+    setPen(QPen(Qt::black, 1, SolidLine));
+    m_456 = true;
+    m_460 = 101;
+    m_457 = false;
+    m_468 = false;
+    m_464 = (tag_CDMSPOINT *)malloc(m_460 * sizeof(tag_CDMSPOINT));
+    printf("made DMSRadiusArc\n");
+}
+
+void DMSRadiusArc::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_412->m_76;
+    s << m_416->m_76;
+    s << m_408->m_76;
+    DMSArc::save(s);
+}
+
+void DMSRadiusArc::setXYRadius()
+{
+    double x HOST_ZERO, y HOST_ZERO;
+    if (m_412) {
+        x = ScreenXtoX(m_412->m_368);
+        y = ScreenYtoY(m_412->m_376);
+    }
+    if (getCenter()) {
+        m_384 = ScreenXtoX(getCenter()->m_368);
+        m_392 = ScreenYtoY(getCenter()->m_376);
+    }
+    m_440 = sqrt(pow(m_392 - y, 2) + pow(m_384 - x, 2));
+}
+
+void DMSRadiusArc::setXYArc()
+{
+    tag_CDMSPOINT p1, center, p2;
+    p1.x = ScreenXtoX(m_412->m_368);
+    p1.y = ScreenYtoY(m_412->m_376);
+    center.x = ScreenXtoX(m_408->m_368);
+    center.y = ScreenYtoY(m_408->m_376);
+    p2.x = ScreenXtoX(m_416->m_368);
+    p2.y = ScreenYtoY(m_416->m_376);
+    tag_CDMSANGLEVALUE angle;
+    angle = TreePointAngle(p1, center, p2);
+    m_448 = ArcToAngle(angle.angle);
+}
+
+DMSRadiusArc::~DMSRadiusArc()
+{
+    if (m_464) {
+        free(m_464);
+        m_464 = 0;
+    }
+    hide();
+}
+
 void DMSRadiusArc::drawShape(QPainter &p)
 {
     setArcName();
@@ -162,50 +209,6 @@ void DMSRadiusArc::drawShape(QPainter &p)
         for (i = 1; i < m_460; i++)
             p.drawLine(dmsPix(m_464[i - 1].x), dmsPix(m_464[i - 1].y), dmsPix(m_464[i].x), dmsPix(m_464[i].y));
     }
-}
-
-void DMSRadiusArc::setXYArc()
-{
-    tag_CDMSPOINT p1, center, p2;
-    p1.x = ScreenXtoX(m_412->m_368);
-    p1.y = ScreenYtoY(m_412->m_376);
-    center.x = ScreenXtoX(m_408->m_368);
-    center.y = ScreenYtoY(m_408->m_376);
-    p2.x = ScreenXtoX(m_416->m_368);
-    p2.y = ScreenYtoY(m_416->m_376);
-    tag_CDMSANGLEVALUE angle;
-    angle = TreePointAngle(p1, center, p2);
-    m_448 = ArcToAngle(angle.angle);
-}
-
-void DMSRadiusArc::setXYCircle()
-{
-    setXYRadius();
-    setXYArc();
-    m_432 = m_440 * (2 * M_PI) * m_448 / 360;
-}
-
-void DMSRadiusArc::setXYRadius()
-{
-    double x HOST_ZERO, y HOST_ZERO;
-    if (m_412) {
-        x = ScreenXtoX(m_412->m_368);
-        y = ScreenYtoY(m_412->m_376);
-    }
-    if (getCenter()) {
-        m_384 = ScreenXtoX(getCenter()->m_368);
-        m_392 = ScreenYtoY(getCenter()->m_376);
-    }
-    m_440 = sqrt(pow(m_392 - y, 2) + pow(m_384 - x, 2));
-}
-
-void DMSRadiusArc::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_412->m_76;
-    s << m_416->m_76;
-    s << m_408->m_76;
-    DMSArc::save(s);
 }
 
 void DMSRadiusArc::load(QDataStream &s)
@@ -256,10 +259,9 @@ void DMSRadiusArc::loadBaseAttr(QDataStream &s)
     DMSArc::loadBaseAttr(s);
 }
 
-void DMSRadiusArc::setArcName()
+void DMSRadiusArc::setXYCircle()
 {
-    bool shown = dmsNameShown();
-    QString name = "弧" + m_412->dmsName() + m_416->dmsName();
-    setDmsNameStr(name);
-    setDmsHideName(shown);
+    setXYRadius();
+    setXYArc();
+    m_432 = m_440 * (2 * M_PI) * m_448 / 360;
 }

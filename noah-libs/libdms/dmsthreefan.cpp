@@ -14,75 +14,10 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSThreeFan::DMSThreeFan(QCanvas *canvas)
-    : DMSFan(canvas), m_464(0), m_468(0), m_472(0)
+void DMSThreeFan::setCircleName()
 {
-    m_476 = 101;
-    m_444 = false;
-    m_480 = (tag_CDMSPOINT *)malloc(m_476 * sizeof(tag_CDMSPOINT));
-}
-
-DMSThreeFan::~DMSThreeFan()
-{
-    if (m_480) {
-        free(m_480);
-        m_480 = 0;
-    }
-    hide();
-}
-
-DMSFan *DMSThreeFan::getCopy()
-{
-    DMSThreeFan *copy = new DMSThreeFan(canvas());
-    copy->setCenter(getCenter()->getCopy());
-    copy->setFirstPoint(m_464->getCopy());
-    copy->setSecondPoint(m_468->getCopy());
-    copy->setThirdPoint(m_472->getCopy());
-    copy->m_448 = m_448;
-    copy->m_452 = m_452;
-    copy->setAngles(m_448 * 16, m_452 * 16);
-    copy->setRadius(m_384);
-    return copy;
-}
-
-void DMSThreeFan::setFirstPoint(DMSPoint *point)
-{
-    m_464 = point;
-    point->AddToList(this);
-}
-
-void DMSThreeFan::setSecondPoint(DMSPoint *point)
-{
-    m_468 = point;
-    point->AddToList(this);
-}
-
-void DMSThreeFan::setThirdPoint(DMSPoint *point)
-{
-    m_472 = point;
-    point->AddToList(this);
-    setModified(true);
-}
-
-void DMSThreeFan::setSecondPoint(double x, double y)
-{
-    if (m_468)
-        m_468->setXY(x, y, true);
-}
-
-void DMSThreeFan::setThirdPoint(double x, double y)
-{
-    if (m_472)
-        m_472->setXY(x, y, true);
-}
-
-void DMSThreeFan::getHandlePoint(QList<DMSPoint> &list)
-{
-    getCenter();
-    list.append(m_408);
-    list.append(m_464);
-    list.append(m_468);
-    list.append(m_472);
+    QString name = "扇形" + m_464->dmsName() + m_468->dmsName() + m_472->dmsName();
+    setDmsNameStr(name);
 }
 
 void DMSThreeFan::ComputePoint()
@@ -169,7 +104,7 @@ void DMSThreeFan::ComputePoint()
         tag_CDMSANGLEVALUE angle = TreePointAngle(q1, q2, q3);
         if (angle.angle <= M_PI) {
             m_448 = dmsInt(ArcToAngle(a2));
-            if (a2 < a1)
+            if (a1 > a2)
                 m_452 = dmsInt(ArcToAngle(a1 - a2));
             else
                 m_452 = dmsInt(ArcToAngle(a1 - a2 + 2 * M_PI));
@@ -179,7 +114,7 @@ void DMSThreeFan::ComputePoint()
             angle = TreePointAngle(q3, center, q1);
         } else {
             m_448 = dmsInt(ArcToAngle(a1));
-            if (a1 < a2)
+            if (a2 > a1)
                 m_452 = dmsInt(ArcToAngle(a2 - a1));
             else
                 m_452 = dmsInt(ArcToAngle(a2 - a1 + 2 * M_PI));
@@ -206,21 +141,36 @@ void DMSThreeFan::ComputePoint()
     DMSFan::ComputePoint();
 }
 
-void DMSThreeFan::drawShape(QPainter &p)
+void DMSThreeFan::getHandlePoint(QList<DMSPoint> &list)
 {
-    p.setPen(dmsPen());
-    p.setBrush(dmsBrush());
-    if (m_408) {
-        for (int i = 1; i < m_476; i++)
-            p.drawLine(dmsPix(m_480[i - 1].x), dmsPix(m_480[i - 1].y), dmsPix(m_480[i].x), dmsPix(m_480[i].y));
-        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
-        p.drawLine(dmsPix(m_480[m_476 - 1].x), dmsPix(m_480[m_476 - 1].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
-    } else {
-        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[1].x), dmsPix(m_480[1].y));
-        p.drawLine(dmsPix(m_480[1].x), dmsPix(m_480[1].y), dmsPix(m_480[2].x), dmsPix(m_480[2].y));
-        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[3].x), dmsPix(m_480[3].y));
-        p.drawLine(dmsPix(m_480[2].x), dmsPix(m_480[2].y), dmsPix(m_480[4].x), dmsPix(m_480[4].y));
-    }
+    getCenter();
+    list.append(m_408);
+    list.append(m_464);
+    list.append(m_468);
+    list.append(m_472);
+}
+
+DMSFan *DMSThreeFan::getCopy()
+{
+    DMSThreeFan *copy = new DMSThreeFan(canvas());
+    copy->setCenter(getCenter()->getCopy());
+    copy->setFirstPoint(m_464->getCopy());
+    copy->setSecondPoint(m_468->getCopy());
+    copy->setThirdPoint(m_472->getCopy());
+    copy->m_448 = m_448;
+    copy->m_452 = m_452;
+    copy->setAngles(m_448 * 16, m_452 * 16);
+    copy->setRadius(m_384);
+    return copy;
+}
+
+void DMSThreeFan::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_464->m_76;
+    s << m_468->m_76;
+    s << m_472->m_76;
+    DMSFan::save(s);
 }
 
 void DMSThreeFan::setXYRadius()
@@ -247,25 +197,38 @@ void DMSThreeFan::setXYRadius()
     }
 }
 
-void DMSThreeFan::setXYArea()
+void DMSThreeFan::drawShape(QPainter &p)
 {
-    setXYRadius();
-    m_416 = M_PI * m_392 * m_392 * m_452 / 360;
+    p.setPen(dmsPen());
+    p.setBrush(dmsBrush());
+    if (m_408) {
+        for (int i = 1; i < m_476; i++)
+            p.drawLine(dmsPix(m_480[i - 1].x), dmsPix(m_480[i - 1].y), dmsPix(m_480[i].x), dmsPix(m_480[i].y));
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
+        p.drawLine(dmsPix(m_480[m_476 - 1].x), dmsPix(m_480[m_476 - 1].y), dmsPix(m_408->m_368), dmsPix(m_408->m_376));
+    } else {
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[1].x), dmsPix(m_480[1].y));
+        p.drawLine(dmsPix(m_480[1].x), dmsPix(m_480[1].y), dmsPix(m_480[2].x), dmsPix(m_480[2].y));
+        p.drawLine(dmsPix(m_480[0].x), dmsPix(m_480[0].y), dmsPix(m_480[3].x), dmsPix(m_480[3].y));
+        p.drawLine(dmsPix(m_480[2].x), dmsPix(m_480[2].y), dmsPix(m_480[4].x), dmsPix(m_480[4].y));
+    }
 }
 
-void DMSThreeFan::setXYCircle()
+DMSThreeFan::DMSThreeFan(QCanvas *canvas)
+    : DMSFan(canvas), m_464(0), m_468(0), m_472(0)
 {
-    setXYRadius();
-    m_424 = m_392 * (2 * M_PI) * m_452 / 360;
+    m_476 = 101;
+    m_444 = false;
+    m_480 = (tag_CDMSPOINT *)malloc(m_476 * sizeof(tag_CDMSPOINT));
 }
 
-void DMSThreeFan::save(QDataStream &s)
+DMSThreeFan::~DMSThreeFan()
 {
-    s << 1;             // version
-    s << m_464->m_76;
-    s << m_468->m_76;
-    s << m_472->m_76;
-    DMSFan::save(s);
+    if (m_480) {
+        free(m_480);
+        m_480 = 0;
+    }
+    hide();
 }
 
 void DMSThreeFan::load(QDataStream &s)
@@ -303,6 +266,25 @@ void DMSThreeFan::load(QDataStream &s)
     compute();
 }
 
+void DMSThreeFan::setFirstPoint(DMSPoint *point)
+{
+    m_464 = point;
+    point->AddToList(this);
+}
+
+void DMSThreeFan::setSecondPoint(DMSPoint *point)
+{
+    m_468 = point;
+    point->AddToList(this);
+}
+
+void DMSThreeFan::setThirdPoint(DMSPoint *point)
+{
+    m_472 = point;
+    point->AddToList(this);
+    setModified(true);
+}
+
 void DMSThreeFan::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -316,8 +298,26 @@ void DMSThreeFan::loadBaseAttr(QDataStream &s)
     DMSFan::loadBaseAttr(s);
 }
 
-void DMSThreeFan::setCircleName()
+void DMSThreeFan::setThirdPoint(double x, double y)
 {
-    QString name = "扇形" + m_464->dmsName() + m_468->dmsName() + m_472->dmsName();
-    setDmsNameStr(name);
+    if (m_472)
+        m_472->setXY(x, y, true);
+}
+
+void DMSThreeFan::setSecondPoint(double x, double y)
+{
+    if (m_468)
+        m_468->setXY(x, y, true);
+}
+
+void DMSThreeFan::setXYCircle()
+{
+    setXYRadius();
+    m_424 = m_392 * (2 * M_PI) * m_452 / 360;
+}
+
+void DMSThreeFan::setXYArea()
+{
+    setXYRadius();
+    m_416 = M_PI * m_392 * m_392 * m_452 / 360;
 }

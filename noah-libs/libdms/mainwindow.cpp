@@ -1481,9 +1481,11 @@ QString MainWindow::GetButtonTip(WindowDecorationInterface::Button button)
 {
     QString str;
     QString disabled(tr("已经禁止"));
-    if (button == 5) {
+    switch (button) {
+    case 5:
         str = tr("撤销前个操作");
-    } else if (button == 6) {
+        break;
+    case 6:
         if (iRecordFlag == 0)
             str = tr("开始录制作图过程");
         else if (iRecordFlag == 1)
@@ -1492,10 +1494,13 @@ QString MainWindow::GetButtonTip(WindowDecorationInterface::Button button)
             str = tr("演示作图过程");
         else if (iRecordFlag == 3)
             str = tr("暂停演示");
-    } else if (button == 4) {
+        break;
+    case 4:
         str = tr("帮助");
-    } else {
+        break;
+    default:
         str = NMTitleButtonsInterface::GetButtonTip(button);
+        break;
     }
     return str;
 }
@@ -1770,103 +1775,103 @@ QImage MainWindow::GetButtonImage(WindowDecorationInterface::Button button, int 
             initNameIndex();
             return qembed_findImage_utility("undo_gry");
         }
-        if (!clicked)
-            return qembed_findImage_utility("undo");
-        return qembed_findImage_utility("undo_gry");
+        if (clicked)
+            return qembed_findImage_utility("undo_gry");
+        return qembed_findImage_utility("undo");
     } else if (button == 6) {
         if (iRecordFlag == 0) {
-            if (!clicked)
-                return qembed_findImage_utility("menu_RECORD");
-            return qembed_findImage_utility("menu_RECORD_CLK");
+            if (clicked)
+                return qembed_findImage_utility("menu_RECORD_CLK");
+            return qembed_findImage_utility("menu_RECORD");
         } else if (iRecordFlag == 1) {
-            if (!clicked)
-                return qembed_findImage_utility("menu_STOP");
-            return qembed_findImage_utility("menu_STOP_CLK");
+            if (clicked)
+                return qembed_findImage_utility("menu_STOP_CLK");
+            return qembed_findImage_utility("menu_STOP");
         } else if (iRecordFlag == 2) {
-            if (!clicked)
-                return qembed_findImage_utility("menu_PLAY");
-            return qembed_findImage_utility("menu_PLAY_CLK");
+            if (clicked)
+                return qembed_findImage_utility("menu_PLAY_CLK");
+            return qembed_findImage_utility("menu_PLAY");
         } else if (iRecordFlag == 3) {
-            if (!clicked)
-                return qembed_findImage_utility("menu_PAUSE");
-            return qembed_findImage_utility("menu_PAUSE_CLK");
+            if (clicked)
+                return qembed_findImage_utility("menu_PAUSE_CLK");
+            return qembed_findImage_utility("menu_PAUSE");
         }
     } else if (button == 4) {
-        if (!clicked)
-            return qembed_findImage_utility("help");
-        return qembed_findImage_utility("help_clk");
+        if (clicked)
+            return qembed_findImage_utility("help_clk");
+        return qembed_findImage_utility("help");
     } else if (m_216 == 0) {
         switch (button) {
         case 7:
-            if (!clicked)
-                return qembed_findImage_utility("menu_stat");
-            return qembed_findImage_utility("menu_stat_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_stat_clk");
+            return qembed_findImage_utility("menu_stat");
         case 8:
-            if (!clicked)
-                return qembed_findImage_utility("menu_tool");
-            return qembed_findImage_utility("menu_tool_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_tool_clk");
+            return qembed_findImage_utility("menu_tool");
         case 9:
-            if (!clicked)
-                return qembed_findImage_utility("menu_edit");
-            return qembed_findImage_utility("menu_edit_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_edit_clk");
+            return qembed_findImage_utility("menu_edit");
         case 10:
-            if (!clicked)
-                return qembed_findImage_utility("menu_file");
-            return qembed_findImage_utility("menu_file_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_file_clk");
+            return qembed_findImage_utility("menu_file");
         }
     } else if (m_216 == 1) {
         switch (button) {
         case 7:
             if (!m_220)
                 return qembed_findImage_utility("senddms_gry");
-            if (!clicked)
+            if (clicked)
                 return qembed_findImage_utility("senddms_clk");
             return qembed_findImage_utility("senddms_clk");
         case 8:
-            if (!clicked)
-                return qembed_findImage_utility("menu_stat");
-            return qembed_findImage_utility("menu_stat_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_stat_clk");
+            return qembed_findImage_utility("menu_stat");
         case 9:
-            if (!clicked)
-                return qembed_findImage_utility("menu_tool");
-            return qembed_findImage_utility("menu_tool_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_tool_clk");
+            return qembed_findImage_utility("menu_tool");
         case 10:
-            if (!clicked)
-                return qembed_findImage_utility("menu_edit");
-            return qembed_findImage_utility("menu_edit_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_edit_clk");
+            return qembed_findImage_utility("menu_edit");
         case 11:
-            if (!clicked)
-                return qembed_findImage_utility("menu_file");
-            return qembed_findImage_utility("menu_file_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_file_clk");
+            return qembed_findImage_utility("menu_file");
         }
     } else if (m_216 == 2) {
         switch (button) {
         case 7:
             if (!m_220)
                 return qembed_findImage_utility("senddms_gry");
-            if (!clicked)
+            if (clicked)
                 return qembed_findImage_utility("senddms_clk");
             return qembed_findImage_utility("senddms_clk");
         case 8:
-            if (!clicked)
-                return qembed_findImage_utility("gatherdms");
-            return qembed_findImage_utility("gatherdms_clk");
+            if (clicked)
+                return qembed_findImage_utility("gatherdms_clk");
+            return qembed_findImage_utility("gatherdms");
         case 9:
-            if (!clicked)
-                return qembed_findImage_utility("menu_stat");
-            return qembed_findImage_utility("menu_stat_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_stat_clk");
+            return qembed_findImage_utility("menu_stat");
         case 10:
-            if (!clicked)
-                return qembed_findImage_utility("menu_tool");
-            return qembed_findImage_utility("menu_tool_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_tool_clk");
+            return qembed_findImage_utility("menu_tool");
         case 11:
-            if (!clicked)
-                return qembed_findImage_utility("menu_edit");
-            return qembed_findImage_utility("menu_edit_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_edit_clk");
+            return qembed_findImage_utility("menu_edit");
         case 12:
-            if (!clicked)
-                return qembed_findImage_utility("menu_file");
-            return qembed_findImage_utility("menu_file_clk");
+            if (clicked)
+                return qembed_findImage_utility("menu_file_clk");
+            return qembed_findImage_utility("menu_file");
         }
     }
     return QImage();
@@ -2178,62 +2183,63 @@ void MainWindow::initUI()
 int MainWindow::loadMulDocObject(QString &name)
 {
     QFile file(name);
-    if (file.size() == 0 || !file.open(IO_ReadOnly)) {
+    if (!(file.size() == 0 || !file.open(IO_ReadOnly))) {
+        QDataStream s(&file);
+        int magic = 0;
+        int kind = 0;
+        s >> magic;
+        file.at(24);
+        s >> kind;
+        if (magic != 0x55aa55aa || kind != 1) {
+            file.close();
+            return m_224->loadAllObject(name);
+        }
+        file.at(64);
+        int count = 0;
+        int size = 0;
+        s >> count;
+        m_532.clear();
+        m_528.clear();
+        for (int i = 0; i < count; i++) {
+            QString title;
+            QString path;
+            s >> title;
+            s >> path;
+            s >> size;
+            if (size > 0) {
+#ifdef __mips__
+                // vendor quirk: >> allocates its own block, this one is lost; a size that is not the length of the block is not noticed
+                char *data = new char[size];
+                s >> data;
+#else
+                char *data = 0;
+                uint length = 0;
+                s.readBytes(data, length);
+                if (size > (int)length)
+                    size = length;
+#endif
+                QFile file2(path);
+                file2.open(IO_WriteOnly);
+                file2.writeBlock(data, size);
+                file2.close();
+                if (data)
+                    delete[] data;
+            }
+            m_528.insert(title, path);
+            m_532.push_back(title);
+            if (i == 0)
+                name = path;
+        }
+        file.close();
+        loadDoc();
+        if ("" != name && QFile::exists(name))
+            return m_224->loadAllObject(name);
+        return 1;
+    } else {
         QMessageBox::warning(0, tr("警告"), tr("文件加载失败!!"));
         m_224->initialize();
         return 0;
     }
-    QDataStream s(&file);
-    int magic = 0;
-    int kind = 0;
-    s >> magic;
-    file.at(24);
-    s >> kind;
-    if (magic != 0x55aa55aa || kind != 1) {
-        file.close();
-        return m_224->loadAllObject(name);
-    }
-    file.at(64);
-    int count = 0;
-    int size = 0;
-    s >> count;
-    m_532.clear();
-    m_528.clear();
-    for (int i = 0; i < count; i++) {
-        QString title;
-        QString path;
-        s >> title;
-        s >> path;
-        s >> size;
-        if (size > 0) {
-#ifdef __mips__
-            // vendor quirk: >> allocates its own block, this one is lost; a size that is not the length of the block is not noticed
-            char *data = new char[size];
-            s >> data;
-#else
-            char *data = 0;
-            uint length = 0;
-            s.readBytes(data, length);
-            if (size > (int)length)
-                size = length;
-#endif
-            QFile file2(path);
-            file2.open(IO_WriteOnly);
-            file2.writeBlock(data, size);
-            file2.close();
-            if (data)
-                delete[] data;
-        }
-        m_528.insert(title, path);
-        m_532.push_back(title);
-        if (i == 0)
-            name = path;
-    }
-    file.close();
-    loadDoc();
-    if ("" != name && QFile::exists(name))
-        return m_224->loadAllObject(name);
-    return 1;
 }
 
 void MainWindow::loadFileFromDlg()
@@ -2998,10 +3004,13 @@ void MainWindow::closeEvent(QCloseEvent *closeEvent2)
         m_224->initialize();
     } else if (m_pDMSObjectList->m_68) {
         n = QMessageBox::information(this, tr("提示"), tr("是否保存更改?"), tr("是"), tr("否"), tr("取消"), 0, 2);
-        if (n == 0) {
+        switch (n) {
+        case 0:
             saveDmsFile();
-        } else if (n == 2) {
+            break;
+        case 2:
             return;
+            break;
         }
     }
     QWidget::closeEvent(closeEvent2);

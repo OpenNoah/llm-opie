@@ -14,69 +14,12 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSRadiusFan::DMSRadiusFan(QCanvas *canvas)
-    : DMSFan(canvas), m_472(0), m_476(0)
+void DMSRadiusFan::setCircleName()
 {
-    setPen(QPen(s_colorFan, 1, SolidLine));
-    setDmsBrush(QBrush(BDiagPattern));
-    m_464 = 101;
-    m_444 = false;
-    m_448 = 0;
-    m_452 = 0;
-    m_364 = false;
-    m_468 = (tag_CDMSPOINT *)malloc(m_464 * sizeof(tag_CDMSPOINT));
-}
-
-DMSRadiusFan::~DMSRadiusFan()
-{
-    if (m_468) {
-        free(m_468);
-        m_468 = 0;
-    }
-    hide();
-}
-
-DMSFan *DMSRadiusFan::getCopy()
-{
-    DMSRadiusFan *copy = new DMSRadiusFan(canvas());
-    copy->setCenter(getCenter()->getCopy());
-    copy->setStartArc(m_472->getCopy());
-    copy->setEndArc(m_476->getCopy());
-    copy->setAngles(m_448 * 16, m_452 * 16);
-    copy->setRadius(m_384);
-    return copy;
-}
-
-void DMSRadiusFan::setStartArc(DMSPoint *point)
-{
-    m_472 = point;
-    point->AddToList(this);
-}
-
-void DMSRadiusFan::setEndArc(DMSPoint *point)
-{
-    m_476 = point;
-    point->AddToList(this);
-    setModified(true);
-}
-
-void DMSRadiusFan::setStartArc(double x, double y)
-{
-    if (m_472)
-        m_472->setXY(x, y, true);
-}
-
-void DMSRadiusFan::setEndArc(double x, double y)
-{
-    if (m_476)
-        m_476->setXY(x, y, true);
-}
-
-void DMSRadiusFan::SwapStartAndEndPoints()
-{
-    DMSPoint *point = m_472;
-    m_472 = m_476;
-    m_476 = point;
+    bool shown = dmsNameShown();
+    QString name = "扇形" + m_472->dmsName() + m_476->dmsName();
+    setDmsNameStr(name);
+    setDmsHideName(shown);
 }
 
 void DMSRadiusFan::getHandlePoint(QList<DMSPoint> &list)
@@ -89,11 +32,11 @@ void DMSRadiusFan::getHandlePoint(QList<DMSPoint> &list)
 
 void DMSRadiusFan::ComputePoint()
 {
-    if (m_408->dmsExist() && m_472->dmsExist() && m_476->dmsExist()) {
-        setExist(true);
-    } else {
+    if (!(m_408->dmsExist() && m_472->dmsExist() && m_476->dmsExist())) {
         setExist(false);
         return;
+    } else {
+        setExist(true);
     }
     DMSPoint *first = m_472;
     DMSPoint *second = m_476;
@@ -159,16 +102,27 @@ void DMSRadiusFan::ComputePoint()
     int start = m_448;
     int extent = m_452;
     double a = start % 360 * M_PI / 180;
-    if (moved == 1) {
+    if (moved != 1) {
+        if (moved == 2) {
+            if (first->getRTTI() == 0x301)
+                first->setXY(m_368 + m_384 * cos(a), m_376 - m_384 * sin(a), true);
+        }
+    } else {
         if (second->getRTTI() == 0x301) {
             a += extent % 360 * M_PI / 180;
             second->setXY(m_368 + m_384 * cos(a), m_376 - m_384 * sin(a), true);
         }
-    } else if (moved == 2) {
-        if (first->getRTTI() == 0x301)
-            first->setXY(m_368 + m_384 * cos(a), m_376 - m_384 * sin(a), true);
     }
     DMSCircle::ComputePoint();
+}
+
+void DMSRadiusFan::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_472->m_76;
+    s << m_476->m_76;
+    s << m_408->m_76;
+    DMSFan::save(s);
 }
 
 // Start angle and extent of the mirror image, degrees. Vendor bug: adds 2 * pi where 360 is meant.
@@ -208,11 +162,6 @@ void DMSRadiusFan::getMirrorLineArc(double &start, double &extent)
     }
 }
 
-void DMSRadiusFan::drawShape(QPainter &p)
-{
-    DMSCircle::drawShape(p);
-}
-
 void DMSRadiusFan::setXYRadius()
 {
     double x HOST_ZERO, y HOST_ZERO, x2, y2;
@@ -231,25 +180,37 @@ void DMSRadiusFan::setXYRadius()
     m_392 = sqrt(pow(m_376 - y, 2) + pow(m_368 - x, 2));
 }
 
-void DMSRadiusFan::setXYArea()
+DMSRadiusFan::DMSRadiusFan(QCanvas *canvas)
+    : DMSFan(canvas), m_472(0), m_476(0)
 {
-    setXYRadius();
-    m_416 = M_PI * m_392 * m_392 * m_456 / 360;
+    setPen(QPen(s_colorFan, 1, SolidLine));
+    setDmsBrush(QBrush(BDiagPattern));
+    m_464 = 101;
+    m_444 = false;
+    m_448 = 0;
+    m_452 = 0;
+    m_364 = false;
+    m_468 = (tag_CDMSPOINT *)malloc(m_464 * sizeof(tag_CDMSPOINT));
 }
 
-void DMSRadiusFan::setXYCircle()
+DMSFan *DMSRadiusFan::getCopy()
 {
-    setXYRadius();
-    m_424 = m_392 * (2 * M_PI) * m_456 / 360;
+    DMSRadiusFan *copy = new DMSRadiusFan(canvas());
+    copy->setCenter(getCenter()->getCopy());
+    copy->setStartArc(m_472->getCopy());
+    copy->setEndArc(m_476->getCopy());
+    copy->setAngles(m_448 * 16, m_452 * 16);
+    copy->setRadius(m_384);
+    return copy;
 }
 
-void DMSRadiusFan::save(QDataStream &s)
+DMSRadiusFan::~DMSRadiusFan()
 {
-    s << 1;             // version
-    s << m_472->m_76;
-    s << m_476->m_76;
-    s << m_408->m_76;
-    DMSFan::save(s);
+    if (m_468) {
+        free(m_468);
+        m_468 = 0;
+    }
+    hide();
 }
 
 void DMSRadiusFan::load(QDataStream &s)
@@ -287,6 +248,24 @@ void DMSRadiusFan::load(QDataStream &s)
     compute();
 }
 
+void DMSRadiusFan::setStartArc(DMSPoint *point)
+{
+    m_472 = point;
+    point->AddToList(this);
+}
+
+void DMSRadiusFan::setEndArc(DMSPoint *point)
+{
+    m_476 = point;
+    point->AddToList(this);
+    setModified(true);
+}
+
+void DMSRadiusFan::drawShape(QPainter &p)
+{
+    DMSCircle::drawShape(p);
+}
+
 void DMSRadiusFan::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -300,10 +279,33 @@ void DMSRadiusFan::loadBaseAttr(QDataStream &s)
     DMSFan::loadBaseAttr(s);
 }
 
-void DMSRadiusFan::setCircleName()
+void DMSRadiusFan::setStartArc(double x, double y)
 {
-    bool shown = dmsNameShown();
-    QString name = "扇形" + m_472->dmsName() + m_476->dmsName();
-    setDmsNameStr(name);
-    setDmsHideName(shown);
+    if (m_472)
+        m_472->setXY(x, y, true);
+}
+
+void DMSRadiusFan::setEndArc(double x, double y)
+{
+    if (m_476)
+        m_476->setXY(x, y, true);
+}
+
+void DMSRadiusFan::SwapStartAndEndPoints()
+{
+    DMSPoint *point = m_472;
+    m_472 = m_476;
+    m_476 = point;
+}
+
+void DMSRadiusFan::setXYCircle()
+{
+    setXYRadius();
+    m_424 = m_392 * (2 * M_PI) * m_456 / 360;
+}
+
+void DMSRadiusFan::setXYArea()
+{
+    setXYRadius();
+    m_416 = M_PI * m_392 * m_392 * m_456 / 360;
 }

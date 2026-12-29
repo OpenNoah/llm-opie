@@ -7,29 +7,14 @@
 
 #include "autoinfomationdlg.h"
 
-void AutoInfomationDlg::setWaitingTime(int n)
+AutoInfomationDlg::AutoInfomationDlg(QWidget *parent, const char *name)
+    : QDialog(parent, name, false, 0x8011)
 {
-    m_168->start(n * 1000);
+    initUI();
 }
 
-void AutoInfomationDlg::setInfomation(const QString &str)
+AutoInfomationDlg::~AutoInfomationDlg()
 {
-    m_172->setText(str);
-    m_172->setFixedSize(m_172->sizeHint());
-    setFixedSize(m_172->sizeHint().width() + 4, m_172->sizeHint().height() + 4);
-}
-
-void AutoInfomationDlg::timeout()
-{
-    qDebug("AutoInfomationDlg::timeout");
-    close(false);
-    QWidget *dlg = this;
-    delete dlg;
-}
-
-void AutoInfomationDlg::mousePressEvent(QMouseEvent *e)
-{
-    timeout();
 }
 
 void AutoInfomationDlg::initUI()
@@ -45,12 +30,27 @@ void AutoInfomationDlg::initUI()
     connect(m_168, SIGNAL(timeout()), this, SLOT(timeout()));
 }
 
-AutoInfomationDlg::~AutoInfomationDlg()
+void AutoInfomationDlg::mousePressEvent(QMouseEvent *e)
 {
+    timeout();
 }
 
-AutoInfomationDlg::AutoInfomationDlg(QWidget *parent, const char *name)
-    : QDialog(parent, name, false, 0x8011)
+void AutoInfomationDlg::timeout()
 {
-    initUI();
+    qDebug("AutoInfomationDlg::timeout");
+    close(false);
+    QWidget *dlg = this;
+    delete dlg;
+}
+
+void AutoInfomationDlg::setInfomation(const QString &str)
+{
+    m_172->setText(str);
+    m_172->setFixedSize(m_172->sizeHint());
+    setFixedSize(m_172->sizeHint().width() + 4, m_172->sizeHint().height() + 4);
+}
+
+void AutoInfomationDlg::setWaitingTime(int n)
+{
+    m_168->start(n * 1000);
 }

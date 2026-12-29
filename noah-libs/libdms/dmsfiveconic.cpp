@@ -24,46 +24,6 @@
 
 #include "dmshostinit.h"
 
-DMSFiveConic::DMSFiveConic(QCanvas *canvas)
-    : DMSConicBase(canvas)
-{
-    m_400 = QPointArray(20);
-    m_408 = QPointArray(20);
-    m_416 = QPointArray(20);
-    m_424 = QPointArray(20);
-    DMSBaseAttribute::setDmsColor(s_colorConic);
-    DMSBaseAttribute::setDmsLineWidth(1);
-    m_1904 = new DMSPoint(canvas);
-    m_1904->setDmsHide(true);
-    m_1904->setDmsNameStr(allotName(NamePoint));
-    m_1904->setComputed();
-    m_1908 = new DMSPoint(canvas);
-    m_1908->setDmsHide(true);
-    m_1908->setComputed();
-    m_1908->setDmsNameStr(allotName(NamePoint));
-    m_1912 = new DMSPoint(canvas);
-    m_1912->setDmsHide(false);
-    m_1912->setComputed();
-    m_1916 = true;
-}
-
-DMSFiveConic::~DMSFiveConic()
-{
-    hide();
-    if (m_1904) {
-        delete m_1904;
-        m_1904 = 0;
-    }
-    if (m_1908) {
-        delete m_1908;
-        m_1908 = 0;
-    }
-    if (m_1912) {
-        delete m_1912;
-        m_1912 = 0;
-    }
-}
-
 void DMSFiveConic::ComputePoint()
 {
     if (m_360.at(0)->dmsExist() && m_360.at(1)->dmsExist() && m_360.at(2)->dmsExist() && m_360.at(3)->dmsExist()
@@ -381,6 +341,46 @@ void DMSFiveConic::ComputePoint()
     }
 }
 
+DMSFiveConic::DMSFiveConic(QCanvas *canvas)
+    : DMSConicBase(canvas)
+{
+    m_400 = QPointArray(20);
+    m_408 = QPointArray(20);
+    m_416 = QPointArray(20);
+    m_424 = QPointArray(20);
+    DMSBaseAttribute::setDmsColor(s_colorConic);
+    DMSBaseAttribute::setDmsLineWidth(1);
+    m_1904 = new DMSPoint(canvas);
+    m_1904->setDmsHide(true);
+    m_1904->setDmsNameStr(allotName(NamePoint));
+    m_1904->setComputed();
+    m_1908 = new DMSPoint(canvas);
+    m_1908->setDmsHide(true);
+    m_1908->setComputed();
+    m_1908->setDmsNameStr(allotName(NamePoint));
+    m_1912 = new DMSPoint(canvas);
+    m_1912->setDmsHide(false);
+    m_1912->setComputed();
+    m_1916 = true;
+}
+
+DMSFiveConic::~DMSFiveConic()
+{
+    hide();
+    if (m_1904) {
+        delete m_1904;
+        m_1904 = 0;
+    }
+    if (m_1908) {
+        delete m_1908;
+        m_1908 = 0;
+    }
+    if (m_1912) {
+        delete m_1912;
+        m_1912 = 0;
+    }
+}
+
 // The parametric form.
 QString DMSFiveConic::FormExpression1(tag_CDMSCONIC c)
 {
@@ -679,12 +679,6 @@ void DMSFiveConic::loadBaseAttr(QDataStream &s)
     }
 }
 
-void DMSFiveConic::setDmsRelHide(bool hide)
-{
-    m_1904->setDmsHide(hide);
-    m_1908->setDmsHide(hide);
-}
-
 // A point of the curve on the screen, (0, 0) if there is none with this number.
 tag_CDMSPOINT DMSFiveConic::getPoint(int index)
 {
@@ -716,4 +710,10 @@ tag_CDMSPOINT DMSFiveConic::getPoint(int index)
     p.x = 0;
     p.y = 0;
     return p;
+}
+
+void DMSFiveConic::setDmsRelHide(bool hide)
+{
+    m_1904->setDmsHide(hide);
+    m_1908->setDmsHide(hide);
 }

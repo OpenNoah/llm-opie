@@ -316,12 +316,13 @@ void DMSPolygon::load(QDataStream &s)
         int count;
         s >> count;
         for (int i = 0; i < count; i++) {
-            if (!m_360.at(i)) {
+            if (m_360.at(i)) {
+                m_360.at(i)->loadBaseAttr(s);
+            } else {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
-            m_360.at(i)->loadBaseAttr(s);
         }
     }
 }

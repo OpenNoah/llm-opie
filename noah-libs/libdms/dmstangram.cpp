@@ -20,23 +20,6 @@
 
 double DMSTangram::defaultAng = 45;
 
-DMSTangram::DMSTangram(QCanvas *canvas)
-{
-    m_48 = canvas;
-    m_36 = 0;
-    m_52 = new QCanvasPolygon(m_48);
-    m_52->setZ(9);
-    m_52->show();
-}
-
-DMSTangram::~DMSTangram()
-{
-    m_56.setAutoDelete(true);
-    m_56.clear();
-    if (m_52)
-        delete m_52;
-}
-
 void DMSTangram::RotateRegionSelf()
 {
     DMSRegion *region = *m_36;
@@ -108,6 +91,41 @@ void DMSTangram::MirrorRegionSelf()
         m_48->update();
 }
 
+void DMSTangram::DrawFox()
+{
+    QPoint points[15] = {
+        QPoint(0, 0), QPoint(-35, -35), QPoint(-35, -70), QPoint(0, -35), QPoint(0, -70), QPoint(60, -130),
+        QPoint(35, -155), QPoint(35, -205), QPoint(60, -180), QPoint(85, -205), QPoint(85, -155), QPoint(70, -140),
+        QPoint(70, -70), QPoint(35, -35), QPoint(70, 0),
+    };
+    QPointArray a(15);
+    m_40 = QPoint(150, 205);
+    for (int i = 0; i < 15; i++)
+        a.setPoint(i, points[i] + m_40);
+    m_52->setPoints(a);
+    m_52->setBrush(QBrush(QColor(153, 50, 204), Qt::Dense3Pattern));
+    m_52->show();
+    if (m_48)
+        m_48->update();
+}
+
+void DMSTangram::DrawBoat()
+{
+    QPoint points[11] = {
+        QPoint(0, 0), QPoint(-25, 0), QPoint(40, -65), QPoint(40, -135), QPoint(75, -100), QPoint(75, -70),
+        QPoint(110, -35), QPoint(110, 0), QPoint(100, 0), QPoint(75, 25), QPoint(25, 25),
+    };
+    QPointArray a(11);
+    m_40 = QPoint(140, 150);
+    for (int i = 0; i < 11; i++)
+        a.setPoint(i, points[i] + m_40);
+    m_52->setPoints(a);
+    m_52->setBrush(QBrush(Qt::darkCyan, Qt::Dense3Pattern));
+    m_52->show();
+    if (m_48)
+        m_48->update();
+}
+
 void DMSTangram::DrawFish()
 {
     QPoint points[7] = {
@@ -143,39 +161,21 @@ void DMSTangram::DrawRabbit()
         m_48->update();
 }
 
-void DMSTangram::DrawFox()
+DMSTangram::~DMSTangram()
 {
-    QPoint points[15] = {
-        QPoint(0, 0), QPoint(-35, -35), QPoint(-35, -70), QPoint(0, -35), QPoint(0, -70), QPoint(60, -130),
-        QPoint(35, -155), QPoint(35, -205), QPoint(60, -180), QPoint(85, -205), QPoint(85, -155), QPoint(70, -140),
-        QPoint(70, -70), QPoint(35, -35), QPoint(70, 0),
-    };
-    QPointArray a(15);
-    m_40 = QPoint(150, 205);
-    for (int i = 0; i < 15; i++)
-        a.setPoint(i, points[i] + m_40);
-    m_52->setPoints(a);
-    m_52->setBrush(QBrush(QColor(153, 50, 204), Qt::Dense3Pattern));
-    m_52->show();
-    if (m_48)
-        m_48->update();
+    m_56.setAutoDelete(true);
+    m_56.clear();
+    if (m_52)
+        delete m_52;
 }
 
-void DMSTangram::DrawBoat()
+DMSTangram::DMSTangram(QCanvas *canvas)
 {
-    QPoint points[11] = {
-        QPoint(0, 0), QPoint(-25, 0), QPoint(40, -65), QPoint(40, -135), QPoint(75, -100), QPoint(75, -70),
-        QPoint(110, -35), QPoint(110, 0), QPoint(100, 0), QPoint(75, 25), QPoint(25, 25),
-    };
-    QPointArray a(11);
-    m_40 = QPoint(140, 150);
-    for (int i = 0; i < 11; i++)
-        a.setPoint(i, points[i] + m_40);
-    m_52->setPoints(a);
-    m_52->setBrush(QBrush(Qt::darkCyan, Qt::Dense3Pattern));
+    m_48 = canvas;
+    m_36 = 0;
+    m_52 = new QCanvasPolygon(m_48);
+    m_52->setZ(9);
     m_52->show();
-    if (m_48)
-        m_48->update();
 }
 
 void DMSTangram::Clear()

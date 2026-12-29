@@ -22,29 +22,68 @@
 
 bool needShow;      // set by the settings of the statistics: execStat() shows its window
 
-DMSVariables::DMSVariables(QCanvas *canvas)
-    : QCanvasText(canvas), DMSBaseAttribute(canvas)
-{
-    m_376 = "";
-    m_384 = 0;
-    setFont(QFont("宋体", 14, QFont::Bold));
-    m_404 = "";
-    m_408 = false;
-    m_409 = true;
-    m_396 = "";
-    m_392 = "";
-    m_416 = false;
-    m_412 = 0;
-    m_417 = 0;
-    m_433 = false;
-    m_432 = false;
-    m_436 = 0;
-}
+bool isstoreOK();
 
-DMSVariables::~DMSVariables()
+#ifndef __mips__
+// Whether object is item or is reached from it through the lists of dependent objects
+static bool dependsOn(DMSBaseAttribute *object, DMSBaseAttribute *item, int depth = 0)
 {
-    if (m_432)
-        delOneMeasureTextPos();
+    if (object == item || depth > 1000)
+        return true;
+    for (int i = 0; i < (int)item->m_180.count(); i++) {
+        if (dependsOn(object, item->m_180.at(i), depth + 1))
+            return true;
+    }
+    return false;
+}
+#endif
+
+// Vendor bug: does not return for "asin(", "acos(", "atan(" without the closing bracket.
+void DMSVariables::setvariableexp(QString expression)
+{
+    m_400 = expression;
+    m_396 = expression;
+    for (int i = 0; i < (int)variablelist.count(); i++) {
+        DMSVariables *variable = variablelist.at(i);
+        QString name = variable->variableName();
+#ifndef __mips__
+        // The name is looked for in the plain text: a = asin(1) makes a depend on itself, and setModified() below then
+        // calls itself until the stack is full. No such loops here.
+        if (m_396.find(name) != -1 && dependsOn(variable, this))
+            continue;
+#endif
+        if (m_396.find(name) != -1)
+            variable->AddToRel(this);
+    }
+    if (!m_408)
+        m_396 = m_396.replace(QRegExp("(-"), "(-1*");
+    QString functions[3] = { "asin", "acos", "atan" };
+    QString name = "";
+    for (int i = 0; i < 3; i++) {
+        name = functions[i];
+        if (m_400.left(4) == name) {
+            int j = 4;
+            int depth = 0;
+            for (; ; j++) {
+#ifndef __mips__
+                if (j >= (int)m_400.length())
+                    break;
+#endif
+                ushort c = m_400.at(j).unicode();
+                if (c == '(') {
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                    if (depth == 0) {
+                        if (m_400.at(j + 1).unicode() == 0)     // the whole expression is an angle
+                            m_436 = 1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    setModified(true);
 }
 
 void DMSVariables::ComputePoint()
@@ -211,67 +250,10 @@ void DMSVariables::load(QDataStream &s)
     variablelist.append(this);
 }
 
-// Vendor: does not return for "asin(", "acos(", "atan(" without the closing bracket.
-#ifndef __mips__
-// Whether object is item or is reached from it through the lists of dependent objects
-static bool dependsOn(DMSBaseAttribute *object, DMSBaseAttribute *item, int depth = 0)
+DMSVariables::~DMSVariables()
 {
-    if (object == item || depth > 1000)
-        return true;
-    for (int i = 0; i < (int)item->m_180.count(); i++) {
-        if (dependsOn(object, item->m_180.at(i), depth + 1))
-            return true;
-    }
-    return false;
-}
-#endif
-
-void DMSVariables::setvariableexp(QString expression)
-{
-    m_400 = expression;
-    m_396 = expression;
-    for (int i = 0; i < (int)variablelist.count(); i++) {
-        DMSVariables *variable = variablelist.at(i);
-        QString name = variable->variableName();
-#ifndef __mips__
-        // The name is looked for in the plain text: a = asin(1) makes a depend on itself, and setModified() below then
-        // calls itself until the stack is full. No such loops here.
-        if (m_396.find(name) != -1 && dependsOn(variable, this))
-            continue;
-#endif
-        if (m_396.find(name) != -1)
-            variable->AddToRel(this);
-    }
-    if (!m_408)
-        m_396 = m_396.replace(QRegExp("(-"), "(-1*");
-    QString functions[3] = { "asin", "acos", "atan" };
-    QString name = "";
-    for (int i = 0; i < 3; i++) {
-        name = functions[i];
-        if (m_400.left(4) == name) {
-            int j = 4;
-            int depth = 0;
-            for (; ; j++) {
-                ushort c = m_400.at(j).unicode();
-                if (c == '(') {
-                    depth++;
-                } else if (c == ')') {
-                    depth--;
-                    if (depth == 0) {
-                        if (m_400.at(j + 1).unicode() == 0)     // the whole expression is an angle
-                            m_436 = 1;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    setModified(true);
-}
-
-void DMSVariables::setvariablename(QString name)
-{
-    m_376 = name;
+    if (m_432)
+        delOneMeasureTextPos();
 }
 
 // Collects one value for the statistics.
@@ -305,6 +287,25 @@ void DMSVariables::execStat()
             QApplication::postEvent(m_pMainWin, new QCustomEvent(1001));
         }
     }
+}
+
+DMSVariables::DMSVariables(QCanvas *canvas)
+    : QCanvasText(canvas), DMSBaseAttribute(canvas)
+{
+    m_376 = "";
+    m_384 = 0;
+    setFont(QFont("宋体", 14, QFont::Bold));
+    m_404 = "";
+    m_408 = false;
+    m_409 = true;
+    m_396 = "";
+    m_392 = "";
+    m_416 = false;
+    m_412 = 0;
+    m_417 = 0;
+    m_433 = false;
+    m_432 = false;
+    m_436 = 0;
 }
 
 void DMSVariables::saveStatData(QDataStream &s)
@@ -349,6 +350,11 @@ void DMSVariables::setXY(double x, double y)
     setY(y);
 }
 
+void DMSVariables::setvariablename(QString name)
+{
+    m_376 = name;
+}
+
 void DMSVariables::save(QDataStream &s)
 {
     s << 4;             // version
@@ -383,19 +389,9 @@ void DMSVariables::loadBaseAttr(QDataStream &s)
     DMSBaseAttribute::loadBaseAttr(s);
 }
 
-void DMSVariables::compute()
+int DMSVariables::rtti() const
 {
-    ComputePoint();
-}
-
-double DMSVariables::getvariablevalue()
-{
-    return m_384;
-}
-
-void DMSVariables::setAngleLabel(int on)
-{
-    m_436 = on;
+    return 0xa01;
 }
 
 void DMSVariables::setvariablevalue(double value)
@@ -403,7 +399,17 @@ void DMSVariables::setvariablevalue(double value)
     m_384 = value;
 }
 
-int DMSVariables::rtti() const
+void DMSVariables::setAngleLabel(int on)
 {
-    return 0xa01;
+    m_436 = on;
+}
+
+double DMSVariables::getvariablevalue()
+{
+    return m_384;
+}
+
+void DMSVariables::compute()
+{
+    ComputePoint();
 }

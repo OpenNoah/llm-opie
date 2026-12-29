@@ -38,16 +38,16 @@ void DMSTangent2CLine::loadBaseAttr(QDataStream &s)
     DMSTangentLineBase::loadBaseAttr(s);
 }
 
-DMSCircle *DMSTangent2CLine::getTangentItem2()
-{
-    if (!m_492)
-        return 0;
-    return m_492->m_356;
-}
-
 DMSCircle *DMSTangent2CLine::getTangentItem1()
 {
     if (!m_492)
         return 0;
     return m_492->m_352;
+}
+
+DMSCircle *DMSTangent2CLine::getTangentItem2()
+{
+    if (!m_492)
+        return 0;
+    return m_492->m_356;
 }

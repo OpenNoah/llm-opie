@@ -21,68 +21,6 @@
 static QColor s_colorSelected(Qt::blue);
 static QColor s_colorNormal(Qt::red);
 
-DMSVectorOP::DMSVectorOP(QCanvas *canvas)
-    : DMSVector(canvas)
-{
-    m_500 = 0;
-    m_504 = 0;
-    m_508 = 0;
-    m_512 = 0;
-    m_536 = 0;
-    m_540 = 0;
-    m_516 = 0;
-    m_520 = 0;
-    setPen(QPen(Qt::red, 2));
-    setBrush(QBrush(Qt::red));
-    m_536 = 0;
-    m_540 = 0;
-    setDmsHideName(true);
-    setDms80(0);
-    m_524 = true;
-    m_496 = 1;
-}
-
-DMSVectorOP::~DMSVectorOP()
-{
-#ifndef __mips__
-    // The first point can belong to the drawing or to a second operation; the vendor deletes it twice.
-    if (m_500 && !exists(m_500))
-        m_500 = 0;
-    if (m_512 && !exists(m_512))
-        m_512 = 0;
-    if (m_516 && !exists(m_516))
-        m_516 = 0;
-    if (m_520 && !exists(m_520))
-        m_520 = 0;
-#endif
-    if (m_512) {
-        delete m_512;
-        m_512 = 0;
-        setEndPoint(0);
-    }
-    if (m_516) {
-        delete m_516;
-        m_516 = 0;
-    }
-    if (m_520) {
-        delete m_520;
-        m_520 = 0;
-    }
-    if (m_536) {
-        delete m_536;
-        m_536 = 0;
-    }
-    if (m_540) {
-        delete m_540;
-        m_540 = 0;
-    }
-    if (m_500) {
-        delete m_500;
-        m_500 = 0;
-        setStartPoint(0);
-    }
-}
-
 void DMSVectorOP::ComputePoint()
 {
     tag_CDMSPOINT origin, p1, p2;
@@ -337,6 +275,68 @@ void DMSVectorOP::save(QDataStream &s)
         m_520->saveBaseAttr(s);
 }
 
+DMSVectorOP::DMSVectorOP(QCanvas *canvas)
+    : DMSVector(canvas)
+{
+    m_500 = 0;
+    m_504 = 0;
+    m_508 = 0;
+    m_512 = 0;
+    m_536 = 0;
+    m_540 = 0;
+    m_516 = 0;
+    m_520 = 0;
+    setPen(QPen(Qt::red, 2));
+    setBrush(QBrush(Qt::red));
+    m_536 = 0;
+    m_540 = 0;
+    setDmsHideName(true);
+    setDms80(0);
+    m_524 = true;
+    m_496 = 1;
+}
+
+DMSVectorOP::~DMSVectorOP()
+{
+#ifndef __mips__
+    // The first point can belong to the drawing or to a second operation; the vendor deletes it twice.
+    if (m_500 && !exists(m_500))
+        m_500 = 0;
+    if (m_512 && !exists(m_512))
+        m_512 = 0;
+    if (m_516 && !exists(m_516))
+        m_516 = 0;
+    if (m_520 && !exists(m_520))
+        m_520 = 0;
+#endif
+    if (m_512) {
+        delete m_512;
+        m_512 = 0;
+        setEndPoint(0);
+    }
+    if (m_516) {
+        delete m_516;
+        m_516 = 0;
+    }
+    if (m_520) {
+        delete m_520;
+        m_520 = 0;
+    }
+    if (m_536) {
+        delete m_536;
+        m_536 = 0;
+    }
+    if (m_540) {
+        delete m_540;
+        m_540 = 0;
+    }
+    if (m_500) {
+        delete m_500;
+        m_500 = 0;
+        setStartPoint(0);
+    }
+}
+
 void DMSVectorOP::load(QDataStream &s)
 {
     int version;
@@ -498,6 +498,29 @@ void DMSVectorOP::loadBaseAttr(QDataStream &s)
     }
 }
 
+void DMSVectorOP::settype(int type)
+{
+    m_528 = type;
+}
+
+int DMSVectorOP::rtti() const
+{
+    return 0x523;
+}
+
+void DMSVectorOP::drawtvectorswithassist()
+{
+}
+
+void DMSVectorOP::drawvectors()
+{
+}
+
+void DMSVectorOP::setFirstPoint(DMSPoint *point)
+{
+    m_500 = point;
+}
+
 void DMSVectorOP::setDmsRelHide(bool on)
 {
     if (m_512)
@@ -506,27 +529,4 @@ void DMSVectorOP::setDmsRelHide(bool on)
         m_516->setDmsHide(on);
     if (m_520)
         m_520->setDmsHide(on);
-}
-
-void DMSVectorOP::setFirstPoint(DMSPoint *point)
-{
-    m_500 = point;
-}
-
-void DMSVectorOP::drawvectors()
-{
-}
-
-void DMSVectorOP::drawtvectorswithassist()
-{
-}
-
-int DMSVectorOP::rtti() const
-{
-    return 0x523;
-}
-
-void DMSVectorOP::settype(int type)
-{
-    m_528 = type;
 }

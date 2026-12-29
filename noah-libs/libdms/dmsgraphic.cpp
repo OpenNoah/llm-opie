@@ -261,8 +261,8 @@ void DMSGraphic::OnDataChange(int flag)
         }
     }
     int rows = m_112.bottomRow - m_112.topRow + (m_112.leftCol >= 0);
-    int cols = m_112.rightCol - m_112.leftCol + (m_112.leftCol >= 0);
     m_160 = true;
+    int cols = m_112.rightCol - m_112.leftCol + (m_112.leftCol >= 0);
     bool ok = false;
     double *data = 0;
     if (m_60 != 0)
@@ -352,7 +352,8 @@ QString DMSGraphic::NumberCut(double value)
         num = num + ".000000";
         pos = num.find(".");
     }
-    if ((int)num.length() - pos - 1 < 6)
+    int decimals = num.length() - pos - 1;
+    if (decimals < 6)
         num += QString("000000");
     if (num.mid(pos + 7, 1).toInt() > 4)
         num = QString::number(value + 1.0000000000000004e-06);

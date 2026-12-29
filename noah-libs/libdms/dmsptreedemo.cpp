@@ -133,10 +133,9 @@ void DMSPTreeDemo::timerEvent(QTimerEvent *)
     m_tree->canvas()->update();
 }
 
-void DMSPTreeDemo::keyPressEvent(QKeyEvent *e)
+void DMSPTreeDemo::setPTree(PTree *tree)
 {
-    if (e->key() == Qt::Key_Escape)
-        Close();
+    m_tree = tree;
 }
 
 void DMSPTreeDemo::Close()
@@ -144,7 +143,8 @@ void DMSPTreeDemo::Close()
     delete this;
 }
 
-void DMSPTreeDemo::setPTree(PTree *tree)
+void DMSPTreeDemo::keyPressEvent(QKeyEvent *e)
 {
-    m_tree = tree;
+    if (e->key() == Qt::Key_Escape)
+        Close();
 }

@@ -28,155 +28,198 @@ QString precisionSArray[12] = {
     "1e-1", "1e-2", "1e-3", "1e-4", "1e-5", "1e-6", "1e-7", "1e-8", "1e-9", "1e-10", "1e-11", "1e-12"
 };
 
-void DMSBinarySolveFunctionDlg::ShowParaValue(QString str, QString str2, double d2)
+void DMSBinarySolveFunctionDlg::enterFuhaodivClicked()
 {
-    double d;
-    int n;
-    m_360->setText(str);
-    m_368->setText(str2);
-    for (n = 0; n != 12; ++n) {
-        d = precisionIArray[n];
-        if (d == d2)
-            goto LAB_0030932c;
-    }
-    n = 0;
-LAB_0030932c:
-    m_344->setCurrentItem(n);
+    m_312->insert("/");
 }
 
-bool DMSBinarySolveFunctionDlg::eventFilter(QObject *obj, QEvent *e)
+void DMSBinarySolveFunctionDlg::enterFuhaocfClicked()
 {
-    if (e->type() == QEvent::MouseButtonRelease) {
-        if (!m_224->hasFocus()) {
-            if (!m_360->hasFocus()) {
-                if (m_368->hasFocus())
-                    m_312 = m_368;
-            } else {
-                m_312 = m_360;
-            }
-        } else {
-            m_312 = m_224;
+    m_312->insert("^");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaolkClicked()
+{
+    m_312->insert("(");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaorkClicked()
+{
+    m_312->insert(")");
+}
+
+void DMSBinarySolveFunctionDlg::InputShuzhi(int n2)
+{
+    int n = m_352->currentItem();
+    if (n == 0 || (n = m_352->currentItem(), n == 1)) {
+        m_312->insert(m_352->text(m_352->currentItem()));
+        m_312->setFocus();
+    } else if (isInputSuitable() != 0) {
+        m_224->insert(m_352->text(m_352->currentItem()));
+        m_224->setFocus();
+    }
+}
+
+void DMSBinarySolveFunctionDlg::enterBtnClicked()
+{
+    QString str(m_224->text());
+    QString str2("");
+    str = QTextCodec::codecForName("GBK")->fromUnicode(str);
+    int n = ReplaceVariables(m_308, QString(str), str2);
+    if (n != 0) {
+        n = TestFunction(m_308.latin1());
+        if (n == 0) {
+            QMessageBox::warning(0, tr("警告"), tr("表达式输入不合法。"));
+            return;
+        } else if (n == 3) {
+            QMessageBox::warning(0, tr("警告"), tr("表达式为空。"));
+            return;
+        } else if (n == 4) {
+            QMessageBox::warning(0, tr("警告"), tr("输入的数字不能超过100000!"));
+            return;
         }
     }
-    return QObject::eventFilter(obj, e);
-}
-
-void DMSBinarySolveFunctionDlg::InputPrecision(int)
-{
-    m_376 = precisionIArray[m_344->currentItem()];
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaomulClicked()
-{
-    m_312->insert("*");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaodelClicked()
-{
-    m_312->backspace();
-}
-
-int DMSBinarySolveFunctionDlg::isInputSuitable()
-{
-    if (m_312 == m_224)
-        return 1;
-    QMessageBox::warning(this, tr("警告"), tr("输入不合法。"));
-    return 0;
-}
-
-void DMSBinarySolveFunctionDlg::InputFunction(int n)
-{
-    if (isInputSuitable() == 0)
-        return;
-    m_224->insert(sFunction[n]);
-    m_224->cursorLeft(false);
-    m_224->setFocus();
-}
-
-void DMSBinarySolveFunctionDlg::AddVar()
-{
-    m_352->insertItem("PI", 0);
-    m_352->insertItem("e", 1);
-    int n = variablelist.count();
-    for (int i = 2; i < n + 2; i++) {
-        DMSVariables *v = variablelist.at(i - 2);
-        m_352->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(v->m_376).latin1()), i);
+    m_316 = QTextCodec::codecForName("GBK")->fromUnicode(m_360->text());
+    n = TestFunction(m_316.latin1());
+    if (n == 0) {
+        QMessageBox::warning(0, tr("警告"), tr("左区间表达式输入不合法。"));
+    } else if (n == 3) {
+        QMessageBox::warning(0, tr("警告"), tr("左区间表达式为空。"));
+    } else if (n == 4) {
+        QMessageBox::warning(0, tr("警告"), tr("左区间输入的数字不能超过100000!"));
+    } else {
+        m_320 = QTextCodec::codecForName("GBK")->fromUnicode(m_368->text());
+        n = TestFunction(m_320.latin1());
+        if (n == 0) {
+            QMessageBox::warning(0, tr("警告"), tr("右区间表达式输入不合法。"));
+        } else if (n == 3) {
+            QMessageBox::warning(0, tr("警告"), tr("右区间表达式为空。"));
+        } else if (n == 4) {
+            QMessageBox::warning(0, tr("警告"), tr("右区间输入的数字不能超过100000!"));
+        } else {
+            m_308 = QTextCodec::codecForName("GBK")->fromUnicode(m_224->text());
+            accept();
+        }
     }
 }
 
-void DMSBinarySolveFunctionDlg::enterFuhaodecClicked()
+DMSBinarySolveFunctionDlg::DMSBinarySolveFunctionDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
+    : NMQDialog(parent, name, true)
 {
-    m_312->insert("-");
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("函数要在区间内连续,在区间端点异号"));
+    setFont(QFont("times", 16, 50));
+    setFixedSize(gScreenWidth, gScreenHeight - 10);
+    m_308 = "";
+    qApp->installEventFilter(this);
+    iniUI();
+    m_376 = precisionIArray[0];
+    m_312 = m_224;
+    if (gScreenWidth == 320) {
+        showMaximized();
+    } else {
+        setFixedSize(320, 220);
+        move((gScreenWidth - 320) / 2, (gScreenHeight - 240) / 2);
+    }
 }
 
-void DMSBinarySolveFunctionDlg::enterFuhaoaddClicked()
+void DMSBinarySolveFunctionDlg::iniUI()
 {
-    m_312->insert("+");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaoxClicked()
-{
-    m_224->insert("x");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaodotClicked()
-{
-    m_312->insert(".");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao9Clicked()
-{
-    m_312->insert("9");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao8Clicked()
-{
-    m_312->insert("8");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao7Clicked()
-{
-    m_312->insert("7");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao6Clicked()
-{
-    m_312->insert("6");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao5Clicked()
-{
-    m_312->insert("5");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao4Clicked()
-{
-    m_312->insert("4");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao3Clicked()
-{
-    m_312->insert("3");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao2Clicked()
-{
-    m_312->insert("2");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao1Clicked()
-{
-    m_312->insert("1");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhao0Clicked()
-{
-    m_312->insert("0");
-}
-
-DMSBinarySolveFunctionDlg::~DMSBinarySolveFunctionDlg()
-{
-    qApp->removeEventFilter(this);
+    InitFuhao();
+    QBoxLayout *layout = new QHBoxLayout();
+    layout->addSpacing(5);
+    layout->addWidget(m_348);
+    layout->addWidget(m_336);
+    layout->addWidget(m_224);
+    layout->addSpacing(5);
+    QBoxLayout *layout2 = new QHBoxLayout();
+    layout2->addSpacing(10);
+    layout2->addWidget(m_356);
+    layout2->addSpacing(5);
+    layout2->addWidget(m_360);
+    layout2->addSpacing(30);
+    layout2->addWidget(m_364);
+    layout2->addSpacing(5);
+    layout2->addWidget(m_368);
+    layout2->addStretch();
+    layout2->addSpacing(10);
+    QBoxLayout *layout3 = new QHBoxLayout();
+    layout3->addWidget(m_256);
+    layout3->addWidget(m_260);
+    layout3->addWidget(m_264);
+    layout3->addWidget(m_292);
+    layout3->addWidget(m_296);
+    QBoxLayout *layout4 = new QHBoxLayout();
+    layout4->addWidget(m_244);
+    layout4->addWidget(m_248);
+    layout4->addWidget(m_252);
+    layout4->addWidget(m_288);
+    layout4->addWidget(m_300);
+    QBoxLayout *layout5 = new QHBoxLayout();
+    layout5->addWidget(m_232);
+    layout5->addWidget(m_236);
+    layout5->addWidget(m_240);
+    layout5->addWidget(m_284);
+    layout5->addWidget(m_304);
+    QBoxLayout *layout6 = new QHBoxLayout();
+    layout6->addWidget(m_228);
+    layout6->addWidget(m_276);
+    layout6->addWidget(m_272);
+    layout6->addWidget(m_280);
+    layout6->addWidget(m_268);
+    QBoxLayout *layout7 = new QVBoxLayout();
+    layout7->addLayout(layout3);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout4);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout5);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout6);
+    layout7->addStretch();
+    layout3 = new QHBoxLayout();
+    layout3->addWidget(m_332);
+    layout3->addSpacing(5);
+    layout3->addWidget(m_352);
+    layout3->addStretch();
+    layout4 = new QHBoxLayout();
+    layout4->addWidget(m_324);
+    layout4->addSpacing(5);
+    layout4->addWidget(m_328);
+    layout4->addStretch();
+    layout5 = new QHBoxLayout();
+    layout5->addWidget(m_340);
+    layout5->addSpacing(5);
+    layout5->addWidget(m_344);
+    layout5->addStretch();
+    layout6 = new QVBoxLayout();
+    layout6->addLayout(layout3);
+    layout6->addSpacing(5);
+    layout6->addLayout(layout5);
+    layout6->addSpacing(5);
+    layout6->addLayout(layout4);
+    layout6->addStretch();
+    layout3 = new QHBoxLayout();
+    layout3->addSpacing(20);
+    layout3->addLayout(layout7);
+    layout3->addSpacing(60);
+    layout3->addLayout(layout6);
+    layout4 = new QHBoxLayout();
+    layout4->addStretch();
+    layout4->addWidget(m_212);
+    layout4->addStretch();
+    layout4->addWidget(m_216);
+    layout4->addStretch();
+    layout5 = new QVBoxLayout(this);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout2);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout3);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout4);
+    layout5->addSpacing(5);
+    layout5->addStretch();
 }
 
 void DMSBinarySolveFunctionDlg::InitFuhao()
@@ -289,196 +332,153 @@ void DMSBinarySolveFunctionDlg::InitFuhao()
     connect(m_216, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
-void DMSBinarySolveFunctionDlg::iniUI()
+DMSBinarySolveFunctionDlg::~DMSBinarySolveFunctionDlg()
 {
-    InitFuhao();
-    QBoxLayout *layout = new QHBoxLayout();
-    layout->addSpacing(5);
-    layout->addWidget(m_348);
-    layout->addWidget(m_336);
-    layout->addWidget(m_224);
-    layout->addSpacing(5);
-    QBoxLayout *layout2 = new QHBoxLayout();
-    layout2->addSpacing(10);
-    layout2->addWidget(m_356);
-    layout2->addSpacing(5);
-    layout2->addWidget(m_360);
-    layout2->addSpacing(30);
-    layout2->addWidget(m_364);
-    layout2->addSpacing(5);
-    layout2->addWidget(m_368);
-    layout2->addStretch();
-    layout2->addSpacing(10);
-    QBoxLayout *layout3 = new QHBoxLayout();
-    layout3->addWidget(m_256);
-    layout3->addWidget(m_260);
-    layout3->addWidget(m_264);
-    layout3->addWidget(m_292);
-    layout3->addWidget(m_296);
-    QBoxLayout *layout4 = new QHBoxLayout();
-    layout4->addWidget(m_244);
-    layout4->addWidget(m_248);
-    layout4->addWidget(m_252);
-    layout4->addWidget(m_288);
-    layout4->addWidget(m_300);
-    QBoxLayout *layout5 = new QHBoxLayout();
-    layout5->addWidget(m_232);
-    layout5->addWidget(m_236);
-    layout5->addWidget(m_240);
-    layout5->addWidget(m_284);
-    layout5->addWidget(m_304);
-    QBoxLayout *layout6 = new QHBoxLayout();
-    layout6->addWidget(m_228);
-    layout6->addWidget(m_276);
-    layout6->addWidget(m_272);
-    layout6->addWidget(m_280);
-    layout6->addWidget(m_268);
-    QBoxLayout *layout7 = new QVBoxLayout();
-    layout7->addLayout(layout3);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout4);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout5);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout6);
-    layout7->addStretch();
-    layout3 = new QHBoxLayout();
-    layout3->addWidget(m_332);
-    layout3->addSpacing(5);
-    layout3->addWidget(m_352);
-    layout3->addStretch();
-    layout4 = new QHBoxLayout();
-    layout4->addWidget(m_324);
-    layout4->addSpacing(5);
-    layout4->addWidget(m_328);
-    layout4->addStretch();
-    layout5 = new QHBoxLayout();
-    layout5->addWidget(m_340);
-    layout5->addSpacing(5);
-    layout5->addWidget(m_344);
-    layout5->addStretch();
-    layout6 = new QVBoxLayout();
-    layout6->addLayout(layout3);
-    layout6->addSpacing(5);
-    layout6->addLayout(layout5);
-    layout6->addSpacing(5);
-    layout6->addLayout(layout4);
-    layout6->addStretch();
-    layout3 = new QHBoxLayout();
-    layout3->addSpacing(20);
-    layout3->addLayout(layout7);
-    layout3->addSpacing(60);
-    layout3->addLayout(layout6);
-    layout4 = new QHBoxLayout();
-    layout4->addStretch();
-    layout4->addWidget(m_212);
-    layout4->addStretch();
-    layout4->addWidget(m_216);
-    layout4->addStretch();
-    layout5 = new QVBoxLayout(this);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout2);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout3);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout4);
-    layout5->addSpacing(5);
-    layout5->addStretch();
+    qApp->removeEventFilter(this);
 }
 
-DMSBinarySolveFunctionDlg::DMSBinarySolveFunctionDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
-    : NMQDialog(parent, name, true)
+void DMSBinarySolveFunctionDlg::enterFuhao0Clicked()
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("函数要在区间内连续,在区间端点异号"));
-    setFont(QFont("times", 16, 50));
-    setFixedSize(gScreenWidth, gScreenHeight - 10);
-    m_308 = "";
-    qApp->installEventFilter(this);
-    iniUI();
-    m_376 = precisionIArray[0];
-    m_312 = m_224;
-    if (gScreenWidth == 320) {
-        showMaximized();
-    } else {
-        setFixedSize(320, 220);
-        move((gScreenWidth - 320) / 2, (gScreenHeight - 240) / 2);
+    m_312->insert("0");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao1Clicked()
+{
+    m_312->insert("1");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao2Clicked()
+{
+    m_312->insert("2");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao3Clicked()
+{
+    m_312->insert("3");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao4Clicked()
+{
+    m_312->insert("4");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao5Clicked()
+{
+    m_312->insert("5");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao6Clicked()
+{
+    m_312->insert("6");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao7Clicked()
+{
+    m_312->insert("7");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao8Clicked()
+{
+    m_312->insert("8");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhao9Clicked()
+{
+    m_312->insert("9");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaodotClicked()
+{
+    m_312->insert(".");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaoxClicked()
+{
+    m_224->insert("x");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaoaddClicked()
+{
+    m_312->insert("+");
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaodecClicked()
+{
+    m_312->insert("-");
+}
+
+void DMSBinarySolveFunctionDlg::AddVar()
+{
+    m_352->insertItem("PI", 0);
+    m_352->insertItem("e", 1);
+    int n = variablelist.count();
+    for (int i = 2; i < n + 2; i++) {
+        DMSVariables *v = variablelist.at(i - 2);
+        m_352->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(v->m_376).latin1()), i);
     }
 }
 
-void DMSBinarySolveFunctionDlg::enterBtnClicked()
+void DMSBinarySolveFunctionDlg::InputFunction(int n)
 {
-    QString str(m_224->text());
-    QString str2("");
-    str = QTextCodec::codecForName("GBK")->fromUnicode(str);
-    int n = ReplaceVariables(m_308, QString(str), str2);
-    if (n != 0) {
-        n = TestFunction(m_308.latin1());
-        if (n == 0) {
-            QMessageBox::warning(0, tr("警告"), tr("表达式输入不合法。"));
-            return;
-        } else if (n == 3) {
-            QMessageBox::warning(0, tr("警告"), tr("表达式为空。"));
-            return;
-        } else if (n == 4) {
-            QMessageBox::warning(0, tr("警告"), tr("输入的数字不能超过100000!"));
-            return;
-        }
-    }
-    m_316 = QTextCodec::codecForName("GBK")->fromUnicode(m_360->text());
-    n = TestFunction(m_316.latin1());
-    if (n == 0) {
-        QMessageBox::warning(0, tr("警告"), tr("左区间表达式输入不合法。"));
-    } else if (n == 3) {
-        QMessageBox::warning(0, tr("警告"), tr("左区间表达式为空。"));
-    } else if (n == 4) {
-        QMessageBox::warning(0, tr("警告"), tr("左区间输入的数字不能超过100000!"));
-    } else {
-        m_320 = QTextCodec::codecForName("GBK")->fromUnicode(m_368->text());
-        n = TestFunction(m_320.latin1());
-        if (n == 0) {
-            QMessageBox::warning(0, tr("警告"), tr("右区间表达式输入不合法。"));
-        } else if (n == 3) {
-            QMessageBox::warning(0, tr("警告"), tr("右区间表达式为空。"));
-        } else if (n == 4) {
-            QMessageBox::warning(0, tr("警告"), tr("右区间输入的数字不能超过100000!"));
+    if (isInputSuitable() == 0)
+        return;
+    m_224->insert(sFunction[n]);
+    m_224->cursorLeft(false);
+    m_224->setFocus();
+}
+
+int DMSBinarySolveFunctionDlg::isInputSuitable()
+{
+    if (m_312 == m_224)
+        return 1;
+    QMessageBox::warning(this, tr("警告"), tr("输入不合法。"));
+    return 0;
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaodelClicked()
+{
+    m_312->backspace();
+}
+
+void DMSBinarySolveFunctionDlg::enterFuhaomulClicked()
+{
+    m_312->insert("*");
+}
+
+void DMSBinarySolveFunctionDlg::InputPrecision(int)
+{
+    m_376 = precisionIArray[m_344->currentItem()];
+}
+
+bool DMSBinarySolveFunctionDlg::eventFilter(QObject *obj, QEvent *e)
+{
+    if (e->type() == QEvent::MouseButtonRelease) {
+        if (!m_224->hasFocus()) {
+            if (!m_360->hasFocus()) {
+                if (m_368->hasFocus())
+                    m_312 = m_368;
+            } else {
+                m_312 = m_360;
+            }
         } else {
-            m_308 = QTextCodec::codecForName("GBK")->fromUnicode(m_224->text());
-            accept();
+            m_312 = m_224;
         }
     }
+    return QObject::eventFilter(obj, e);
 }
 
-void DMSBinarySolveFunctionDlg::InputShuzhi(int n2)
+void DMSBinarySolveFunctionDlg::ShowParaValue(QString str, QString str2, double d2)
 {
-    int n = m_352->currentItem();
-    if (n == 0 || (n = m_352->currentItem(), n == 1)) {
-        m_312->insert(m_352->text(m_352->currentItem()));
-        m_312->setFocus();
-    } else if (isInputSuitable() != 0) {
-        m_224->insert(m_352->text(m_352->currentItem()));
-        m_224->setFocus();
+    double d;
+    int n;
+    m_360->setText(str);
+    m_368->setText(str2);
+    for (n = 0; n != 12; ++n) {
+        d = precisionIArray[n];
+        if (d == d2)
+            goto LAB_0030932c;
     }
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaorkClicked()
-{
-    m_312->insert(")");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaolkClicked()
-{
-    m_312->insert("(");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaocfClicked()
-{
-    m_312->insert("^");
-}
-
-void DMSBinarySolveFunctionDlg::enterFuhaodivClicked()
-{
-    m_312->insert("/");
+    n = 0;
+LAB_0030932c:
+    m_344->setCurrentItem(n);
 }

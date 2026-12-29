@@ -13,15 +13,43 @@
 
 #include "dmshostinit.h"
 
+// the coordinates, or length and angle
+QString DMSVector::FormExpession0()
+{
+    double x1 = ScreenXtoX(m_416);
+    double y1 = ScreenYtoY(m_424);
+    double x2 = ScreenXtoX(m_432);
+    double y2 = ScreenYtoY(m_440);
+    QString exp("(");
+    if (m_phandle->m_510) {
+        tag_CDMSPOINT p1, p2;
+        p1.x = x1;
+        p1.y = y1;
+        p2.x = x2;
+        p2.y = y2;
+        exp = exp + PointSavePos(VectorLength(p1, p2));
+        exp = exp + "," + PointSavePos(VectorArg(p1, p2)) + ")";
+    } else {
+        exp = exp + PointSavePos(x2 - x1);
+        exp = exp + "," + PointSavePos(y2 - y1) + ")";
+    }
+    return exp;
+}
+
+DMSLine *DMSVector::getCopy()
+{
+    DMSVector *copy = new DMSVector(canvas());
+    copy->setStartPoint(m_368->getCopy());
+    copy->setEndPoint(m_372->getCopy());
+    copy->setDmsNameStr(dmsName() + "'");
+    return copy;
+}
+
 DMSVector::DMSVector(QCanvas *canvas)
     : DMSLine(canvas)
 {
     m_496 = 0;
     DMSBaseAttribute::setDmsColor(s_colorVector);
-}
-
-DMSVector::~DMSVector()
-{
 }
 
 void DMSVector::draw(QPainter &p)
@@ -48,6 +76,14 @@ void DMSVector::draw(QPainter &p)
         painter.drawLine(m_488, m_492, dmsPix(m_432), dmsPix(m_440));
         painter.end();
     }
+}
+
+void DMSVector::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_368->m_76;
+    s << m_372->m_76;
+    DMSBaseAttribute::save(s);
 }
 
 void DMSVector::ComputePoint()
@@ -95,44 +131,8 @@ void DMSVector::ComputePoint()
     }
 }
 
-// the coordinates, or length and angle
-QString DMSVector::FormExpession0()
+DMSVector::~DMSVector()
 {
-    double x1 = ScreenXtoX(m_416);
-    double y1 = ScreenYtoY(m_424);
-    double x2 = ScreenXtoX(m_432);
-    double y2 = ScreenYtoY(m_440);
-    QString exp("(");
-    if (m_phandle->m_510) {
-        tag_CDMSPOINT p1, p2;
-        p1.x = x1;
-        p1.y = y1;
-        p2.x = x2;
-        p2.y = y2;
-        exp = exp + PointSavePos(VectorLength(p1, p2));
-        exp = exp + "," + PointSavePos(VectorArg(p1, p2)) + ")";
-    } else {
-        exp = exp + PointSavePos(x2 - x1);
-        exp = exp + "," + PointSavePos(y2 - y1) + ")";
-    }
-    return exp;
-}
-
-DMSLine *DMSVector::getCopy()
-{
-    DMSVector *copy = new DMSVector(canvas());
-    copy->setStartPoint(m_368->getCopy());
-    copy->setEndPoint(m_372->getCopy());
-    copy->setDmsNameStr(dmsName() + "'");
-    return copy;
-}
-
-void DMSVector::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_368->m_76;
-    s << m_372->m_76;
-    DMSBaseAttribute::save(s);
 }
 
 void DMSVector::load(QDataStream &s)

@@ -5,8 +5,10 @@
 
 #include "dmsstatspinbox.h"
 
-DMSStatSpinBox::~DMSStatSpinBox()
+DMSStatSpinBox::DMSStatSpinBox(QWidget *parent, const char *name)
+    : QSpinBox(parent, name)
 {
+    editor()->setReadOnly(true);
 }
 
 DMSStatSpinBox::DMSStatSpinBox(int n, int n2, int n3, QWidget *parent, const char *name)
@@ -15,8 +17,6 @@ DMSStatSpinBox::DMSStatSpinBox(int n, int n2, int n3, QWidget *parent, const cha
     editor()->setReadOnly(true);
 }
 
-DMSStatSpinBox::DMSStatSpinBox(QWidget *parent, const char *name)
-    : QSpinBox(parent, name)
+DMSStatSpinBox::~DMSStatSpinBox()
 {
-    editor()->setReadOnly(true);
 }

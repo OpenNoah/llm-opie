@@ -8,16 +8,6 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSMeasurementLine::DMSMeasurementLine(QCanvas *canvas)
-    : DMSLine(canvas)
-{
-    m_480 = 0;
-}
-
-DMSMeasurementLine::~DMSMeasurementLine()
-{
-}
-
 void DMSMeasurementLine::ComputePoint()
 {
     if (m_368) {
@@ -58,6 +48,16 @@ void DMSMeasurementLine::showrule()
         m_424 = m_368->m_376;
     }
     setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
+}
+
+DMSMeasurementLine::DMSMeasurementLine(QCanvas *canvas)
+    : DMSLine(canvas)
+{
+    m_480 = 0;
+}
+
+DMSMeasurementLine::~DMSMeasurementLine()
+{
 }
 
 void DMSMeasurementLine::save(QDataStream &s)

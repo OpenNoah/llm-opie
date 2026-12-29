@@ -44,7 +44,25 @@ double adjustAngleToPi(double angle)
 // (x1, y1), the one that is nearer to (x2, y2).
 void CalPointOnCircle(double x1, double y1, double x2, double y2, double r, double &x, double &y)
 {
-    if (y1 == y2) {
+    if (y1 != y2) {
+        double a = -2 * x1 * x2 + x1 * x1 + x2 * x2 - 2 * y1 * y2 + y1 * y1 + y2 * y2;
+        double b = -2 * y1 * y1 * y1 + 4 * x1 * x2 * y1 - 2 * x1 * x1 * y1 - 2 * x2 * x2 * y1
+                   - 2 * y1 * y2 * y2 + 4 * y1 * y1 * y2;
+        double c = -2 * x1 * x2 * y1 * y1 - r * r * y1 * y1 + x2 * x2 * y1 * y1 + y1 * y1 * y1 * y1
+                   - r * r * y2 * y2 - 2 * y1 * y1 * y1 * y2 + x1 * x1 * y1 * y1
+                   + y1 * y1 * y2 * y2 + 2 * r * r * y1 * y2;
+        double ya = (-b + sqrt(b * b - 4 * a * c)) / (2 * a);
+        double yb = (-b - sqrt(b * b - 4 * a * c)) / (2 * a);
+        double xa = (x1 * ya - x1 * y2 - x2 * ya + x2 * y1) / (y1 - y2);
+        double xb = (x1 * yb - x1 * y2 - x2 * yb + x2 * y1) / (y1 - y2);
+        if ((x2 - xa) * (x2 - xa) + (y2 - ya) * (y2 - ya) < (x2 - xb) * (x2 - xb) + (y2 - yb) * (y2 - yb)) {
+            x = xa;
+            y = ya;
+        } else {
+            x = xb;
+            y = yb;
+        }
+    } else {
         if (x1 == x2)
             return;
         double a = -2 * x1 * x2 + x1 * x1 + x2 * x2 - 2 * y1 * y2 + y1 * y1 + y2 * y2;
@@ -57,24 +75,6 @@ void CalPointOnCircle(double x1, double y1, double x2, double y2, double r, doub
         double xb = (-b - sqrt(b * b - 4 * a * c)) / (2 * a);
         double ya = (x1 * y2 - y1 * x2 + y1 * xa - y2 * xa) / (x1 - x2);
         double yb = (x1 * y2 - y1 * x2 + y1 * xb - y2 * xb) / (x1 - x2);
-        if ((x2 - xa) * (x2 - xa) + (y2 - ya) * (y2 - ya) < (x2 - xb) * (x2 - xb) + (y2 - yb) * (y2 - yb)) {
-            x = xa;
-            y = ya;
-        } else {
-            x = xb;
-            y = yb;
-        }
-    } else {
-        double a = -2 * x1 * x2 + x1 * x1 + x2 * x2 - 2 * y1 * y2 + y1 * y1 + y2 * y2;
-        double b = -2 * y1 * y1 * y1 + 4 * x1 * x2 * y1 - 2 * x1 * x1 * y1 - 2 * x2 * x2 * y1
-                   - 2 * y1 * y2 * y2 + 4 * y1 * y1 * y2;
-        double c = -2 * x1 * x2 * y1 * y1 - r * r * y1 * y1 + x2 * x2 * y1 * y1 + y1 * y1 * y1 * y1
-                   - r * r * y2 * y2 - 2 * y1 * y1 * y1 * y2 + x1 * x1 * y1 * y1
-                   + y1 * y1 * y2 * y2 + 2 * r * r * y1 * y2;
-        double ya = (-b + sqrt(b * b - 4 * a * c)) / (2 * a);
-        double yb = (-b - sqrt(b * b - 4 * a * c)) / (2 * a);
-        double xa = (x1 * ya - x1 * y2 - x2 * ya + x2 * y1) / (y1 - y2);
-        double xb = (x1 * yb - x1 * y2 - x2 * yb + x2 * y1) / (y1 - y2);
         if ((x2 - xa) * (x2 - xa) + (y2 - ya) * (y2 - ya) < (x2 - xb) * (x2 - xb) + (y2 - yb) * (y2 - yb)) {
             x = xa;
             y = ya;

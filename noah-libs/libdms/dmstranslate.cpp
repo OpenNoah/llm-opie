@@ -688,7 +688,7 @@ void DMSTranslate::Move(DMSRegion *from, const tag_CDMSPOINT &by, DMSRegion *to)
 
 // Whether an object can be dragged: all points that make it can.
 //
-int DMSTranslate::checkMoveable(DMSCircle *item)
+bool DMSTranslate::checkMoveable(DMSCircle *item)
 {
     QList<DMSPoint> points;
     item->getHandlePoint(points);
@@ -701,7 +701,7 @@ int DMSTranslate::checkMoveable(DMSCircle *item)
     return 1;
 }
 
-int DMSTranslate::checkMoveable(DMSArc *item)
+bool DMSTranslate::checkMoveable(DMSArc *item)
 {
     QList<DMSPoint> points;
     item->getHandlePoint(points);
@@ -714,7 +714,7 @@ int DMSTranslate::checkMoveable(DMSArc *item)
     return 1;
 }
 
-int DMSTranslate::checkMoveable(DMSFan *item)
+bool DMSTranslate::checkMoveable(DMSFan *item)
 {
     QList<DMSPoint> points;
     item->getHandlePoint(points);
@@ -725,7 +725,7 @@ int DMSTranslate::checkMoveable(DMSFan *item)
     return 1;
 }
 
-int DMSTranslate::checkMoveable(DMSRegion *item)
+bool DMSTranslate::checkMoveable(DMSRegion *item)
 {
     for (int i = 0; i < (int)item->points().count(); i++) {
         if (!checkMoveable(item->points().at(i)))
@@ -1149,7 +1149,7 @@ void DMSTranslate::Move(DMSFiveConic *from, const tag_CDMSPOINT &by, tag_CDMSPOI
         points[i] = Move(from->m_360.at(i), by);
 }
 
-int DMSTranslate::checkMoveable(DMSFiveConic *item)
+bool DMSTranslate::checkMoveable(DMSFiveConic *item)
 {
     for (int i = 0; i < 5; i++) {
         if (!checkMoveable(item->m_360.at(i)))
@@ -1169,74 +1169,6 @@ double DMSTranslate::Distance(QPoint p1, QPoint p2)
     int dx = p1.x() - p2.x();
     int dy = p1.y() - p2.y();
     return sqrt(dx * dx + dy * dy);
-}
-
-bool DMSTranslate::checkMoveable(DMSEllipseThreePoint *item)
-{
-    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884) && checkMoveable(item->m_1888);
-}
-
-bool DMSTranslate::checkMoveable(DMSEllipseFocusLenght *item)
-{
-    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884);
-}
-
-bool DMSTranslate::checkMoveable(DMSParabolaFocusOnLinePoint *item)
-{
-    return checkMoveable(item->m_764) && checkMoveable(item->m_768) && checkMoveable(item->m_772);
-}
-
-bool DMSTranslate::checkMoveable(DMSParabolaFocusLine *item)
-{
-    return checkMoveable(item->m_764) && checkMoveable(item->m_768);
-}
-
-bool DMSTranslate::checkMoveable(DMSHyperbolaFocusOnPoint *item)
-{
-    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884) && checkMoveable(item->m_1888);
-}
-
-bool DMSTranslate::checkMoveable(DMSHyperbolaFocusLenght *item)
-{
-    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884);
-}
-
-bool DMSTranslate::checkMoveable(DMSPoint *item)
-{
-    return item->m_412;
-}
-
-bool DMSTranslate::checkMoveable(DMSLine *item)
-{
-    return item->m_368->m_412 && item->m_372->m_412;
-}
-
-Tag_CDMSLine DMSTranslate::GetLineBy2P(DMSPoint *p1, DMSPoint *p2)
-{
-    Tag_CDMSLine line HOST_ZERO;
-    line.x1 = p1->m_368;
-    line.y1 = p1->m_376;
-    line.x2 = p2->m_368;
-    line.y2 = p2->m_376;
-    return line;
-}
-
-tag_CDMSPOINT DMSTranslate::Move(DMSPoint *from, const tag_CDMSPOINT &by)
-{
-    tag_CDMSPOINT point;
-    point.x = from->m_368 + by.x;
-    point.y = from->m_376 + by.y;
-    return point;
-}
-
-Tag_CDMSLine DMSTranslate::Move(DMSLine *from, const tag_CDMSPOINT &by)
-{
-    Tag_CDMSLine line HOST_ZERO;
-    line.x1 = from->m_368->m_368 + by.x;
-    line.y1 = from->m_368->m_376 + by.y;
-    line.x2 = from->m_372->m_368 + by.x;
-    line.y2 = from->m_372->m_376 + by.y;
-    return line;
 }
 
 Tag_CDMSLine DMSTranslate::Mirror(DMSLine *from, DMSPoint *center)
@@ -1312,22 +1244,6 @@ Tag_CDMSLine DMSTranslate::Rotate(DMSLine *from, double angle, DMSPoint *center)
     return image;
 }
 
-// The coordinates of a line; those kept in the line itself if it has no end points.
-void DMSTranslate::FillStruct(DMSLine *item, Tag_CDMSLine *line)
-{
-    if (item->m_368 && item->m_372) {
-        line->x1 = item->m_368->m_368;
-        line->y1 = item->m_368->m_376;
-        line->x2 = item->m_372->m_368;
-        line->y2 = item->m_372->m_376;
-    } else {
-        line->x1 = item->m_416;
-        line->y1 = item->m_424;
-        line->x2 = item->m_432;
-        line->y2 = item->m_440;
-    }
-}
-
 tag_CDMSPOINT DMSTranslate::Mirror(DMSPoint *from, DMSPoint *center)
 {
     tag_CDMSPOINT point;
@@ -1369,19 +1285,6 @@ Tag_CDMSLine DMSTranslate::Scale(DMSLine *from, double factor)
     return line;
 }
 
-Tag_CDMSLine DMSTranslate::Scale(DMSLine *from, double factor, DMSPoint *center)
-{
-    Tag_CDMSLine line HOST_ZERO;
-    tag_CDMSPOINT point;
-    point = Scale(from->m_368, factor, center);
-    line.x1 = point.x;
-    line.y1 = point.y;
-    point = Scale(from->m_372, factor, center);
-    line.x2 = point.x;
-    line.y2 = point.y;
-    return line;
-}
-
 tag_CDMSPOINT DMSTranslate::Scale(DMSPoint *from, double factor)
 {
     DMSPoint *origin = new DMSPoint(0);
@@ -1389,24 +1292,6 @@ tag_CDMSPOINT DMSTranslate::Scale(DMSPoint *from, double factor)
     tag_CDMSPOINT point = Scale(from, factor, origin);
     delete origin;
     return point;
-}
-
-tag_CDMSPOINT DMSTranslate::Scale(DMSPoint *from, double factor, DMSPoint *center)
-{
-    tag_CDMSPOINT point;
-    FillStruct(from, &point);
-    tag_CDMSPOINT c;
-    FillStruct(center, &c);
-    tag_CDMSPOINT image;
-    image.x = c.x + (point.x - c.x) * factor;
-    image.y = c.y + (point.y - c.y) * factor;
-    return image;
-}
-
-void DMSTranslate::FillStruct(DMSPoint *item, tag_CDMSPOINT *point)
-{
-    point->x = item->m_368;
-    point->y = item->m_376;
 }
 
 // The angle of the direction (x, y) in degrees, 0 to 360.
@@ -1421,6 +1306,17 @@ double DMSTranslate::GetAngleByPos(double x, double y)
     return angle;
 }
 
+void DMSTranslate::Struct2QPoint(tag_CDMSPOINT *from, QPoint *to)
+{
+    to->setX(dmsInt(from->x));
+    to->setY(dmsInt(from->y));
+}
+
+// Does nothing in the vendor's program either.
+void DMSTranslate::Move(DMSFunction *, Tag_CDMSLine)
+{
+}
+
 void DMSTranslate::Move(DMSFunction *from, Vector by)
 {
     Tag_CDMSLine line HOST_ZERO;
@@ -1431,15 +1327,119 @@ void DMSTranslate::Move(DMSFunction *from, Vector by)
     Move(from, line);
 }
 
-// Does nothing in the vendor's program either.
-void DMSTranslate::Move(DMSFunction *, Tag_CDMSLine)
+void DMSTranslate::FillStruct(DMSPoint *item, tag_CDMSPOINT *point)
 {
+    point->x = item->m_368;
+    point->y = item->m_376;
 }
 
-void DMSTranslate::Struct2QPoint(tag_CDMSPOINT *from, QPoint *to)
+tag_CDMSPOINT DMSTranslate::Scale(DMSPoint *from, double factor, DMSPoint *center)
 {
-    to->setX(dmsInt(from->x));
-    to->setY(dmsInt(from->y));
+    tag_CDMSPOINT point;
+    FillStruct(from, &point);
+    tag_CDMSPOINT c;
+    FillStruct(center, &c);
+    tag_CDMSPOINT image;
+    image.x = c.x + (point.x - c.x) * factor;
+    image.y = c.y + (point.y - c.y) * factor;
+    return image;
+}
+
+Tag_CDMSLine DMSTranslate::Scale(DMSLine *from, double factor, DMSPoint *center)
+{
+    Tag_CDMSLine line HOST_ZERO;
+    tag_CDMSPOINT point;
+    point = Scale(from->m_368, factor, center);
+    line.x1 = point.x;
+    line.y1 = point.y;
+    point = Scale(from->m_372, factor, center);
+    line.x2 = point.x;
+    line.y2 = point.y;
+    return line;
+}
+
+// The coordinates of a line; those kept in the line itself if it has no end points.
+void DMSTranslate::FillStruct(DMSLine *item, Tag_CDMSLine *line)
+{
+    if (item->m_368 && item->m_372) {
+        line->x1 = item->m_368->m_368;
+        line->y1 = item->m_368->m_376;
+        line->x2 = item->m_372->m_368;
+        line->y2 = item->m_372->m_376;
+    } else {
+        line->x1 = item->m_416;
+        line->y1 = item->m_424;
+        line->x2 = item->m_432;
+        line->y2 = item->m_440;
+    }
+}
+
+Tag_CDMSLine DMSTranslate::Move(DMSLine *from, const tag_CDMSPOINT &by)
+{
+    Tag_CDMSLine line HOST_ZERO;
+    line.x1 = from->m_368->m_368 + by.x;
+    line.y1 = from->m_368->m_376 + by.y;
+    line.x2 = from->m_372->m_368 + by.x;
+    line.y2 = from->m_372->m_376 + by.y;
+    return line;
+}
+
+tag_CDMSPOINT DMSTranslate::Move(DMSPoint *from, const tag_CDMSPOINT &by)
+{
+    tag_CDMSPOINT point;
+    point.x = from->m_368 + by.x;
+    point.y = from->m_376 + by.y;
+    return point;
+}
+
+Tag_CDMSLine DMSTranslate::GetLineBy2P(DMSPoint *p1, DMSPoint *p2)
+{
+    Tag_CDMSLine line HOST_ZERO;
+    line.x1 = p1->m_368;
+    line.y1 = p1->m_376;
+    line.x2 = p2->m_368;
+    line.y2 = p2->m_376;
+    return line;
+}
+
+bool DMSTranslate::checkMoveable(DMSLine *item)
+{
+    return item->m_368->m_412 && item->m_372->m_412;
+}
+
+bool DMSTranslate::checkMoveable(DMSPoint *item)
+{
+    return item->m_412;
+}
+
+bool DMSTranslate::checkMoveable(DMSHyperbolaFocusLenght *item)
+{
+    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884);
+}
+
+bool DMSTranslate::checkMoveable(DMSHyperbolaFocusOnPoint *item)
+{
+    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884) && checkMoveable(item->m_1888);
+}
+
+bool DMSTranslate::checkMoveable(DMSParabolaFocusLine *item)
+{
+    return checkMoveable(item->m_764) && checkMoveable(item->m_768);
+}
+
+bool DMSTranslate::checkMoveable(DMSParabolaFocusOnLinePoint *item)
+{
+    return checkMoveable(item->m_764) && checkMoveable(item->m_768) && checkMoveable(item->m_772);
+}
+
+bool DMSTranslate::checkMoveable(DMSEllipseFocusLenght *item)
+{
+    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884);
+}
+
+bool DMSTranslate::checkMoveable(DMSEllipseThreePoint *item)
+{
+    return checkMoveable(item->m_1880) && checkMoveable(item->m_1884) && checkMoveable(item->m_1888);
 }
 
 void DMSTranslate::QPoint2Struct(QPoint *from, tag_CDMSPOINT *to)

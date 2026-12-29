@@ -5,23 +5,10 @@
 
 #include "mylabel.h"
 
-MyLabel::~MyLabel()
+void MyLabel::mousePressEvent(QMouseEvent *e)
 {
-}
-
-MyLabel::MyLabel(QWidget *parent, const QString &str, QWidget *parent2, const char *name, WFlags wFlags)
-    : QLabel(parent, str, parent2, name, wFlags)
-{
-}
-
-MyLabel::MyLabel(const QString &str, QWidget *parent, const char *name, WFlags wFlags)
-    : QLabel(str, parent, name, wFlags)
-{
-}
-
-MyLabel::MyLabel(QWidget *parent, const char *name, WFlags wFlags)
-    : QLabel(parent, name, wFlags)
-{
+    if (parent())
+        qApp->notify(parent(), e);
 }
 
 void MyLabel::mouseMoveEvent(QMouseEvent *e)
@@ -30,8 +17,21 @@ void MyLabel::mouseMoveEvent(QMouseEvent *e)
         qApp->notify(parent(), e);
 }
 
-void MyLabel::mousePressEvent(QMouseEvent *e)
+MyLabel::MyLabel(QWidget *parent, const char *name, WFlags wFlags)
+    : QLabel(parent, name, wFlags)
 {
-    if (parent())
-        qApp->notify(parent(), e);
+}
+
+MyLabel::MyLabel(const QString &str, QWidget *parent, const char *name, WFlags wFlags)
+    : QLabel(str, parent, name, wFlags)
+{
+}
+
+MyLabel::MyLabel(QWidget *parent, const QString &str, QWidget *parent2, const char *name, WFlags wFlags)
+    : QLabel(parent, str, parent2, name, wFlags)
+{
+}
+
+MyLabel::~MyLabel()
+{
 }

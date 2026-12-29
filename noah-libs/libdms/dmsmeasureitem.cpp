@@ -23,165 +23,6 @@
 // the name of an object, which is held as Latin-1 with the bytes of GBK
 #define GBK_NAME(item) QTextCodec::codecForName("GBK")->toUnicode((item)->dmsName().latin1())
 
-DMSMeasureItem::DMSMeasureItem(QCanvas *canvas)
-    : DMSVariables(canvas)
-{
-    m_440 = 0;
-    m_408 = true;
-}
-
-DMSMeasureItem::~DMSMeasureItem()
-{
-    if (!m_440)
-        return;
-    switch (m_440->rtti()) {
-    case 0x301:
-    case 0x302:
-    case 0x304:
-    case 0x305:
-    case 0x306:
-        ((DMSPoint *)m_440)->RemovefromList(this);
-        break;
-    case 0x411:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x412:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x413:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x414:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x416:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x432:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x440:
-        ((DMSCircle *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x422:
-        ((DMSArc *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x424: {
-        DMSThreeArc *item = (DMSThreeArc *)m_440;
-        item->m_412->RemovefromList(this);
-        item->m_416->RemovefromList(this);
-        item->m_460->RemovefromList(this);
-        break;
-    }
-    case 0x423: {
-        DMSRadiusArc *item = (DMSRadiusArc *)m_440;
-        item->m_412->RemovefromList(this);
-        item->m_416->RemovefromList(this);
-        break;
-    }
-    case 0x433: {
-        DMSThreeFan *item = (DMSThreeFan *)m_440;
-        item->m_464->RemovefromList(this);
-        item->m_468->RemovefromList(this);
-        item->m_472->RemovefromList(this);
-        break;
-    }
-    case 0x511:
-    case 0x512:
-    case 0x513:
-    case 0x514:
-    case 0x516:
-    case 0x517:
-    case 0x530:
-    case 0x532:
-    case 0x533:
-    case 0x540:
-    case 0x550:
-        ((DMSLine *)m_440)->RemoveFromRel(this);
-        break;
-    case 0x740:
-        ((DMSRegion *)m_440)->RemoveFromRel(this);
-        break;
-    }
-}
-
-void DMSMeasureItem::setQitem(QCanvasItem *item)
-{
-    m_440 = item;
-    switch (m_440->rtti()) {
-    case 0x301:
-    case 0x302:
-    case 0x304:
-    case 0x305:
-    case 0x306:
-        ((DMSPoint *)m_440)->AddToList(this);
-        break;
-    case 0x411:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x412:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x413:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x414:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x416:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x432:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x440:
-        ((DMSCircle *)m_440)->AddToRel(this);
-        break;
-    case 0x424: {
-        DMSThreeArc *item = (DMSThreeArc *)m_440;
-        item->m_412->AddToList(this);
-        item->m_416->AddToList(this);
-        item->m_460->AddToList(this);
-        break;
-    }
-    case 0x423: {
-        DMSRadiusArc *item = (DMSRadiusArc *)m_440;
-        item->m_412->AddToList(this);
-        item->m_416->AddToList(this);
-        break;
-    }
-    case 0x433: {
-        DMSThreeFan *item = (DMSThreeFan *)m_440;
-        item->m_464->AddToList(this);
-        item->m_468->AddToList(this);
-        item->m_472->AddToList(this);
-        break;
-    }
-    case 0x511:
-    case 0x512:
-    case 0x513:
-    case 0x514:
-    case 0x516:
-    case 0x517:
-    case 0x530:
-    case 0x532:
-    case 0x533:
-    case 0x540:
-    case 0x550:
-        ((DMSLine *)m_440)->AddToRel(this);
-        break;
-    case 0x740:
-        ((DMSRegion *)m_440)->AddToRel(this);
-        break;
-    case 0xc95:
-        ((DMSThreePointsBow *)m_440)->AddToRel(this);
-        break;
-    case 0x422:
-        ((DMSArc *)m_440)->AddToRel(this);
-        break;
-    }
-}
-
 void DMSMeasureItem::ComputePoint()
 {
     int kind = m_440->rtti();
@@ -556,6 +397,171 @@ void DMSMeasureItem::load(QDataStream &s)
     setDmsHideName(false);
 }
 
+DMSMeasureItem::~DMSMeasureItem()
+{
+    if (!m_440)
+        return;
+    switch (m_440->rtti()) {
+    case 0x301:
+    case 0x302:
+    case 0x304:
+    case 0x305:
+    case 0x306:
+        ((DMSPoint *)m_440)->RemovefromList(this);
+        break;
+    case 0x411:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x412:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x413:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x414:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x416:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x432:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x440:
+        ((DMSCircle *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x422:
+        ((DMSArc *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x424: {
+        DMSThreeArc *item = (DMSThreeArc *)m_440;
+        item->m_412->RemovefromList(this);
+        item->m_416->RemovefromList(this);
+        item->m_460->RemovefromList(this);
+        break;
+    }
+    case 0x423: {
+        DMSRadiusArc *item = (DMSRadiusArc *)m_440;
+        item->m_412->RemovefromList(this);
+        item->m_416->RemovefromList(this);
+        break;
+    }
+    case 0x433: {
+        DMSThreeFan *item = (DMSThreeFan *)m_440;
+        item->m_464->RemovefromList(this);
+        item->m_468->RemovefromList(this);
+        item->m_472->RemovefromList(this);
+        break;
+    }
+    case 0x511:
+    case 0x512:
+    case 0x513:
+    case 0x514:
+    case 0x516:
+    case 0x517:
+    case 0x530:
+    case 0x532:
+    case 0x533:
+    case 0x540:
+    case 0x550:
+        ((DMSLine *)m_440)->RemoveFromRel(this);
+        break;
+    case 0x740:
+        ((DMSRegion *)m_440)->RemoveFromRel(this);
+        break;
+    }
+}
+
+void DMSMeasureItem::setQitem(QCanvasItem *item)
+{
+    m_440 = item;
+    switch (m_440->rtti()) {
+    case 0x301:
+    case 0x302:
+    case 0x304:
+    case 0x305:
+    case 0x306:
+        ((DMSPoint *)m_440)->AddToList(this);
+        break;
+    case 0x411:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x412:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x413:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x414:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x416:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x432:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x440:
+        ((DMSCircle *)m_440)->AddToRel(this);
+        break;
+    case 0x424: {
+        DMSThreeArc *item = (DMSThreeArc *)m_440;
+        item->m_412->AddToList(this);
+        item->m_416->AddToList(this);
+        item->m_460->AddToList(this);
+        break;
+    }
+    case 0x423: {
+        DMSRadiusArc *item = (DMSRadiusArc *)m_440;
+        item->m_412->AddToList(this);
+        item->m_416->AddToList(this);
+        break;
+    }
+    case 0x433: {
+        DMSThreeFan *item = (DMSThreeFan *)m_440;
+        item->m_464->AddToList(this);
+        item->m_468->AddToList(this);
+        item->m_472->AddToList(this);
+        break;
+    }
+    case 0x511:
+    case 0x512:
+    case 0x513:
+    case 0x514:
+    case 0x516:
+    case 0x517:
+    case 0x530:
+    case 0x532:
+    case 0x533:
+    case 0x540:
+    case 0x550:
+        ((DMSLine *)m_440)->AddToRel(this);
+        break;
+    case 0x740:
+        ((DMSRegion *)m_440)->AddToRel(this);
+        break;
+    case 0xc95:
+        ((DMSThreePointsBow *)m_440)->AddToRel(this);
+        break;
+    case 0x422:
+        ((DMSArc *)m_440)->AddToRel(this);
+        break;
+    }
+}
+
+DMSMeasureItem::DMSMeasureItem(QCanvas *canvas)
+    : DMSVariables(canvas)
+{
+    m_440 = 0;
+    m_408 = true;
+}
+
+void DMSMeasureItem::setXY(double x, double y)
+{
+    setX(x);
+    setY(y);
+}
+
 void DMSMeasureItem::save(QDataStream &s)
 {
     s << 4;             // version
@@ -630,15 +636,9 @@ void DMSMeasureItem::loadBaseAttr(QDataStream &s)
     DMSBaseAttribute::loadBaseAttr(s);
 }
 
-void DMSMeasureItem::setXY(double x, double y)
+int DMSMeasureItem::rtti() const
 {
-    setX(x);
-    setY(y);
-}
-
-void DMSMeasureItem::showMeasurement()
-{
-    ComputePoint();
+    return 0xa03;
 }
 
 void DMSMeasureItem::settype(int type)
@@ -646,7 +646,7 @@ void DMSMeasureItem::settype(int type)
     m_464 = type;
 }
 
-int DMSMeasureItem::rtti() const
+void DMSMeasureItem::showMeasurement()
 {
-    return 0xa03;
+    ComputePoint();
 }

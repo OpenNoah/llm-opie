@@ -29,50 +29,6 @@ DMSPerSegment::~DMSPerSegment()
 {
 }
 
-void DMSPerSegment::ComputePoint()
-{
-    if (!m_480 || !m_484)
-        return;
-    Tag_CDMSLine line HOST_ZERO;
-    line.x1 = m_480->m_368->m_368;
-    line.y1 = m_480->m_368->m_376;
-    line.x2 = m_480->m_372->m_368;
-    line.y2 = m_480->m_372->m_376;
-    tag_CDMSPOINT p;
-    p.x = m_484->m_368;
-    p.y = m_484->m_376;
-    Tag_CDMSLine segment;
-    segment = PerpendicularSegment(p, line);
-    m_416 = segment.x1;
-    m_424 = segment.y1;
-    m_432 = segment.x2;
-    m_440 = segment.y2;
-    m_372->setXY(segment.x2, segment.y2, true);
-    m_372->m_412 = 0;
-}
-
-void DMSPerSegment::compute()
-{
-    DMSTwoLine::compute();
-    m_372->setExist(dmsExist());
-}
-
-void DMSPerSegment::setDmsRelHide(bool hide)
-{
-    m_372->setDmsHide(hide);
-}
-
-void DMSPerSegment::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_480->m_76;
-    s << m_484->m_76;
-    s << m_488;
-    DMSBaseAttribute::save(s);
-    m_368->saveBaseAttr(s);
-    m_372->saveBaseAttr(s);
-}
-
 void DMSPerSegment::load(QDataStream &s)
 {
     int version, id;
@@ -112,6 +68,45 @@ void DMSPerSegment::load(QDataStream &s)
     }
 }
 
+void DMSPerSegment::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_480->m_76;
+    s << m_484->m_76;
+    s << m_488;
+    DMSBaseAttribute::save(s);
+    m_368->saveBaseAttr(s);
+    m_372->saveBaseAttr(s);
+}
+
+void DMSPerSegment::ComputePoint()
+{
+    if (!m_480 || !m_484)
+        return;
+    Tag_CDMSLine line HOST_ZERO;
+    line.x1 = m_480->m_368->m_368;
+    line.y1 = m_480->m_368->m_376;
+    line.x2 = m_480->m_372->m_368;
+    line.y2 = m_480->m_372->m_376;
+    tag_CDMSPOINT p;
+    p.x = m_484->m_368;
+    p.y = m_484->m_376;
+    Tag_CDMSLine segment;
+    segment = PerpendicularSegment(p, line);
+    m_416 = segment.x1;
+    m_424 = segment.y1;
+    m_432 = segment.x2;
+    m_440 = segment.y2;
+    m_372->setXY(segment.x2, segment.y2, true);
+    m_372->m_412 = 0;
+}
+
+void DMSPerSegment::compute()
+{
+    DMSTwoLine::compute();
+    m_372->setExist(dmsExist());
+}
+
 void DMSPerSegment::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -129,6 +124,11 @@ void DMSPerSegment::loadBaseAttr(QDataStream &s)
         m_368->loadBaseAttr(s);
         m_372->loadBaseAttr(s);
     }
+}
+
+void DMSPerSegment::setDmsRelHide(bool hide)
+{
+    m_372->setDmsHide(hide);
 }
 
 int DMSPerSegment::rtti() const

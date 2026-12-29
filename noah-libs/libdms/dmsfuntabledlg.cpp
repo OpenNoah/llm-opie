@@ -23,60 +23,94 @@
 #include "nmqdialog.h"
 #include "qpeapplication.h"
 
-DMSFunTableDlg::~DMSFunTableDlg()
+void DMSFunTableDlg::calCurrentShow()
 {
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-}
-
-void DMSFunTableDlg::showTable()
-{
-    int index = m_220->currentItem();
-    if (index >= 0 && index < (int)m_268.size()) {
-        DMSFunction *func = (DMSFunction *)m_268.at(index);
-        if (m_288->isChecked()) {
-            func->m_496 = true;
-            func->setModified(true);
-            func->m_504 = m_236->text().toDouble();
-            func->m_512 = m_244->text().toDouble();
-            func->m_520 = m_252->text().toDouble();
-        } else {
-            func->m_496 = false;
-            func->setModified(true);
-            func->m_504 = 0;
-            func->m_512 = 0;
-            func->m_520 = 0;
+    double step;
+    if (!m_280)
+        return;
+    m_284 = 5;
+    m_264->setNumRows(m_284);
+    for (int i = 0; i < 5; i++) {
+        m_264->clearCell(i, 0);
+        m_264->clearCell(i, 1);
+    }
+    QString str(m_280->m_416.latin1());
+    if (m_236->text().length() == 0 || m_244->text().length() == 0 || m_252->text().length() == 0) {
+        qDebug("-----<Null>----");
+        return;
+    }
+    double start = m_236->text().toDouble();
+    double end = m_244->text().toDouble();
+    step = m_252->text().toDouble();
+    if (start < end && step > 0) {
+    } else if (start > end && step < 0) {
+        double t = start;
+        start = end;
+        end = t;
+        step = -step;
+    } else {
+        qDebug("-----<Null 00>----");
+        return;
+    }
+    end = step + end;
+    int err = 0;
+    int row = 0;
+    QString empty("");
+    for (double x = start; x < end; x += step) {
+        if (row >= m_284) {
+            m_284 += 5;
+            m_264->setNumRows(m_284);
         }
-    }
-}
-
-void DMSFunTableDlg::showItem(int index)
-{
-    if (index >= 0 && index < (int)m_268.size()) {
-        DMSFunction *func = (DMSFunction *)m_268.at(index);
-        m_280 = func;
-        m_228->setText(tr(func->GetExpress().latin1()));
-        m_236->setText("-4");
-        m_244->setText("4");
-        m_252->setText("0.5");
-        m_288->setChecked(false);
-    }
-}
-
-void DMSFunTableDlg::loadObjList()
-{
-    m_268.clear();
-    QListIterator<DMSBaseAttribute> it(DMSBaseAttribute::m_ItemIdList);
-    it.toFirst();
-    DMSBaseAttribute *attr;
-    while ((attr = it.current())) {
-        if (attr->getRTTI() == 3152) {
-            m_268.push_back(attr);
-            m_220->insertItem(tr((QString("y=") + attr->dmsName()).latin1()));
+        QString exp = replace(str, x);
+        QString out("");
+        QString name("");
+        ReplaceVariables(out, exp, name);
+        double y = FunctionValue(out.latin1(), &err);
+        if (err == 0) {
+            m_264->setText(row, 0, QString::number(x));
+            m_264->setText(row, 1, QString::number(y));
         }
-        ++it;
+        row++;
     }
-    if (m_268.size() != 0)
-        showItem(0);
+}
+
+QString DMSFunTableDlg::replace(QString str, double d)
+{
+    int pos;
+    pos = str.find("exp");
+    while (pos >= 0) {
+        str = str.replace(pos, 3, "NOAH");
+        pos = str.find("exp");
+    }
+    pos = str.find("x");
+    while (pos >= 0) {
+        str = str.replace(pos, 1, QString("(") + QString::number(d) + ")");
+        pos = str.find("x");
+    }
+    pos = str.find("NOAH");
+    while (pos >= 0) {
+        str = str.replace(pos, 4, "exp");
+        pos = str.find("NOAH");
+    }
+    return str;
+}
+
+DMSFunTableDlg::DMSFunTableDlg(QWidget *parent, char *name)
+    : NMQDialog(parent, name, true, 0, true)
+{
+    initUI();
+    loadObjList();
+    m_264->setColumnWidth(0, 63);
+    m_264->setColumnWidth(1, 63);
+}
+
+DMSFunTableDlg::DMSFunTableDlg(int n, QWidget *parent, char *name)
+    : NMQDialog(parent, name, true, 0, true)
+{
+    initUI();
+    loadObjList();
+    m_264->setColumnWidth(0, 63);
+    m_264->setColumnWidth(1, 63);
 }
 
 void DMSFunTableDlg::initUI()
@@ -143,92 +177,58 @@ void DMSFunTableDlg::initUI()
     }
 }
 
-DMSFunTableDlg::DMSFunTableDlg(int n, QWidget *parent, char *name)
-    : NMQDialog(parent, name, true, 0, true)
+void DMSFunTableDlg::loadObjList()
 {
-    initUI();
-    loadObjList();
-    m_264->setColumnWidth(0, 63);
-    m_264->setColumnWidth(1, 63);
-}
-
-DMSFunTableDlg::DMSFunTableDlg(QWidget *parent, char *name)
-    : NMQDialog(parent, name, true, 0, true)
-{
-    initUI();
-    loadObjList();
-    m_264->setColumnWidth(0, 63);
-    m_264->setColumnWidth(1, 63);
-}
-
-QString DMSFunTableDlg::replace(QString str, double d)
-{
-    int pos;
-    pos = str.find("exp");
-    while (pos >= 0) {
-        str = str.replace(pos, 3, "NOAH");
-        pos = str.find("exp");
-    }
-    pos = str.find("x");
-    while (pos >= 0) {
-        str = str.replace(pos, 1, QString("(") + QString::number(d) + ")");
-        pos = str.find("x");
-    }
-    pos = str.find("NOAH");
-    while (pos >= 0) {
-        str = str.replace(pos, 4, "exp");
-        pos = str.find("NOAH");
-    }
-    return str;
-}
-
-void DMSFunTableDlg::calCurrentShow()
-{
-    double step;
-    if (!m_280)
-        return;
-    m_284 = 5;
-    m_264->setNumRows(m_284);
-    for (int i = 0; i < 5; i++) {
-        m_264->clearCell(i, 0);
-        m_264->clearCell(i, 1);
-    }
-    QString str(m_280->m_416.latin1());
-    if (m_236->text().length() == 0 || m_244->text().length() == 0 || m_252->text().length() == 0) {
-        qDebug("-----<Null>----");
-        return;
-    }
-    double start = m_236->text().toDouble();
-    double end = m_244->text().toDouble();
-    step = m_252->text().toDouble();
-    if (start < end && step > 0) {
-    } else if (start > end && step < 0) {
-        double t = start;
-        start = end;
-        end = t;
-        step = -step;
-    } else {
-        qDebug("-----<Null 00>----");
-        return;
-    }
-    end = step + end;
-    int err = 0;
-    int row = 0;
-    QString empty("");
-    for (double x = start; x < end; x += step) {
-        if (row >= m_284) {
-            m_284 += 5;
-            m_264->setNumRows(m_284);
+    m_268.clear();
+    QListIterator<DMSBaseAttribute> it(DMSBaseAttribute::m_ItemIdList);
+    it.toFirst();
+    DMSBaseAttribute *attr;
+    while ((attr = it.current())) {
+        if (attr->getRTTI() == 3152) {
+            m_268.push_back(attr);
+            m_220->insertItem(tr((QString("y=") + attr->dmsName()).latin1()));
         }
-        QString exp = replace(str, x);
-        QString out("");
-        QString name("");
-        ReplaceVariables(out, exp, name);
-        double y = FunctionValue(out.latin1(), &err);
-        if (err == 0) {
-            m_264->setText(row, 0, QString::number(x));
-            m_264->setText(row, 1, QString::number(y));
-        }
-        row++;
+        ++it;
     }
+    if (m_268.size() != 0)
+        showItem(0);
+}
+
+void DMSFunTableDlg::showItem(int index)
+{
+    if (index >= 0 && index < (int)m_268.size()) {
+        DMSFunction *func = (DMSFunction *)m_268.at(index);
+        m_280 = func;
+        m_228->setText(tr(func->GetExpress().latin1()));
+        m_236->setText("-4");
+        m_244->setText("4");
+        m_252->setText("0.5");
+        m_288->setChecked(false);
+    }
+}
+
+void DMSFunTableDlg::showTable()
+{
+    int index = m_220->currentItem();
+    if (index >= 0 && index < (int)m_268.size()) {
+        DMSFunction *func = (DMSFunction *)m_268.at(index);
+        if (m_288->isChecked()) {
+            func->m_496 = true;
+            func->setModified(true);
+            func->m_504 = m_236->text().toDouble();
+            func->m_512 = m_244->text().toDouble();
+            func->m_520 = m_252->text().toDouble();
+        } else {
+            func->m_496 = false;
+            func->setModified(true);
+            func->m_504 = 0;
+            func->m_512 = 0;
+            func->m_520 = 0;
+        }
+    }
+}
+
+DMSFunTableDlg::~DMSFunTableDlg()
+{
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
 }

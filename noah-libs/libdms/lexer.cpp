@@ -31,6 +31,11 @@ const char Win1251UpcaseTbl[] =
 
 // initializations
 
+// CLexer implementation
+
+#define CHARTYPEPP CharTypeTable[ (uchar) *++(SS) ]
+#define CHARTYPE CharTypeTable[ (uchar) *SS ]
+
 void InitCharTypeTable( hqCharType *CharTypeTable, int CharTypes )
 {
     int ch;
@@ -64,32 +69,6 @@ void InitCharTypeTable( hqCharType *CharTypeTable, int CharTypes )
     if (CharTypes & CH_DIGIT) {
 	for (ch='0'; ch<='9'; ch++)
 	    CharTypeTable[ch] = CH_DIGIT;
-    }
-}
-
-// CLexer implementation
-
-#define CHARTYPEPP CharTypeTable[ (uchar) *++(SS) ]
-#define CHARTYPE CharTypeTable[ (uchar) *SS ]
-
-CLexer::CLexer()
-{
-    Str = NULL;
-}
-
-CLexer::~CLexer()
-{
-    if (Str) {
-	free(Str);
-	Str = NULL;
-    }
-}
-
-void CLexer::end()
-{
-    if (Str) {
-	free(Str);
-	Str = NULL;
     }
 }
 
@@ -211,7 +190,28 @@ next_token:
     return PrevTokenType = result;
 }
 
+CLexer::~CLexer()
+{
+    if (Str) {
+	free(Str);
+	Str = NULL;
+    }
+}
+
+void CLexer::end()
+{
+    if (Str) {
+	free(Str);
+	Str = NULL;
+    }
+}
+
 char* CLexer::GetCurrentPos()
 {
     return SS;
+}
+
+CLexer::CLexer()
+{
+    Str = NULL;
 }

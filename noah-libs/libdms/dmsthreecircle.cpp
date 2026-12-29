@@ -15,49 +15,83 @@
 #include "dmstracepixmap.h"
 #include "dmshostinit.h"
 
+void DMSThreeCircle::setCircleName()
+{
+    bool shown = dmsNameShown();
+    QString name = "⊙" + m_448->dmsName() + m_452->dmsName() + m_456->dmsName();
+    setDmsNameStr(name);
+    setDmsHideName(shown);
+}
+
+void DMSThreeCircle::ComputePoint()
+{
+    if (m_448->dmsExist() && m_452->dmsExist() && m_456->dmsExist()) {
+        setExist(true);
+    } else {
+        setExist(false);
+        return;
+    }
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
+    if (m_448) {
+        p1.x = m_448->m_368;
+        p1.y = m_448->m_376;
+    }
+    if (m_452) {
+        p2.x = m_452->m_368;
+        p2.y = m_452->m_376;
+    }
+    if (m_456) {
+        p3.x = m_456->m_368;
+        p3.y = m_456->m_376;
+    }
+    tag_CDMSCIRCLE *circle = TreePointCircle(p1, p2, p3);
+    if (!m_408) {
+        m_408 = new DMSPoint(canvas());
+        m_408->m_444 = 0;
+        m_408->setDmsNameStr(allotName(NamePoint));
+        m_432 = m_408->dmsName();
+        m_408->m_412 = 0;
+        m_408->setDmsHide(true);
+        m_408->setComputed();
+    }
+    if (circle) {
+        m_384 = circle->r;
+        if (m_384 < 500) {
+            m_368 = circle->center.x;
+            m_376 = circle->center.y;
+            m_496 = true;
+            m_408->setXY(m_368, m_376, true);
+            setExist(true);
+            if (m_408)
+                m_408->setExist(true);
+            free(circle);
+            DMSCircle::ComputePoint();
+        } else {
+            setExist(false);
+            if (m_408)
+                m_408->setExist(false);
+            m_496 = false;
+        }
+    } else {
+        setExist(false);
+        if (m_408)
+            m_408->setExist(false);
+        m_496 = false;
+    }
+}
+
+void DMSThreeCircle::compute()
+{
+    DMSCircle::compute();
+    if (dmsExist() && !m_496)
+        setExpression("");
+}
+
 DMSThreeCircle::DMSThreeCircle(QCanvas *canvas)
     : DMSCircle(canvas), m_448(0), m_452(0), m_456(0), m_464(0), m_468(0), m_472(0), m_476(0), m_480(0), m_484(0), m_488(0), m_492(0)
 {
     DMSBaseAttribute::setDmsColor(Qt::darkCyan);
     m_496 = true;
-}
-
-DMSThreeCircle::~DMSThreeCircle()
-{
-    hide();
-}
-
-void DMSThreeCircle::setFirstPoint(DMSPoint *point)
-{
-    m_448 = point;
-}
-
-void DMSThreeCircle::setSecondPoint(DMSPoint *point)
-{
-    m_452 = point;
-}
-
-void DMSThreeCircle::setThirdPoint(DMSPoint *point)
-{
-    m_456 = point;
-    m_448->AddToList(this);
-    m_452->AddToList(this);
-    m_456->AddToList(this);
-    setModified(true);
-}
-
-void DMSThreeCircle::getHandlePoint(QList<DMSPoint> &list)
-{
-    getCenter();
-    list.append(m_408);
-    list.append(m_448);
-    list.append(m_452);
-    list.append(m_456);
-}
-
-void DMSThreeCircle::draw(QPainter &p)
-{
-    drawShape(p);
 }
 
 // Points on one line, or almost: a line right across the window
@@ -143,68 +177,22 @@ void DMSThreeCircle::drawShape(QPainter &p)
     p.drawLine(left, top, right, bottom);
 }
 
-void DMSThreeCircle::compute()
+void DMSThreeCircle::getHandlePoint(QList<DMSPoint> &list)
 {
-    DMSCircle::compute();
-    if (dmsExist() && !m_496)
-        setExpression("");
+    getCenter();
+    list.append(m_408);
+    list.append(m_448);
+    list.append(m_452);
+    list.append(m_456);
 }
 
-void DMSThreeCircle::ComputePoint()
+void DMSThreeCircle::save(QDataStream &s)
 {
-    if (m_448->dmsExist() && m_452->dmsExist() && m_456->dmsExist()) {
-        setExist(true);
-    } else {
-        setExist(false);
-        return;
-    }
-    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
-    if (m_448) {
-        p1.x = m_448->m_368;
-        p1.y = m_448->m_376;
-    }
-    if (m_452) {
-        p2.x = m_452->m_368;
-        p2.y = m_452->m_376;
-    }
-    if (m_456) {
-        p3.x = m_456->m_368;
-        p3.y = m_456->m_376;
-    }
-    tag_CDMSCIRCLE *circle = TreePointCircle(p1, p2, p3);
-    if (!m_408) {
-        m_408 = new DMSPoint(canvas());
-        m_408->m_444 = 0;
-        m_408->setDmsNameStr(allotName(NamePoint));
-        m_432 = m_408->dmsName();
-        m_408->m_412 = 0;
-        m_408->setDmsHide(true);
-        m_408->setComputed();
-    }
-    if (circle) {
-        m_384 = circle->r;
-        if (m_384 < 500) {
-            m_368 = circle->center.x;
-            m_376 = circle->center.y;
-            m_496 = true;
-            m_408->setXY(m_368, m_376, true);
-            setExist(true);
-            if (m_408)
-                m_408->setExist(true);
-            free(circle);
-            DMSCircle::ComputePoint();
-        } else {
-            setExist(false);
-            if (m_408)
-                m_408->setExist(false);
-            m_496 = false;
-        }
-    } else {
-        setExist(false);
-        if (m_408)
-            m_408->setExist(false);
-        m_496 = false;
-    }
+    s << 1;             // version
+    s << m_448->m_76;
+    s << m_452->m_76;
+    s << m_456->m_76;
+    DMSCircle::save(s);
 }
 
 void DMSThreeCircle::setXYRadius()
@@ -231,13 +219,9 @@ void DMSThreeCircle::setXYRadius()
     }
 }
 
-void DMSThreeCircle::save(QDataStream &s)
+DMSThreeCircle::~DMSThreeCircle()
 {
-    s << 1;             // version
-    s << m_448->m_76;
-    s << m_452->m_76;
-    s << m_456->m_76;
-    DMSCircle::save(s);
+    hide();
 }
 
 void DMSThreeCircle::load(QDataStream &s)
@@ -274,6 +258,15 @@ void DMSThreeCircle::load(QDataStream &s)
     DMSCircle::load(s);
 }
 
+void DMSThreeCircle::setThirdPoint(DMSPoint *point)
+{
+    m_456 = point;
+    m_448->AddToList(this);
+    m_452->AddToList(this);
+    m_456->AddToList(this);
+    setModified(true);
+}
+
 void DMSThreeCircle::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -287,10 +280,17 @@ void DMSThreeCircle::loadBaseAttr(QDataStream &s)
     DMSCircle::loadBaseAttr(s);
 }
 
-void DMSThreeCircle::setCircleName()
+void DMSThreeCircle::setFirstPoint(DMSPoint *point)
 {
-    bool shown = dmsNameShown();
-    QString name = "⊙" + m_448->dmsName() + m_452->dmsName() + m_456->dmsName();
-    setDmsNameStr(name);
-    setDmsHideName(shown);
+    m_448 = point;
+}
+
+void DMSThreeCircle::setSecondPoint(DMSPoint *point)
+{
+    m_452 = point;
+}
+
+void DMSThreeCircle::draw(QPainter &p)
+{
+    drawShape(p);
 }

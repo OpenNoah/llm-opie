@@ -16,10 +16,6 @@ DMSRay::DMSRay(QCanvas *canvas)
     m_478 = false;
 }
 
-DMSRay::~DMSRay()
-{
-}
-
 // Vendor bug: with an end point missing the vendor uses values never set; here they are 0.
 void DMSRay::ComputePoint()
 {
@@ -62,6 +58,10 @@ void DMSRay::ComputePoint()
             name->setY((m_368->m_376 + m_372->m_376) / 2);
         }
     }
+}
+
+DMSRay::~DMSRay()
+{
 }
 
 void DMSRay::save(QDataStream &s)

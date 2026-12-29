@@ -18,75 +18,6 @@
 #include "dmstangent1cline.h"
 #include "dmshostinit.h"
 
-DMSTangentLine::DMSTangentLine(QCanvas *canvas)
-    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
-{
-    m_392 = 0;
-    m_360 = 0;
-    m_364 = 0;
-    m_368 = 0;
-    m_372 = 0;
-    m_376 = 0;
-    m_380 = 0;
-    m_384 = 0;
-    DMSBaseAttribute::setDmsColor(s_colorTangentLine);
-    DMSBaseAttribute::setDmsLineWidth(1);
-    m_356 = 0;
-    m_353 = false;
-    m_352 = false;
-    m_396 = 0;
-    m_412 = 0;
-    m_408 = 0;
-    m_400 = new DMSTangent1CLine(canvas);
-    m_400->setDmsColor(s_colorTangentLine2);
-    m_400->m_492 = this;
-    m_400->m_80 = 0;
-    m_400->setExist(false);
-    m_404 = new DMSTangent1CLine(canvas);
-    m_404->m_492 = this;
-    m_404->setDmsColor(s_colorTangentLine3);
-    m_404->m_80 = 0;
-    m_404->setExist(false);
-}
-
-DMSTangentLine::~DMSTangentLine()
-{
-    if (m_360)
-        m_360->RemoveFromRel(this);
-    if (m_364)
-        m_364->RemoveFromRel(this);
-    if (m_368)
-        m_368->RemoveFromRel(this);
-    if (m_372)
-        m_372->RemoveFromRel(this);
-    if (m_376)
-        m_376->RemoveFromRel(this);
-    if (m_380)
-        m_380->RemoveFromRel(this);
-    // Vendor bug: the function again instead of the function conic, which keeps a pointer to the deleted tangents.
-#ifdef __mips__
-    if (m_380)
-        m_380->RemoveFromRel(this);
-#else
-    if (m_384)
-        m_384->RemoveFromRel(this);
-#endif
-    if (m_400) {
-        delete m_400;
-        m_400 = 0;
-    }
-    if (m_404) {
-        delete m_404;
-        m_404 = 0;
-    }
-}
-
-void DMSTangentLine::setDmsNameStr(QString name)
-{
-    m_400->setDmsNameStr(name);
-    m_404->setDmsNameStr(allotName((NameType)1));
-}
-
 void DMSTangentLine::compute()
 {
     Tag_CDMSLine lines[2] HOST_ZERO;
@@ -158,14 +89,14 @@ void DMSTangentLine::compute()
                 lines[0].y1 = YtoScreenY(lines[0].y1);
             }
         } else if (m_356 == 6) {
-            if (ReplaceVariables(m_416, m_380->m_464, m_420) == 0) {
-                Tag_CDMSLine line = TangentFunPoint((char *)m_380->m_416.latin1(), (char *)QString(m_380->m_464).latin1(), point,
-                                                    &m_396);
+            if (ReplaceVariables(m_416, m_380->m_464, m_420) != 0) {
+                ReplaceVariables(m_424, m_380->m_416.latin1(), m_420);
+                Tag_CDMSLine line = TangentFunPoint((char *)m_424.latin1(), (char *)m_416.latin1(), point, &m_396);
                 if (m_396 > 0)
                     lines[0] = line;
             } else {
-                ReplaceVariables(m_424, m_380->m_416.latin1(), m_420);
-                Tag_CDMSLine line = TangentFunPoint((char *)m_424.latin1(), (char *)m_416.latin1(), point, &m_396);
+                Tag_CDMSLine line = TangentFunPoint((char *)m_380->m_416.latin1(), (char *)QString(m_380->m_464).latin1(), point,
+                                                    &m_396);
                 if (m_396 > 0)
                     lines[0] = line;
             }
@@ -191,6 +122,75 @@ void DMSTangentLine::compute()
         m_404->setExist(false);
     }
     setModified(false);
+}
+
+void DMSTangentLine::setDmsNameStr(QString name)
+{
+    m_400->setDmsNameStr(name);
+    m_404->setDmsNameStr(allotName((NameType)1));
+}
+
+DMSTangentLine::~DMSTangentLine()
+{
+    if (m_360)
+        m_360->RemoveFromRel(this);
+    if (m_364)
+        m_364->RemoveFromRel(this);
+    if (m_368)
+        m_368->RemoveFromRel(this);
+    if (m_372)
+        m_372->RemoveFromRel(this);
+    if (m_376)
+        m_376->RemoveFromRel(this);
+    if (m_380)
+        m_380->RemoveFromRel(this);
+    // Vendor bug: the function again instead of the function conic, which keeps a pointer to the deleted tangents.
+#ifdef __mips__
+    if (m_380)
+        m_380->RemoveFromRel(this);
+#else
+    if (m_384)
+        m_384->RemoveFromRel(this);
+#endif
+    if (m_400) {
+        delete m_400;
+        m_400 = 0;
+    }
+    if (m_404) {
+        delete m_404;
+        m_404 = 0;
+    }
+}
+
+DMSTangentLine::DMSTangentLine(QCanvas *canvas)
+    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
+{
+    m_392 = 0;
+    m_360 = 0;
+    m_364 = 0;
+    m_368 = 0;
+    m_372 = 0;
+    m_376 = 0;
+    m_380 = 0;
+    m_384 = 0;
+    DMSBaseAttribute::setDmsColor(s_colorTangentLine);
+    DMSBaseAttribute::setDmsLineWidth(1);
+    m_356 = 0;
+    m_353 = false;
+    m_352 = false;
+    m_396 = 0;
+    m_412 = 0;
+    m_408 = 0;
+    m_400 = new DMSTangent1CLine(canvas);
+    m_400->setDmsColor(s_colorTangentLine2);
+    m_400->m_492 = this;
+    m_400->m_80 = 0;
+    m_400->setExist(false);
+    m_404 = new DMSTangent1CLine(canvas);
+    m_404->m_492 = this;
+    m_404->setDmsColor(s_colorTangentLine3);
+    m_404->m_80 = 0;
+    m_404->setExist(false);
 }
 
 void DMSTangentLine::save(QDataStream &s)
@@ -416,15 +416,15 @@ void DMSTangentLine::setDmsHide(bool hidden)
     DMSBaseAttribute::setDmsHide(hidden);
 }
 
-int DMSTangentLine::rtti() const
+void DMSTangentLine::ShowTangentPoint(DMSLine *)
 {
-    return 18;
 }
 
 void DMSTangentLine::drawShape(QPainter &)
 {
 }
 
-void DMSTangentLine::ShowTangentPoint(DMSLine *)
+int DMSTangentLine::rtti() const
 {
+    return 18;
 }

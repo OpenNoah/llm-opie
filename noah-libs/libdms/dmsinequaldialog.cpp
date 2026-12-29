@@ -58,130 +58,21 @@ extern const InputButton btntext[19] = {
 };
 #undef T
 
-void DMSInequalDialog::EnterBtnClicked()
+void DMSInequalDialog::clickedAddBt()
 {
-    accept();
-}
-
-void DMSInequalDialog::postKeyEvent(int key, int ascii, const QString &str)
-{
-    QWidget *widget = focusWidget();
-    if (strcmp(widget->className(), "QLineEdit") == 0)
-        QApplication::postEvent(widget, new QKeyEvent(QEvent::KeyPress, key, ascii, 0, str));
-}
-
-DMSInequalDialog::~DMSInequalDialog()
-{
-}
-
-void DMSInequalDialog::clickedsignal()
-{
-    QPushButton *btn = (QPushButton *)sender();
-    for (int i = 0; i < 19; i++) {
-        if (btn->text() == btntext[i].text) {
-            postKeyEvent(btntext[i].key, btntext[i].ascii, btntext[i].text);
-            break;
+    QString sa(m_216->text());
+    QString sb(m_220->text());
+    QString sc(m_224->text());
+    if (!(sa == "") && !(sb == "") && !(sc == "")) {
+        QString str = getExpression();
+        if (str != "") {
+            m_212->insertItem(str);
+            clearConff();
+            m_216->setFocus();
         }
+    } else {
+        QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
     }
-}
-
-void DMSInequalDialog::displayMessageBox()
-{
-    QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
-}
-
-void DMSInequalDialog::clickedOKBt()
-{
-    if (m_232.count() == 0)
-        displayMessageBox();
-    else
-        accept();
-}
-
-void DMSInequalDialog::clearConff()
-{
-    m_216->setText("");
-    m_220->setText("");
-    m_224->setText("");
-}
-
-void DMSInequalDialog::clickedDelBt()
-{
-    int n = m_212->currentItem();
-    if (n != -1) {
-        m_212->removeItem(n);
-        DMSCoffList *coff = m_232.at(n);
-        m_232.remove(coff);
-        delete coff;
-    }
-}
-
-void DMSInequalDialog::initUI()
-{
-    QBoxLayout *layout2 = new QVBoxLayout(this);
-    m_212 = new QListBox(this);
-    m_212->setMinimumHeight(50);
-    layout2->addWidget(m_212);
-    QBoxLayout *layout = new QHBoxLayout(layout2);
-    m_216 = new QLineEdit(this);
-    m_216->setMinimumWidth(20);
-    m_216->setInputMethodEnable(false);
-    layout->addWidget(m_216);
-    QLabel *label = new QLabel(m_216, "*X", this);
-    layout->addWidget(label);
-    label = new QLabel(m_216, "+", this);
-    layout->addWidget(label);
-    m_220 = new QLineEdit(this);
-    m_220->setMinimumWidth(20);
-    m_220->setInputMethodEnable(false);
-    layout->addWidget(m_220);
-    label = new QLabel(m_220, "*Y", this);
-    layout->addWidget(label);
-    m_228 = new QComboBox(false, this);
-    for (int i = 0; i < 3; i++)
-        m_228->insertItem(QTextCodec::codecForName("GBK")->toUnicode(s_relations[i].latin1()));
-
-    m_228->setCurrentItem(0);
-    layout->addWidget(m_228);
-    m_224 = new QLineEdit(this);
-    m_224->setMinimumWidth(20);
-    m_224->setInputMethodEnable(false);
-    layout->addWidget(m_224);
-    QHBox *hBox = new QHBox(this);
-    layout2->addWidget(hBox);
-    QPushButton *btn = new QPushButton(hBox);
-    btn->setText(tr("增加"));
-    connect(btn, SIGNAL(clicked()), this, SLOT(clickedAddBt()));
-    btn->setFixedSize(btn->sizeHint());
-    btn = new QPushButton(hBox);
-    btn->setText(tr("删除"));
-    connect(btn, SIGNAL(clicked()), this, SLOT(clickedDelBt()));
-    btn->setFixedSize(btn->sizeHint());
-    btn = new QPushButton(hBox);
-    btn->setText(tr("确定"));
-    connect(btn, SIGNAL(clicked()), this, SLOT(clickedOKBt()));
-    btn->setFixedSize(btn->sizeHint());
-    btn = new QPushButton(hBox);
-    btn->setText(tr("取消"));
-    connect(btn, SIGNAL(clicked()), this, SLOT(reject ()));
-    btn->setFixedSize(btn->sizeHint());
-    hBox = new QHBox(this);
-    layout2->addWidget(hBox);
-    for (int i = 0; i < 19; i++) {
-        btn = new QPushButton(btntext[i].text, hBox);
-        btn->setFixedSize(17, 20);
-        connect(btn, SIGNAL(clicked()), this, SLOT(clickedsignal()));
-    }
-    m_216->setFocus();
-}
-
-DMSInequalDialog::DMSInequalDialog(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
-{
-    clearWFlags(WStyle_ContextHelp);
-    m_264 = 0;
-    setCaption(tr("不等式区域"));
-    initUI();
 }
 
 QString DMSInequalDialog::getExpression()
@@ -244,19 +135,128 @@ QString DMSInequalDialog::getExpression()
     return str;
 }
 
-void DMSInequalDialog::clickedAddBt()
+DMSInequalDialog::DMSInequalDialog(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
 {
-    QString sa(m_216->text());
-    QString sb(m_220->text());
-    QString sc(m_224->text());
-    if (!(sa == "") && !(sb == "") && !(sc == "")) {
-        QString str = getExpression();
-        if (str != "") {
-            m_212->insertItem(str);
-            clearConff();
-            m_216->setFocus();
-        }
-    } else {
-        QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
+    clearWFlags(WStyle_ContextHelp);
+    m_264 = 0;
+    setCaption(tr("不等式区域"));
+    initUI();
+}
+
+void DMSInequalDialog::initUI()
+{
+    QBoxLayout *layout2 = new QVBoxLayout(this);
+    m_212 = new QListBox(this);
+    m_212->setMinimumHeight(50);
+    layout2->addWidget(m_212);
+    QBoxLayout *layout = new QHBoxLayout(layout2);
+    m_216 = new QLineEdit(this);
+    m_216->setMinimumWidth(20);
+    m_216->setInputMethodEnable(false);
+    layout->addWidget(m_216);
+    QLabel *label = new QLabel(m_216, "*X", this);
+    layout->addWidget(label);
+    label = new QLabel(m_216, "+", this);
+    layout->addWidget(label);
+    m_220 = new QLineEdit(this);
+    m_220->setMinimumWidth(20);
+    m_220->setInputMethodEnable(false);
+    layout->addWidget(m_220);
+    label = new QLabel(m_220, "*Y", this);
+    layout->addWidget(label);
+    m_228 = new QComboBox(false, this);
+    for (int i = 0; i < 3; i++)
+        m_228->insertItem(QTextCodec::codecForName("GBK")->toUnicode(s_relations[i].latin1()));
+
+    m_228->setCurrentItem(0);
+    layout->addWidget(m_228);
+    m_224 = new QLineEdit(this);
+    m_224->setMinimumWidth(20);
+    m_224->setInputMethodEnable(false);
+    layout->addWidget(m_224);
+    QHBox *hBox = new QHBox(this);
+    layout2->addWidget(hBox);
+    QPushButton *btn = new QPushButton(hBox);
+    btn->setText(tr("增加"));
+    connect(btn, SIGNAL(clicked()), this, SLOT(clickedAddBt()));
+    btn->setFixedSize(btn->sizeHint());
+    btn = new QPushButton(hBox);
+    btn->setText(tr("删除"));
+    connect(btn, SIGNAL(clicked()), this, SLOT(clickedDelBt()));
+    btn->setFixedSize(btn->sizeHint());
+    btn = new QPushButton(hBox);
+    btn->setText(tr("确定"));
+    connect(btn, SIGNAL(clicked()), this, SLOT(clickedOKBt()));
+    btn->setFixedSize(btn->sizeHint());
+    btn = new QPushButton(hBox);
+    btn->setText(tr("取消"));
+    connect(btn, SIGNAL(clicked()), this, SLOT(reject ()));
+    btn->setFixedSize(btn->sizeHint());
+    hBox = new QHBox(this);
+    layout2->addWidget(hBox);
+    for (int i = 0; i < 19; i++) {
+        btn = new QPushButton(btntext[i].text, hBox);
+        btn->setFixedSize(17, 20);
+        connect(btn, SIGNAL(clicked()), this, SLOT(clickedsignal()));
     }
+    m_216->setFocus();
+}
+
+void DMSInequalDialog::clickedDelBt()
+{
+    int n = m_212->currentItem();
+    if (n != -1) {
+        m_212->removeItem(n);
+        DMSCoffList *coff = m_232.at(n);
+        m_232.remove(coff);
+        delete coff;
+    }
+}
+
+void DMSInequalDialog::clearConff()
+{
+    m_216->setText("");
+    m_220->setText("");
+    m_224->setText("");
+}
+
+void DMSInequalDialog::clickedOKBt()
+{
+    if (m_232.count() == 0)
+        displayMessageBox();
+    else
+        accept();
+}
+
+void DMSInequalDialog::displayMessageBox()
+{
+    QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
+}
+
+void DMSInequalDialog::clickedsignal()
+{
+    QPushButton *btn = (QPushButton *)sender();
+    for (int i = 0; i < 19; i++) {
+        if (btn->text() == btntext[i].text) {
+            postKeyEvent(btntext[i].key, btntext[i].ascii, btntext[i].text);
+            break;
+        }
+    }
+}
+
+DMSInequalDialog::~DMSInequalDialog()
+{
+}
+
+void DMSInequalDialog::postKeyEvent(int key, int ascii, const QString &str)
+{
+    QWidget *widget = focusWidget();
+    if (strcmp(widget->className(), "QLineEdit") == 0)
+        QApplication::postEvent(widget, new QKeyEvent(QEvent::KeyPress, key, ascii, 0, str));
+}
+
+void DMSInequalDialog::EnterBtnClicked()
+{
+    accept();
 }

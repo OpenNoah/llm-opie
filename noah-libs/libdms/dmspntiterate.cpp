@@ -19,16 +19,6 @@
 
 #include "dmshostinit.h"
 
-DMSPntIterate::DMSPntIterate(QCanvas *canvas)
-    : DMSBaseAttribute(canvas), QCanvasLine(canvas)
-{
-    m_364 = true;
-    m_412 = 0;
-    m_408 = 0;
-    m_400 = "";
-    m_404 = "";
-}
-
 DMSPntIterate::~DMSPntIterate()
 {
     qDebug("DMSPntIterate start.");
@@ -185,6 +175,16 @@ void DMSPntIterate::compute()
         }
         qDebug("i=%d,x=%f,y=%f", i, varX->getvariablevalue(), varY->getvariablevalue());
     }
+}
+
+DMSPntIterate::DMSPntIterate(QCanvas *canvas)
+    : DMSBaseAttribute(canvas), QCanvasLine(canvas)
+{
+    m_364 = true;
+    m_412 = 0;
+    m_408 = 0;
+    m_400 = "";
+    m_404 = "";
 }
 
 void DMSPntIterate::save(QDataStream &s)

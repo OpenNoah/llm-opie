@@ -58,106 +58,90 @@ extern const InputButton bttext[19] = {
 };
 #undef T
 
-void DMSLinearDialog::postKeyEvent(int key, int ascii, const QString &str)
+void DMSLinearDialog::clickedAddBt()
 {
-    QWidget *widget = focusWidget();
-    if (strcmp(widget->className(), "QLineEdit") == 0)
-        QApplication::postEvent(widget, new QKeyEvent(QEvent::KeyPress, key, ascii, 0, str));
-}
-
-DMSLinearDialog::~DMSLinearDialog()
-{
-}
-
-void DMSLinearDialog::clickedsignal()
-{
-    QPushButton *btn = (QPushButton *)sender();
-    for (int i = 0; i < 19; i++) {
-        if (btn->text() == bttext[i].text) {
-            postKeyEvent(bttext[i].key, bttext[i].ascii, bttext[i].text);
-            break;
+    QString sa(m_216->text());
+    QString sb(m_220->text());
+    QString sc(m_224->text());
+    if (!(sa == "") && !(sb == "") && !(sc == "")) {
+        QString str = getExpression();
+        if (str != "") {
+            m_212->insertItem(str);
+            clearConff();
+            m_216->setFocus();
         }
+    } else {
+        QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
     }
 }
 
-void DMSLinearDialog::displayMessageBox()
+QString DMSLinearDialog::getExpression()
 {
-    QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
-}
-
-void DMSLinearDialog::clearConff()
-{
-    m_216->setText("");
-    m_220->setText("");
-    m_224->setText("");
-}
-
-void DMSLinearDialog::clickedOKBt()
-{
-    if (m_248.count() == 0 || m_232->text() == "" || m_236->text() == "" || m_240->text() == "") {
-        displayMessageBox();
-        return;
-    }
-    QString sa(m_232->text());
-    QString sb(m_236->text());
-    QString sc(m_240->text());
+    QString sa(m_216->text());
+    QString sb(m_220->text());
+    QString sc(m_224->text());
     double a = 0;
     double b = 0;
     double c = 0;
     std::string s(sa.latin1());
     if (!DMSGiacFunction::JudgeFormula(s, &a)) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的X的系数表达式有错!"), 1);
-        m_232->setFocus();
-        return;
+        QMessageBox::information(this, tr("提示"), tr("X的系数表达式有错!"), 1);
+        m_216->setFocus();
+        return "";
     }
     if (fabs(a) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的X的系数太大,大于5000了!"), 1);
-        m_224->setFocus();
-        return;
+        QMessageBox::information(this, tr("提示"), tr("X的系数太大,大于5000了!"), 1);
+        m_216->setFocus();
+        return "";
     }
     s = sb.latin1();
     if (!DMSGiacFunction::JudgeFormula(s, &b)) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的Y的系数表达式有错!"), 1);
-        m_232->setFocus();
-        return;
+        QMessageBox::information(this, tr("提示"), tr("Y的系数表达式有错!"), 1);
+        m_216->setFocus();
+        return "";
     }
     if (fabs(b) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的Y的系数太大,大于5000了!"), 1);
-        m_224->setFocus();
-        return;
+        QMessageBox::information(this, tr("提示"), tr("Y的系数太大,大于5000了!"), 1);
+        m_220->setFocus();
+        return "";
     }
     s = sc.latin1();
     if (!DMSGiacFunction::JudgeFormula(s, &c)) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的常数的表达式有错!"), 1);
-        m_232->setFocus();
-        return;
+        QMessageBox::information(this, tr("提示"), tr("常数的表达式有错!"), 1);
+        m_216->setFocus();
+        return "";
     }
     if (fabs(c) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("目标方程的常数太大,大于5000了!"), 1);
+        QMessageBox::information(this, tr("提示"), tr("常数项太大,大于5000了!"), 1);
         m_224->setFocus();
-        return;
+        return "";
     }
-    if (!m_280)
-        m_280 = new DMSCoffList;
-    m_280->m_0 = a;
-    m_280->m_8 = sa;
-    m_280->m_16 = b;
-    m_280->m_24 = sb;
-    m_280->m_32 = c;
-    m_280->m_40 = sc;
-    m_280->m_44 = 0;
-    accept();
+    int type = m_228->currentItem() - 1;
+    DMSCoffList *coff = new DMSCoffList;
+    coff->m_0 = a;
+    coff->m_8 = sa;
+    coff->m_16 = b;
+    coff->m_24 = sb;
+    coff->m_32 = c;
+    coff->m_40 = sc;
+    coff->m_44 = type;
+    m_248.append(coff);
+    QString str = "(" + sa + ")" + "*x";
+    if (sb.at(0) != '-' || str.length() != 0)
+        str.append("+");
+    str += "(" + sb + ")" + "*y";
+    str += m_228->currentText();
+    str += sc;
+    return str;
 }
 
-void DMSLinearDialog::clickedDelBt()
+DMSLinearDialog::DMSLinearDialog(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
 {
-    int n = m_212->currentItem();
-    if (n != -1) {
-        m_212->removeItem(n);
-        DMSCoffList *coff = m_248.at(n);
-        m_248.remove(coff);
-        delete coff;
-    }
+    clearWFlags(WStyle_ContextHelp);
+    m_280 = 0;
+    setCaption(tr("线性规划系数填写"));
+    initUI();
 }
 
 void DMSLinearDialog::initUI()
@@ -236,88 +220,104 @@ void DMSLinearDialog::initUI()
     m_216->setFocus();
 }
 
-DMSLinearDialog::DMSLinearDialog(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
+void DMSLinearDialog::clickedDelBt()
 {
-    clearWFlags(WStyle_ContextHelp);
-    m_280 = 0;
-    setCaption(tr("线性规划系数填写"));
-    initUI();
+    int n = m_212->currentItem();
+    if (n != -1) {
+        m_212->removeItem(n);
+        DMSCoffList *coff = m_248.at(n);
+        m_248.remove(coff);
+        delete coff;
+    }
 }
 
-QString DMSLinearDialog::getExpression()
+void DMSLinearDialog::clickedOKBt()
 {
-    QString sa(m_216->text());
-    QString sb(m_220->text());
-    QString sc(m_224->text());
+    if (m_248.count() == 0 || m_232->text() == "" || m_236->text() == "" || m_240->text() == "") {
+        displayMessageBox();
+        return;
+    }
+    QString sa(m_232->text());
+    QString sb(m_236->text());
+    QString sc(m_240->text());
     double a = 0;
     double b = 0;
     double c = 0;
     std::string s(sa.latin1());
     if (!DMSGiacFunction::JudgeFormula(s, &a)) {
-        QMessageBox::information(this, tr("提示"), tr("X的系数表达式有错!"), 1);
-        m_216->setFocus();
-        return "";
+        QMessageBox::information(this, tr("提示"), tr("目标方程的X的系数表达式有错!"), 1);
+        m_232->setFocus();
+        return;
     }
     if (fabs(a) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("X的系数太大,大于5000了!"), 1);
-        m_216->setFocus();
-        return "";
+        QMessageBox::information(this, tr("提示"), tr("目标方程的X的系数太大,大于5000了!"), 1);
+        m_224->setFocus();
+        return;
     }
     s = sb.latin1();
     if (!DMSGiacFunction::JudgeFormula(s, &b)) {
-        QMessageBox::information(this, tr("提示"), tr("Y的系数表达式有错!"), 1);
-        m_216->setFocus();
-        return "";
+        QMessageBox::information(this, tr("提示"), tr("目标方程的Y的系数表达式有错!"), 1);
+        m_232->setFocus();
+        return;
     }
     if (fabs(b) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("Y的系数太大,大于5000了!"), 1);
-        m_220->setFocus();
-        return "";
+        QMessageBox::information(this, tr("提示"), tr("目标方程的Y的系数太大,大于5000了!"), 1);
+        m_224->setFocus();
+        return;
     }
     s = sc.latin1();
     if (!DMSGiacFunction::JudgeFormula(s, &c)) {
-        QMessageBox::information(this, tr("提示"), tr("常数的表达式有错!"), 1);
-        m_216->setFocus();
-        return "";
+        QMessageBox::information(this, tr("提示"), tr("目标方程的常数的表达式有错!"), 1);
+        m_232->setFocus();
+        return;
     }
     if (fabs(c) > 5000) {
-        QMessageBox::information(this, tr("提示"), tr("常数项太大,大于5000了!"), 1);
+        QMessageBox::information(this, tr("提示"), tr("目标方程的常数太大,大于5000了!"), 1);
         m_224->setFocus();
-        return "";
+        return;
     }
-    int type = m_228->currentItem() - 1;
-    DMSCoffList *coff = new DMSCoffList;
-    coff->m_0 = a;
-    coff->m_8 = sa;
-    coff->m_16 = b;
-    coff->m_24 = sb;
-    coff->m_32 = c;
-    coff->m_40 = sc;
-    coff->m_44 = type;
-    m_248.append(coff);
-    QString str = "(" + sa + ")" + "*x";
-    if (sb.at(0) != '-' || str.length() != 0)
-        str.append("+");
-    str += "(" + sb + ")" + "*y";
-    str += m_228->currentText();
-    str += sc;
-    return str;
+    if (!m_280)
+        m_280 = new DMSCoffList;
+    m_280->m_0 = a;
+    m_280->m_8 = sa;
+    m_280->m_16 = b;
+    m_280->m_24 = sb;
+    m_280->m_32 = c;
+    m_280->m_40 = sc;
+    m_280->m_44 = 0;
+    accept();
 }
 
-void DMSLinearDialog::clickedAddBt()
+void DMSLinearDialog::clearConff()
 {
-    QString sa(m_216->text());
-    QString sb(m_220->text());
-    QString sc(m_224->text());
-    if (!(sa == "") && !(sb == "") && !(sc == "")) {
-        QString str = getExpression();
-        if (str != "") {
-            m_212->insertItem(str);
-            clearConff();
-            m_216->setFocus();
+    m_216->setText("");
+    m_220->setText("");
+    m_224->setText("");
+}
+
+void DMSLinearDialog::displayMessageBox()
+{
+    QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
+}
+
+void DMSLinearDialog::clickedsignal()
+{
+    QPushButton *btn = (QPushButton *)sender();
+    for (int i = 0; i < 19; i++) {
+        if (btn->text() == bttext[i].text) {
+            postKeyEvent(bttext[i].key, bttext[i].ascii, bttext[i].text);
+            break;
         }
-    } else {
-        QMessageBox::information(this, tr("提示"), tr("函数的系数没有填写完整"), 1);
     }
+}
+
+DMSLinearDialog::~DMSLinearDialog()
+{
+}
+
+void DMSLinearDialog::postKeyEvent(int key, int ascii, const QString &str)
+{
+    QWidget *widget = focusWidget();
+    if (strcmp(widget->className(), "QLineEdit") == 0)
+        QApplication::postEvent(widget, new QKeyEvent(QEvent::KeyPress, key, ascii, 0, str));
 }

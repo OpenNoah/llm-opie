@@ -19,120 +19,17 @@
 #include "dmsmovecontroldlg.h"
 #include "nmqdialog.h"
 
-DMSMoveControlDlg::~DMSMoveControlDlg()
+DMSMoveControlDlg::DMSMoveControlDlg(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
 {
-}
-
-void DMSMoveControlDlg::displayDLG()
-{
-    QString str;
-    qDebug("count is %d", m_228.count());
-    for (int i = 0; i < (int)m_228.count(); i++) {
-        DMSBaseAttribute *attr = m_228.at(i);
-        str = "";
-        int n = attr->getRTTI() & 0xff00;
-        if (n == 0x300) {
-            m_260 = attr;
-            str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_260->m_124).latin1());
-            m_212->insertItem(str);
-        } else if (n == 0x500) {
-            str += QTextCodec::codecForName("GBK")->toUnicode("§±");
-            m_260 = (DMSLine *)attr;
-            str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_260->m_124).latin1());
-            m_212->insertItem(str);
-        }
-    }
-    QListIterator<DMSBaseAttribute> it(DMSBaseAttribute::m_ItemIdList);
-    for (DMSBaseAttribute *attr = it.toFirst(); attr; attr = ++it) {
-        if (QString(attr->m_124) != "")
-            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(attr->m_124).latin1()));
-    }
-}
-
-void DMSMoveControlDlg::clickedrelateokBt()
-{
-    if (m_276->text() != "") {
-        m_212->insertItem(m_276->text());
-        m_276->clear();
-    }
-    m_276->setText(m_212->text(m_212->currentItem()));
-    m_212->removeItem(m_212->currentItem());
-}
-
-void DMSMoveControlDlg::clickedmoveokBt()
-{
-    if (m_272->text() != "") {
-        m_212->insertItem(m_272->text());
-        m_272->clear();
-    }
-    m_272->setText(m_212->text(m_212->currentItem()));
-    m_212->removeItem(m_212->currentItem());
-}
-
-void DMSMoveControlDlg::clickedtraceokBt()
-{
-    if (m_280->text() != "") {
-        m_216->insertItem(m_280->text());
-        m_280->clear();
-    }
-    m_280->setText(m_216->text(m_216->currentItem()));
-    m_216->removeItem(m_216->currentItem());
-}
-
-void DMSMoveControlDlg::clickedtraceBt()
-{
-    if (!(m_280->text() != ""))
-        return;
-    m_216->insertItem(m_280->text());
-    m_280->clear();
-}
-
-void DMSMoveControlDlg::clickedrelateBt()
-{
-    if (!(m_276->text() != ""))
-        return;
-    m_212->insertItem(m_276->text());
-    m_276->clear();
-}
-
-void DMSMoveControlDlg::clickedmoveBt()
-{
-    if (!(m_272->text() != ""))
-        return;
-    m_212->insertItem(m_272->text());
-    m_272->clear();
-}
-
-void DMSMoveControlDlg::clickedOKBt()
-{
-    m_220 = m_272->text();
-    m_224 = m_276->text();
-    QString str(m_280->text());
-    DMSBaseAttribute *attr;
-    DMSBaseAttribute *attr1 = 0;
-    DMSBaseAttribute *attr2 = 0;
-    DMSBaseAttribute *attr3 = 0;
-    QListIterator<DMSBaseAttribute> it(m_228);
-    for (attr = it.toFirst(); attr; attr = ++it) {
-        if (QString(attr->m_124) == m_220)
-            attr1 = attr;
-        else if (QString(attr->m_124) == m_224)
-            attr2 = attr;
-    }
-    QListIterator<DMSBaseAttribute> it2(DMSBaseAttribute::m_ItemIdList);
-    for (attr = it2.toFirst(); attr; attr = ++it2) {
-        if (QString(attr->m_124) == str) {
-            attr3 = attr;
-            break;
-        }
-    }
-    if (!attr1 || !attr2 || !attr3) {
-        QMessageBox::warning(0, tr("警告"), tr("请给所有对象赋值!"));
-        return;
-    }
-    if (attr2->getRTTI() != 0x305)
-        attr2->getRTTI();
-    accept();
+    QFont font2(font());
+    font2.setPixelSize(14);
+    setFont(font2);
+    setCaption(tr("轨迹跟踪"));
+    setFixedSize(gScreenWidth, gScreenHeight);
+    move(0, 0);
+    initUI();
+    clearWFlags(WStyle_ContextHelp);
 }
 
 void DMSMoveControlDlg::initUI()
@@ -216,15 +113,121 @@ void DMSMoveControlDlg::initUI()
     layout2->addLayout(layout);
 }
 
-DMSMoveControlDlg::DMSMoveControlDlg(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
+void DMSMoveControlDlg::clickedOKBt()
 {
-    QFont font2(font());
-    font2.setPixelSize(14);
-    setFont(font2);
-    setCaption(tr("轨迹跟踪"));
-    setFixedSize(gScreenWidth, gScreenHeight);
-    move(0, 0);
-    initUI();
-    clearWFlags(WStyle_ContextHelp);
+    m_220 = m_272->text();
+    m_224 = m_276->text();
+    QString str(m_280->text());
+    DMSBaseAttribute *attr;
+    DMSBaseAttribute *attr1 = 0;
+    DMSBaseAttribute *attr2 = 0;
+    DMSBaseAttribute *attr3 = 0;
+    QListIterator<DMSBaseAttribute> it(m_228);
+    for (attr = it.toFirst(); attr; attr = ++it) {
+        if (QString(attr->m_124) == m_220)
+            attr1 = attr;
+        else if (QString(attr->m_124) == m_224)
+            attr2 = attr;
+    }
+    QListIterator<DMSBaseAttribute> it2(DMSBaseAttribute::m_ItemIdList);
+    for (attr = it2.toFirst(); attr; attr = ++it2) {
+        if (QString(attr->m_124) == str) {
+            attr3 = attr;
+            break;
+        }
+    }
+    if (!attr1 || !attr2 || !attr3) {
+        QMessageBox::warning(0, tr("警告"), tr("请给所有对象赋值!"));
+        return;
+    }
+    if (attr2->getRTTI() != 0x305)
+        attr2->getRTTI();
+    accept();
+}
+
+void DMSMoveControlDlg::clickedmoveBt()
+{
+    if (!(m_272->text() != ""))
+        return;
+    m_212->insertItem(m_272->text());
+    m_272->clear();
+}
+
+void DMSMoveControlDlg::clickedrelateBt()
+{
+    if (!(m_276->text() != ""))
+        return;
+    m_212->insertItem(m_276->text());
+    m_276->clear();
+}
+
+void DMSMoveControlDlg::clickedtraceBt()
+{
+    if (!(m_280->text() != ""))
+        return;
+    m_216->insertItem(m_280->text());
+    m_280->clear();
+}
+
+void DMSMoveControlDlg::clickedtraceokBt()
+{
+    if (m_280->text() != "") {
+        m_216->insertItem(m_280->text());
+        m_280->clear();
+    }
+    m_280->setText(m_216->text(m_216->currentItem()));
+    m_216->removeItem(m_216->currentItem());
+}
+
+void DMSMoveControlDlg::clickedmoveokBt()
+{
+    if (m_272->text() != "") {
+        m_212->insertItem(m_272->text());
+        m_272->clear();
+    }
+    m_272->setText(m_212->text(m_212->currentItem()));
+    m_212->removeItem(m_212->currentItem());
+}
+
+void DMSMoveControlDlg::clickedrelateokBt()
+{
+    if (m_276->text() != "") {
+        m_212->insertItem(m_276->text());
+        m_276->clear();
+    }
+    m_276->setText(m_212->text(m_212->currentItem()));
+    m_212->removeItem(m_212->currentItem());
+}
+
+void DMSMoveControlDlg::displayDLG()
+{
+    QString str;
+    qDebug("count is %d", m_228.count());
+    for (int i = 0; i < (int)m_228.count(); i++) {
+        DMSBaseAttribute *attr = m_228.at(i);
+        str = "";
+        int n = attr->getRTTI() & 0xff00;
+        switch (n) {
+        case 0x300:
+            m_260 = attr;
+            str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_260->m_124).latin1());
+            m_212->insertItem(str);
+            break;
+        case 0x500:
+            str += QTextCodec::codecForName("GBK")->toUnicode("§±");
+            m_260 = (DMSLine *)attr;
+            str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_260->m_124).latin1());
+            m_212->insertItem(str);
+            break;
+        }
+    }
+    QListIterator<DMSBaseAttribute> it(DMSBaseAttribute::m_ItemIdList);
+    for (DMSBaseAttribute *attr = it.toFirst(); attr; attr = ++it) {
+        if (QString(attr->m_124) != "")
+            m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(attr->m_124).latin1()));
+    }
+}
+
+DMSMoveControlDlg::~DMSMoveControlDlg()
+{
 }

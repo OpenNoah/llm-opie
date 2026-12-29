@@ -10,35 +10,6 @@
 #include "dmspoint.h"
 #include "dmstext.h"
 
-DMSText::DMSText(QCanvas *canvas)
-    : QCanvasText(canvas), DMSBaseAttribute(canvas)
-{
-    setFont(QFont("宋体", 14, QFont::Bold));
-    m_376 = true;
-    m_380 = 1;
-    m_388 = false;
-    m_384 = 0;
-    m_389 = false;
-}
-
-DMSText::~DMSText()
-{
-    if (m_389)
-        delOneMeasureTextPos();
-}
-
-void DMSText::ComputePoint()
-{
-    if (m_388)
-        setXY(m_384->m_368, m_384->m_376);
-}
-
-void DMSText::setXY(double x, double y)
-{
-    setX(x);
-    setY(y);
-}
-
 void DMSText::load(QDataStream &s)
 {
     int version;
@@ -108,6 +79,35 @@ void DMSText::load(QDataStream &s)
     setDmsHideName(false);
 }
 
+DMSText::DMSText(QCanvas *canvas)
+    : QCanvasText(canvas), DMSBaseAttribute(canvas)
+{
+    setFont(QFont("宋体", 14, QFont::Bold));
+    m_376 = true;
+    m_380 = 1;
+    m_388 = false;
+    m_384 = 0;
+    m_389 = false;
+}
+
+DMSText::~DMSText()
+{
+    if (m_389)
+        delOneMeasureTextPos();
+}
+
+void DMSText::ComputePoint()
+{
+    if (m_388)
+        setXY(m_384->m_368, m_384->m_376);
+}
+
+void DMSText::setXY(double x, double y)
+{
+    setX(x);
+    setY(y);
+}
+
 void DMSText::save(QDataStream &s)
 {
     s << 4;             // version
@@ -162,11 +162,11 @@ void DMSText::draw(QPainter &p)
     QCanvasText::draw(p);
 }
 
-void DMSText::updateItem()
-{
-}
-
 int DMSText::rtti() const
 {
     return 0xb01;
+}
+
+void DMSText::updateItem()
+{
 }

@@ -15,22 +15,6 @@
 #include "dmsformulaimage.h"
 #include "dmsloadlib.h"
 
-DMSFormulaImage::DMSFormulaImage(QCanvas *canvas)
-    : QCanvasRectangle(canvas)
-{
-    m_76 = 0;
-    m_60 = "";
-    m_80 = 0;
-}
-
-DMSFormulaImage::~DMSFormulaImage()
-{
-    if (m_76) {
-        delete m_76;
-        m_76 = 0;
-    }
-}
-
 void DMSFormulaImage::drawShape(QPainter &p)
 {
     if (m_76) {
@@ -46,11 +30,6 @@ void DMSFormulaImage::drawShape(QPainter &p)
         p.drawText((int)x(), (int)y() + 20, QObject::tr((m_60 + ": ").latin1()));
         p.drawImage((int)x() + m_80, (int)y(), *m_76);
     }
-}
-
-int DMSFormulaImage::rtti() const
-{
-    return 2820;
 }
 
 void DMSFormulaImage::setFormulaString(const QString &formula)
@@ -75,6 +54,22 @@ void DMSFormulaImage::setItem(DMSBaseAttribute *item)
     m_60 = item->dmsName();
 }
 
+DMSFormulaImage::~DMSFormulaImage()
+{
+    if (m_76) {
+        delete m_76;
+        m_76 = 0;
+    }
+}
+
+DMSFormulaImage::DMSFormulaImage(QCanvas *canvas)
+    : QCanvasRectangle(canvas)
+{
+    m_76 = 0;
+    m_60 = "";
+    m_80 = 0;
+}
+
 void DMSFormulaImage::movePos()
 {
     move(m_64, m_68);
@@ -87,13 +82,18 @@ void DMSFormulaImage::move(int x, int y)
     QCanvasRectangle::move(x + m_72->m_236, y + m_72->m_240);
 }
 
-DMSBaseAttribute *DMSFormulaImage::getItem()
+int DMSFormulaImage::rtti() const
 {
-    return m_72;
+    return 2820;
 }
 
 void DMSFormulaImage::ModPos(int dx, int dy)
 {
     m_72->m_236 += dx;
     m_72->m_240 += dy;
+}
+
+DMSBaseAttribute *DMSFormulaImage::getItem()
+{
+    return m_72;
 }

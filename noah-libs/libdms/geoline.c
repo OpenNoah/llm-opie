@@ -45,8 +45,8 @@ Tag_CDMSLine _Coefficient(Tag_CDMSLine line)
 {
     Tag_CDMSLine r HOST_ZERO;
     r.x1 = line.x1;
-    r.y1 = line.y1;
     r.x2 = line.x2;
+    r.y1 = line.y1;
     r.y2 = line.y2;
     r.a = line.y1 - line.y2;
     r.b = line.x2 - line.x1;
@@ -386,13 +386,13 @@ void Ray(Tag_CDMSLine line, tag_CDMSPOINT *p)
         found = 0;
         for (i = 0; i < 4; i++) {
             if ((q[i].x < DmsWidth && q[i].x > 0) || (q[i].y < DmsHeigth && q[i].y > 0)) {
-                if (!found) {
-                    *p = q[i];
-                    found = 1;
-                } else {
+                if (found) {
                     x = q[i].x;
                     y = q[i].y;
                     break;
+                } else {
+                    *p = q[i];
+                    found = 1;
                 }
             }
         }
@@ -539,11 +539,13 @@ Tag_CDMSLine _UnitPerpendicularVector(Tag_CDMSLine line)
             r.y2 = line.y1 + 1;
         }
     } else {
-        if (l.a < 1e-9) {
+        if (!(l.a < 1e-9)) {
+            if (l.a > -1e-9) {
+                r.x2 = line.x1 + 1;
+                r.y2 = line.y1;
+            }
+        } else {
             r.x2 = line.x1 - 1;
-            r.y2 = line.y1;
-        } else if (l.a > -1e-9) {
-            r.x2 = line.x1 + 1;
             r.y2 = line.y1;
         }
     }
@@ -697,8 +699,8 @@ Tag_CDMSLine Line(tag_CDMSPOINT p, Tag_CDMSLine line)
             r.y2 = (DmsWidth - p.x) * l2.k + p.y;
         }
     }
-    r.x1 = p.x;
     r.y1 = p.y;
+    r.x1 = p.x;
     q1 = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
     q2 = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
     Line_two(r, q1, q2);
@@ -778,8 +780,8 @@ double _Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
 {
     double a2, b2;
     double a1, b1;
-    double x3 = line2.x1;
     double y3 = line2.y1;
+    double x3 = line2.x1;
     double x4 = line2.x2;
     double y4 = line2.y2;
     double x1 = line1.x1;
@@ -789,8 +791,8 @@ double _Linedistance(Tag_CDMSLine line1, Tag_CDMSLine line2)
     Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
     l1 = _Coefficient(line1);
     a1 = l1.a;
-    b1 = l1.b;
     l2 = _Coefficient(line2);
+    b1 = l1.b;
     a2 = l2.a;
     b2 = l2.b;
     double d;
@@ -855,8 +857,8 @@ Tag_CDMSLine ParallelSegment(tag_CDMSPOINT p, Tag_CDMSLine line)
             r.y2 = p.y - length * l2.k / sqrt(l2.k * l2.k + 1);
         }
     }
-    r.x1 = p.x;
     r.y1 = p.y;
+    r.x1 = p.x;
     r.a = p.y - r.y2;
     r.b = r.x2 - p.x;
     r.c = p.x * r.y2 - p.y * r.x2;
@@ -889,8 +891,8 @@ double PointPointdistance(tag_CDMSPOINT p1, tag_CDMSPOINT p2)
 void PerpendicularVector(tag_CDMSPOINT p1, tag_CDMSPOINT p2, tag_CDMSPOINT *r, tag_CDMSPOINT *r1,
                          tag_CDMSPOINT *r2)
 {
-    double x1 = p1.x;
     double y1 = p1.y;
+    double x1 = p1.x;
     Tag_CDMSLine l HOST_ZERO, v HOST_ZERO;
     tag_CDMSPOINT q HOST_ZERO;
     double a, d, b;
@@ -1186,30 +1188,31 @@ tag_CDMSPOINT *_IntersectLines(Tag_CDMSLine line1, Tag_CDMSLine line2, int *n)
     if (fabs(s1) < 1e-9 && fabs(s2) < 1e-9) {
         *n = 1;
         return 0;
-    }
-    if (fabs(s1 - s2) < 1e-9) {
-        *n = 0;
-        return 0;
-    }
-    if (fabs(s1) < 1e-9) {
+    } else {
+        if (fabs(s1 - s2) < 1e-9) {
+            *n = 0;
+            return 0;
+        }
+        if (fabs(s1) < 1e-9) {
+            r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
+            r->x = x3;
+            r->y = y3;
+            return r;
+        }
+        if (fabs(s2) < 1e-9) {
+            r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
+            r->y = y4;
+            r->x = x4;
+            return r;
+        }
         r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
-        r->x = x3;
-        r->y = y3;
+        d = x4 * y1 - y1 * x3 + y2 * x3 - y2 * x4 + y3 * x1 - y3 * x2 - y4 * x1 + y4 * x2;
+        r->x = -(y1 * x2 * x3 - y1 * x2 * x4 + y2 * x1 * x4 - x4 * x1 * y3 + x3 * x1 * y4 + x4 * x2 * y3
+                 - x3 * x2 * y4 - y2 * x1 * x3) / d;
+        r->y = (x4 * y1 * y3 + y2 * x3 * y4 - y2 * x4 * y3 + y3 * x1 * y2 - y3 * x2 * y1 - y4 * x1 * y2
+                - x3 * y1 * y4 + y4 * x2 * y1) / d;
         return r;
     }
-    if (fabs(s2) < 1e-9) {
-        r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
-        r->x = x4;
-        r->y = y4;
-        return r;
-    }
-    r = (tag_CDMSPOINT *)malloc(sizeof(tag_CDMSPOINT));
-    d = x4 * y1 - y1 * x3 + y2 * x3 - y2 * x4 + y3 * x1 - y3 * x2 - y4 * x1 + y4 * x2;
-    r->x = -(y1 * x2 * x3 - y1 * x2 * x4 + y2 * x1 * x4 - x4 * x1 * y3 + x3 * x1 * y4 + x4 * x2 * y3
-             - x3 * x2 * y4 - y2 * x1 * x3) / d;
-    r->y = (x4 * y1 * y3 + y2 * x3 * y4 - y2 * x4 * y3 + y3 * x1 * y2 - y3 * x2 * y1 - y4 * x1 * y2
-            - x3 * y1 * y4 + y4 * x2 * y1) / d;
-    return r;
 }
 
 tag_CDMSPOINT *IntersectLines(Tag_CDMSLine line1, Tag_CDMSLine line2, int *n)
@@ -1548,20 +1551,20 @@ int _solveQuadratic(double a, double b, double c, double *r)
 int classifyMidpointConic(double *matrix, Tag_CDMSLine *lines)
 {
     double mu[2], eigenval[3], detS, beta;
+    detS = matrix[0] * matrix[1] - matrix[3] * matrix[3];
     if (_isZero(matrix[3])) {
         eigenval[0] = matrix[0];
         eigenval[1] = matrix[1];
         eigenvecX = 1;
         eigenvecY = 0;
     } else {
-        eigenval[0] = matrix[0] * matrix[1] - matrix[3] * matrix[3];
+        eigenval[0] = detS;
         eigenval[1] = -(matrix[0] + matrix[1]);
         eigenval[2] = 1;
         _solveQuadratic(eigenval[2], eigenval[1], eigenval[0], eigenval);
         eigenvecX = matrix[3];
         eigenvecY = eigenval[0] - matrix[0];
     }
-    detS = matrix[0] * matrix[1] - matrix[3] * matrix[3];
     b.x = (matrix[3] * matrix[5] - matrix[1] * matrix[4]) / detS;
     b.y = (matrix[3] * matrix[4] - matrix[0] * matrix[5]) / detS;
     beta = b.x * matrix[4] + b.y * matrix[5] + matrix[2];
@@ -1569,13 +1572,14 @@ int classifyMidpointConic(double *matrix, Tag_CDMSLine *lines)
         setEigenvectors();
         mu[0] = eigenval[0] / eigenval[1];
         if (!_isZero(mu[0])) {
-            if (mu[0] < 0)
+            if (mu[0] < 0) {
                 mu[0] = sqrt(-mu[0]);
-            else
-                return 0;
-        } else {
-            mu[0] = 0;
+                intersectingLines(mu, lines);
+                return 1;
+            }
+            return 0;
         }
+        mu[0] = 0;
         intersectingLines(mu, lines);
         return 1;
     }
@@ -1595,76 +1599,6 @@ int _classifyConic(double *matrix, Tag_CDMSLine *lines)
         return classifyParabolicConic(matrix, lines);
     else
         return classifyMidpointConic(matrix, lines);
-}
-
-double pow_value(double x, double y)
-{
-    if (x >= 1e-12)
-        return pow(x, y);
-    else
-        return -pow(-x, y);
-}
-
-int solvecubic(double a, double b, double c, double d, double *r)
-{
-    double p, q, u, v, w, phi;
-    if (fabs(a) > 1e-12) {
-        b = b / a;
-        c = c / a;
-        d = d / a;
-        if (fabs(b) >= 1e-12) {
-            q = d + (2.0 / 27 * b * b * b - 1.0 / 3 * c * b);
-            p = c - 1.0 / 3 * b * b;
-        } else {
-            q = d;
-            p = c;
-        }
-        u = -q / 2 - sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p));
-        v = -q / 2 + sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p));
-        u = fabs(u) >= 1e-12 ? u : 0;
-        v = fabs(v) >= 1e-12 ? v : 0;
-        if (sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p)) > 1e-12) {
-            r[0] = pow_value(u, 1.0 / 3) + pow_value(v, 1.0 / 3) - b / 3;
-            return 1;
-        } else if (sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p)) <= 1e-12) {
-            if (fabs(q) <= 1e-12) {
-                r[0] = -b / 3;
-                return 1;
-            } else {
-                r[0] = 2 * pow_value(u, 1.0 / 3) - b / 3;
-                r[1] = -pow_value(u, 1.0 / 3) - b / 3;
-                r[2] = -pow_value(u, 1.0 / 3) - b / 3;
-                return 3;
-            }
-        } else {
-            w = sqrt(fabs(p * p * p) / 27);
-            phi = acos(-q / 2 / w);
-            r[0] = 2 * sqrt(fabs(p) / 3) * cos(phi / 3) - b / 3;
-            r[1] = -2 * sqrt(fabs(p) / 3) * cos((phi + M_PI) / 3) - b / 3;
-            r[2] = -2 * sqrt(fabs(p) / 3) * cos((phi - M_PI) / 3) - b / 3;
-            return 3;
-        }
-    }
-    return _solveQuadratic(b, c, d, r);
-}
-
-int IntersectConicsWithEqualSubmatrixS(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *r)
-{
-    Tag_CDMSLine line HOST_ZERO;
-    tag_CDMSPOINT *p;
-    line.a = 2 * (conic1.a[4] - conic2.a[4]);
-    line.b = 2 * (conic1.a[5] - conic2.a[5]);
-    line.c = conic1.a[2] - conic2.a[2];
-    line.type = 0;
-    p = _IntersectLineConic(line, conic1);
-    if (p == 0)
-        return 0;
-    r[0].x = p[0].x;
-    r[0].y = p[0].y;
-    r[1].x = p[1].x;
-    r[1].y = p[1].y;
-    free(p);
-    return 2;
 }
 
 tag_CDMSPOINT *_IntersectCircles(tag_CDMSCIRCLE c1, tag_CDMSCIRCLE c2)
@@ -1750,9 +1684,9 @@ tag_CDMSPOINT *_IntersectLineCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circle)
     double a, b, c, d, e;
     if (r > 1e-12) {
         if (fabs(a1) > 1e-12) {
-            c = 2 * x * a1 * c1 + x * x * a1 * a1 + c1 * c1 + y * y * a1 * a1 - a1 * a1 * fabs(r) * fabs(r);
             b = 2 * x * a1 * b1 - 2 * y * a1 * a1 + 2 * b1 * c1;
             a = b1 * b1 + a1 * a1;
+            c = 2 * x * a1 * c1 + x * x * a1 * a1 + c1 * c1 + y * y * a1 * a1 - a1 * a1 * fabs(r) * fabs(r);
             d = b * b - 4 * a * c;
             if (d / (a * a) >= -1e-10) {
                 if (fabs(d / (a * a)) < 1e-10)
@@ -1815,6 +1749,57 @@ tag_CDMSPOINT *TangentPointCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circle)
 tag_CDMSPOINT *IntersectLineCircle(Tag_CDMSLine line, tag_CDMSCIRCLE circle)
 {
     return _IntersectLineCircle(line, circle);
+}
+
+double pow_value(double x, double y)
+{
+    if (x >= 1e-12)
+        return pow(x, y);
+    else
+        return -pow(-x, y);
+}
+
+int solvecubic(double a, double b, double c, double d, double *r)
+{
+    double p, q, u, v, w, phi;
+    if (fabs(a) > 1e-12) {
+        b = b / a;
+        c = c / a;
+        d = d / a;
+        if (fabs(b) >= 1e-12) {
+            p = c - 1.0 / 3 * b * b;
+            q = d + (2.0 / 27 * b * b * b - 1.0 / 3 * c * b);
+        } else {
+            q = d;
+            p = c;
+        }
+        u = -q / 2 - sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p));
+        v = -q / 2 + sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p));
+        u = fabs(u) >= 1e-12 ? u : 0;
+        v = fabs(v) >= 1e-12 ? v : 0;
+        if (sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p)) > 1e-12) {
+            r[0] = pow_value(u, 1.0 / 3) + pow_value(v, 1.0 / 3) - b / 3;
+            return 1;
+        } else if (sqrt(q / 2 * (q / 2) + 1.0 / 3 * p * (1.0 / 3 * p) * (1.0 / 3 * p)) <= 1e-12) {
+            if (fabs(q) <= 1e-12) {
+                r[0] = -b / 3;
+                return 1;
+            } else {
+                r[0] = 2 * pow_value(u, 1.0 / 3) - b / 3;
+                r[1] = -pow_value(u, 1.0 / 3) - b / 3;
+                r[2] = -pow_value(u, 1.0 / 3) - b / 3;
+                return 3;
+            }
+        } else {
+            w = sqrt(fabs(p * p * p) / 27);
+            phi = acos(-q / 2 / w);
+            r[0] = 2 * sqrt(fabs(p) / 3) * cos(phi / 3) - b / 3;
+            r[1] = -2 * sqrt(fabs(p) / 3) * cos((phi + M_PI) / 3) - b / 3;
+            r[2] = -2 * sqrt(fabs(p) / 3) * cos((phi - M_PI) / 3) - b / 3;
+            return 3;
+        }
+    }
+    return _solveQuadratic(b, c, d, r);
 }
 
 tag_CDMSPOINT *_IntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
@@ -1916,6 +1901,25 @@ tag_CDMSPOINT *_IntersectLineConic(Tag_CDMSLine line, tag_CDMSCONIC conic)
         return 0;
     }
     return p;
+}
+
+int IntersectConicsWithEqualSubmatrixS(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *r)
+{
+    Tag_CDMSLine line HOST_ZERO;
+    tag_CDMSPOINT *p;
+    line.a = 2 * (conic1.a[4] - conic2.a[4]);
+    line.b = 2 * (conic1.a[5] - conic2.a[5]);
+    line.c = conic1.a[2] - conic2.a[2];
+    line.type = 0;
+    p = _IntersectLineConic(line, conic1);
+    if (p == 0)
+        return 0;
+    r[0].x = p[0].x;
+    r[0].y = p[0].y;
+    r[1].x = p[1].x;
+    r[1].y = p[1].y;
+    free(p);
+    return 2;
 }
 
 int _IntersectConics(tag_CDMSCONIC conic1, tag_CDMSCONIC conic2, tag_CDMSPOINT *p)
@@ -2671,9 +2675,9 @@ tag_CDMSPOLYGON *ThreePointFormTrapezoidal(tag_CDMSPOINT p1, tag_CDMSPOINT p2, t
         free(t);
     } else {
         d1 = sqrt((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y));
+        d1 = d1 / ratio;
         d2 = sqrt((p2.x - p3.x) * (p2.x - p3.x) + (p2.y - p3.y) * (p2.y - p3.y));
         angle = _TreePointAngle(p3, p2, p1);
-        d1 = d1 / ratio;
         t = _CTwoPointRatioPoint(p2, p3, -(d1 + d2) / d1);
         p4 = _AngleSpinFormPoint(*t, p3, angle.angle);
         free(t);

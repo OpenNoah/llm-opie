@@ -323,9 +323,12 @@ void DMSFunctionIntegral::draw(QPainter &p)
 {
     p.setPen(dmsPen());
     for (int i = 1; i < m_368; i++) {
-        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250 && m_360.point(i).x() >= -10
-            && m_360.point(i).x() <= 330)
-            p.drawLine(m_360.point(i - 1), m_360.point(i));
+        if (m_360.point(i - 1).y() >= -10 && m_360.point(i - 1).y() <= 250) {
+            if (m_360.point(i).x() >= -10
+                       && m_360.point(i).x() <= 330) {
+                p.drawLine(m_360.point(i - 1), m_360.point(i));
+            }
+        }
     }
     {
         QBrush brush = dmsBrush();
@@ -333,14 +336,14 @@ void DMSFunctionIntegral::draw(QPainter &p)
 #ifndef __mips__
         if (m_408)          // the vendor reads through a null pointer if the heights have not been computed
 #endif
-        for (int i = 0; i < m_400; i++) {
-            if (m_408[i] > 0)
-                p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), dmsPix(YtoScreenY(m_408[i])), dmsPix(m_480 * DmsZoomX),
-                           dmsPix(m_408[i] * DmsZoomY) + 1);
-            else
-                p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), (int)YtoScreenY(0), dmsPix(m_480 * DmsZoomX),
-                           dmsPix(-m_408[i] * DmsZoomY) + 1);
-        }
+            for (int i = 0; i < m_400; i++) {
+                if (m_408[i] > 0)
+                    p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), dmsPix(YtoScreenY(m_408[i])), dmsPix(m_480 * DmsZoomX),
+                               dmsPix(m_408[i] * DmsZoomY) + 1);
+                else
+                    p.drawRect(dmsPix(XtoScreenX(i * m_480 + m_376)), (int)YtoScreenY(0), dmsPix(m_480 * DmsZoomX),
+                               dmsPix(-m_408[i] * DmsZoomY) + 1);
+            }
         p.setBrush(brush);
     }
     if (dmsNameShown() && dmsNameItem())

@@ -11,15 +11,18 @@
 
 #include "dmshostinit.h"
 
-DMSParallelSegment::DMSParallelSegment(QCanvas *canvas)
-    : DMSTwoLine(canvas)
-{
-    m_479 = false;
-    m_478 = false;
-}
-
 DMSParallelSegment::~DMSParallelSegment()
 {
+}
+
+void DMSParallelSegment::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_480->m_76;
+    s << m_484->m_76;
+    s << m_488;
+    DMSBaseAttribute::save(s);
+    m_372->saveBaseAttr(s);
 }
 
 void DMSParallelSegment::ComputePoint()
@@ -49,19 +52,11 @@ void DMSParallelSegment::ComputePoint()
     m_372->m_412 = 0;
 }
 
-void DMSParallelSegment::setDmsRelHide(bool hide)
+DMSParallelSegment::DMSParallelSegment(QCanvas *canvas)
+    : DMSTwoLine(canvas)
 {
-    m_372->setDmsHide(hide);
-}
-
-void DMSParallelSegment::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_480->m_76;
-    s << m_484->m_76;
-    s << m_488;
-    DMSBaseAttribute::save(s);
-    m_372->saveBaseAttr(s);
+    m_479 = false;
+    m_478 = false;
 }
 
 void DMSParallelSegment::load(QDataStream &s)
@@ -120,4 +115,9 @@ void DMSParallelSegment::loadBaseAttr(QDataStream &s)
 int DMSParallelSegment::rtti() const
 {
     return 0x532;
+}
+
+void DMSParallelSegment::setDmsRelHide(bool hide)
+{
+    m_372->setDmsHide(hide);
 }

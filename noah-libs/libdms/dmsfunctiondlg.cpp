@@ -31,181 +31,13 @@ static const QString s_argument[4] = {
     "x", "y", "θ", "ρ"
 };
 
-bool DMSFunctionDlg::IsCharAlpha(char c)
+DMSFunctionDlg::DMSFunctionDlg(QWidget *parent, const char *name)
+    : QDialog(parent, name, true)
 {
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
-        return true;
-    return false;
-}
-
-void DMSFunctionDlg::enterFuhaodelClicked()
-{
-    m_172->backspace();
-}
-
-DMSFunctionDlg::~DMSFunctionDlg()
-{
-}
-
-void DMSFunctionDlg::setParameter()
-{
-    for (int i = 0; i < (int)variablelist.count(); i++) {
-        DMSVariables *var = variablelist.at(i);
-        m_188->insertItem(QTextCodec::codecForName("GBK")->toUnicode(var->variableName().latin1()), i);
-    }
-    m_188->setCurrentItem(0);
-    m_188->setMaxCount(20);
-}
-
-void DMSFunctionDlg::InputShuzhi(int)
-{
-    QString str = m_188->text(m_188->currentItem());
-    m_172->insert(str);
-    m_172->setFocus();
-}
-
-void DMSFunctionDlg::InputFunction(int n)
-{
-    m_172->insert(QTextCodec::codecForName("GBK")->toUnicode(s_functions[n].latin1()));
-    m_172->cursorLeft(false);
-    m_172->setFocus();
-}
-
-void DMSFunctionDlg::ShowFuncEdit()
-{
-    char buf[200];
-    static const char prefix[4][4] = { "y=", "x=", "ρ=", "θ=" };
-    memset(m_280, 0, 200);
-    strcpy(m_280, prefix[m_480]);
-    HOST_COPY(buf, m_172->text().ascii(), 200);
-    unsigned int len = strlen(m_280);
-    for (int i = 0; i < 200; i++) {
-#ifndef __mips__
-        if (i + len + 1 >= 200) {      // vendor: writes behind m_280
-            m_280[199] = 0;
-            break;
-        }
-#endif
-        if (buf[i] == 'x') {
-            m_280[i + len] = QChar(s_argument[m_480].at(0));
-            m_280[i + len + 1] = QChar(s_argument[m_480].at(1));
-            if (m_480 > 1)
-                len++;
-        } else {
-            m_280[i + len] = buf[i];
-        }
-        if (buf[i] == 0)
-            break;
-    }
-    m_176->setText(QTextCodec::codecForName("GBK")->toUnicode(m_280));
-}
-
-void DMSFunctionDlg::InputProgram(int n)
-{
-    m_480 = n;
-    ShowFuncEdit();
-    m_172->setFocus();
-}
-
-void DMSFunctionDlg::enterFuhaorkClicked()
-{
-    m_172->insert(")");
-}
-
-void DMSFunctionDlg::enterFuhaolkClicked()
-{
-    m_172->insert("(");
-}
-
-void DMSFunctionDlg::enterFuhaocfClicked()
-{
-    m_172->insert("^");
-}
-
-void DMSFunctionDlg::enterFuhaodivClicked()
-{
-    m_172->insert("/");
-}
-
-void DMSFunctionDlg::enterFuhaomulClicked()
-{
-    m_172->insert("*");
-}
-
-void DMSFunctionDlg::enterFuhaodecClicked()
-{
-    m_172->insert("-");
-}
-
-void DMSFunctionDlg::enterFuhaoaddClicked()
-{
-    m_172->insert("+");
-}
-
-void DMSFunctionDlg::enterFuhaoxClicked()
-{
-    m_172->insert(QTextCodec::codecForName("GBK")->toUnicode(s_argument[0].latin1()));
-}
-
-void DMSFunctionDlg::enterFuhaodotClicked()
-{
-    m_172->insert(".");
-}
-
-void DMSFunctionDlg::enterFuhao9Clicked()
-{
-    m_172->insert("9");
-}
-
-void DMSFunctionDlg::enterFuhao8Clicked()
-{
-    m_172->insert("8");
-}
-
-void DMSFunctionDlg::enterFuhao7Clicked()
-{
-    m_172->insert("7");
-}
-
-void DMSFunctionDlg::enterFuhao6Clicked()
-{
-    m_172->insert("6");
-}
-
-void DMSFunctionDlg::enterFuhao5Clicked()
-{
-    m_172->insert("5");
-}
-
-void DMSFunctionDlg::enterFuhao4Clicked()
-{
-    m_172->insert("4");
-}
-
-void DMSFunctionDlg::enterFuhao3Clicked()
-{
-    m_172->insert("3");
-}
-
-void DMSFunctionDlg::enterFuhao2Clicked()
-{
-    m_172->insert("2");
-}
-
-void DMSFunctionDlg::enterFuhao1Clicked()
-{
-    m_172->insert("1");
-}
-
-void DMSFunctionDlg::enterFuhao0Clicked()
-{
-    m_172->insert("0");
-}
-
-void DMSFunctionDlg::enterBtnClicked()
-{
-    HOST_COPY((char *)&m_280, QTextCodec::codecForName("GBK")->fromUnicode(m_172->text()).data(), 200);
-    accept();
+    setCaption(tr("输入函数表达式"));
+    setFont(QFont("times", 16, 50));
+    setFixedSize(280, 200);
+    initUI();
 }
 
 void DMSFunctionDlg::initUI()
@@ -326,11 +158,179 @@ void DMSFunctionDlg::initUI()
     connect(m_172, SIGNAL(textChanged(const QString &)), this, SLOT(ShowFuncEdit()));
 }
 
-DMSFunctionDlg::DMSFunctionDlg(QWidget *parent, const char *name)
-    : QDialog(parent, name, true)
+void DMSFunctionDlg::enterBtnClicked()
 {
-    setCaption(tr("输入函数表达式"));
-    setFont(QFont("times", 16, 50));
-    setFixedSize(280, 200);
-    initUI();
+    HOST_COPY((char *)&m_280, QTextCodec::codecForName("GBK")->fromUnicode(m_172->text()).data(), 200);
+    accept();
+}
+
+void DMSFunctionDlg::enterFuhao0Clicked()
+{
+    m_172->insert("0");
+}
+
+void DMSFunctionDlg::enterFuhao1Clicked()
+{
+    m_172->insert("1");
+}
+
+void DMSFunctionDlg::enterFuhao2Clicked()
+{
+    m_172->insert("2");
+}
+
+void DMSFunctionDlg::enterFuhao3Clicked()
+{
+    m_172->insert("3");
+}
+
+void DMSFunctionDlg::enterFuhao4Clicked()
+{
+    m_172->insert("4");
+}
+
+void DMSFunctionDlg::enterFuhao5Clicked()
+{
+    m_172->insert("5");
+}
+
+void DMSFunctionDlg::enterFuhao6Clicked()
+{
+    m_172->insert("6");
+}
+
+void DMSFunctionDlg::enterFuhao7Clicked()
+{
+    m_172->insert("7");
+}
+
+void DMSFunctionDlg::enterFuhao8Clicked()
+{
+    m_172->insert("8");
+}
+
+void DMSFunctionDlg::enterFuhao9Clicked()
+{
+    m_172->insert("9");
+}
+
+void DMSFunctionDlg::enterFuhaodotClicked()
+{
+    m_172->insert(".");
+}
+
+void DMSFunctionDlg::enterFuhaoxClicked()
+{
+    m_172->insert(QTextCodec::codecForName("GBK")->toUnicode(s_argument[0].latin1()));
+}
+
+void DMSFunctionDlg::enterFuhaoaddClicked()
+{
+    m_172->insert("+");
+}
+
+void DMSFunctionDlg::enterFuhaodecClicked()
+{
+    m_172->insert("-");
+}
+
+void DMSFunctionDlg::enterFuhaomulClicked()
+{
+    m_172->insert("*");
+}
+
+void DMSFunctionDlg::enterFuhaodivClicked()
+{
+    m_172->insert("/");
+}
+
+void DMSFunctionDlg::enterFuhaocfClicked()
+{
+    m_172->insert("^");
+}
+
+void DMSFunctionDlg::enterFuhaolkClicked()
+{
+    m_172->insert("(");
+}
+
+void DMSFunctionDlg::enterFuhaorkClicked()
+{
+    m_172->insert(")");
+}
+
+void DMSFunctionDlg::InputProgram(int n)
+{
+    m_480 = n;
+    ShowFuncEdit();
+    m_172->setFocus();
+}
+
+void DMSFunctionDlg::ShowFuncEdit()
+{
+    char buf[200];
+    static const char prefix[4][4] = { "y=", "x=", "ρ=", "θ=" };
+    memset(m_280, 0, 200);
+    strcpy(m_280, prefix[m_480]);
+    HOST_COPY(buf, m_172->text().ascii(), 200);
+    unsigned int len = strlen(m_280);
+    for (int i = 0; i < 200; i++) {
+#ifndef __mips__
+        if (i + len + 1 >= 200) {      // vendor: writes behind m_280
+            m_280[199] = 0;
+            break;
+        }
+#endif
+        if (buf[i] == 'x') {
+            m_280[i + len] = QChar(s_argument[m_480].at(0));
+            m_280[i + len + 1] = QChar(s_argument[m_480].at(1));
+            if (m_480 > 1)
+                len++;
+        } else {
+            m_280[i + len] = buf[i];
+        }
+        if (buf[i] == 0)
+            break;
+    }
+    m_176->setText(QTextCodec::codecForName("GBK")->toUnicode(m_280));
+}
+
+void DMSFunctionDlg::InputFunction(int n)
+{
+    m_172->insert(QTextCodec::codecForName("GBK")->toUnicode(s_functions[n].latin1()));
+    m_172->cursorLeft(false);
+    m_172->setFocus();
+}
+
+void DMSFunctionDlg::InputShuzhi(int)
+{
+    QString str = m_188->text(m_188->currentItem());
+    m_172->insert(str);
+    m_172->setFocus();
+}
+
+void DMSFunctionDlg::setParameter()
+{
+    for (int i = 0; i < (int)variablelist.count(); i++) {
+        DMSVariables *var = variablelist.at(i);
+        m_188->insertItem(QTextCodec::codecForName("GBK")->toUnicode(var->variableName().latin1()), i);
+    }
+    m_188->setCurrentItem(0);
+    m_188->setMaxCount(20);
+}
+
+DMSFunctionDlg::~DMSFunctionDlg()
+{
+}
+
+void DMSFunctionDlg::enterFuhaodelClicked()
+{
+    m_172->backspace();
+}
+
+bool DMSFunctionDlg::IsCharAlpha(char c)
+{
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+        return true;
+    return false;
 }

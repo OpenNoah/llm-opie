@@ -14,60 +14,6 @@
 
 #include "dmshostinit.h"
 
-DMSZLine::DMSZLine(QCanvas *canvas)
-    : DMSLine(canvas), m_478(0), m_488(0)
-{
-    m_488 = new QCanvasPolygon(canvas);
-    m_488->setPen(QPen(NoPen));
-    m_488->setVisible(false);
-    DMSBaseAttribute::setDmsColor(s_colorZLine);
-}
-
-DMSZLine::~DMSZLine()
-{
-    if (m_488) {
-        delete m_488;
-        m_488 = 0;
-    }
-}
-
-// Vendor bug: with an end point missing the vendor uses values never set; here they are 0.
-void DMSZLine::ComputePoint()
-{
-    if (!AdjustExist())
-        return;
-#ifdef __mips__
-    double x1, y1, x2, y2;
-#else
-    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-#endif
-    if (m_368) {
-        x1 = m_368->m_368;
-        y1 = m_368->m_376;
-    }
-    if (m_372) {
-        x2 = m_372->m_368;
-        y2 = m_372->m_376;
-    }
-    if (sqrt(pow(x1 - x2, 2) + pow(y1 - y2, 2)) <= 1e-5)
-        return;
-    Tag_CDMSLine line HOST_ZERO;
-    tag_CDMSPOINT p1, p2;
-    line.x1 = x1;
-    line.y1 = y1;
-    line.x2 = x2;
-    line.y2 = y2;
-    p1.x = 0;
-    p1.y = 0;
-    p2.x = 0;
-    p2.y = 0;
-    Line_two(line, &p1, &p2);
-    m_416 = p1.x;
-    m_424 = p1.y;
-    m_432 = p2.x;
-    m_440 = p2.y;
-}
-
 // The filled side: the corners of the screen on that side, in the order of their angle at the middle
 // of the line, between the two ends of the line.
 void DMSZLine::compute()
@@ -153,29 +99,58 @@ void DMSZLine::compute()
     m_488->setPoints(m_480);
 }
 
-bool DMSZLine::AdjustExist()
+DMSZLine::~DMSZLine()
 {
-    if (DMSLine::AdjustExist())
-        return true;
-    return false;
+    if (m_488) {
+        delete m_488;
+        m_488 = 0;
+    }
 }
 
-void DMSZLine::setDmsHide(bool on)
+DMSZLine::DMSZLine(QCanvas *canvas)
+    : DMSLine(canvas), m_478(0), m_488(0)
 {
-    DMSBaseAttribute::setDmsHide(on);
-    m_488->setVisible(on);
+    m_488 = new QCanvasPolygon(canvas);
+    m_488->setPen(QPen(NoPen));
+    m_488->setVisible(false);
+    DMSBaseAttribute::setDmsColor(s_colorZLine);
 }
 
-// 0 no filling, 1 the side above the line, 2 below
-void DMSZLine::setLineFillType(char type)
+// Vendor bug: with an end point missing the vendor uses values never set; here they are 0.
+void DMSZLine::ComputePoint()
 {
-    m_478 = type;
-    m_488->setVisible(type != 0);
-}
-
-int DMSZLine::getLineFillType()
-{
-    return m_478;
+    if (!AdjustExist())
+        return;
+#ifdef __mips__
+    double x1, y1, x2, y2;
+#else
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+#endif
+    if (m_368) {
+        x1 = m_368->m_368;
+        y1 = m_368->m_376;
+    }
+    if (m_372) {
+        x2 = m_372->m_368;
+        y2 = m_372->m_376;
+    }
+    if (sqrt(pow(x1 - x2, 2) + pow(y1 - y2, 2)) <= 1e-5)
+        return;
+    Tag_CDMSLine line HOST_ZERO;
+    tag_CDMSPOINT p1, p2;
+    line.x1 = x1;
+    line.y1 = y1;
+    line.x2 = x2;
+    line.y2 = y2;
+    p1.x = 0;
+    p1.y = 0;
+    p2.x = 0;
+    p2.y = 0;
+    Line_two(line, &p1, &p2);
+    m_416 = p1.x;
+    m_424 = p1.y;
+    m_432 = p2.x;
+    m_440 = p2.y;
 }
 
 void DMSZLine::save(QDataStream &s)
@@ -210,7 +185,32 @@ void DMSZLine::loadBaseAttr(QDataStream &s)
     DMSLine::loadBaseAttr(s);
 }
 
+bool DMSZLine::AdjustExist()
+{
+    if (DMSLine::AdjustExist())
+        return true;
+    return false;
+}
+
+void DMSZLine::setDmsHide(bool on)
+{
+    DMSBaseAttribute::setDmsHide(on);
+    m_488->setVisible(on);
+}
+
 int DMSZLine::rtti() const
 {
     return 0x511;
+}
+
+// 0 no filling, 1 the side above the line, 2 below
+void DMSZLine::setLineFillType(char type)
+{
+    m_478 = type;
+    m_488->setVisible(type != 0);
+}
+
+int DMSZLine::getLineFillType()
+{
+    return m_478;
 }

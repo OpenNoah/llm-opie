@@ -19,34 +19,6 @@
 static QColor s_colorSelected(Qt::blue);
 static QColor s_colorNormal(Qt::red);
 
-DMSVectorAddMinus::DMSVectorAddMinus(QCanvas *canvas)
-    : DMSVector(canvas)
-{
-    m_500 = 0;
-    m_504 = 0;
-    m_508 = 0;
-    m_520 = 0;
-    m_524 = 0;
-    setDmsPen(QPen(s_colorVectorAddMinus, 1));
-    setDms80(0);
-}
-
-DMSVectorAddMinus::~DMSVectorAddMinus()
-{
-    if (m_508) {
-        delete m_508;
-        m_508 = 0;
-    }
-    if (m_512 == 0x21f && m_520) {
-        delete m_520;
-        m_520 = 0;
-    }
-    if (m_524) {
-        delete m_524;
-        m_524 = 0;
-    }
-}
-
 void DMSVectorAddMinus::ComputePoint()
 {
     if (!AdjustExist())
@@ -77,7 +49,8 @@ void DMSVectorAddMinus::ComputePoint()
     m_508->setEndPoint(m_524);
     if (m_500->m_368 == m_504->m_368)
         m_508->setDmsHide(false);
-    if (m_512 == 0x21f) {
+    switch (m_512) {
+    case 0x21f:
         Tag_CDMSLine sum;
         sum = VectorSum(p1, p2, p3, p4);
         setStartPoint(m_500->m_368);
@@ -88,9 +61,11 @@ void DMSVectorAddMinus::ComputePoint()
         }
         m_520->setXY(XtoScreenX(sum.x2), YtoScreenY(sum.y2), true);
         setEndPoint(m_520);
-    } else if (m_512 == 0x220) {
+        break;
+    case 0x220:
         setStartPoint(m_524);
         setEndPoint(m_500->m_372);
+        break;
     }
     DMSVector::ComputePoint();
 }
@@ -135,6 +110,34 @@ void DMSVectorAddMinus::save(QDataStream &s)
     s << m_500->m_76;
     s << m_504->m_76;
     DMSVector::save(s);
+}
+
+DMSVectorAddMinus::DMSVectorAddMinus(QCanvas *canvas)
+    : DMSVector(canvas)
+{
+    m_500 = 0;
+    m_504 = 0;
+    m_508 = 0;
+    m_520 = 0;
+    m_524 = 0;
+    setDmsPen(QPen(s_colorVectorAddMinus, 1));
+    setDms80(0);
+}
+
+DMSVectorAddMinus::~DMSVectorAddMinus()
+{
+    if (m_508) {
+        delete m_508;
+        m_508 = 0;
+    }
+    if (m_512 == 0x21f && m_520) {
+        delete m_520;
+        m_520 = 0;
+    }
+    if (m_524) {
+        delete m_524;
+        m_524 = 0;
+    }
 }
 
 void DMSVectorAddMinus::load(QDataStream &s)
@@ -189,6 +192,16 @@ void DMSVectorAddMinus::updateItem()
         hide();
 }
 
+void DMSVectorAddMinus::settype(int type)
+{
+    m_512 = type;
+}
+
+int DMSVectorAddMinus::rtti() const
+{
+    return 0x524;
+}
+
 void DMSVectorAddMinus::setDmsRelHide(bool on)
 {
     if (m_508)
@@ -197,14 +210,4 @@ void DMSVectorAddMinus::setDmsRelHide(bool on)
         m_524->setDmsHide(on);
     if (m_520)
         m_520->setDmsHide(on);
-}
-
-int DMSVectorAddMinus::rtti() const
-{
-    return 0x524;
-}
-
-void DMSVectorAddMinus::settype(int type)
-{
-    m_512 = type;
 }

@@ -7,11 +7,15 @@
 
 DMSTangramDlg *DMSTangramDlg::currentObj;
 
-void DMSTangramDlg::SelfKilled()
+DMSTangramDlg::DMSTangramDlg(QWidget *parent, const char *name)
+    : QDialog(parent, name, false, 17)
+{
+    m_168 = 0;
+}
+
+DMSTangramDlg::~DMSTangramDlg()
 {
     currentObj = 0;
-    QWidget *dlg = this;
-    delete dlg;
 }
 
 void DMSTangramDlg::keyPressEvent(QKeyEvent *e)
@@ -24,13 +28,9 @@ void DMSTangramDlg::keyPressEvent(QKeyEvent *e)
     }
 }
 
-DMSTangramDlg::~DMSTangramDlg()
+void DMSTangramDlg::SelfKilled()
 {
     currentObj = 0;
-}
-
-DMSTangramDlg::DMSTangramDlg(QWidget *parent, const char *name)
-    : QDialog(parent, name, false, 17)
-{
-    m_168 = 0;
+    QWidget *dlg = this;
+    delete dlg;
 }

@@ -105,917 +105,6 @@ static const double s_steps[20] = {
 // characters "----load" of the string behind the table
 static const double s_units[3] = { 1.0, 2.0, 3.4498127961934045e+175 };
 
-void DMSGuganFrm::SetMoveMode(int n)
-{
-    m_236->setCurrentItem(n);
-}
-
-void DMSCircleGuganFrm::SetMoveMode(int n)
-{
-    m_228->setCurrentItem(n);
-}
-
-void DMSCircleGuganFrm::SetShowMode(int n)
-{
-    m_236->setCurrentItem(n);
-}
-
-void DMSCircleGuganFrm::SetStepCurrentItem(double d)
-{
-    int step = dmsInt(d);
-    if (step > (m_248 - m_244) / 2)
-        step = (m_248 - m_244) / 2;
-    m_296 = step;
-    m_212->setCurrentItem(step);
-}
-
-void DMSCircleGuganFrm::SetStep(double d)
-{
-    SetStepCurrentItem(d - 1.0);
-}
-
-void DMSGuganSetDlg::SetMoveMode(int n)
-{
-    if (m_236 == 0) {
-        m_216->SetMoveMode(n);
-        return;
-    }
-    m_220->SetMoveMode(n);
-}
-
-void DMSGuganSetDlg::SetShowMode(int n)
-{
-    if (m_236 == 0)
-        return;
-    m_220->SetMoveMode(n);
-}
-
-void DMSGuganSetDlg::enterBtnClicked()
-{
-    accept();
-}
-
-void DMSGuganSetDlg::setMoveIndex(int n)
-{
-    if (m_236 == 0) {
-        m_216->m_236->setCurrentItem(n);
-        return;
-    }
-    m_220->m_228->setCurrentItem(n);
-}
-
-void DMSGuganSetDlg::setSizeIndex(int n)
-{
-    DMSGuganFrm *guganFrm;
-    if (m_236 == 0) {
-        guganFrm = m_216;
-        guganFrm->m_192->setCurrentItem(n);
-        guganFrm->m_240 = n;
-        return;
-    }
-    m_220->m_236->setCurrentItem(n);
-}
-
-int DMSCircleGuganFrm::getShowMode()
-{
-    return m_236->currentItem();
-}
-
-int DMSGuganSetDlg::getShowMode()
-{
-    if (m_236 != 0)
-        return m_220->getShowMode();
-    return 0;
-}
-
-int DMSCircleGuganFrm::getMoveMode()
-{
-    return m_228->currentItem();
-}
-
-int DMSGuganFrm::getMoveMode()
-{
-    return m_236->currentItem();
-}
-
-int DMSGuganSetDlg::getMoveMode()
-{
-    if (m_236 == 0)
-        return m_216->getMoveMode();
-    return m_220->getMoveMode();
-}
-
-int DMSGuganSetDlg::getMoveIndex()
-{
-    if (m_236 == 0)
-        return m_216->m_236->currentItem();
-    return m_220->m_228->currentItem();
-}
-
-DMSGuganSetDlg::~DMSGuganSetDlg()
-{
-}
-
-void DMSCircleGuganFrm::SetMoveClicked(int)
-{
-    m_264 = m_244;
-    m_272 = m_248;
-    m_280 = m_296 + 1;
-    m_288 = m_252;
-    m_304 = m_228->currentItem();
-    m_308 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, m_308);
-}
-
-void DMSCircleGuganFrm::SendGuganClicked()
-{
-    int max = (m_248 - m_244) / 2;
-    if (m_296 > max) {
-        m_296 = max;
-        m_212->setCurrentItem((int)m_296);
-    }
-    m_264 = m_244;
-    m_272 = m_248;
-    m_280 = m_296 + 1;
-    m_288 = m_252;
-    m_304 = m_228->currentItem();
-    m_308 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, m_308);
-}
-
-void DMSCircleGuganFrm::SetStepClicked(int n)
-{
-    m_296 = (double)n;
-    SendGuganClicked();
-}
-
-void DMSCircleGuganFrm::SetCurValClicked(int index)
-{
-    m_252 = index;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    m_220->setCurrentItem(m_252);
-    SendGuganClicked();
-}
-
-void DMSCircleGuganFrm::SetRoom2Clicked(int index)
-{
-    m_248 = index;
-    if (m_248 < 2)
-        m_248 = 2;
-    if (m_248 - m_244 < 2)
-        m_244 = m_248 - 2;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    m_220->setCurrentItem(m_252);
-    m_196->setCurrentItem(m_244);
-    m_204->setCurrentItem(m_248);
-    SendGuganClicked();
-}
-
-void DMSCircleGuganFrm::SetRoomClicked(int index)
-{
-    m_244 = index;
-    if (m_244 > 359)
-        m_244 = 359;
-    if (m_248 - m_244 < 2)
-        m_248 = m_244 + 2;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    m_220->setCurrentItem(m_252);
-    m_196->setCurrentItem(m_244);
-    m_204->setCurrentItem(m_248);
-    SendGuganClicked();
-}
-
-int DMSGuganSetDlg::getSizeIndex()
-{
-    if (m_236 == 0)
-        return m_216->m_192->currentItem();
-    return m_220->m_236->currentItem();
-}
-
-DMSGuganFrm::~DMSGuganFrm()
-{
-}
-
-DMSCircleGuganFrm::~DMSCircleGuganFrm()
-{
-}
-
-double DMSGuganFrm::getCurValue()
-{
-    bool ok;
-    return m_228->currentText().toDouble(&ok);
-}
-
-double DMSGuganFrm::getStep()
-{
-    bool ok;
-    return m_220->currentText().toDouble(&ok);
-}
-
-double DMSGuganFrm::getMax()
-{
-    bool ok;
-    return m_212->currentText().toDouble(&ok);
-}
-
-double DMSGuganFrm::getMin()
-{
-    bool ok;
-    return m_204->currentText().toDouble(&ok);
-}
-
-void DMSGuganFrm::SetStepCurrentItem(double step)
-{
-    int index = 0;
-    if (m_240 < 2) {
-        for (int i = 0; i < 20; i++) {
-            if (step * 10 == s_steps[i]) {
-                index = i;
-                break;
-            }
-            if (step * 10 < s_steps[i])
-                break;
-            index = i;
-        }
-    } else {
-        m_220->clear();
-        m_220->insertItem(QString::number(step));
-    }
-    m_220->setCurrentItem(index);
-}
-
-void DMSGuganFrm::SetStep(double step)
-{
-    if (m_240 < 2)
-        m_296 = step / s_units[m_240];
-    else
-        m_296 = step;
-    qDebug("now step:%f,%f", m_296, step);
-    SetStepCurrentItem(m_296);
-}
-
-void DMSGuganSetDlg::SetStep(double d)
-{
-    if (m_236 == 0) {
-        m_216->SetStep(d);
-        return;
-    }
-    m_220->SetStep(d);
-}
-
-void DMSGuganFrm::InitRoom(bool ok)
-{
-    QString str;
-    if (ok) {
-        m_204->clear();
-        m_212->clear();
-        m_228->clear();
-        int step = (int)s_units[m_240];
-        for (int i = 0; i < 40; i++) {
-            str = "-" + s_numbers[(40 - i) * step];
-            m_204->insertItem(str);
-            m_212->insertItem(str);
-            m_228->insertItem(str);
-        }
-        m_204->insertItem("0.0");
-        m_212->insertItem("0.0");
-        m_228->insertItem("0.0");
-        for (int i = 1; i <= 40; i++) {
-            str = s_numbers[i * step];
-            m_204->insertItem(str);
-            m_212->insertItem(str);
-            m_228->insertItem(str);
-        }
-    }
-    qDebug("room:%d,%d,%d", m_244, m_248, m_252);
-    m_204->setCurrentItem(m_244);
-    m_212->setCurrentItem(m_248);
-    m_228->setCurrentItem(m_252);
-    if (ok) {
-        m_220->clear();
-        if (s_units[m_240] == 1.0) {
-            for (int i = 0; i < 20; i++)
-                m_220->insertItem(s_smallSteps[i]);
-        } else {
-            for (int i = 0; i < 20; i++)
-                m_220->insertItem(s_doubleSteps[i]);
-        }
-        SetStepCurrentItem(m_296);
-        m_236->clear();
-        m_236->insertItem(tr("重复模式"), 0);
-        m_236->insertItem(tr("来回模式"), 1);
-        m_236->setCurrentItem(0);
-    } else {
-        SetStepCurrentItem(m_296);
-    }
-}
-
-void DMSGuganFrm::SetRoom(double min, double max, double value)
-{
-    double a = fabs(min);
-    double b = fabs(max);
-    double size;
-    if (a < b)
-        size = b;
-    else
-        size = a;
-    if (value < min || value > max)
-        value = (min + max) * 0.5;
-    m_240 = size <= m_256 ? 0 : size <= m_256 * 2 ? 1 : 2;
-    if (a > m_256 * 2 || b > m_256 * 2) {
-        m_240 = 2;
-        qDebug("MaxSize");
-    }
-    m_244 = dmsInt((min + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
-    m_248 = dmsInt((max + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
-    m_252 = dmsInt((value + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
-    if (m_240 < 2) {
-        InitRoom(m_240 != 0);
-    } else {
-        m_204->clear();
-        m_212->clear();
-        m_220->clear();
-        m_228->clear();
-        m_204->insertItem(QString::number(min));
-        m_212->insertItem(QString::number(max));
-        m_220->insertItem(QString::number(m_296));
-        m_228->insertItem(QString::number(value));
-    }
-    m_192->setCurrentItem(m_240);
-}
-
-void DMSGuganFrm::InitUI()
-{
-    m_188->setGeometry(10, 2, 64, 21);
-    m_192->setGeometry(74, 2, 100, 21);
-    m_200->setGeometry(20, 14, 32, 21);
-    m_204->setGeometry(52, 14, 90, 21);
-    m_208->setGeometry(20, 39, 32, 21);
-    m_212->setGeometry(52, 39, 90, 21);
-    m_224->setGeometry(20, 89, 50, 21);
-    m_228->setGeometry(70, 89, 72, 21);
-    m_196->setGeometry(10, 23, 160, 116);
-    m_216->setGeometry(20, 64, 42, 21);
-    m_220->setGeometry(62, 64, 80, 21);
-    m_232->setGeometry(10, 140, 64, 21);
-    m_236->setGeometry(74, 140, 90, 22);
-    m_192->clear();
-    m_192->insertItem("-4 -> 4");
-    m_192->insertItem("-8 -> 8");
-    m_192->insertItem(tr("自定义"));
-    m_192->setCurrentItem(m_240);
-    InitRoom(true);
-}
-
-DMSGuganFrm::DMSGuganFrm(QWidget *parent, const char *name)
-    : QFrame(parent, name)
-{
-    m_256 = 4.0;
-    m_248 = 20;
-    m_252 = 10;
-    m_240 = 0;
-    m_296 = 0.0;
-    m_244 = 0;
-    m_188 = new QLabel(tr("区间大小"), this);
-    m_192 = new QComboBox(false, this);
-    m_196 = new QGroupBox(tr("滑杆区间"), this);
-    m_196->setFont(QFont("times", 12, 50));
-    m_200 = new QLabel(tr("从:"), m_196);
-    m_204 = new QComboBox(false, m_196);
-    m_208 = new QLabel(tr("到:"), m_196);
-    m_212 = new QComboBox(false, m_196);
-    m_216 = new QLabel(tr("步长:"), m_196);
-    m_220 = new QComboBox(false, m_196);
-    m_224 = new QLabel(tr("当前值:"), m_196);
-    m_228 = new QComboBox(false, m_196);
-    m_232 = new QLabel(tr("运动模式:"), this);
-    m_236 = new QComboBox(false, this);
-    InitUI();
-    connect(m_192, SIGNAL(activated( int)), this, SLOT(SetZoomClicked( int)));
-    connect(m_204, SIGNAL(activated( int)), this, SLOT(SetRoomClicked( int)));
-    connect(m_212, SIGNAL(activated( int)), this, SLOT(SetRoom2Clicked( int)));
-    connect(m_220, SIGNAL(activated( int)), this, SLOT(SetStepClicked( int)));
-    connect(m_228, SIGNAL(activated( int)), this, SLOT(SetCurValClicked( int)));
-    connect(m_236, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
-}
-
-double DMSCircleGuganFrm::getCurValue()
-{
-    return m_220->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getCurValue()
-{
-    if (m_236 == 0)
-        return m_216->getCurValue();
-    return m_220->getCurValue();
-}
-
-double DMSCircleGuganFrm::getStep()
-{
-    return m_212->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getStep()
-{
-    if (m_236 == 0)
-        return m_216->getStep();
-    return m_220->getStep();
-}
-
-double DMSCircleGuganFrm::getMax()
-{
-    return m_204->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getIntervalMaxX()
-{
-    if (m_236 == 0)
-        return m_216->getMax();
-    return m_220->getMax();
-}
-
-double DMSCircleGuganFrm::getMin()
-{
-    return m_196->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getIntervalMinX()
-{
-    if (m_236 == 0)
-        return m_216->getMin();
-    return m_220->getMin();
-}
-
-void DMSCircleGuganFrm::InitRoom(bool ok)
-{
-    QString str;
-    int i;
-    if (ok) {
-        m_196->clear();
-        m_204->clear();
-        m_212->clear();
-        m_220->clear();
-        str = s_smallDegrees[0];
-        m_196->insertItem(str);
-        m_204->insertItem(str);
-        m_220->insertItem(str);
-        for (i = 1; i < 10; i++) {
-            str = s_smallDegrees[i];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-            m_212->insertItem(str);
-        }
-        for (i = 10; i < 100; i++) {
-            str = s_degrees[i];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-            m_212->insertItem(str);
-        }
-        for (i = 100; i < 181; i++) {
-            str = "1" + s_degrees[i - 100];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-            m_212->insertItem(str);
-        }
-        for (i = 181; i < 200; i++) {
-            str = "1" + s_degrees[i - 100];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-        }
-        for (i = 200; i < 300; i++) {
-            str = "2" + s_degrees[i - 200];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-        }
-        for (i = 300; i < 361; i++) {
-            str = "3" + s_degrees[i - 300];
-            m_196->insertItem(str, i);
-            m_204->insertItem(str, i);
-            m_220->insertItem(str, i);
-        }
-    }
-    m_196->setCurrentItem(m_244);
-    m_204->setCurrentItem(m_248);
-    SetStepCurrentItem(m_296);
-    m_220->setCurrentItem(m_252);
-    if (ok) {
-        m_228->clear();
-        m_228->insertItem(tr("重复模式"), 0);
-        m_228->insertItem(tr("来回模式"), 1);
-        m_228->setFont(QFont("times", 12));
-        m_228->setCurrentItem(0);
-        m_236->clear();
-        m_236->insertItem(tr("显示角度"), 0);
-        m_236->insertItem(tr("显示弧度"), 1);
-        m_236->setFont(QFont("times", 12));
-        m_236->setCurrentItem(0);
-    }
-}
-
-void DMSCircleGuganFrm::SetRoom(double min, double max, double value)
-{
-    m_248 = dmsInt(max);
-    m_244 = dmsInt(min);
-    m_252 = dmsInt(value);
-    if (m_248 < m_244) {
-        int t = m_248;
-        m_248 = m_244;
-        m_244 = t;
-    }
-    if (m_244 > 360)
-        m_244 = 360;
-    if (m_248 > 360)
-        m_248 = 360;
-    if (m_248 - m_244 < 2)
-        m_248 = m_244 + 2;
-    if (m_248 > 360) {
-        m_248 -= 2;
-        m_244 -= 2;
-    }
-    if (m_252 < m_244 || m_252 > m_248)
-        m_252 = (m_244 + m_248) / 2;
-    InitRoom(false);
-}
-
-void DMSGuganSetDlg::SetRoom(double d, double d2, double d3)
-{
-    if (m_236 == 0) {
-        m_216->SetRoom(d, d2, d3);
-        return;
-    }
-    m_220->SetRoom(d, d2, d3);
-}
-
-void DMSCircleGuganFrm::InitUI()
-{
-    m_188->setGeometry(10, 2, 160, 116);
-    m_192->setGeometry(20, 14, 32, 20);
-    m_196->setGeometry(52, 14, 90, 20);
-    m_200->setGeometry(20, 39, 32, 20);
-    m_204->setGeometry(52, 39, 90, 20);
-    m_208->setGeometry(20, 64, 40, 21);
-    m_212->setGeometry(60, 64, 82, 20);
-    m_216->setGeometry(20, 89, 50, 20);
-    m_220->setGeometry(70, 89, 72, 20);
-    m_224->setGeometry(10, 119, 64, 20);
-    m_228->setGeometry(74, 119, 90, 20);
-    m_232->setGeometry(10, 143, 64, 20);
-    m_236->setGeometry(74, 143, 90, 20);
-    InitRoom(true);
-}
-
-DMSCircleGuganFrm::DMSCircleGuganFrm(QWidget *parent, const char *name)
-    : QFrame(parent, name)
-{
-    m_244 = 20;
-    m_248 = 240;
-    m_252 = 130;
-    m_296 = 0.0;
-    m_188 = new QGroupBox(tr("滑杆区间"), this);
-    m_188->setFont(QFont("times", 12, 50));
-    m_192 = new QLabel(tr("从:"), m_188);
-    m_196 = new QComboBox(false, m_188);
-    m_200 = new QLabel(tr("到:"), m_188);
-    m_204 = new QComboBox(false, m_188);
-    m_208 = new QLabel(tr("步长:"), m_188);
-    m_212 = new QComboBox(false, m_188);
-    m_216 = new QLabel(tr("当前值:"), m_188);
-    m_220 = new QComboBox(false, m_188);
-    m_224 = new QLabel(tr("运动模式:"), this);
-    m_224->setFont(QFont("times", 12, 50));
-    m_228 = new QComboBox(false, this);
-    m_232 = new QLabel(tr("显示模式:"), this);
-    m_232->setFont(QFont("times", 12, 50));
-    m_236 = new QComboBox(false, this);
-    InitUI();
-    connect(m_196, SIGNAL(activated( int)), this, SLOT(SetRoomClicked( int)));
-    connect(m_204, SIGNAL(activated( int)), this, SLOT(SetRoom2Clicked( int)));
-    connect(m_212, SIGNAL(activated( int)), this, SLOT(SetStepClicked( int)));
-    connect(m_220, SIGNAL(activated( int)), this, SLOT(SetCurValClicked( int)));
-    connect(m_228, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
-    connect(m_236, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
-}
-
-DMSGuganSetDlg::DMSGuganSetDlg(int n, QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
-{
-    setCaption(tr("滑杆设置"));
-    clearWFlags(WStyle_ContextHelp);
-    setFont(QFont("times", 12, 50));
-    setFixedSize(200, 200);
-    m_236 = n;
-    m_212 = new QGroupBox(QTextCodec::codecForName("GBK")->toUnicode(""), this);
-    m_212->setGeometry(0, 0, 200, 170);
-    m_232 = new QWidgetStack(this);
-    m_232->setGeometry(0, 0, 200, 170);
-    if (m_236 == 0) {
-        m_216 = new DMSGuganFrm(this);
-        m_232->addWidget(m_216, 0);
-        m_232->raiseWidget(0);
-    } else {
-        m_220 = new DMSCircleGuganFrm(this);
-        m_232->addWidget(m_220, 1);
-        m_232->raiseWidget(1);
-    }
-    m_224 = new QPushButton(tr("确定"), this, "EnterBtn");
-    m_224->setGeometry(40, 172, 50, 21);
-    m_224->setFont(QFont("times", 14, 50));
-    m_228 = new QPushButton(tr("取消"), this, "CancelBtn");
-    m_228->setGeometry(110, 172, 50, 21);
-    m_228->setFont(QFont("times", 14, 50));
-    connect(m_224, SIGNAL(clicked()), this, SLOT(enterBtnClicked()));
-    connect(m_228, SIGNAL(clicked()), this, SLOT(reject()));
-}
-
-double DMSGuganFrm::getCurValIndex()
-{
-    if (m_192->currentItem() < 2)
-        return m_228->currentItem();
-    return m_228->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getCurValIndex()
-{
-    if (m_236 == 0)
-        return m_216->getCurValIndex();
-    return m_220->m_220->currentItem();
-}
-
-double DMSGuganFrm::getStepIndex()
-{
-    if (m_192->currentItem() < 2)
-        return m_220->currentItem();
-    return m_220->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getStepIndex()
-{
-    if (m_236 == 0)
-        return m_216->getStepIndex();
-    return m_220->m_212->currentItem();
-}
-
-double DMSGuganFrm::getMaxIndex()
-{
-    if (m_192->currentItem() < 2)
-        return m_212->currentItem();
-    return m_212->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getMaxIndex()
-{
-    if (m_236 == 0)
-        return m_216->getMaxIndex();
-    return m_220->m_204->currentItem();
-}
-
-double DMSGuganFrm::getMinIndex()
-{
-    if (m_192->currentItem() < 2)
-        return m_204->currentItem();
-    return m_204->currentText().toDouble();
-}
-
-double DMSGuganSetDlg::getMinIndex()
-{
-    if (m_236 == 0)
-        return m_216->getMinIndex();
-    return m_220->m_196->currentItem();
-}
-
-void DMSGuganFrm::SetMoveClicked(int)
-{
-    bool ok;
-    QString str = m_204->currentText();
-    m_264 = str.toDouble(&ok);
-    str = m_212->currentText();
-    m_272 = str.toDouble(&ok);
-    str = m_220->currentText();
-    m_280 = str.toDouble(&ok);
-    str = m_228->currentText();
-    m_288 = str.toDouble(&ok);
-    m_304 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
-}
-
-void DMSGuganFrm::SetStepClicked(int)
-{
-    bool ok;
-    QString str = m_204->currentText();
-    m_264 = str.toDouble(&ok);
-    str = m_212->currentText();
-    m_272 = str.toDouble(&ok);
-    str = m_220->currentText();
-    m_280 = str.toDouble(&ok);
-    str = m_228->currentText();
-    m_288 = str.toDouble(&ok);
-    double step = (m_272 - m_264) * 0.5;
-    if (m_280 > step) {
-        m_296 = step;
-        SetStepCurrentItem(m_296);
-        str = m_220->currentText();
-        m_280 = str.toDouble(&ok);
-    } else {
-        m_296 = m_280;
-    }
-    m_304 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
-}
-
-void DMSGuganFrm::setStepIndex(double d2)
-{
-    double d;
-    if (m_192->currentItem() < 2) {
-        d = d2;
-        m_220->setCurrentItem(dmsInt(d));
-        SetStepClicked(dmsInt(d));
-        return;
-    }
-    m_220->clear();
-    m_220->insertItem(QString::number(d2, 'g'));
-}
-
-void DMSGuganSetDlg::setStepIndex(double d)
-{
-    if (m_236 == 0) {
-        m_216->setStepIndex(d);
-        return;
-    }
-    m_220->m_212->setCurrentItem(dmsInt(d));
-}
-
-void DMSGuganFrm::SetCurValClicked(int index)
-{
-    m_252 = index;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    m_204->setCurrentItem(m_244);
-    m_212->setCurrentItem(m_248);
-    m_228->setCurrentItem(m_252);
-    bool ok;
-    QString str = m_204->currentText();
-    m_264 = str.toDouble(&ok);
-    str = m_212->currentText();
-    m_272 = str.toDouble(&ok);
-    str = m_220->currentText();
-    m_280 = str.toDouble(&ok);
-    str = m_228->currentText();
-    m_288 = str.toDouble(&ok);
-    m_304 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
-}
-
-void DMSGuganFrm::setCurValIndex(double d2)
-{
-    double d;
-    if (m_192->currentItem() < 2) {
-        d = d2;
-        m_228->setCurrentItem(dmsInt(d));
-        SetCurValClicked(dmsInt(d));
-        return;
-    }
-    m_228->clear();
-    m_228->insertItem(QString::number(d2, 'g'));
-}
-
-void DMSGuganSetDlg::setCurValIndex(double d)
-{
-    if (m_236 == 0) {
-        m_216->setCurValIndex(d);
-        return;
-    }
-    m_220->m_220->setCurrentItem(dmsInt(d));
-}
-
-void DMSGuganFrm::SetRoom2Clicked(int index)
-{
-    m_248 = index;
-    if (m_248 < 2)
-        m_248 = 2;
-    if (m_248 - m_244 < 2)
-        m_244 = m_248 - 2;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    m_204->setCurrentItem(m_244);
-    m_212->setCurrentItem(m_248);
-    m_228->setCurrentItem(m_252);
-    bool ok;
-    QString str = m_204->currentText();
-    m_264 = str.toDouble(&ok);
-    str = m_212->currentText();
-    m_272 = str.toDouble(&ok);
-    str = m_220->currentText();
-    m_280 = str.toDouble(&ok);
-    str = m_228->currentText();
-    m_288 = str.toDouble(&ok);
-    double step = (m_272 - m_264) * 0.5;
-    if (m_280 > step) {
-        m_296 = step;
-        SetStepCurrentItem(m_296);
-        str = m_220->currentText();
-        m_280 = str.toDouble(&ok);
-    }
-    m_304 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
-}
-
-void DMSGuganFrm::setMaxIndex(double d2)
-{
-    double d;
-    if (m_192->currentItem() < 2) {
-        d = d2;
-        m_212->setCurrentItem(dmsInt(d));
-        SetRoom2Clicked(dmsInt(d));
-        return;
-    }
-    m_212->clear();
-    m_212->insertItem(QString::number(d2, 'g'));
-}
-
-void DMSGuganSetDlg::setMaxIndex(double d)
-{
-    if (m_236 == 0) {
-        m_216->setMaxIndex(d);
-        return;
-    }
-    m_220->m_204->setCurrentItem(dmsInt(d));
-}
-
-void DMSGuganFrm::SetRoomClicked(int index)
-{
-    m_244 = index;
-    if (m_244 > 78)
-        m_244 = 78;
-    if (m_248 - m_244 < 2)
-        m_248 = m_244 + 2;
-    if (m_252 < m_244)
-        m_252 = m_244;
-    if (m_252 > m_248)
-        m_252 = m_248;
-    m_204->setCurrentItem(m_244);
-    m_212->setCurrentItem(m_248);
-    m_228->setCurrentItem(m_252);
-    bool ok;
-    QString str = m_204->currentText();
-    m_264 = str.toDouble(&ok);
-    str = m_212->currentText();
-    m_272 = str.toDouble(&ok);
-    str = m_220->currentText();
-    m_280 = str.toDouble(&ok);
-    str = m_228->currentText();
-    m_288 = str.toDouble(&ok);
-    double step = (m_272 - m_264) * 0.5;
-    if (m_280 > step) {
-        m_296 = step;
-        SetStepCurrentItem(m_296);
-        str = m_220->currentText();
-        m_280 = str.toDouble(&ok);
-    }
-    m_304 = m_236->currentItem();
-    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
-}
-
-void DMSGuganFrm::setMinIndex(double d2)
-{
-    double d;
-    if (m_192->currentItem() < 2) {
-        d = d2;
-        m_204->setCurrentItem(dmsInt(d));
-        SetRoomClicked(dmsInt(d));
-        return;
-    }
-    m_204->clear();
-    m_204->insertItem(QString::number(d2, 'g'));
-}
-
-void DMSGuganSetDlg::setMinIndex(double d)
-{
-    if (m_236 == 0) {
-        m_216->setMinIndex(d);
-        return;
-    }
-    m_220->m_196->setCurrentItem(dmsInt(d));
-}
-
 void DMSGuganFrm::SetZoomClicked(int index)
 {
     if (m_240 > 1) {
@@ -1105,4 +194,915 @@ void DMSGuganFrm::SetZoomClicked(int index)
     m_248 = 0;
     m_252 = 0;
     SetMoveClicked(0);
+}
+
+void DMSGuganSetDlg::setMinIndex(double d)
+{
+    if (m_236 == 0) {
+        m_216->setMinIndex(d);
+        return;
+    }
+    m_220->m_196->setCurrentItem(dmsInt(d));
+}
+
+void DMSGuganFrm::setMinIndex(double d2)
+{
+    double d;
+    if (m_192->currentItem() < 2) {
+        d = d2;
+        m_204->setCurrentItem(dmsInt(d));
+        SetRoomClicked(dmsInt(d));
+        return;
+    }
+    m_204->clear();
+    m_204->insertItem(QString::number(d2, 'g'));
+}
+
+void DMSGuganFrm::SetRoomClicked(int index)
+{
+    m_244 = index;
+    if (m_244 > 78)
+        m_244 = 78;
+    if (m_248 - m_244 < 2)
+        m_248 = m_244 + 2;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    m_204->setCurrentItem(m_244);
+    m_212->setCurrentItem(m_248);
+    m_228->setCurrentItem(m_252);
+    bool ok;
+    QString str = m_204->currentText();
+    m_264 = str.toDouble(&ok);
+    str = m_212->currentText();
+    m_272 = str.toDouble(&ok);
+    str = m_220->currentText();
+    m_280 = str.toDouble(&ok);
+    str = m_228->currentText();
+    m_288 = str.toDouble(&ok);
+    double step = (m_272 - m_264) * 0.5;
+    if (m_280 > step) {
+        m_296 = step;
+        SetStepCurrentItem(m_296);
+        str = m_220->currentText();
+        m_280 = str.toDouble(&ok);
+    }
+    m_304 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
+}
+
+void DMSGuganSetDlg::setMaxIndex(double d)
+{
+    if (m_236 == 0) {
+        m_216->setMaxIndex(d);
+        return;
+    }
+    m_220->m_204->setCurrentItem(dmsInt(d));
+}
+
+void DMSGuganFrm::setMaxIndex(double d2)
+{
+    double d;
+    if (m_192->currentItem() < 2) {
+        d = d2;
+        m_212->setCurrentItem(dmsInt(d));
+        SetRoom2Clicked(dmsInt(d));
+        return;
+    }
+    m_212->clear();
+    m_212->insertItem(QString::number(d2, 'g'));
+}
+
+void DMSGuganFrm::SetRoom2Clicked(int index)
+{
+    m_248 = index;
+    if (m_248 < 2)
+        m_248 = 2;
+    if (m_248 - m_244 < 2)
+        m_244 = m_248 - 2;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    m_204->setCurrentItem(m_244);
+    m_212->setCurrentItem(m_248);
+    m_228->setCurrentItem(m_252);
+    bool ok;
+    QString str = m_204->currentText();
+    m_264 = str.toDouble(&ok);
+    str = m_212->currentText();
+    m_272 = str.toDouble(&ok);
+    str = m_220->currentText();
+    m_280 = str.toDouble(&ok);
+    str = m_228->currentText();
+    m_288 = str.toDouble(&ok);
+    double step = (m_272 - m_264) * 0.5;
+    if (m_280 > step) {
+        m_296 = step;
+        SetStepCurrentItem(m_296);
+        str = m_220->currentText();
+        m_280 = str.toDouble(&ok);
+    }
+    m_304 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
+}
+
+void DMSGuganSetDlg::setCurValIndex(double d)
+{
+    if (m_236 == 0) {
+        m_216->setCurValIndex(d);
+        return;
+    }
+    m_220->m_220->setCurrentItem(dmsInt(d));
+}
+
+void DMSGuganFrm::setCurValIndex(double d2)
+{
+    double d;
+    if (m_192->currentItem() < 2) {
+        d = d2;
+        m_228->setCurrentItem(dmsInt(d));
+        SetCurValClicked(dmsInt(d));
+        return;
+    }
+    m_228->clear();
+    m_228->insertItem(QString::number(d2, 'g'));
+}
+
+void DMSGuganFrm::SetCurValClicked(int index)
+{
+    m_252 = index;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    m_204->setCurrentItem(m_244);
+    m_212->setCurrentItem(m_248);
+    m_228->setCurrentItem(m_252);
+    bool ok;
+    QString str = m_204->currentText();
+    m_264 = str.toDouble(&ok);
+    str = m_212->currentText();
+    m_272 = str.toDouble(&ok);
+    str = m_220->currentText();
+    m_280 = str.toDouble(&ok);
+    str = m_228->currentText();
+    m_288 = str.toDouble(&ok);
+    m_304 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
+}
+
+void DMSGuganSetDlg::setStepIndex(double d)
+{
+    if (m_236 == 0) {
+        m_216->setStepIndex(d);
+        return;
+    }
+    m_220->m_212->setCurrentItem(dmsInt(d));
+}
+
+void DMSGuganFrm::setStepIndex(double d2)
+{
+    double d;
+    if (m_192->currentItem() < 2) {
+        d = d2;
+        m_220->setCurrentItem(dmsInt(d));
+        SetStepClicked(dmsInt(d));
+        return;
+    }
+    m_220->clear();
+    m_220->insertItem(QString::number(d2, 'g'));
+}
+
+void DMSGuganFrm::SetStepClicked(int)
+{
+    bool ok;
+    QString str = m_204->currentText();
+    m_264 = str.toDouble(&ok);
+    str = m_212->currentText();
+    m_272 = str.toDouble(&ok);
+    str = m_220->currentText();
+    m_280 = str.toDouble(&ok);
+    str = m_228->currentText();
+    m_288 = str.toDouble(&ok);
+    double step = (m_272 - m_264) * 0.5;
+    if (m_280 > step) {
+        m_296 = step;
+        SetStepCurrentItem(m_296);
+        str = m_220->currentText();
+        m_280 = str.toDouble(&ok);
+    } else {
+        m_296 = m_280;
+    }
+    m_304 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
+}
+
+void DMSGuganFrm::SetMoveClicked(int)
+{
+    bool ok;
+    QString str = m_204->currentText();
+    m_264 = str.toDouble(&ok);
+    str = m_212->currentText();
+    m_272 = str.toDouble(&ok);
+    str = m_220->currentText();
+    m_280 = str.toDouble(&ok);
+    str = m_228->currentText();
+    m_288 = str.toDouble(&ok);
+    m_304 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, 0);
+}
+
+double DMSGuganSetDlg::getMinIndex()
+{
+    if (m_236 == 0)
+        return m_216->getMinIndex();
+    return m_220->m_196->currentItem();
+}
+
+double DMSGuganFrm::getMinIndex()
+{
+    if (m_192->currentItem() < 2)
+        return m_204->currentItem();
+    return m_204->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getMaxIndex()
+{
+    if (m_236 == 0)
+        return m_216->getMaxIndex();
+    return m_220->m_204->currentItem();
+}
+
+double DMSGuganFrm::getMaxIndex()
+{
+    if (m_192->currentItem() < 2)
+        return m_212->currentItem();
+    return m_212->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getStepIndex()
+{
+    if (m_236 == 0)
+        return m_216->getStepIndex();
+    return m_220->m_212->currentItem();
+}
+
+double DMSGuganFrm::getStepIndex()
+{
+    if (m_192->currentItem() < 2)
+        return m_220->currentItem();
+    return m_220->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getCurValIndex()
+{
+    if (m_236 == 0)
+        return m_216->getCurValIndex();
+    return m_220->m_220->currentItem();
+}
+
+double DMSGuganFrm::getCurValIndex()
+{
+    if (m_192->currentItem() < 2)
+        return m_228->currentItem();
+    return m_228->currentText().toDouble();
+}
+
+DMSCircleGuganFrm::DMSCircleGuganFrm(QWidget *parent, const char *name)
+    : QFrame(parent, name)
+{
+    m_244 = 20;
+    m_248 = 240;
+    m_252 = 130;
+    m_296 = 0.0;
+    m_188 = new QGroupBox(tr("滑杆区间"), this);
+    m_188->setFont(QFont("times", 12, 50));
+    m_192 = new QLabel(tr("从:"), m_188);
+    m_196 = new QComboBox(false, m_188);
+    m_200 = new QLabel(tr("到:"), m_188);
+    m_204 = new QComboBox(false, m_188);
+    m_208 = new QLabel(tr("步长:"), m_188);
+    m_212 = new QComboBox(false, m_188);
+    m_216 = new QLabel(tr("当前值:"), m_188);
+    m_220 = new QComboBox(false, m_188);
+    m_224 = new QLabel(tr("运动模式:"), this);
+    m_224->setFont(QFont("times", 12, 50));
+    m_228 = new QComboBox(false, this);
+    m_232 = new QLabel(tr("显示模式:"), this);
+    m_232->setFont(QFont("times", 12, 50));
+    m_236 = new QComboBox(false, this);
+    InitUI();
+    connect(m_196, SIGNAL(activated( int)), this, SLOT(SetRoomClicked( int)));
+    connect(m_204, SIGNAL(activated( int)), this, SLOT(SetRoom2Clicked( int)));
+    connect(m_212, SIGNAL(activated( int)), this, SLOT(SetStepClicked( int)));
+    connect(m_220, SIGNAL(activated( int)), this, SLOT(SetCurValClicked( int)));
+    connect(m_228, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
+    connect(m_236, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
+}
+
+DMSGuganSetDlg::DMSGuganSetDlg(int n, QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
+{
+    setCaption(tr("滑杆设置"));
+    clearWFlags(WStyle_ContextHelp);
+    setFont(QFont("times", 12, 50));
+    setFixedSize(200, 200);
+    m_236 = n;
+    m_212 = new QGroupBox(QTextCodec::codecForName("GBK")->toUnicode(""), this);
+    m_212->setGeometry(0, 0, 200, 170);
+    m_232 = new QWidgetStack(this);
+    m_232->setGeometry(0, 0, 200, 170);
+    if (m_236 == 0) {
+        m_216 = new DMSGuganFrm(this);
+        m_232->addWidget(m_216, 0);
+        m_232->raiseWidget(0);
+    } else {
+        m_220 = new DMSCircleGuganFrm(this);
+        m_232->addWidget(m_220, 1);
+        m_232->raiseWidget(1);
+    }
+    m_224 = new QPushButton(tr("确定"), this, "EnterBtn");
+    m_224->setGeometry(40, 172, 50, 21);
+    m_224->setFont(QFont("times", 14, 50));
+    m_228 = new QPushButton(tr("取消"), this, "CancelBtn");
+    m_228->setGeometry(110, 172, 50, 21);
+    m_228->setFont(QFont("times", 14, 50));
+    connect(m_224, SIGNAL(clicked()), this, SLOT(enterBtnClicked()));
+    connect(m_228, SIGNAL(clicked()), this, SLOT(reject()));
+}
+
+void DMSCircleGuganFrm::InitUI()
+{
+    m_188->setGeometry(10, 2, 160, 116);
+    m_192->setGeometry(20, 14, 32, 20);
+    m_196->setGeometry(52, 14, 90, 20);
+    m_200->setGeometry(20, 39, 32, 20);
+    m_204->setGeometry(52, 39, 90, 20);
+    m_208->setGeometry(20, 64, 40, 21);
+    m_212->setGeometry(60, 64, 82, 20);
+    m_216->setGeometry(20, 89, 50, 20);
+    m_220->setGeometry(70, 89, 72, 20);
+    m_224->setGeometry(10, 119, 64, 20);
+    m_228->setGeometry(74, 119, 90, 20);
+    m_232->setGeometry(10, 143, 64, 20);
+    m_236->setGeometry(74, 143, 90, 20);
+    InitRoom(true);
+}
+
+void DMSGuganSetDlg::SetRoom(double d, double d2, double d3)
+{
+    if (m_236 == 0) {
+        m_216->SetRoom(d, d2, d3);
+        return;
+    }
+    m_220->SetRoom(d, d2, d3);
+}
+
+void DMSCircleGuganFrm::SetRoom(double min, double max, double value)
+{
+    m_248 = dmsInt(max);
+    m_244 = dmsInt(min);
+    m_252 = dmsInt(value);
+    if (m_248 < m_244) {
+        int t = m_248;
+        m_248 = m_244;
+        m_244 = t;
+    }
+    if (m_244 > 360)
+        m_244 = 360;
+    if (m_248 > 360)
+        m_248 = 360;
+    if (m_248 - m_244 < 2)
+        m_248 = m_244 + 2;
+    if (m_248 > 360) {
+        m_248 -= 2;
+        m_244 -= 2;
+    }
+    if (m_252 < m_244 || m_252 > m_248)
+        m_252 = (m_244 + m_248) / 2;
+    InitRoom(false);
+}
+
+void DMSCircleGuganFrm::InitRoom(bool ok)
+{
+    QString str;
+    int i;
+    if (ok) {
+        m_196->clear();
+        m_204->clear();
+        m_212->clear();
+        m_220->clear();
+        str = s_smallDegrees[0];
+        m_196->insertItem(str);
+        m_204->insertItem(str);
+        m_220->insertItem(str);
+        for (i = 1; i < 10; i++) {
+            str = s_smallDegrees[i];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+            m_212->insertItem(str);
+        }
+        for (i = 10; i < 100; i++) {
+            str = s_degrees[i];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+            m_212->insertItem(str);
+        }
+        for (i = 100; i < 181; i++) {
+            str = "1" + s_degrees[i - 100];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+            m_212->insertItem(str);
+        }
+        for (i = 181; i < 200; i++) {
+            str = "1" + s_degrees[i - 100];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+        }
+        for (i = 200; i < 300; i++) {
+            str = "2" + s_degrees[i - 200];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+        }
+        for (i = 300; i < 361; i++) {
+            str = "3" + s_degrees[i - 300];
+            m_196->insertItem(str, i);
+            m_204->insertItem(str, i);
+            m_220->insertItem(str, i);
+        }
+    }
+    m_196->setCurrentItem(m_244);
+    m_204->setCurrentItem(m_248);
+    SetStepCurrentItem(m_296);
+    m_220->setCurrentItem(m_252);
+    if (ok) {
+        m_228->clear();
+        m_228->insertItem(tr("重复模式"), 0);
+        m_228->insertItem(tr("来回模式"), 1);
+        m_228->setFont(QFont("times", 12));
+        m_228->setCurrentItem(0);
+        m_236->clear();
+        m_236->insertItem(tr("显示角度"), 0);
+        m_236->insertItem(tr("显示弧度"), 1);
+        m_236->setFont(QFont("times", 12));
+        m_236->setCurrentItem(0);
+    }
+}
+
+double DMSGuganSetDlg::getIntervalMinX()
+{
+    if (m_236 == 0)
+        return m_216->getMin();
+    return m_220->getMin();
+}
+
+double DMSCircleGuganFrm::getMin()
+{
+    return m_196->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getIntervalMaxX()
+{
+    if (m_236 == 0)
+        return m_216->getMax();
+    return m_220->getMax();
+}
+
+double DMSCircleGuganFrm::getMax()
+{
+    return m_204->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getStep()
+{
+    if (m_236 == 0)
+        return m_216->getStep();
+    return m_220->getStep();
+}
+
+double DMSCircleGuganFrm::getStep()
+{
+    return m_212->currentText().toDouble();
+}
+
+double DMSGuganSetDlg::getCurValue()
+{
+    if (m_236 == 0)
+        return m_216->getCurValue();
+    return m_220->getCurValue();
+}
+
+double DMSCircleGuganFrm::getCurValue()
+{
+    return m_220->currentText().toDouble();
+}
+
+DMSGuganFrm::DMSGuganFrm(QWidget *parent, const char *name)
+    : QFrame(parent, name)
+{
+    m_256 = 4.0;
+    m_248 = 20;
+    m_252 = 10;
+    m_240 = 0;
+    m_296 = 0.0;
+    m_244 = 0;
+    m_188 = new QLabel(tr("区间大小"), this);
+    m_192 = new QComboBox(false, this);
+    m_196 = new QGroupBox(tr("滑杆区间"), this);
+    m_196->setFont(QFont("times", 12, 50));
+    m_200 = new QLabel(tr("从:"), m_196);
+    m_204 = new QComboBox(false, m_196);
+    m_208 = new QLabel(tr("到:"), m_196);
+    m_212 = new QComboBox(false, m_196);
+    m_216 = new QLabel(tr("步长:"), m_196);
+    m_220 = new QComboBox(false, m_196);
+    m_224 = new QLabel(tr("当前值:"), m_196);
+    m_228 = new QComboBox(false, m_196);
+    m_232 = new QLabel(tr("运动模式:"), this);
+    m_236 = new QComboBox(false, this);
+    InitUI();
+    connect(m_192, SIGNAL(activated( int)), this, SLOT(SetZoomClicked( int)));
+    connect(m_204, SIGNAL(activated( int)), this, SLOT(SetRoomClicked( int)));
+    connect(m_212, SIGNAL(activated( int)), this, SLOT(SetRoom2Clicked( int)));
+    connect(m_220, SIGNAL(activated( int)), this, SLOT(SetStepClicked( int)));
+    connect(m_228, SIGNAL(activated( int)), this, SLOT(SetCurValClicked( int)));
+    connect(m_236, SIGNAL(activated( int)), this, SLOT(SetMoveClicked( int)));
+}
+
+void DMSGuganFrm::InitUI()
+{
+    m_188->setGeometry(10, 2, 64, 21);
+    m_192->setGeometry(74, 2, 100, 21);
+    m_200->setGeometry(20, 14, 32, 21);
+    m_204->setGeometry(52, 14, 90, 21);
+    m_208->setGeometry(20, 39, 32, 21);
+    m_212->setGeometry(52, 39, 90, 21);
+    m_224->setGeometry(20, 89, 50, 21);
+    m_228->setGeometry(70, 89, 72, 21);
+    m_196->setGeometry(10, 23, 160, 116);
+    m_216->setGeometry(20, 64, 42, 21);
+    m_220->setGeometry(62, 64, 80, 21);
+    m_232->setGeometry(10, 140, 64, 21);
+    m_236->setGeometry(74, 140, 90, 22);
+    m_192->clear();
+    m_192->insertItem("-4 -> 4");
+    m_192->insertItem("-8 -> 8");
+    m_192->insertItem(tr("自定义"));
+    m_192->setCurrentItem(m_240);
+    InitRoom(true);
+}
+
+void DMSGuganFrm::SetRoom(double min, double max, double value)
+{
+    double a = fabs(min);
+    double b = fabs(max);
+    double size;
+    if (a < b)
+        size = b;
+    else
+        size = a;
+    if (value < min || value > max)
+        value = (min + max) * 0.5;
+    m_240 = size <= m_256 ? 0 : size <= m_256 * 2 ? 1 : 2;
+    if (a > m_256 * 2 || b > m_256 * 2) {
+        m_240 = 2;
+        qDebug("MaxSize");
+    }
+    m_244 = dmsInt((min + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    m_248 = dmsInt((max + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    m_252 = dmsInt((value + s_units[m_240] * m_256 + 0.00001) * 10 / s_units[m_240]);
+    if (m_240 < 2) {
+        InitRoom(m_240 != 0);
+    } else {
+        m_204->clear();
+        m_212->clear();
+        m_220->clear();
+        m_228->clear();
+        m_204->insertItem(QString::number(min));
+        m_212->insertItem(QString::number(max));
+        m_220->insertItem(QString::number(m_296));
+        m_228->insertItem(QString::number(value));
+    }
+    m_192->setCurrentItem(m_240);
+}
+
+void DMSGuganFrm::InitRoom(bool ok)
+{
+    QString str;
+    if (ok) {
+        m_204->clear();
+        m_212->clear();
+        m_228->clear();
+        int step = (int)s_units[m_240];
+        for (int i = 0; i < 40; i++) {
+            str = "-" + s_numbers[(40 - i) * step];
+            m_204->insertItem(str);
+            m_212->insertItem(str);
+            m_228->insertItem(str);
+        }
+        m_204->insertItem("0.0");
+        m_212->insertItem("0.0");
+        m_228->insertItem("0.0");
+        for (int i = 1; i <= 40; i++) {
+            str = s_numbers[i * step];
+            m_204->insertItem(str);
+            m_212->insertItem(str);
+            m_228->insertItem(str);
+        }
+    }
+    qDebug("room:%d,%d,%d", m_244, m_248, m_252);
+    m_204->setCurrentItem(m_244);
+    m_212->setCurrentItem(m_248);
+    m_228->setCurrentItem(m_252);
+    if (ok) {
+        m_220->clear();
+        if (s_units[m_240] == 1.0) {
+            for (int i = 0; i < 20; i++)
+                m_220->insertItem(s_smallSteps[i]);
+        } else {
+            for (int i = 0; i < 20; i++)
+                m_220->insertItem(s_doubleSteps[i]);
+        }
+        SetStepCurrentItem(m_296);
+        m_236->clear();
+        m_236->insertItem(tr("重复模式"), 0);
+        m_236->insertItem(tr("来回模式"), 1);
+        m_236->setCurrentItem(0);
+    } else {
+        SetStepCurrentItem(m_296);
+    }
+}
+
+void DMSGuganSetDlg::SetStep(double d)
+{
+    if (m_236 == 0) {
+        m_216->SetStep(d);
+        return;
+    }
+    m_220->SetStep(d);
+}
+
+void DMSGuganFrm::SetStep(double step)
+{
+    if (m_240 < 2)
+        m_296 = step / s_units[m_240];
+    else
+        m_296 = step;
+    qDebug("now step:%f,%f", m_296, step);
+    SetStepCurrentItem(m_296);
+}
+
+void DMSGuganFrm::SetStepCurrentItem(double step)
+{
+    int index = 0;
+    if (m_240 < 2) {
+        for (int i = 0; i < 20; i++) {
+            if (step * 10 == s_steps[i]) {
+                index = i;
+                break;
+            }
+            if (step * 10 < s_steps[i])
+                break;
+            index = i;
+        }
+    } else {
+        m_220->clear();
+        m_220->insertItem(QString::number(step));
+    }
+    m_220->setCurrentItem(index);
+}
+
+double DMSGuganFrm::getMin()
+{
+    bool ok;
+    return m_204->currentText().toDouble(&ok);
+}
+
+double DMSGuganFrm::getMax()
+{
+    bool ok;
+    return m_212->currentText().toDouble(&ok);
+}
+
+double DMSGuganFrm::getStep()
+{
+    bool ok;
+    return m_220->currentText().toDouble(&ok);
+}
+
+double DMSGuganFrm::getCurValue()
+{
+    bool ok;
+    return m_228->currentText().toDouble(&ok);
+}
+
+DMSCircleGuganFrm::~DMSCircleGuganFrm()
+{
+}
+
+DMSGuganFrm::~DMSGuganFrm()
+{
+}
+
+int DMSGuganSetDlg::getSizeIndex()
+{
+    if (m_236 == 0)
+        return m_216->m_192->currentItem();
+    return m_220->m_236->currentItem();
+}
+
+void DMSCircleGuganFrm::SetRoomClicked(int index)
+{
+    m_244 = index;
+    if (m_244 > 359)
+        m_244 = 359;
+    if (m_248 - m_244 < 2)
+        m_248 = m_244 + 2;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    m_220->setCurrentItem(m_252);
+    m_196->setCurrentItem(m_244);
+    m_204->setCurrentItem(m_248);
+    SendGuganClicked();
+}
+
+void DMSCircleGuganFrm::SetRoom2Clicked(int index)
+{
+    m_248 = index;
+    if (m_248 < 2)
+        m_248 = 2;
+    if (m_248 - m_244 < 2)
+        m_244 = m_248 - 2;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    m_220->setCurrentItem(m_252);
+    m_196->setCurrentItem(m_244);
+    m_204->setCurrentItem(m_248);
+    SendGuganClicked();
+}
+
+void DMSCircleGuganFrm::SetCurValClicked(int index)
+{
+    m_252 = index;
+    if (m_252 > m_248)
+        m_252 = m_248;
+    if (m_252 < m_244)
+        m_252 = m_244;
+    m_220->setCurrentItem(m_252);
+    SendGuganClicked();
+}
+
+void DMSCircleGuganFrm::SetStepClicked(int n)
+{
+    m_296 = (double)n;
+    SendGuganClicked();
+}
+
+void DMSCircleGuganFrm::SendGuganClicked()
+{
+    int max = (m_248 - m_244) / 2;
+    if (m_296 > max) {
+        m_296 = max;
+        m_212->setCurrentItem((int)m_296);
+    }
+    m_264 = m_244;
+    m_272 = m_248;
+    m_280 = m_296 + 1;
+    m_288 = m_252;
+    m_304 = m_228->currentItem();
+    m_308 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, m_308);
+}
+
+void DMSCircleGuganFrm::SetMoveClicked(int)
+{
+    m_264 = m_244;
+    m_272 = m_248;
+    m_280 = m_296 + 1;
+    m_288 = m_252;
+    m_304 = m_228->currentItem();
+    m_308 = m_236->currentItem();
+    roomclicked(m_264, m_272, m_280, m_288, m_304, m_308);
+}
+
+DMSGuganSetDlg::~DMSGuganSetDlg()
+{
+}
+
+int DMSGuganSetDlg::getMoveIndex()
+{
+    if (m_236 == 0)
+        return m_216->m_236->currentItem();
+    return m_220->m_228->currentItem();
+}
+
+int DMSGuganSetDlg::getMoveMode()
+{
+    if (m_236 == 0)
+        return m_216->getMoveMode();
+    return m_220->getMoveMode();
+}
+
+int DMSGuganFrm::getMoveMode()
+{
+    return m_236->currentItem();
+}
+
+int DMSCircleGuganFrm::getMoveMode()
+{
+    return m_228->currentItem();
+}
+
+int DMSGuganSetDlg::getShowMode()
+{
+    if (m_236 != 0)
+        return m_220->getShowMode();
+    return 0;
+}
+
+int DMSCircleGuganFrm::getShowMode()
+{
+    return m_236->currentItem();
+}
+
+void DMSGuganSetDlg::setSizeIndex(int n)
+{
+    DMSGuganFrm *guganFrm;
+    if (m_236 == 0) {
+        guganFrm = m_216;
+        guganFrm->m_192->setCurrentItem(n);
+        guganFrm->m_240 = n;
+        return;
+    }
+    m_220->m_236->setCurrentItem(n);
+}
+
+void DMSGuganSetDlg::setMoveIndex(int n)
+{
+    if (m_236 == 0) {
+        m_216->m_236->setCurrentItem(n);
+        return;
+    }
+    m_220->m_228->setCurrentItem(n);
+}
+
+void DMSGuganSetDlg::enterBtnClicked()
+{
+    accept();
+}
+
+void DMSGuganSetDlg::SetShowMode(int n)
+{
+    if (m_236 == 0)
+        return;
+    m_220->SetMoveMode(n);
+}
+
+void DMSGuganSetDlg::SetMoveMode(int n)
+{
+    if (m_236 == 0) {
+        m_216->SetMoveMode(n);
+        return;
+    }
+    m_220->SetMoveMode(n);
+}
+
+void DMSCircleGuganFrm::SetStep(double d)
+{
+    SetStepCurrentItem(d - 1.0);
+}
+
+void DMSCircleGuganFrm::SetStepCurrentItem(double d)
+{
+    int step = dmsInt(d);
+    if (step > (m_248 - m_244) / 2)
+        step = (m_248 - m_244) / 2;
+    m_296 = step;
+    m_212->setCurrentItem(step);
+}
+
+void DMSCircleGuganFrm::SetShowMode(int n)
+{
+    m_236->setCurrentItem(n);
+}
+
+void DMSCircleGuganFrm::SetMoveMode(int n)
+{
+    m_228->setCurrentItem(n);
+}
+
+void DMSGuganFrm::SetMoveMode(int n)
+{
+    m_236->setCurrentItem(n);
 }

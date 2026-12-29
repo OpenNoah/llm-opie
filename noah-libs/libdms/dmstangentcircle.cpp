@@ -29,16 +29,6 @@ DMSTangentCircle::DMSTangentCircle(QCanvas *canvas)
     m_452->setDmsColor(s_colorTangentCircle2);
 }
 
-DMSTangentCircle::~DMSTangentCircle()
-{
-    if (m_452) {
-        delete m_452;
-        m_452 = 0;
-    }
-    if (m_448)
-        m_448->RemoveFromRel(this);
-}
-
 void DMSTangentCircle::setDmsNameStrs()
 {
     setDmsNameStr(allotName((NameType)2));
@@ -106,6 +96,16 @@ void DMSTangentCircle::save(QDataStream &s)
     s << (int)m_464;
     DMSCircle::save(s);
     m_452->saveBaseAttr(s);
+}
+
+DMSTangentCircle::~DMSTangentCircle()
+{
+    if (m_452) {
+        delete m_452;
+        m_452 = 0;
+    }
+    if (m_448)
+        m_448->RemoveFromRel(this);
 }
 
 void DMSTangentCircle::load(QDataStream &s)
@@ -183,21 +183,28 @@ void DMSTangentCircle::loadBaseAttr(QDataStream &s)
 void DMSTangentCircle::setCircleType(char type)
 {
     m_464 = type;
-    if (type == 1) {
+    if (type != 1) {
+        if (type == 2) {
+            hide();
+            m_452->show();
+        } else if (type == 0) {
+            m_452->show();
+            show();
+        }
+    } else {
         show();
         m_452->hide();
-    } else if (type == 2) {
-        hide();
-        m_452->show();
-    } else if (type == 0) {
-        m_452->show();
-        show();
     }
 }
 
-int DMSTangentCircle::getCircleType()
+void DMSTangentCircle::drawtangentcircle()
 {
-    return m_464;
+    ComputePoint();
+}
+
+int DMSTangentCircle::rtti() const
+{
+    return 1046;
 }
 
 void DMSTangentCircle::setDmsRelHide(bool hidden)
@@ -206,12 +213,7 @@ void DMSTangentCircle::setDmsRelHide(bool hidden)
         m_452->setDmsHide(hidden);
 }
 
-int DMSTangentCircle::rtti() const
+int DMSTangentCircle::getCircleType()
 {
-    return 1046;
-}
-
-void DMSTangentCircle::drawtangentcircle()
-{
-    ComputePoint();
+    return m_464;
 }

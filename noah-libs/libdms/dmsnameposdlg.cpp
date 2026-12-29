@@ -24,10 +24,10 @@ void DMSNamePosDlg::clickedOKBt()
     if (n == 0x300) {
         m_248 = (DMSPoint *)item;
         accept();
-    } else if (n == 0x500) {
-        m_248 = (DMSLine *)item;
+    } else if (n != 0x500) {
         accept();
     } else {
+        m_248 = (DMSLine *)item;
         accept();
     }
 }
@@ -69,16 +69,19 @@ void DMSNamePosDlg::displayDLG()
         QCanvasItem *item = m_216.at(i);
         str = "";
         int n = item->rtti() & 0xff00;
-        if (n == 0x300) {
+        switch (n) {
+        case 0x300:
             str += QTextCodec::codecForName("GBK")->toUnicode("点");
             m_248 = (DMSPoint *)item;
             str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_248->m_124).latin1());
             m_212->insertItem(str);
-        } else if (n == 0x500) {
+            break;
+        case 0x500:
             str += QTextCodec::codecForName("GBK")->toUnicode("线");
             m_248 = (DMSLine *)item;
             str += QTextCodec::codecForName("GBK")->toUnicode(QString(m_248->m_124).latin1());
             m_212->insertItem(str);
+            break;
         }
     }
 }

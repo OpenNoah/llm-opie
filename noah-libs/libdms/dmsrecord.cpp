@@ -611,7 +611,8 @@ void DMSRecord::execOperation()
             continue;
         int kind = m_36->at(i)->m_0;
         QString name = m_36->at(i)->name();
-        if (name.find("root") == 0) {
+        int pos = name.find("root");
+        if (pos == 0) {
             QWidget *widget = QApplication::activeModalWidget();
             if (widget)
                 widget->close();
@@ -1092,6 +1093,19 @@ void DMSRecord::execOperation()
             }
             break;
         }
+        case 7:
+            if ("QMouseEvent" == name) {
+                int x = m_36->at(i)->getParameter(0).toInt();
+                int y = m_36->at(i)->getParameter(1).toInt();
+                int globalX = m_36->at(i)->getParameter(2).toInt();
+                int globalY = m_36->at(i)->getParameter(3).toInt();
+                int button = m_36->at(i)->getParameter(4).toInt();
+                int state = m_36->at(i)->getParameter(5).toInt();
+                int type = m_36->at(i)->getParameter(6).toInt();
+                QMouseEvent event((QEvent::Type)type, QPoint(x, y), QPoint(globalX, globalY), button, state);
+                qApp->notify(m_pMainWin, &event);
+            }
+            break;
         case 8: {
             QWidget *widget = QApplication::activeModalWidget();
             if ("Attribute" == name) {
@@ -1122,18 +1136,6 @@ void DMSRecord::execOperation()
             }
             break;
         }
-        case 7:
-            if ("QMouseEvent" == name) {
-                                int x = m_36->at(i)->getParameter(0).toInt();
-                int y = m_36->at(i)->getParameter(1).toInt();
-                int globalX = m_36->at(i)->getParameter(2).toInt();
-                int globalY = m_36->at(i)->getParameter(3).toInt();
-                int button = m_36->at(i)->getParameter(4).toInt();
-                int state = m_36->at(i)->getParameter(5).toInt();
-                int type = m_36->at(i)->getParameter(6).toInt();
-                QMouseEvent event((QEvent::Type)type, QPoint(x, y), QPoint(globalX, globalY), button, state);
-                qApp->notify(m_pMainWin, &event);
-            }
         }
         if (s_speak) {
             QString tts = m_36->at(i)->ttsText();

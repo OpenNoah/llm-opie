@@ -377,8 +377,11 @@ int DMathView::saveAllObjectRecord(bool finish, QString name)
 
 int DMathView::saveAllObject(QString &name)
 {
-    if (iRecordFlag == 1 && m_216 && m_pRecordObj->m_36->count() != 0)
-        return saveAllObjectRecord(true, name);
+    if (iRecordFlag == 1) {
+        if (m_216 && m_pRecordObj->m_36->count() != 0) {
+            return saveAllObjectRecord(true, name);
+        }
+    }
     QByteArray buffer;
     QDataStream s(buffer, IO_WriteOnly);
     s << 0x55aa55aa;

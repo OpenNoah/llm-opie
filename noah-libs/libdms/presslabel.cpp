@@ -13,123 +13,10 @@
 
 #include "presslabel.h"
 
-void ImeDigit::EntercharClicked(char *name)
+ImeDigit::ImeDigit(int n, int n2, QWidget *parent, const char *name)
+    : QFrame(parent, name)
 {
-    ClickInputChar(name);
-}
-
-void ImeDigit::enterFuhaoDelClicked()
-{
-    EntercharClicked("del");
-}
-
-void ImeDigit::enterFuhaoSpaceClicked()
-{
-    EntercharClicked(" ");
-}
-
-void ImeDigit::enterFuhaoDecClicked()
-{
-    EntercharClicked("-");
-}
-
-void ImeDigit::enterFuhaoDotClicked()
-{
-    EntercharClicked(".");
-}
-
-void ImeDigit::enterFuhao9Clicked()
-{
-    EntercharClicked("9");
-}
-
-void ImeDigit::enterFuhao8Clicked()
-{
-    EntercharClicked("8");
-}
-
-void ImeDigit::enterFuhao7Clicked()
-{
-    EntercharClicked("7");
-}
-
-void ImeDigit::enterFuhao6Clicked()
-{
-    EntercharClicked("6");
-}
-
-void ImeDigit::enterFuhao5Clicked()
-{
-    EntercharClicked("5");
-}
-
-void ImeDigit::enterFuhao4Clicked()
-{
-    EntercharClicked("4");
-}
-
-void ImeDigit::enterFuhao3Clicked()
-{
-    EntercharClicked("3");
-}
-
-void ImeDigit::enterFuhao2Clicked()
-{
-    EntercharClicked("2");
-}
-
-void ImeDigit::enterFuhao1Clicked()
-{
-    EntercharClicked("1");
-}
-
-void ImeDigit::enterFuhao0Clicked()
-{
-    EntercharClicked("0");
-}
-
-void PressLineEdit::mousePressEvent(QMouseEvent *e)
-{
-    QLineEdit::mousePressEvent(e);
-    if (!m_204)
-        return;
-    clicked();
-}
-
-PressLineEdit::PressLineEdit(const QString &str, QWidget *parent, const char *name)
-    : QLineEdit(str, parent, name)
-{
-}
-
-PressLineEdit::PressLineEdit(QWidget *parent, const char *name)
-    : QLineEdit(parent, name)
-{
-    m_204 = true;
-}
-
-void PressLabel::mousePressEvent(QMouseEvent *e)
-{
-    QWidget::mousePressEvent(e);
-    clicked(this);
-}
-
-PressLabel::PressLabel(QWidget *parent, const QString &str, QWidget *parent2, const char *name, WFlags wFlags)
-    : QLabel(parent, str, parent2, name, wFlags)
-{
-}
-
-PressLabel::PressLabel(const QString &str, QWidget *parent, const char *name, WFlags wFlags)
-    : QLabel(str, parent, name, wFlags)
-{
-}
-
-PressLabel::PressLabel(QWidget *parent, const char *name, WFlags wFlags)
-    : QLabel(parent, name, wFlags)
-{
-}
-
-ImeDigit::~ImeDigit()
-{
+    initUI(n, n2);
 }
 
 void ImeDigit::initUI(int n, int n2)
@@ -198,8 +85,121 @@ void ImeDigit::initUI(int n, int n2)
     connect(m_240, SIGNAL(clicked()), this, SLOT(enterFuhaoSpaceClicked()));
 }
 
-ImeDigit::ImeDigit(int n, int n2, QWidget *parent, const char *name)
-    : QFrame(parent, name)
+PressLabel::PressLabel(QWidget *parent, const char *name, WFlags wFlags)
+    : QLabel(parent, name, wFlags)
 {
-    initUI(n, n2);
+}
+
+PressLabel::PressLabel(const QString &str, QWidget *parent, const char *name, WFlags wFlags)
+    : QLabel(str, parent, name, wFlags)
+{
+}
+
+PressLabel::PressLabel(QWidget *parent, const QString &str, QWidget *parent2, const char *name, WFlags wFlags)
+    : QLabel(parent, str, parent2, name, wFlags)
+{
+}
+
+void PressLabel::mousePressEvent(QMouseEvent *e)
+{
+    QWidget::mousePressEvent(e);
+    clicked(this);
+}
+
+PressLineEdit::PressLineEdit(QWidget *parent, const char *name)
+    : QLineEdit(parent, name)
+{
+    m_204 = true;
+}
+
+PressLineEdit::PressLineEdit(const QString &str, QWidget *parent, const char *name)
+    : QLineEdit(str, parent, name)
+{
+}
+
+void PressLineEdit::mousePressEvent(QMouseEvent *e)
+{
+    QLineEdit::mousePressEvent(e);
+    if (!m_204)
+        return;
+    clicked();
+}
+
+ImeDigit::~ImeDigit()
+{
+}
+
+void ImeDigit::enterFuhao0Clicked()
+{
+    EntercharClicked("0");
+}
+
+void ImeDigit::enterFuhao1Clicked()
+{
+    EntercharClicked("1");
+}
+
+void ImeDigit::enterFuhao2Clicked()
+{
+    EntercharClicked("2");
+}
+
+void ImeDigit::enterFuhao3Clicked()
+{
+    EntercharClicked("3");
+}
+
+void ImeDigit::enterFuhao4Clicked()
+{
+    EntercharClicked("4");
+}
+
+void ImeDigit::enterFuhao5Clicked()
+{
+    EntercharClicked("5");
+}
+
+void ImeDigit::enterFuhao6Clicked()
+{
+    EntercharClicked("6");
+}
+
+void ImeDigit::enterFuhao7Clicked()
+{
+    EntercharClicked("7");
+}
+
+void ImeDigit::enterFuhao8Clicked()
+{
+    EntercharClicked("8");
+}
+
+void ImeDigit::enterFuhao9Clicked()
+{
+    EntercharClicked("9");
+}
+
+void ImeDigit::enterFuhaoDotClicked()
+{
+    EntercharClicked(".");
+}
+
+void ImeDigit::enterFuhaoDecClicked()
+{
+    EntercharClicked("-");
+}
+
+void ImeDigit::enterFuhaoSpaceClicked()
+{
+    EntercharClicked(" ");
+}
+
+void ImeDigit::enterFuhaoDelClicked()
+{
+    EntercharClicked("del");
+}
+
+void ImeDigit::EntercharClicked(char *name)
+{
+    ClickInputChar(name);
 }

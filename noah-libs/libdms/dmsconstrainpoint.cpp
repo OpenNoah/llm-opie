@@ -34,10 +34,6 @@ DMSConstrainPoint::DMSConstrainPoint(QCanvas *canvas)
     m_412 = 0;
 }
 
-DMSConstrainPoint::~DMSConstrainPoint()
-{
-}
-
 void DMSConstrainPoint::ComputePoint()
 {
     switch (m_488) {
@@ -247,6 +243,24 @@ void DMSConstrainPoint::drawMoveCartoon()
     }
 }
 
+DMSConstrainPoint::~DMSConstrainPoint()
+{
+}
+
+// Vendor bug: the y coordinate is computed with ScreenXtoX(), not ScreenYtoY().
+void DMSConstrainPoint::setY(double y)
+{
+    m_376 = y;
+    m_384 = ScreenXtoX(y);
+    QCanvasItem::move(m_368, m_376);
+}
+
+void DMSConstrainPoint::setX(double x)
+{
+    m_368 = x;
+    m_392 = ScreenXtoX(x);
+}
+
 void DMSConstrainPoint::save(QDataStream &s)
 {
     s << 1;             // version
@@ -279,6 +293,31 @@ void DMSConstrainPoint::loadBaseAttr(QDataStream &s)
     DMSPoint::loadBaseAttr(s);
 }
 
+// the wanted place; ComputePoint() moves it onto the object
+void DMSConstrainPoint::setXY(double x, double y)
+{
+    m_496 = x;
+    m_504 = y;
+    if (m_45)
+        ComputePoint();
+    DMSPoint::setXY(m_496, m_504, true);
+}
+
+int DMSConstrainPoint::rtti() const
+{
+    return 770;
+}
+
+void DMSConstrainPoint::settype(int type)
+{
+    m_488 = type;
+}
+
+void DMSConstrainPoint::setItem(QCanvasItem *item)
+{
+    m_492 = item;
+}
+
 bool DMSConstrainPoint::isMoveCycleChange()
 {
     if (s_lastCycle == -1) {
@@ -290,43 +329,4 @@ bool DMSConstrainPoint::isMoveCycleChange()
         return true;
     }
     return false;
-}
-
-int DMSConstrainPoint::rtti() const
-{
-    return 770;
-}
-
-// Vendor bug: the y coordinate is computed with ScreenXtoX(), not ScreenYtoY().
-void DMSConstrainPoint::setY(double y)
-{
-    m_376 = y;
-    m_384 = ScreenXtoX(y);
-    QCanvasItem::move(m_368, m_376);
-}
-
-void DMSConstrainPoint::setX(double x)
-{
-    m_368 = x;
-    m_392 = ScreenXtoX(x);
-}
-
-// the wanted place; ComputePoint() moves it onto the object
-void DMSConstrainPoint::setXY(double x, double y)
-{
-    m_496 = x;
-    m_504 = y;
-    if (m_45)
-        ComputePoint();
-    DMSPoint::setXY(m_496, m_504, true);
-}
-
-void DMSConstrainPoint::setItem(QCanvasItem *item)
-{
-    m_492 = item;
-}
-
-void DMSConstrainPoint::settype(int type)
-{
-    m_488 = type;
 }

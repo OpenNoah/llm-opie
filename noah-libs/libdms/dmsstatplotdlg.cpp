@@ -18,50 +18,45 @@
 #include "nmqdialog.h"
 #include "dmshostinit.h"
 
-int DMSStatPlotdlg::zoomTime(double d)
+DMSStatPlotdlg::~DMSStatPlotdlg()
 {
-    d = fabs(d);
-    int ret = 0;
-    int i = 0;
-    bool ok = d >= 0;
-    while (1) {
-        if (ok && d <= 1)
-            return 1;
-        if (d > pow(10.0, i) && d <= 2 * pow(10.0, i)) {
-            ret = i * 6 + 2;
-            break;
-        }
-        if (d > 2 * pow(10.0, i) && d <= 5 * pow(10.0, i)) {
-            ret = i * 6 + 4;
-            break;
-        }
-        if (d > 5 * pow(10.0, i) && d <= pow(10.0, i + 1)) {
-            ret = i * 6 + 6;
-            break;
-        }
-        if (HOST_NOT_FINITE(d))
-            return 11;
-        i++;
+    if (m_216) {
+        if (m_224)
+            delete m_224;
+        if (m_228)
+            delete m_228;
+        if (m_216)
+            delete m_216;
     }
-    if (ret > 11)
-        ret = 11;
-    return ret;
+    if (m_232)
+        delete m_232;
+    if (m_212)
+        delete m_212;
 }
 
-void DMSStatPlotdlg::zoomDms()
+DMSStatPlotdlg::DMSStatPlotdlg(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
 {
-    m_220->ZoomDms(160, 170);
-    m_224->m_169 = true;
-    m_224->m_168 = false;
-    m_224->m_170 = false;
-    m_224->Zoomout();
-    QCanvasItemList list = m_220->canvas()->allItems();
-    for (QCanvasItemList::Iterator it = list.begin(); it != list.end(); ++it) {
-        if (((*it)->rtti() & 0xff00) == 0x300)
-            ((DMSPoint *)*it)->RectifyXY();
-    }
-    if (m_220->canvas())
-        m_220->canvas()->update();
+    initUI();
+}
+
+void DMSStatPlotdlg::initUI()
+{
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("统计作图"));
+    setFont(QFont("times", 14, 50));
+    m_212 = new QGridLayout(this, 1, 2, 0, 0, "MainLayout");
+    m_216 = new DMS(this);
+    m_216->setType(false);
+    m_220 = m_216->m_160;
+    m_212->addWidget(m_216, 0, 0);
+    m_228 = new DMSFunction(m_220->canvas());
+    m_228->setVisible(false);
+    m_232 = new QTextBrowser(this);
+    m_212->addWidget(m_232, 0, 1);
+    m_232->setFixedWidth(150);
+    m_224 = new DMSAxesAndGridItem(m_220->canvas());
+    m_224->setVisible(true);
 }
 
 void DMSStatPlotdlg::statConstruct(QString str, QString str2, int type, double d)
@@ -110,43 +105,50 @@ void DMSStatPlotdlg::statConstruct(QString str, QString str2, int type, double d
     }
 }
 
-void DMSStatPlotdlg::initUI()
+void DMSStatPlotdlg::zoomDms()
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("统计作图"));
-    setFont(QFont("times", 14, 50));
-    m_212 = new QGridLayout(this, 1, 2, 0, 0, "MainLayout");
-    m_216 = new DMS(this);
-    m_216->setType(false);
-    m_220 = m_216->m_160;
-    m_212->addWidget(m_216, 0, 0);
-    m_228 = new DMSFunction(m_220->canvas());
-    m_228->setVisible(false);
-    m_232 = new QTextBrowser(this);
-    m_212->addWidget(m_232, 0, 1);
-    m_232->setFixedWidth(150);
-    m_224 = new DMSAxesAndGridItem(m_220->canvas());
-    m_224->setVisible(true);
-}
-
-DMSStatPlotdlg::DMSStatPlotdlg(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
-{
-    initUI();
-}
-
-DMSStatPlotdlg::~DMSStatPlotdlg()
-{
-    if (m_216) {
-        if (m_224)
-            delete m_224;
-        if (m_228)
-            delete m_228;
-        if (m_216)
-            delete m_216;
+    m_220->ZoomDms(160, 170);
+    m_224->m_169 = true;
+    m_224->m_168 = false;
+    m_224->m_170 = false;
+    m_224->Zoomout();
+    QCanvasItemList list = m_220->canvas()->allItems();
+    for (QCanvasItemList::Iterator it = list.begin(); it != list.end(); ++it) {
+        if (((*it)->rtti() & 0xff00) == 0x300)
+            ((DMSPoint *)*it)->RectifyXY();
     }
-    if (m_232)
-        delete m_232;
-    if (m_212)
-        delete m_212;
+    if (m_220->canvas())
+        m_220->canvas()->update();
+}
+
+int DMSStatPlotdlg::zoomTime(double d)
+{
+    d = fabs(d);
+    int ret = 0;
+    int i = 0;
+    bool ok = d >= 0;
+    while (1) {
+        if (ok && d <= 1) {
+            return 1;
+        } else {
+            if (d > pow(10.0, i) && d <= 2 * pow(10.0, i)) {
+                ret = i * 6 + 2;
+                break;
+            }
+            if (d > 2 * pow(10.0, i) && d <= 5 * pow(10.0, i)) {
+                ret = i * 6 + 4;
+                break;
+            }
+            if (d > 5 * pow(10.0, i) && d <= pow(10.0, i + 1)) {
+                ret = i * 6 + 6;
+                break;
+            }
+            if (HOST_NOT_FINITE(d))
+                return 11;
+            i++;
+        }
+    }
+    if (ret > 11)
+        ret = 11;
+    return ret;
 }

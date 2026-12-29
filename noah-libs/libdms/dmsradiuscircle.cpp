@@ -9,24 +9,12 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSRadiusCircle::DMSRadiusCircle(QCanvas *canvas)
-    : DMSCircle(canvas), m_448(0)
+void DMSRadiusCircle::setCircleName()
 {
-    m_445 = false;
-    m_364 = false;
-}
-
-DMSRadiusCircle::~DMSRadiusCircle()
-{
-    if (m_448)
-        m_448->RemovefromList(this);
-}
-
-void DMSRadiusCircle::setCirclePoint(DMSPoint *point)
-{
-    m_448 = point;
-    point->AddToList(this);
-    setModified(true);
+    bool shown = dmsNameShown();
+    QString name = "⊙" + m_408->dmsName() + m_448->dmsName();
+    setDmsNameStr(name);
+    setDmsHideName(shown);
 }
 
 void DMSRadiusCircle::getHandlePoint(QList<DMSPoint> &list)
@@ -68,6 +56,14 @@ void DMSRadiusCircle::ComputePoint()
     DMSCircle::ComputePoint();
 }
 
+void DMSRadiusCircle::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_448->m_76;
+    s << m_408->m_76;
+    DMSCircle::save(s);
+}
+
 void DMSRadiusCircle::setXYRadius()
 {
     tag_CDMSPOINT center HOST_ZERO, point HOST_ZERO;
@@ -84,12 +80,17 @@ void DMSRadiusCircle::setXYRadius()
     m_392 = circle.r;
 }
 
-void DMSRadiusCircle::save(QDataStream &s)
+DMSRadiusCircle::DMSRadiusCircle(QCanvas *canvas)
+    : DMSCircle(canvas), m_448(0)
 {
-    s << 1;             // version
-    s << m_448->m_76;
-    s << m_408->m_76;
-    DMSCircle::save(s);
+    m_445 = false;
+    m_364 = false;
+}
+
+DMSRadiusCircle::~DMSRadiusCircle()
+{
+    if (m_448)
+        m_448->RemovefromList(this);
 }
 
 void DMSRadiusCircle::load(QDataStream &s)
@@ -118,6 +119,13 @@ void DMSRadiusCircle::load(QDataStream &s)
     DMSCircle::load(s);
 }
 
+void DMSRadiusCircle::setCirclePoint(DMSPoint *point)
+{
+    m_448 = point;
+    point->AddToList(this);
+    setModified(true);
+}
+
 void DMSRadiusCircle::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -129,12 +137,4 @@ void DMSRadiusCircle::loadBaseAttr(QDataStream &s)
     int version;
     s >> version;
     DMSCircle::loadBaseAttr(s);
-}
-
-void DMSRadiusCircle::setCircleName()
-{
-    bool shown = dmsNameShown();
-    QString name = "⊙" + m_408->dmsName() + m_448->dmsName();
-    setDmsNameStr(name);
-    setDmsHideName(shown);
 }

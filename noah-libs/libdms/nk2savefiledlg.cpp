@@ -22,54 +22,63 @@
 
 QImage qembed_findImage_utility(const char *name);
 
-void NK2SaveFileDlg::ButtonClicked(WindowDecorationInterface::Button button)
+void NK2SaveFileDlg::keyPressEvent(QKeyEvent *e)
 {
+    if (e->key() == Qt::Key_Enter)
+        enterBtnClicked();
 }
 
-QString NK2SaveFileDlg::GetButtonImageSrc(WindowDecorationInterface::Button button, int n) const
+void NK2SaveFileDlg::enterBtnClicked()
 {
-    return QString("");
-}
-
-MyLineEdit::MyLineEdit(QString str, QWidget *parent, const char *name)
-    : QLineEdit(str, parent, name)
-{
-}
-
-void MyLineEdit::keyPressEvent(QKeyEvent *e)
-{
-}
-
-void NK2SaveFileDlg::initFileNameComboBox(QString path, QString filter)
-{
-    m_248->clear();
-    QDir dir;
-    dir.setPath(path);
-    if (dir.exists()) {
-        QStringList list = dir.entryList(filter, QDir::Files | QDir::NoSymLinks, QDir::Name);
-        for (int i = 0; i < (int)list.count(); i++)
-            m_248->insertItem(list[i]);
-        m_248->setCurrentItem(-1);
+    QString str = m_248->currentText();
+    if (str == "" || str.length() == 0) {
+        QMessageBox::information(0, tr("警告"), tr("文件名不能为空!"));
+    } else {
+        m_236 = m_232->currentItem();
+        bool legal = false;
+        if ((int)str.length() > 0) {
+            QChar c = str.at(0);
+            // a Chinese character, a letter, a digit or an underscore
+            if (c.unicode() >= 128 || c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+                legal = true;
+        }
+        if (legal) {
+            if (str.right(4).lower() != QString(".dms")) {
+                QString ext = m_224->currentText();
+                ext.remove(0, 1);
+                str += ext;
+            }
+            if (QFile::exists(QString(PathDirectory[m_236]) + "/" + str)) {
+                int n = QMessageBox::warning(this, tr("替换文件"), tr("确实要覆盖同名文\n件:") + str + "?", tr("是(Y)"), tr("否(N)"), QString(0), 1);
+                switch (n) {
+                case 0:
+                    remove((QString(PathDirectory[m_236]) + "/" + str).latin1());
+                    break;
+                case 1:
+                    return;
+                }
+            }
+            m_216 = QString(PathDirectory[m_236]) + "/" + str;
+            QDir dir(PathDirectory[m_236]);
+            if (!dir.exists())
+                dir.mkdir(QString(PathDirectory[m_236]));
+            renameFile(str);
+            accept();
+        } else {
+            QMessageBox::information(0, tr("警告"), tr("请输入合法的文件名称!!!"));
+        }
     }
 }
 
-void NK2SaveFileDlg::PathDirChanged(int n)
+NK2SaveFileDlg::NK2SaveFileDlg(QString &str, QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true, 0, true), m_216(str)
 {
-    initFileNameComboBox(QString(PathDirectory[n]), "*.dms");
-}
-
-NK2SaveFileDlg::~NK2SaveFileDlg()
-{
-    Global::hideInputMethod();
-    if (m_212)
-        delete m_212;
-    m_212 = 0;
-    if (m_240)
-        delete m_240;
-    m_240 = 0;
-    if (m_244)
-        delete m_244;
-    m_244 = 0;
+    setCaption(tr("保存"));
+    setFont(QFont("times", 16, 50));
+    clearWFlags(WStyle_Minimize);
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
+    SetCustomButtons(0);
+    initUI();
 }
 
 void NK2SaveFileDlg::initUI()
@@ -149,61 +158,52 @@ void NK2SaveFileDlg::initUI()
     PathDirChanged(0);
 }
 
-NK2SaveFileDlg::NK2SaveFileDlg(QString &str, QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true, 0, true), m_216(str)
+NK2SaveFileDlg::~NK2SaveFileDlg()
 {
-    setCaption(tr("保存"));
-    setFont(QFont("times", 16, 50));
-    clearWFlags(WStyle_Minimize);
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
-    SetCustomButtons(0);
-    initUI();
+    Global::hideInputMethod();
+    if (m_212)
+        delete m_212;
+    m_212 = 0;
+    if (m_240)
+        delete m_240;
+    m_240 = 0;
+    if (m_244)
+        delete m_244;
+    m_244 = 0;
 }
 
-void NK2SaveFileDlg::enterBtnClicked()
+void NK2SaveFileDlg::PathDirChanged(int n)
 {
-    QString str = m_248->currentText();
-    if (str == "" || str.length() == 0) {
-        QMessageBox::information(0, tr("警告"), tr("文件名不能为空!"));
-    } else {
-        m_236 = m_232->currentItem();
-        bool legal = false;
-        if ((int)str.length() > 0) {
-            QChar c = str.at(0);
-            // a Chinese character, a letter, a digit or an underscore
-            if (c.unicode() >= 128 || c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
-                legal = true;
-        }
-        if (legal) {
-            if (str.right(4).lower() != QString(".dms")) {
-                QString ext = m_224->currentText();
-                ext.remove(0, 1);
-                str += ext;
-            }
-            if (QFile::exists(QString(PathDirectory[m_236]) + "/" + str)) {
-                int n = QMessageBox::warning(this, tr("替换文件"), tr("确实要覆盖同名文\n件:") + str + "?", tr("是(Y)"), tr("否(N)"), QString(0), 1);
-                switch (n) {
-                case 0:
-                    remove((QString(PathDirectory[m_236]) + "/" + str).latin1());
-                    break;
-                case 1:
-                    return;
-                }
-            }
-            m_216 = QString(PathDirectory[m_236]) + "/" + str;
-            QDir dir(PathDirectory[m_236]);
-            if (!dir.exists())
-                dir.mkdir(QString(PathDirectory[m_236]));
-            renameFile(str);
-            accept();
-        } else {
-            QMessageBox::information(0, tr("警告"), tr("请输入合法的文件名称!!!"));
-        }
+    initFileNameComboBox(QString(PathDirectory[n]), "*.dms");
+}
+
+void NK2SaveFileDlg::initFileNameComboBox(QString path, QString filter)
+{
+    m_248->clear();
+    QDir dir;
+    dir.setPath(path);
+    if (dir.exists()) {
+        QStringList list = dir.entryList(filter, QDir::Files | QDir::NoSymLinks, QDir::Name);
+        for (int i = 0; i < (int)list.count(); i++)
+            m_248->insertItem(list[i]);
+        m_248->setCurrentItem(-1);
     }
 }
 
-void NK2SaveFileDlg::keyPressEvent(QKeyEvent *e)
+void MyLineEdit::keyPressEvent(QKeyEvent *e)
 {
-    if (e->key() == Qt::Key_Enter)
-        enterBtnClicked();
+}
+
+MyLineEdit::MyLineEdit(QString str, QWidget *parent, const char *name)
+    : QLineEdit(str, parent, name)
+{
+}
+
+QString NK2SaveFileDlg::GetButtonImageSrc(WindowDecorationInterface::Button button, int n) const
+{
+    return QString("");
+}
+
+void NK2SaveFileDlg::ButtonClicked(WindowDecorationInterface::Button button)
+{
 }

@@ -47,382 +47,65 @@ int roundskipPointIndex;
     memcpy(buf + shift + pos, func + pos, strlen(func + pos) + 1); \
 }
 
-// n values between a and b; 0 if one of them is not in +-10000
-int getRectHight(char *func, double a, double b, double *value, int n)
+// 0 syntax error, 1 function, 2 number, 3 empty, 4 number out of range
+int TestFunction(const char *func)
 {
-    double r;
-    CStrMap map;
-    double var[3] = { 1, 0, 1 };
-    CMathParser parser;
-    map.AddString("X", &var[0]);
-    map.AddString("Y", &var[1]);
-    map.AddString("Z", &var[2]);
-    parser.Parameters = &map;
-    double step = (b - a) / (n - 1);
-    for (int i = 0; i < n; i++) {
-        var[0] = a;
-        map.Replace("X", &var[0]);
-        if (parser.Parse(func, &r) == NULL && r < VALUE_LIMIT && r > -VALUE_LIMIT)
-            value[i] = r;
-        else
-            return 0;
-        a += step;
-    }
-    return 1;
-}
-
-int NewtonRaphsonMethodSolveFounction(char *func, char *derivative, double x0, double eps, int n, tag_CDMSPOINT *root)
-{
-    double x, y, y0;
-    int i = 0;
-    CStrMap map;
-    x = x0;
-    CMathParser parser;
-    map.AddString("X", &x);
-    parser.Parameters = &map;
-    if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
-        while (fabs(y) >= eps) {
-            if (i == n)
-                return 0;
-            y0 = y;
-            x = x0;
-            map.Replace("X", &x);
-            if (parser.Parse(derivative, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT && y != 0) {
-                x0 = x0 + -y0 / y;
-                x = x0;
-                map.Replace("X", &x);
-                if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)
-                    i++;
-                else
-                    return 0;
-            } else {
-                return 0;
-            }
-        }
-        root->x = x0;
-        root->y = y;
-        return 1;
-    } else {
-        return 0;
-    }
-}
-
-// The same with the points of the zigzag in *list (realloc, *size entries), *count without the last one.
-int NewtonRaphsonMethodSolveFounctionProcess(char *func, char *derivative, double x0, double eps, int n, tag_CDMSPOINT *root,
-                                             tag_CDMSPOINT **list, int *size, int *count)
-{
-    double x, y0, y;
-    int i = 0;
-    CStrMap map;
-    x = x0;
-    CMathParser parser;
-    *count = 0;
-    map.AddString("X", &x);
-    parser.Parameters = &map;
-    if (!(parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-        return 0;
-    } else {
-        while (fabs(y) >= eps) {
-            if (i == n)
-                return 0;
-            y0 = y;
-            if (i * 2 > *size - 4) {
-                *size += 20;
-                *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
-            }
-            (*list)[2 * i].x = x0;
-            (*list)[2 * i].y = y;
-            x = x0;
-            map.Replace("X", &x);
-            if (parser.Parse(derivative, &y) == NULL && EXP_LIMIT > y && y > -EXP_LIMIT && y != 0) {
-                x0 += -y0 / y;
-                (*list)[2 * i + 1].y = 0;
-                (*list)[2 * i + 1].x = x0;
-                x = x0;
-                map.Replace("X", &x);
-                if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)
-                    i++;
-                else
-                    return 0;
-            } else {
-                return 0;
-            }
-        }
-        *count = 2 * i;
-        root->x = x0;
-        root->y = y;
-        (*list)[2 * i].x = x0;
-        (*list)[2 * i].y = y;
-        return 1;
-    }
-}
-
-// Bisection between a and b; the points in *list as above.
-int DichotomySolveFounctionProcess(const char *func, double a, double b, double eps, tag_CDMSPOINT *root,
-                                   tag_CDMSPOINT **list, int *size, int *count)
-{
-    double m, y1;
-    int n = 0;
-    char *buf = (char *)malloc(strlen(func) + 40);
-    *count = 0;
-    REPLACE_FLOOR(buf, func)
-    double x, y;
-    CStrMap map;
-    x = a;
-    CMathParser parser;
-    map.AddString("X", &x);
-    parser.Parameters = &map;
-    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
-        if (fabs(y) <= eps) {
-            root->x = a;
-            root->y = y;
-            free(buf);
-            return 1;
-        }
-        y1 = y;
-    } else {
-        free(buf);
-        return 0;
-    }
-    x = b;
-    map.Replace("X", &x);
-    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
-        if (fabs(y) <= eps) {
-            root->x = b;
-            root->y = y;
-            free(buf);
-            return 1;
-        }
-        if (y1 * y > 0) {
-            free(buf);
-            return 0;
-        }
-    } else {
-        free(buf);
-        return 0;
-    }
-    m = (a + b) / 2;
-    x = m;
-    map.Replace("X", &x);
-    if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-        free(buf);
-        return 0;
-    }
-    if (*size <= n) {
-        *size += 10;
-        *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
-    }
-    (*list)[n].x = m;
-    (*list)[n].y = y;
-    n++;
-    while (fabs(y) > eps) {
-        if (y1 * y > 0) {
-            a = m;
-            y1 = y;
-        } else {
-            b = m;
-        }
-        m = (a + b) / 2;
-        x = m;
-        map.Replace("X", &x);
-        if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-            free(buf);
-            return 0;
-        }
-        if (*size <= n) {
-            *size += 10;
-            *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
-        }
-        (*list)[n].x = m;
-        (*list)[n].y = y;
-        n++;
-    }
-    *count = n;
-    root->x = m;
-    root->y = y;
-    free(buf);
-    return 1;
-}
-
-int DichotomySolveFounction(const char *func, double a, double b, double eps, tag_CDMSPOINT *root)
-{
-    double m, y1;
-    char *buf = (char *)malloc(strlen(func) + 40);
-    REPLACE_FLOOR(buf, func)
-    double x, y;
-    CStrMap map;
-    x = a;
-    CMathParser parser;
-    map.AddString("X", &x);
-    parser.Parameters = &map;
-    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
-        if (fabs(y) <= eps) {
-            root->x = a;
-            root->y = y;
-            free(buf);
-            return 1;
-        }
-        y1 = y;
-    } else {
-        free(buf);
-        return 0;
-    }
-    x = b;
-    map.Replace("X", &x);
-    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
-        if (fabs(y) <= eps) {
-            root->x = b;
-            root->y = y;
-            free(buf);
-            return 1;
-        }
-        if (y1 * y > 0) {
-            free(buf);
-            return 0;
-        }
-    } else {
-        free(buf);
-        return 0;
-    }
-    m = (a + b) / 2;
-    x = m;
-    map.Replace("X", &x);
-    if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-        free(buf);
-        return 0;
-    }
-    while (fabs(y) > eps) {
-        if (y1 * y > 0) {
-            a = m;
-            y1 = y;
-        } else {
-            b = m;
-        }
-        m = (a + b) / 2;
-        x = m;
-        map.Replace("X", &x);
-        if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-            free(buf);
-            return 0;
-        }
-    }
-    root->x = m;
-    root->y = y;
-    free(buf);
-    return 1;
-}
-
-// Value of a formula without variables (x is 1). *state: 0 good, 1 infinite, set to +-1e100
-double FunctionValue(const char *func, int *state)
-{
+    QString s(func);
+    if (s.stripWhiteSpace() == "")
+        return 3;
+    bool ok;
+    int type;
+    s.toDouble(&ok);
+    if (ok)
+        type = 2;
+    else
+        type = 1;
     char *buf = (char *)malloc(strlen(func) + 40);
     REPLACE_FLOOR(buf, func)
     CStrMap map;
-    double x = 1;
-    double y HOST_ZERO;     // a formula with an error: the vendor returns what is on the stack, the host version 0
+    double x = 1, y HOST_ZERO;
     CMathParser parser;
     map.AddString("X", &x);
     parser.Parameters = &map;
-    *state = 0;
     char *error = parser.Parse(buf, &y);
+    if (error == NULL || strcmp(error, "#Infinity somewhere!") == 0) {
+        if (y > -EXP_LIMIT && y < EXP_LIMIT) {
+            if (type != 2)
+                type = 1;
+        } else if (type == 2) {
+            type = 4;
+        }
+    } else {
+        type = 0;
+    }
     free(buf);
-    if (error != NULL && strcmp(error, "#Infinity somewhere!") == 0) {
-        *state = 1;
-        y = EXP_LIMIT;
-    } else if (!(y > -EXP_LIMIT && y < EXP_LIMIT)) {
-        *state = 2;
-    }
-    if (fabs(y) >= EXP_LIMIT) {
-        if (y > 0)
-            y = EXP_LIMIT;
-        else
-            y = -EXP_LIMIT;
-        *state = 1;
-    }
-    return y;
+    return type;
 }
 
-// The curve r(x), x = 0..2 pi, in screen coordinates; the points are allocated with new
-tag_CDMSPOLYGON PolarFunctionCompute(char *func)
+double VariableFunctionValue(char *func, double x0, int *ok)
 {
+#ifndef __mips__
+    if (!func) {        // no libdmsgiac or no result of it; the vendor reads through the null pointer
+        *ok = 0;
+        return EXP_LIMIT;
+    }
+#endif
     char *buf = (char *)malloc(strlen(func) + 40);
     REPLACE_FLOOR(buf, func)
-    double x, r, a;
+    double x, y;
     CStrMap map;
-    x = 1;
+    x = x0;
     CMathParser parser;
     map.AddString("X", &x);
     parser.Parameters = &map;
-    tag_CDMSPOLYGON *p = new tag_CDMSPOLYGON;
-    p->count = 0;
-    p->point = NULL;
-    tag_CDMSPOLYGON result;
-    char *c;
-    int i, n;
-    for (c = buf; *c; c++)
-        if (*c == 'x')
-            break;
-    if (*c) {
-        n = PicLevelPresion * 100 + 100;
-        PolarSTEP = 2 * M_PI / (n - 1);
-        p->point = new tag_CDMSPOINT[n];
-        p->count = n;
-        a = 0;
-        for (i = 0; i < n; i++) {
-            floorisFirst = 1;
-            sgnisFirst = 1;
-            roundisFirst = 1;
-            functionskipPointLabel = 0;
-            x = a;
-            map.Replace("X", &x);
-            if (parser.Parse(buf, &r) == NULL && r < VALUE_LIMIT && r > -VALUE_LIMIT) {
-                p->point[i].x = r * cos(a);
-                p->point[i].y = r * sin(a);
-                if (functionskipPointLabel == 1 && i != 0)
-                    p->point[i].x = p->point[i].y = SKIPPED;
-            } else {
-                p->point[i].x = p->point[i].y = VALUE_LIMIT;
-            }
-            a += PolarSTEP;
-        }
-        for (i = 0; i < n; i++) {
-            if (p->point[i].x >= 1000) {
-                p->point[i].x = p->point[i].y = OUTSIDE;
-            } else {
-                p->point[i].x = XtoScreenX(p->point[i].x);
-                p->point[i].y = YtoScreenY(p->point[i].y);
-            }
-        }
-        for (i = 0; i < n; i++)
-            if (fabs(p->point[i].x) > OUTSIDE || fabs(p->point[i].y) > OUTSIDE)
-                p->point[i].x = p->point[i].y = OUTSIDE;
-        memmove(&result, p, sizeof(tag_CDMSPOLYGON));
-        free(buf);
-        delete p;
-        return result;
+    if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
+        *ok = 0;
+        y = EXP_LIMIT;
+    } else {
+        *ok = 1;
     }
-    n = PicLevelPresion * 100 + 100;
-    PolarSTEP = 2 * M_PI / (n - 1);
-    p->count = n;
-    p->point = new tag_CDMSPOINT[n];
-    x = 0;
-    map.Replace("X", &x);
-    if (parser.Parse(buf, &r) == NULL) {
-        a = 0;
-        for (i = 0; i < n; i++) {
-            p->point[i].x = r * cos(a);
-            p->point[i].y = r * sin(a);
-            a += PolarSTEP;
-        }
-    }
-    for (i = 0; i < n; i++) {
-        p->point[i].x = XtoScreenX(p->point[i].x);
-        p->point[i].y = YtoScreenY(p->point[i].y);
-    }
-    memmove(&result, p, sizeof(tag_CDMSPOLYGON));
-    delete p;
     free(buf);
-    return result;
+    return y;
 }
 
 // The graph over the width of the screen, or only between a and b, in screen coordinates
@@ -572,63 +255,383 @@ end:
     return result;
 }
 
-double VariableFunctionValue(char *func, double x0, int *ok)
+// The curve r(x), x = 0..2 pi, in screen coordinates; the points are allocated with new
+tag_CDMSPOLYGON PolarFunctionCompute(char *func)
 {
-#ifndef __mips__
-    if (!func) {        // no libdmsgiac or no result of it; the vendor reads through the null pointer
-        *ok = 0;
-        return EXP_LIMIT;
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
+    double x, r, a;
+    CStrMap map;
+    x = 1;
+    CMathParser parser;
+    map.AddString("X", &x);
+    parser.Parameters = &map;
+    tag_CDMSPOLYGON *p = new tag_CDMSPOLYGON;
+    p->count = 0;
+    p->point = NULL;
+    tag_CDMSPOLYGON result;
+    char *c;
+    int i, n;
+    for (c = buf; *c; c++)
+        if (*c == 'x')
+            break;
+    if (!(*c)) {
+        n = PicLevelPresion * 100 + 100;
+        PolarSTEP = 2 * M_PI / (n - 1);
+        p->count = n;
+        p->point = new tag_CDMSPOINT[n];
+        x = 0;
+        map.Replace("X", &x);
+        if (parser.Parse(buf, &r) == NULL) {
+            a = 0;
+            for (i = 0; i < n; i++) {
+                p->point[i].x = r * cos(a);
+                p->point[i].y = r * sin(a);
+                a += PolarSTEP;
+            }
+        }
+        for (i = 0; i < n; i++) {
+            p->point[i].x = XtoScreenX(p->point[i].x);
+            p->point[i].y = YtoScreenY(p->point[i].y);
+        }
+        memmove(&result, p, sizeof(tag_CDMSPOLYGON));
+        delete p;
+        free(buf);
+        return result;
+    } else {
+        n = PicLevelPresion * 100 + 100;
+        PolarSTEP = 2 * M_PI / (n - 1);
+        p->point = new tag_CDMSPOINT[n];
+        p->count = n;
+        a = 0;
+        for (i = 0; i < n; i++) {
+            floorisFirst = 1;
+            sgnisFirst = 1;
+            roundisFirst = 1;
+            functionskipPointLabel = 0;
+            x = a;
+            map.Replace("X", &x);
+            if (parser.Parse(buf, &r) == NULL && r < VALUE_LIMIT && r > -VALUE_LIMIT) {
+                p->point[i].x = r * cos(a);
+                p->point[i].y = r * sin(a);
+                if (functionskipPointLabel == 1 && i != 0)
+                    p->point[i].x = p->point[i].y = SKIPPED;
+            } else {
+                p->point[i].x = p->point[i].y = VALUE_LIMIT;
+            }
+            a += PolarSTEP;
+        }
+        for (i = 0; i < n; i++) {
+            if (p->point[i].x >= 1000) {
+                p->point[i].x = p->point[i].y = OUTSIDE;
+            } else {
+                p->point[i].x = XtoScreenX(p->point[i].x);
+                p->point[i].y = YtoScreenY(p->point[i].y);
+            }
+        }
+        for (i = 0; i < n; i++)
+            if (fabs(p->point[i].x) > OUTSIDE || fabs(p->point[i].y) > OUTSIDE)
+                p->point[i].x = p->point[i].y = OUTSIDE;
+        memmove(&result, p, sizeof(tag_CDMSPOLYGON));
+        free(buf);
+        delete p;
+        return result;
     }
-#endif
+}
+
+// Value of a formula without variables (x is 1). *state: 0 good, 1 infinite, set to +-1e100
+double FunctionValue(const char *func, int *state)
+{
+    char *buf = (char *)malloc(strlen(func) + 40);
+    REPLACE_FLOOR(buf, func)
+    CStrMap map;
+    double x = 1;
+    double y HOST_ZERO;     // a formula with an error: the vendor returns what is on the stack, the host version 0
+    CMathParser parser;
+    map.AddString("X", &x);
+    parser.Parameters = &map;
+    *state = 0;
+    char *error = parser.Parse(buf, &y);
+    free(buf);
+    if (error != NULL && strcmp(error, "#Infinity somewhere!") == 0) {
+        *state = 1;
+        y = EXP_LIMIT;
+    } else if (!(y > -EXP_LIMIT && y < EXP_LIMIT)) {
+        *state = 2;
+    }
+    if (fabs(y) >= EXP_LIMIT) {
+        if (y > 0)
+            y = EXP_LIMIT;
+        else
+            y = -EXP_LIMIT;
+        *state = 1;
+    }
+    return y;
+}
+
+int DichotomySolveFounction(const char *func, double a, double b, double eps, tag_CDMSPOINT *root)
+{
+    double m, y1;
     char *buf = (char *)malloc(strlen(func) + 40);
     REPLACE_FLOOR(buf, func)
     double x, y;
+    CStrMap map;
+    x = a;
+    CMathParser parser;
+    map.AddString("X", &x);
+    parser.Parameters = &map;
+    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        if (fabs(y) <= eps) {
+            root->x = a;
+            root->y = y;
+            free(buf);
+            return 1;
+        }
+        y1 = y;
+    } else {
+        free(buf);
+        return 0;
+    }
+    x = b;
+    map.Replace("X", &x);
+    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        if (fabs(y) <= eps) {
+            root->x = b;
+            root->y = y;
+            free(buf);
+            return 1;
+        }
+        if (y1 * y > 0) {
+            free(buf);
+            return 0;
+        }
+    } else {
+        free(buf);
+        return 0;
+    }
+    m = (a + b) / 2;
+    x = m;
+    map.Replace("X", &x);
+    if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
+        free(buf);
+        return 0;
+    }
+    while (fabs(y) > eps) {
+        if (y1 * y > 0) {
+            a = m;
+            y1 = y;
+        } else {
+            b = m;
+        }
+        m = (a + b) / 2;
+        x = m;
+        map.Replace("X", &x);
+        if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
+            free(buf);
+            return 0;
+        }
+    }
+    root->x = m;
+    root->y = y;
+    free(buf);
+    return 1;
+}
+
+// Bisection between a and b; the points in *list as above.
+int DichotomySolveFounctionProcess(const char *func, double a, double b, double eps, tag_CDMSPOINT *root,
+                                   tag_CDMSPOINT **list, int *size, int *count)
+{
+    double m, y1;
+    int n = 0;
+    char *buf = (char *)malloc(strlen(func) + 40);
+    *count = 0;
+    REPLACE_FLOOR(buf, func)
+    double x, y;
+    CStrMap map;
+    x = a;
+    CMathParser parser;
+    map.AddString("X", &x);
+    parser.Parameters = &map;
+    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        if (fabs(y) <= eps) {
+            root->x = a;
+            root->y = y;
+            free(buf);
+            return 1;
+        }
+        y1 = y;
+    } else {
+        free(buf);
+        return 0;
+    }
+    x = b;
+    map.Replace("X", &x);
+    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        if (fabs(y) <= eps) {
+            root->x = b;
+            root->y = y;
+            free(buf);
+            return 1;
+        }
+        if (y1 * y > 0) {
+            free(buf);
+            return 0;
+        }
+    } else {
+        free(buf);
+        return 0;
+    }
+    m = (a + b) / 2;
+    x = m;
+    map.Replace("X", &x);
+    if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        if (*size <= n) {
+            *size += 10;
+            *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
+        }
+        (*list)[n].x = m;
+        (*list)[n].y = y;
+        n++;
+        while (fabs(y) > eps) {
+            if (y1 * y > 0) {
+                a = m;
+                y1 = y;
+            } else {
+                b = m;
+            }
+            m = (a + b) / 2;
+            x = m;
+            map.Replace("X", &x);
+            if (parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+                if (*size <= n) {
+                    *size += 10;
+                    *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
+                }
+                (*list)[n].x = m;
+                (*list)[n].y = y;
+                n++;
+            } else {
+                free(buf);
+                return 0;
+            }
+        }
+        *count = n;
+        root->x = m;
+        root->y = y;
+        free(buf);
+        return 1;
+    } else {
+        free(buf);
+        return 0;
+    }
+}
+
+// The same with the points of the zigzag in *list (realloc, *size entries), *count without the last one.
+int NewtonRaphsonMethodSolveFounctionProcess(char *func, char *derivative, double x0, double eps, int n, tag_CDMSPOINT *root,
+                                             tag_CDMSPOINT **list, int *size, int *count)
+{
+    double x, y0, y;
+    int i = 0;
+    CStrMap map;
+    x = x0;
+    CMathParser parser;
+    *count = 0;
+    map.AddString("X", &x);
+    parser.Parameters = &map;
+    if (!(parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
+        return 0;
+    } else {
+        while (fabs(y) >= eps) {
+            if (i == n)
+                return 0;
+            y0 = y;
+            if (i * 2 > *size - 4) {
+                *size += 20;
+                *list = (tag_CDMSPOINT *)realloc(*list, *size * sizeof(tag_CDMSPOINT));
+            }
+            (*list)[2 * i].x = x0;
+            (*list)[2 * i].y = y;
+            x = x0;
+            map.Replace("X", &x);
+            if (parser.Parse(derivative, &y) == NULL && EXP_LIMIT > y && y > -EXP_LIMIT && y != 0) {
+                x0 += -y0 / y;
+                (*list)[2 * i + 1].y = 0;
+                (*list)[2 * i + 1].x = x0;
+                x = x0;
+                map.Replace("X", &x);
+                if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)
+                    i++;
+                else
+                    return 0;
+            } else {
+                return 0;
+            }
+        }
+        *count = 2 * i;
+        root->x = x0;
+        root->y = y;
+        (*list)[2 * i].x = x0;
+        (*list)[2 * i].y = y;
+        return 1;
+    }
+}
+
+int NewtonRaphsonMethodSolveFounction(char *func, char *derivative, double x0, double eps, int n, tag_CDMSPOINT *root)
+{
+    double x, y, y0;
+    int i = 0;
     CStrMap map;
     x = x0;
     CMathParser parser;
     map.AddString("X", &x);
     parser.Parameters = &map;
-    if (!(parser.Parse(buf, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)) {
-        *ok = 0;
-        y = EXP_LIMIT;
+    if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT) {
+        while (fabs(y) >= eps) {
+            if (i == n)
+                return 0;
+            y0 = y;
+            x = x0;
+            map.Replace("X", &x);
+            if (parser.Parse(derivative, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT && y != 0) {
+                x0 = x0 + -y0 / y;
+                x = x0;
+                map.Replace("X", &x);
+                if (parser.Parse(func, &y) == NULL && y < EXP_LIMIT && y > -EXP_LIMIT)
+                    i++;
+                else
+                    return 0;
+            } else {
+                return 0;
+            }
+        }
+        root->x = x0;
+        root->y = y;
+        return 1;
     } else {
-        *ok = 1;
+        return 0;
     }
-    free(buf);
-    return y;
 }
 
-// 0 syntax error, 1 function, 2 number, 3 empty, 4 number out of range
-int TestFunction(const char *func)
+// n values between a and b; 0 if one of them is not in +-10000
+int getRectHight(char *func, double a, double b, double *value, int n)
 {
-    QString s(func);
-    if (s.stripWhiteSpace() == "")
-        return 3;
-    bool ok;
-    int type;
-    s.toDouble(&ok);
-    if (ok)
-        type = 2;
-    else
-        type = 1;
-    char *buf = (char *)malloc(strlen(func) + 40);
-    REPLACE_FLOOR(buf, func)
+    double r;
     CStrMap map;
-    double x = 1, y HOST_ZERO;
+    double var[3] = { 1, 0, 1 };
     CMathParser parser;
-    map.AddString("X", &x);
+    map.AddString("X", &var[0]);
+    map.AddString("Y", &var[1]);
+    map.AddString("Z", &var[2]);
     parser.Parameters = &map;
-    char *error = parser.Parse(buf, &y);
-    if (error == NULL || strcmp(error, "#Infinity somewhere!") == 0) {
-        if (y > -EXP_LIMIT && y < EXP_LIMIT) {
-            if (type != 2)
-                type = 1;
-        } else if (type == 2) {
-            type = 4;
-        }
-    } else {
-        type = 0;
+    double step = (b - a) / (n - 1);
+    for (int i = 0; i < n; i++) {
+        var[0] = a;
+        map.Replace("X", &var[0]);
+        if (parser.Parse(func, &r) == NULL && r < VALUE_LIMIT && r > -VALUE_LIMIT)
+            value[i] = r;
+        else
+            return 0;
+        a += step;
     }
-    free(buf);
-    return type;
+    return 1;
 }

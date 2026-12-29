@@ -53,305 +53,15 @@ static const QString otherNames[3] = {
     QObject::tr("其它函数"), "e", "π"
 };
 
-bool DMSDrawFunctionDlg::IsCharAlpha(char c)
+DMSDrawFunctionDlg::DMSDrawFunctionDlg(QCanvasItemList items, QWidget *parent, const char *name)
+    : QDialog(parent, name, true)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-}
-
-void DMSDrawFunctionDlg::enterFuhaodelClicked()
-{
-    m_168->backspace();
-    m_168->setFocus();
-}
-
-DMSDrawFunctionDlg::~DMSDrawFunctionDlg()
-{
-    if (m_172) {
-        delete m_172;
-        m_172 = 0;
-    }
-    if (m_176) {
-        delete m_176;
-        m_176 = 0;
-    }
-    if (m_180) {
-        delete m_180;
-        m_180 = 0;
-    }
-    if (m_184) {
-        delete m_184;
-        m_184 = 0;
-    }
-    if (m_168) {
-        delete m_168;
-        m_168 = 0;
-    }
-    if (m_208) {
-        delete m_208;
-        m_208 = 0;
-    }
-    if (m_200) {
-        delete m_200;
-        m_200 = 0;
-    }
-    if (m_204) {
-        delete m_204;
-        m_204 = 0;
-    }
-    if (m_212) {
-        delete m_212;
-        m_212 = 0;
-    }
-    if (m_216) {
-        delete m_216;
-        m_216 = 0;
-    }
-    if (m_220) {
-        delete m_220;
-        m_220 = 0;
-    }
-    if (m_224) {
-        delete m_224;
-        m_224 = 0;
-    }
-    if (m_228) {
-        delete m_228;
-        m_228 = 0;
-    }
-    if (m_232) {
-        delete m_232;
-        m_232 = 0;
-    }
-    if (m_236) {
-        delete m_236;
-        m_236 = 0;
-    }
-    if (m_240) {
-        delete m_240;
-        m_240 = 0;
-    }
-    if (m_244) {
-        delete m_244;
-        m_244 = 0;
-    }
-    if (m_248) {
-        delete m_248;
-        m_248 = 0;
-    }
-    if (m_252) {
-        delete m_252;
-        m_252 = 0;
-    }
-    if (m_256) {
-        delete m_256;
-        m_256 = 0;
-    }
-    if (m_260) {
-        delete m_260;
-        m_260 = 0;
-    }
-    if (m_264) {
-        delete m_264;
-        m_264 = 0;
-    }
-    if (m_268) {
-        delete m_268;
-        m_268 = 0;
-    }
-    if (m_196) {
-        delete m_196;
-        m_196 = 0;
-    }
-}
-
-void DMSDrawFunctionDlg::HelpBtnClicked()
-{
-    int i;
-    int pos = m_168->cursorPosition();
-    HOST_COPY(m_272, m_168->text().ascii(), sizeof(m_272));
-    char name[24];
-    int start;
-    name[0] = 0;
-    bool found = false;
-    for (i = 0; i < 200; i++) {
-        if (IsCharAlpha(m_272[i]) && IsCharAlpha(m_272[i + 1]) && IsCharAlpha(m_272[i + 2])
-            && ((i > 0 && !IsCharAlpha(m_272[i - 1])) || i == 0)) {
-            if (i >= pos && found)
-                break;
-            start = i;
-            found = true;
-            i += 3;
-        } else if (m_272[i] == 0) {
-            break;
-        }
-    }
-    if (found) {
-        int end;
-        for (end = start + 2; end < 200; end++) {
-            if (!IsCharAlpha(m_272[end]))
-                break;
-        }
-        m_272[end] = 0;
-        HOST_COPY(name, m_272 + start, sizeof(name));
-    }
-    DMSDrawFuncHelpDlg *dlg = new DMSDrawFuncHelpDlg(QString(name), (QWidget *)parent(), 0, 0);
-    dlg->exec(true);
-    delete dlg;
-}
-
-void DMSDrawFunctionDlg::enterObjectselected(const QString &str)
-{
-    int i;
-    for (i = 0; i < 20; i++) {
-        if (IsCharAlpha(str.at(i)))
-            break;
-        if (str.at(i) < ' ')
-            break;
-    }
-    m_168->insert(QTextCodec::codecForName("GBK")->toUnicode(str.latin1() + i));
-    m_168->cursorLeft(false, 0);
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::InputFunction(int n)
-{
-    strcat(m_472, "[]");
-    if (n != 0)
-        m_168->insert(QTextCodec::codecForName("GBK")->toUnicode(m_472));
-    m_168->cursorLeft(false);
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::InputOther(int n)
-{
-    strcpy(m_472, otherNames[n].latin1());
-    InputFunction(n);
-    m_192->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::InputPolygon(int n)
-{
-    strcpy(m_472, polygonNames[n].latin1());
-    InputFunction(n);
-    m_188->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::InputConic(int n)
-{
-    strcpy(m_472, conicNames[n].latin1());
-    InputFunction(n);
-    m_184->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::InputAngle(int n)
-{
-    strcpy(m_472, angleNames[n].latin1());
-    InputFunction(n);
-    m_180->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::InputLine(int n)
-{
-    strcpy(m_472, lineNames[n].latin1());
-    InputFunction(n);
-    m_176->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::InputPoint(int n)
-{
-    strcpy(m_472, pointNames[n].latin1());
-    InputFunction(n);
-    m_172->setCurrentItem(0);
-}
-
-void DMSDrawFunctionDlg::enterFuhaorkClicked()
-{
-    m_168->insert(")");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhaolkClicked()
-{
-    m_168->insert("(");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhaoDouhaoClicked()
-{
-    m_168->insert(",");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhaodotClicked()
-{
-    m_168->insert(".");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao9Clicked()
-{
-    m_168->insert("9");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao8Clicked()
-{
-    m_168->insert("8");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao7Clicked()
-{
-    m_168->insert("7");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao6Clicked()
-{
-    m_168->insert("6");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao5Clicked()
-{
-    m_168->insert("5");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao4Clicked()
-{
-    m_168->insert("4");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao3Clicked()
-{
-    m_168->insert("3");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao2Clicked()
-{
-    m_168->insert("2");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao1Clicked()
-{
-    m_168->insert("1");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterFuhao0Clicked()
-{
-    m_168->insert("0");
-    m_168->setFocus();
-}
-
-void DMSDrawFunctionDlg::enterBtnClicked()
-{
-    HOST_COPY(m_272, m_168->text().ascii(), sizeof(m_272));
-    accept();
+    QFont f(font());
+    f.setPointSize(9);
+    setFont(f);
+    setCaption(tr("输入计算函数"));
+    setFixedSize(300, 190);
+    initUI(items);
 }
 
 void DMSDrawFunctionDlg::initUI(QCanvasItemList items)
@@ -510,13 +220,303 @@ void DMSDrawFunctionDlg::initUI(QCanvasItemList items)
     connect(m_196, SIGNAL(doubleClicked ( const QString &)), this, SLOT(enterObjectselected( const QString &)));
 }
 
-DMSDrawFunctionDlg::DMSDrawFunctionDlg(QCanvasItemList items, QWidget *parent, const char *name)
-    : QDialog(parent, name, true)
+void DMSDrawFunctionDlg::enterBtnClicked()
 {
-    QFont f(font());
-    f.setPointSize(9);
-    setFont(f);
-    setCaption(tr("输入计算函数"));
-    setFixedSize(300, 190);
-    initUI(items);
+    HOST_COPY(m_272, m_168->text().ascii(), sizeof(m_272));
+    accept();
+}
+
+void DMSDrawFunctionDlg::enterFuhao0Clicked()
+{
+    m_168->insert("0");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao1Clicked()
+{
+    m_168->insert("1");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao2Clicked()
+{
+    m_168->insert("2");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao3Clicked()
+{
+    m_168->insert("3");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao4Clicked()
+{
+    m_168->insert("4");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao5Clicked()
+{
+    m_168->insert("5");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao6Clicked()
+{
+    m_168->insert("6");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao7Clicked()
+{
+    m_168->insert("7");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao8Clicked()
+{
+    m_168->insert("8");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhao9Clicked()
+{
+    m_168->insert("9");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhaodotClicked()
+{
+    m_168->insert(".");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhaoDouhaoClicked()
+{
+    m_168->insert(",");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhaolkClicked()
+{
+    m_168->insert("(");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterFuhaorkClicked()
+{
+    m_168->insert(")");
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::InputPoint(int n)
+{
+    strcpy(m_472, pointNames[n].latin1());
+    InputFunction(n);
+    m_172->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputLine(int n)
+{
+    strcpy(m_472, lineNames[n].latin1());
+    InputFunction(n);
+    m_176->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputAngle(int n)
+{
+    strcpy(m_472, angleNames[n].latin1());
+    InputFunction(n);
+    m_180->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputConic(int n)
+{
+    strcpy(m_472, conicNames[n].latin1());
+    InputFunction(n);
+    m_184->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputPolygon(int n)
+{
+    strcpy(m_472, polygonNames[n].latin1());
+    InputFunction(n);
+    m_188->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputOther(int n)
+{
+    strcpy(m_472, otherNames[n].latin1());
+    InputFunction(n);
+    m_192->setCurrentItem(0);
+}
+
+void DMSDrawFunctionDlg::InputFunction(int n)
+{
+    strcat(m_472, "[]");
+    if (n != 0)
+        m_168->insert(QTextCodec::codecForName("GBK")->toUnicode(m_472));
+    m_168->cursorLeft(false);
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::enterObjectselected(const QString &str)
+{
+    int i;
+    for (i = 0; i < 20; i++) {
+        if (IsCharAlpha(str.at(i)))
+            break;
+        if (str.at(i) < ' ')
+            break;
+    }
+    m_168->insert(QTextCodec::codecForName("GBK")->toUnicode(str.latin1() + i));
+    m_168->cursorLeft(false, 0);
+    m_168->setFocus();
+}
+
+void DMSDrawFunctionDlg::HelpBtnClicked()
+{
+    int i;
+    int pos = m_168->cursorPosition();
+    HOST_COPY(m_272, m_168->text().ascii(), sizeof(m_272));
+    char name[24];
+    int start;
+    name[0] = 0;
+    bool found = false;
+    for (i = 0; i < 200; i++) {
+        if (IsCharAlpha(m_272[i]) && IsCharAlpha(m_272[i + 1]) && IsCharAlpha(m_272[i + 2])
+            && ((i > 0 && !IsCharAlpha(m_272[i - 1])) || i == 0)) {
+            if (i >= pos && found)
+                break;
+            start = i;
+            found = true;
+            i += 3;
+        } else if (m_272[i] == 0) {
+            break;
+        }
+    }
+    if (found) {
+        int end;
+        for (end = start + 2; end < 200; end++) {
+            if (!IsCharAlpha(m_272[end]))
+                break;
+        }
+        m_272[end] = 0;
+        HOST_COPY(name, m_272 + start, sizeof(name));
+    }
+    DMSDrawFuncHelpDlg *dlg = new DMSDrawFuncHelpDlg(QString(name), (QWidget *)parent(), 0, 0);
+    dlg->exec(true);
+    delete dlg;
+}
+
+DMSDrawFunctionDlg::~DMSDrawFunctionDlg()
+{
+    if (m_172) {
+        delete m_172;
+        m_172 = 0;
+    }
+    if (m_176) {
+        delete m_176;
+        m_176 = 0;
+    }
+    if (m_180) {
+        delete m_180;
+        m_180 = 0;
+    }
+    if (m_184) {
+        delete m_184;
+        m_184 = 0;
+    }
+    if (m_168) {
+        delete m_168;
+        m_168 = 0;
+    }
+    if (m_208) {
+        delete m_208;
+        m_208 = 0;
+    }
+    if (m_200) {
+        delete m_200;
+        m_200 = 0;
+    }
+    if (m_204) {
+        delete m_204;
+        m_204 = 0;
+    }
+    if (m_212) {
+        delete m_212;
+        m_212 = 0;
+    }
+    if (m_216) {
+        delete m_216;
+        m_216 = 0;
+    }
+    if (m_220) {
+        delete m_220;
+        m_220 = 0;
+    }
+    if (m_224) {
+        delete m_224;
+        m_224 = 0;
+    }
+    if (m_228) {
+        delete m_228;
+        m_228 = 0;
+    }
+    if (m_232) {
+        delete m_232;
+        m_232 = 0;
+    }
+    if (m_236) {
+        delete m_236;
+        m_236 = 0;
+    }
+    if (m_240) {
+        delete m_240;
+        m_240 = 0;
+    }
+    if (m_244) {
+        delete m_244;
+        m_244 = 0;
+    }
+    if (m_248) {
+        delete m_248;
+        m_248 = 0;
+    }
+    if (m_252) {
+        delete m_252;
+        m_252 = 0;
+    }
+    if (m_256) {
+        delete m_256;
+        m_256 = 0;
+    }
+    if (m_260) {
+        delete m_260;
+        m_260 = 0;
+    }
+    if (m_264) {
+        delete m_264;
+        m_264 = 0;
+    }
+    if (m_268) {
+        delete m_268;
+        m_268 = 0;
+    }
+    if (m_196) {
+        delete m_196;
+        m_196 = 0;
+    }
+}
+
+void DMSDrawFunctionDlg::enterFuhaodelClicked()
+{
+    m_168->backspace();
+    m_168->setFocus();
+}
+
+bool DMSDrawFunctionDlg::IsCharAlpha(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }

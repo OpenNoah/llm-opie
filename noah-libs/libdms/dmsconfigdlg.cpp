@@ -20,131 +20,20 @@
 #include "dmsline.h"
 #include "nmqdialog.h"
 
-void DMSConfigDlg::SetTooth(bool ok)
+DMSConfigDlg::DMSConfigDlg(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
 {
-}
-
-void DMSConfigDlg::SetDotNum(int n)
-{
-    m_256->setCurrentItem(n);
-}
-
-void DMSConfigDlg::SetOBJPresion(int n)
-{
-    m_264->setCurrentItem(n);
-}
-
-void DMSConfigDlg::enterBtnClicked()
-{
-    DMSLine::AntiSawTooth = m_240->isChecked();
-    accept();
-}
-
-int DMSConfigDlg::getXUnit()
-{
-    return m_288;
-}
-
-int DMSConfigDlg::GetOBJPresion()
-{
-    return m_264->currentItem();
-}
-
-int DMSConfigDlg::GetDotNum()
-{
-    return m_256->currentItem();
-}
-
-DMSConfigDlg::~DMSConfigDlg()
-{
-}
-
-void DMSConfigDlg::PIClicked()
-{
-    if (m_236->isChecked())
-        m_288 = 1;
-    else
-        m_288 = 0;
-}
-
-bool DMSConfigDlg::GetShowCoord()
-{
-    return m_232->isChecked();
-}
-
-bool DMSConfigDlg::GetTooth()
-{
-    return m_232->isChecked();
-}
-
-bool DMSConfigDlg::GetGrid()
-{
-    return m_228->isChecked();
-}
-
-bool DMSConfigDlg::GetRadian()
-{
-    return m_224->isChecked();
-}
-
-bool DMSConfigDlg::GetCoord()
-{
-    return m_244->isChecked();
-}
-
-void DMSConfigDlg::SetShowCoord(bool ok)
-{
-    m_232->setChecked(ok);
-}
-
-void DMSConfigDlg::SetGrid(bool ok)
-{
-    m_228->setChecked(ok);
-}
-
-void DMSConfigDlg::SetRadian(bool ok)
-{
-    m_224->setChecked(ok);
-}
-
-void DMSConfigDlg::SetCoordEnable(bool ok)
-{
-    if (ok) {
-        m_228->setEnabled(true);
-        m_232->setEnabled(true);
-        m_236->setEnabled(true);
-    } else {
-        m_228->setChecked(true);
-        m_232->setChecked(true);
-        m_236->setChecked(false);
-        m_228->setEnabled(false);
-        m_232->setEnabled(false);
-        m_236->setEnabled(false);
-    }
-}
-
-void DMSConfigDlg::SetCoord(bool ok)
-{
-    m_287 = ok;
-    m_244->setChecked(ok);
-    m_248->setChecked(!ok);
-    SetCoordEnable(ok);
-}
-
-void DMSConfigDlg::CoordClicked()
-{
-    m_287 = m_244->isChecked();
-    SetCoordEnable(m_287);
-}
-
-void DMSConfigDlg::setXUnit(int n)
-{
-    m_288 = n;
-    if (n == 1) {
-        m_236->setChecked(true);
-        return;
-    }
-    m_236->setChecked(false);
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("设置"));
+    m_296 = 4;
+    m_284 = true;
+    m_285 = true;
+    m_286 = true;
+    m_300 = 4;
+    m_288 = 0;
+    m_287 = true;
+    m_292 = 2;
+    initUI();
 }
 
 void DMSConfigDlg::initUI()
@@ -247,18 +136,129 @@ void DMSConfigDlg::initUI()
     connect(m_276, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
-DMSConfigDlg::DMSConfigDlg(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
+void DMSConfigDlg::setXUnit(int n)
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("设置"));
-    m_296 = 4;
-    m_284 = true;
-    m_285 = true;
-    m_286 = true;
-    m_300 = 4;
-    m_288 = 0;
-    m_287 = true;
-    m_292 = 2;
-    initUI();
+    m_288 = n;
+    if (n == 1) {
+        m_236->setChecked(true);
+        return;
+    }
+    m_236->setChecked(false);
+}
+
+void DMSConfigDlg::CoordClicked()
+{
+    m_287 = m_244->isChecked();
+    SetCoordEnable(m_287);
+}
+
+void DMSConfigDlg::SetCoord(bool ok)
+{
+    m_287 = ok;
+    m_244->setChecked(ok);
+    m_248->setChecked(!ok);
+    SetCoordEnable(ok);
+}
+
+void DMSConfigDlg::SetCoordEnable(bool ok)
+{
+    if (ok) {
+        m_228->setEnabled(true);
+        m_232->setEnabled(true);
+        m_236->setEnabled(true);
+    } else {
+        m_228->setChecked(true);
+        m_232->setChecked(true);
+        m_236->setChecked(false);
+        m_228->setEnabled(false);
+        m_232->setEnabled(false);
+        m_236->setEnabled(false);
+    }
+}
+
+void DMSConfigDlg::SetRadian(bool ok)
+{
+    m_224->setChecked(ok);
+}
+
+void DMSConfigDlg::SetGrid(bool ok)
+{
+    m_228->setChecked(ok);
+}
+
+void DMSConfigDlg::SetShowCoord(bool ok)
+{
+    m_232->setChecked(ok);
+}
+
+bool DMSConfigDlg::GetRadian()
+{
+    return m_224->isChecked();
+}
+
+bool DMSConfigDlg::GetGrid()
+{
+    return m_228->isChecked();
+}
+
+bool DMSConfigDlg::GetTooth()
+{
+    return m_232->isChecked();
+}
+
+bool DMSConfigDlg::GetShowCoord()
+{
+    return m_232->isChecked();
+}
+
+DMSConfigDlg::~DMSConfigDlg()
+{
+}
+
+int DMSConfigDlg::GetDotNum()
+{
+    return m_256->currentItem();
+}
+
+int DMSConfigDlg::GetOBJPresion()
+{
+    return m_264->currentItem();
+}
+
+void DMSConfigDlg::enterBtnClicked()
+{
+    DMSLine::AntiSawTooth = m_240->isChecked();
+    accept();
+}
+
+void DMSConfigDlg::SetTooth(bool ok)
+{
+}
+
+void DMSConfigDlg::SetDotNum(int n)
+{
+    m_256->setCurrentItem(n);
+}
+
+void DMSConfigDlg::SetOBJPresion(int n)
+{
+    m_264->setCurrentItem(n);
+}
+
+int DMSConfigDlg::getXUnit()
+{
+    return m_288;
+}
+
+void DMSConfigDlg::PIClicked()
+{
+    if (m_236->isChecked())
+        m_288 = 1;
+    else
+        m_288 = 0;
+}
+
+bool DMSConfigDlg::GetCoord()
+{
+    return m_244->isChecked();
 }

@@ -12,8 +12,45 @@
 #include "dmssetnpdlg.h"
 #include "nmqdialog.h"
 
-DMSSetNPDlg::~DMSSetNPDlg()
+void DMSSetNPDlg::enterBtnClicked()
 {
+    setNPLineNum();
+}
+
+void DMSSetNPDlg::setNPLineNum()
+{
+    int n2 = m_212->text().toInt();
+    if (!m_224) {
+        if (n2 < 3) {
+            QMessageBox::warning(this, tr("警告"), tr("输入不正确!") + "\n" + tr("请输入不小于3的整数。"));
+            return;
+        }
+    } else if (n2 < 1) {
+        QMessageBox::warning(this, tr("警告"), tr("输入不正确!") + "\n" + tr("请输入正整数。"));
+        return;
+    }
+    if (n2 < 101) {
+        accept();
+        return;
+    }
+    QMessageBox::warning(this, tr("警告"), tr("输入过大!") + "\n" + tr("请输入不大于100的整数。"));
+}
+
+void DMSSetNPDlg::setParameterNum()
+{
+    DMSDialog *dialog = new DMSDialog(0);
+    dialog->setLabelText(tr("请输入正N边形的边数："));
+    if (dialog->exec(false) == 1)
+        m_212->setText(dialog->getValueVal());
+}
+
+DMSSetNPDlg::DMSSetNPDlg(QWidget *parent)
+    : NMQDialog(parent, "DMSSetNPDlg", true, 0, true)
+{
+    clearWFlags(WStyle_ContextHelp);
+    iniUI();
+    m_212->setDefInputMethods(2, 2);
+    m_224 = false;
 }
 
 void DMSSetNPDlg::iniUI()
@@ -40,43 +77,6 @@ void DMSSetNPDlg::iniUI()
     showMaximized();
 }
 
-DMSSetNPDlg::DMSSetNPDlg(QWidget *parent)
-    : NMQDialog(parent, "DMSSetNPDlg", true, 0, true)
+DMSSetNPDlg::~DMSSetNPDlg()
 {
-    clearWFlags(WStyle_ContextHelp);
-    iniUI();
-    m_212->setDefInputMethods(2, 2);
-    m_224 = false;
-}
-
-void DMSSetNPDlg::setParameterNum()
-{
-    DMSDialog *dialog = new DMSDialog(0);
-    dialog->setLabelText(tr("请输入正N边形的边数："));
-    if (dialog->exec(false) == 1)
-        m_212->setText(dialog->getValueVal());
-}
-
-void DMSSetNPDlg::setNPLineNum()
-{
-    int n2 = m_212->text().toInt();
-    if (!m_224) {
-        if (n2 < 3) {
-            QMessageBox::warning(this, tr("警告"), tr("输入不正确!") + "\n" + tr("请输入不小于3的整数。"));
-            return;
-        }
-    } else if (n2 < 1) {
-        QMessageBox::warning(this, tr("警告"), tr("输入不正确!") + "\n" + tr("请输入正整数。"));
-        return;
-    }
-    if (n2 < 101) {
-        accept();
-        return;
-    }
-    QMessageBox::warning(this, tr("警告"), tr("输入过大!") + "\n" + tr("请输入不大于100的整数。"));
-}
-
-void DMSSetNPDlg::enterBtnClicked()
-{
-    setNPLineNum();
 }

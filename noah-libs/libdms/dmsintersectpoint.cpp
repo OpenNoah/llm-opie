@@ -75,7 +75,6 @@ void DMSIntersectPoint::AddChild(DMSPoint *point)
     point->AddToList(this);
 }
 
-// Vendor: a ray that is parallel to an axis has no points here.
 bool DMSIntersectPoint::Test_PointOnLine(tag_CDMSPOINT p, Tag_CDMSLine line)
 {
     if (line.type == 1 || line.type == 3) {
@@ -86,9 +85,11 @@ bool DMSIntersectPoint::Test_PointOnLine(tag_CDMSPOINT p, Tag_CDMSLine line)
         return false;
     }
     if (line.type == 2) {
-        if ((line.x2 - line.x1) * (p.x - line.x1) > -1e-7 && (line.y2 - line.y1) * (p.y - line.y1) > -1e-7)
+        if ((line.x2 - line.x1) * (p.x - line.x1) > -1e-7 && (line.y2 - line.y1) * (p.y - line.y1) > -1e-7) {
             return true;
-        return false;
+        } else {
+            return false;
+        }
     }
     return !(fabs(line.c + (p.x * line.a + p.y * line.b)) > 1e-7);
 }

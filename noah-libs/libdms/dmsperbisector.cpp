@@ -13,27 +13,66 @@
 #include "dmsperbisector.h"
 #include "dmspoint.h"
 
-DMSPerBisector::DMSPerBisector(QCanvas *canvas)
-    : DMSLine(canvas)
+void DMSPerBisector::load(QDataStream &s)
 {
-    setPen(QPen(s_colorTwoLine, 2, SolidLine));
-    m_80 = 0;
-    m_480 = 0;
-    m_484 = 0;
-    m_488 = 0;
-    m_492 = 0;
-    m_368 = new DMSPoint(0);
-    m_368->setDmsHide(false);
-    m_372 = new DMSPoint(0);
-    m_372->setDmsHide(false);
-}
-
-DMSPerBisector::~DMSPerBisector()
-{
-    if (m_368)
-        delete m_368;
-    if (m_372)
-        delete m_372;
+    int version;
+    s >> version;
+    if (version > 0) {
+        s >> m_492;
+        int id = 0;
+        if (m_492 == 1) {
+            s >> id;
+            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
+            if (!item) {
+                bLoadSuccess = false;
+                qWarning("load DMSPerBisector Point!!!");
+                return;
+            }
+            m_480 = (DMSPoint *)item;
+            m_480->AddToRel(this);
+            s >> id;
+            item = m_pDMSObjectList->find(id);
+            if (!item) {
+                bLoadSuccess = false;
+                qWarning("load DMSPerBisector Point!!!");
+                return;
+            }
+            m_484 = (DMSPoint *)item;
+            m_484->AddToRel(this);
+        } else if (m_492 == 2) {
+            s >> id;
+            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
+            if (!item) {
+                bLoadSuccess = false;
+                qWarning("load DMSPerBisector Point!!!");
+                return;
+            }
+            m_488 = (DMSLine *)item;
+            m_488->AddToRel(this);
+        }
+    }
+    DMSBaseAttribute::load(s);
+    ComputePoint();
+    setModified(true);
+    if (dmsShown())
+        QCanvasLine::show();
+    if (version == 1) {
+        if (!m_368 || !m_372) {
+            bLoadSuccess = false;
+            qWarning("load DMSVectorOP first Line !!!");
+            return;
+        }
+        m_368->setDmsID(DMSBaseAttribute::iAdjustID++);
+        m_372->setDmsID(DMSBaseAttribute::iAdjustID++);
+    } else if (version > 1) {
+        if (!m_368 || !m_372) {
+            bLoadSuccess = false;
+            qWarning("load DMSVectorOP first Line !!!");
+            return;
+        }
+        m_368->loadBaseAttr(s);
+        m_372->loadBaseAttr(s);
+    }
 }
 
 void DMSPerBisector::ComputePoint()
@@ -111,6 +150,21 @@ void DMSPerBisector::ComputePoint()
     m_372->setModified(false);
 }
 
+DMSPerBisector::DMSPerBisector(QCanvas *canvas)
+    : DMSLine(canvas)
+{
+    setPen(QPen(s_colorTwoLine, 2, SolidLine));
+    m_80 = 0;
+    m_480 = 0;
+    m_484 = 0;
+    m_488 = 0;
+    m_492 = 0;
+    m_368 = new DMSPoint(0);
+    m_368->setDmsHide(false);
+    m_372 = new DMSPoint(0);
+    m_372->setDmsHide(false);
+}
+
 void DMSPerBisector::save(QDataStream &s)
 {
     s << 2;             // version
@@ -126,66 +180,12 @@ void DMSPerBisector::save(QDataStream &s)
     m_372->saveBaseAttr(s);
 }
 
-void DMSPerBisector::load(QDataStream &s)
+DMSPerBisector::~DMSPerBisector()
 {
-    int version;
-    s >> version;
-    if (version > 0) {
-        s >> m_492;
-        int id = 0;
-        if (m_492 == 1) {
-            s >> id;
-            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
-            if (!item) {
-                bLoadSuccess = false;
-                qWarning("load DMSPerBisector Point!!!");
-                return;
-            }
-            m_480 = (DMSPoint *)item;
-            m_480->AddToRel(this);
-            s >> id;
-            item = m_pDMSObjectList->find(id);
-            if (!item) {
-                bLoadSuccess = false;
-                qWarning("load DMSPerBisector Point!!!");
-                return;
-            }
-            m_484 = (DMSPoint *)item;
-            m_484->AddToRel(this);
-        } else if (m_492 == 2) {
-            s >> id;
-            DMSBaseAttribute *item = m_pDMSObjectList->find(id);
-            if (!item) {
-                bLoadSuccess = false;
-                qWarning("load DMSPerBisector Point!!!");
-                return;
-            }
-            m_488 = (DMSLine *)item;
-            m_488->AddToRel(this);
-        }
-    }
-    DMSBaseAttribute::load(s);
-    ComputePoint();
-    setModified(true);
-    if (dmsShown())
-        QCanvasLine::show();
-    if (version == 1) {
-        if (!m_368 || !m_372) {
-            bLoadSuccess = false;
-            qWarning("load DMSVectorOP first Line !!!");
-            return;
-        }
-        m_368->setDmsID(DMSBaseAttribute::iAdjustID++);
-        m_372->setDmsID(DMSBaseAttribute::iAdjustID++);
-    } else if (version > 1) {
-        if (!m_368 || !m_372) {
-            bLoadSuccess = false;
-            qWarning("load DMSVectorOP first Line !!!");
-            return;
-        }
-        m_368->loadBaseAttr(s);
-        m_372->loadBaseAttr(s);
-    }
+    if (m_368)
+        delete m_368;
+    if (m_372)
+        delete m_372;
 }
 
 void DMSPerBisector::saveBaseAttr(QDataStream &s)

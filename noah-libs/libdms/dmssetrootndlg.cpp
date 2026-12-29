@@ -18,73 +18,14 @@
 #include "nmqdialog.h"
 #include "dmshostinit.h"
 
-void DMSSetRootNDlg::enterFuhaodelClicked()
+DMSSetRootNDlg::DMSSetRootNDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
+    : NMQDialog(parent, name, true)
 {
-    m_224->backspace();
-}
-
-void DMSSetRootNDlg::setRootN()
-{
-    bool ok;
-    int n = m_224->text().toInt(&ok);
-    if (!ok || n < 1) {
-        QMessageBox::warning(this, tr("警告"), tr("输入不正确,请输入正整数"));
-    } else if (n >= 10) {
-        QMessageBox::warning(this, tr("警告"), tr("开方次数太大"));
-    } else {
-        m_272 = n;
-        accept();
-    }
-}
-
-void DMSSetRootNDlg::enterFuhao9Clicked()
-{
-    m_224->insert("9");
-}
-
-void DMSSetRootNDlg::enterFuhao8Clicked()
-{
-    m_224->insert("8");
-}
-
-void DMSSetRootNDlg::enterFuhao7Clicked()
-{
-    m_224->insert("7");
-}
-
-void DMSSetRootNDlg::enterFuhao6Clicked()
-{
-    m_224->insert("6");
-}
-
-void DMSSetRootNDlg::enterFuhao5Clicked()
-{
-    m_224->insert("5");
-}
-
-void DMSSetRootNDlg::enterFuhao4Clicked()
-{
-    m_224->insert("4");
-}
-
-void DMSSetRootNDlg::enterFuhao3Clicked()
-{
-    m_224->insert("3");
-}
-
-void DMSSetRootNDlg::enterFuhao2Clicked()
-{
-    m_224->insert("2");
-}
-
-void DMSSetRootNDlg::enterFuhao1Clicked()
-{
-    m_224->insert("1");
-}
-
-void DMSSetRootNDlg::enterFuhao0Clicked()
-{
-    m_224->insert("0");
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("复数开N次方根:"));
+    setFont(QFont("times", 16, 50));
+    setFixedSize(180, 90);
+    iniUI();
 }
 
 void DMSSetRootNDlg::iniUI()
@@ -175,12 +116,71 @@ void DMSSetRootNDlg::iniUI()
     connect(m_216, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
-DMSSetRootNDlg::DMSSetRootNDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
-    : NMQDialog(parent, name, true)
+void DMSSetRootNDlg::enterFuhao0Clicked()
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("复数开N次方根:"));
-    setFont(QFont("times", 16, 50));
-    setFixedSize(180, 90);
-    iniUI();
+    m_224->insert("0");
+}
+
+void DMSSetRootNDlg::enterFuhao1Clicked()
+{
+    m_224->insert("1");
+}
+
+void DMSSetRootNDlg::enterFuhao2Clicked()
+{
+    m_224->insert("2");
+}
+
+void DMSSetRootNDlg::enterFuhao3Clicked()
+{
+    m_224->insert("3");
+}
+
+void DMSSetRootNDlg::enterFuhao4Clicked()
+{
+    m_224->insert("4");
+}
+
+void DMSSetRootNDlg::enterFuhao5Clicked()
+{
+    m_224->insert("5");
+}
+
+void DMSSetRootNDlg::enterFuhao6Clicked()
+{
+    m_224->insert("6");
+}
+
+void DMSSetRootNDlg::enterFuhao7Clicked()
+{
+    m_224->insert("7");
+}
+
+void DMSSetRootNDlg::enterFuhao8Clicked()
+{
+    m_224->insert("8");
+}
+
+void DMSSetRootNDlg::enterFuhao9Clicked()
+{
+    m_224->insert("9");
+}
+
+void DMSSetRootNDlg::setRootN()
+{
+    bool ok;
+    int n = m_224->text().toInt(&ok);
+    if (!ok || n < 1) {
+        QMessageBox::warning(this, tr("警告"), tr("输入不正确,请输入正整数"));
+    } else if (n >= 10) {
+        QMessageBox::warning(this, tr("警告"), tr("开方次数太大"));
+    } else {
+        m_272 = n;
+        accept();
+    }
+}
+
+void DMSSetRootNDlg::enterFuhaodelClicked()
+{
+    m_224->backspace();
 }

@@ -19,72 +19,63 @@
 #include "qpeapplication.h"
 #include "windowdecorationinterface.h"
 
-void DMSStatQuestiondlg::closeEvent(QCloseEvent *closeEvent2)
-{
-    closeEvent2->accept();
-}
+static QImage qembed_findImage_utility(const QString &name);
 
-void DMSStatQuestiondlg::initUI()
+QImage DMSStatQuestiondlg::GetButtonImage(WindowDecorationInterface::Button button, int state) const
 {
-    clearWFlags(WStyle_ContextHelp);
-    SetCustomButtons(3);
-    setFont(QFont("times", 14, 50));
-    qApp->installEventFilter(this);
-    m_272 = false;
-    m_212 = new QGridLayout(this, 1, 1, 0, 0, "MainLayout");
-    m_216 = new QMultiLineEdit(this);
-    m_216->setDefInputMethods(543, 2);
-    m_212->addWidget(m_216, 0, 0);
-    m_216->setReadOnly(false);
-}
-
-DMSStatQuestiondlg::DMSStatQuestiondlg(QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true)
-{
-    initUI();
-}
-
-void DMSStatQuestiondlg::Refresh()
-{
-    m_216->setText("");
-}
-
-void DMSStatQuestiondlg::FileSave()
-{
-    if (m_216->text() != "") {
-        m_220.m_36 = 32;
-        m_220.m_40 = QTextCodec::codecForName("GBK")->fromUnicode(m_216->text());
-    }
-    accept();
-}
-
-QString DMSStatQuestiondlg::GetButtonTip(WindowDecorationInterface::Button button)
-{
-    QString str;
+    bool clicked = (state & 1) && (state & 2);
+    int index = button - 4;
+    QString names[3] = { "help", "filenew", "filesave" };
     switch (button) {
     case WindowDecorationInterface::ExtraC:
-        str = tr("保存");
-        break;
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
     case WindowDecorationInterface::ExtraB:
-        str = tr("清空");
-        break;
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
     case WindowDecorationInterface::ExtraA:
-        str = tr("帮助");
-        break;
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
     default:
-        str = NMTitleButtonsInterface::GetButtonTip(button);
-        break;
+        if (clicked)
+            return qembed_findImage_utility(names[0] + "_clk");
+        return qembed_findImage_utility(names[0]);
     }
-    return str;
 }
 
-DMSStatQuestiondlg::~DMSStatQuestiondlg()
+void DMSStatQuestiondlg::ButtonClicked(WindowDecorationInterface::Button button)
 {
-    if (m_212)
-        delete m_212;
-    if (m_216)
-        delete m_216;
-    qApp->installEventFilter(this);
+    switch (button) {
+    case WindowDecorationInterface::ExtraB:
+        Refresh();
+        break;
+    case WindowDecorationInterface::ExtraC:
+        FileSave();
+        break;
+    case WindowDecorationInterface::ExtraA:
+        Help();
+        break;
+    default:
+        break;
+    }
+}
+
+bool DMSStatQuestiondlg::eventFilter(QObject *obj, QEvent *e)
+{
+    bool ok;
+    if ((e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) && ((QKeyEvent *)e)->key() == Qt::Key_Help) {
+        ok = true;
+        if (!m_272) {
+            Help();
+            ok = true;
+        }
+    } else {
+        ok = QObject::eventFilter(obj, e);
+    }
+    return ok;
 }
 
 static QImage qembed_findImage_utility(const QString &name)
@@ -112,59 +103,70 @@ void DMSStatQuestiondlg::Help()
     m_272 = false;
 }
 
-bool DMSStatQuestiondlg::eventFilter(QObject *obj, QEvent *e)
+DMSStatQuestiondlg::~DMSStatQuestiondlg()
 {
-    bool ok;
-    if ((e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) && ((QKeyEvent *)e)->key() == Qt::Key_Help) {
-        ok = true;
-        if (!m_272) {
-            Help();
-            ok = true;
-        }
-    } else {
-        ok = QObject::eventFilter(obj, e);
-    }
-    return ok;
+    if (m_212)
+        delete m_212;
+    if (m_216)
+        delete m_216;
+    qApp->installEventFilter(this);
 }
 
-void DMSStatQuestiondlg::ButtonClicked(WindowDecorationInterface::Button button)
+QString DMSStatQuestiondlg::GetButtonTip(WindowDecorationInterface::Button button)
 {
+    QString str;
     switch (button) {
-    case WindowDecorationInterface::ExtraB:
-        Refresh();
-        break;
     case WindowDecorationInterface::ExtraC:
-        FileSave();
+        str = tr("保存");
+        break;
+    case WindowDecorationInterface::ExtraB:
+        str = tr("清空");
         break;
     case WindowDecorationInterface::ExtraA:
-        Help();
+        str = tr("帮助");
         break;
     default:
+        str = NMTitleButtonsInterface::GetButtonTip(button);
         break;
     }
+    return str;
 }
 
-QImage DMSStatQuestiondlg::GetButtonImage(WindowDecorationInterface::Button button, int state) const
+void DMSStatQuestiondlg::FileSave()
 {
-    bool clicked = (state & 1) && (state & 2);
-    int index = button - 4;
-    QString names[3] = { "help", "filenew", "filesave" };
-    switch (button) {
-    case WindowDecorationInterface::ExtraC:
-        if (clicked)
-            return qembed_findImage_utility(names[index] + "_clk");
-        return qembed_findImage_utility(names[index]);
-    case WindowDecorationInterface::ExtraB:
-        if (clicked)
-            return qembed_findImage_utility(names[index] + "_clk");
-        return qembed_findImage_utility(names[index]);
-    case WindowDecorationInterface::ExtraA:
-        if (clicked)
-            return qembed_findImage_utility(names[index] + "_clk");
-        return qembed_findImage_utility(names[index]);
-    default:
-        if (clicked)
-            return qembed_findImage_utility(names[0] + "_clk");
-        return qembed_findImage_utility(names[0]);
+    if (m_216->text() != "") {
+        m_220.m_36 = 32;
+        m_220.m_40 = QTextCodec::codecForName("GBK")->fromUnicode(m_216->text());
     }
+    accept();
+}
+
+void DMSStatQuestiondlg::Refresh()
+{
+    m_216->setText("");
+}
+
+DMSStatQuestiondlg::DMSStatQuestiondlg(QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true)
+{
+    initUI();
+}
+
+void DMSStatQuestiondlg::initUI()
+{
+    clearWFlags(WStyle_ContextHelp);
+    SetCustomButtons(3);
+    setFont(QFont("times", 14, 50));
+    qApp->installEventFilter(this);
+    m_272 = false;
+    m_212 = new QGridLayout(this, 1, 1, 0, 0, "MainLayout");
+    m_216 = new QMultiLineEdit(this);
+    m_216->setDefInputMethods(543, 2);
+    m_212->addWidget(m_216, 0, 0);
+    m_216->setReadOnly(false);
+}
+
+void DMSStatQuestiondlg::closeEvent(QCloseEvent *closeEvent2)
+{
+    closeEvent2->accept();
 }

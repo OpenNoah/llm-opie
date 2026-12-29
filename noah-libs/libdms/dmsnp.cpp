@@ -270,20 +270,22 @@ void DMSNP::load(QDataStream &s)
         s >> count;
         int i;
         for (i = 1; i < count; i++) {
-            if (!m_368.at(i)) {
+            if (m_368.at(i)) {
+                m_368.at(i)->loadBaseAttr(s);
+            } else {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
-            m_368.at(i)->loadBaseAttr(s);
         }
         for (i = 0; i < count; i++) {
-            if (!m_432.at(i)) {
+            if (m_432.at(i)) {
+                m_432.at(i)->loadBaseAttr(s);
+            } else {
                 bLoadSuccess = false;
                 qWarning("load DMSVectorOP first Line !!!");
                 return;
             }
-            m_432.at(i)->loadBaseAttr(s);
         }
     }
 }

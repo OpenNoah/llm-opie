@@ -18,41 +18,6 @@
 
 #include "dmshostinit.h"
 
-int DMSParameterPoint::rtti() const
-{
-    return 0x303;
-}
-
-DMSParameterPoint::DMSParameterPoint(QCanvas *canvas)
-    : DMSPoint(canvas)
-{
-    m_512 = "";
-    m_516 = "";
-    m_488 = "";
-    m_496 = "";
-    m_492 = "";
-    m_500 = "";
-    m_532 = false;
-    m_533 = false;
-    m_524 = new DMSText(canvas);
-    m_528 = new DMSText(canvas);
-    m_524->setDmsHide(true);
-    m_528->setDmsHide(true);
-    m_524->setText("");
-    m_528->setText("");
-    m_520 = true;
-    m_521 = true;
-    m_444 = 0;
-}
-
-DMSParameterPoint::~DMSParameterPoint()
-{
-    if (m_524)
-        delete m_524;
-    if (m_528)
-        delete m_528;
-}
-
 void DMSParameterPoint::ComputePoint()
 {
 #ifdef __mips__
@@ -176,6 +141,36 @@ void DMSParameterPoint::load(QDataStream &s)
     }
 }
 
+DMSParameterPoint::DMSParameterPoint(QCanvas *canvas)
+    : DMSPoint(canvas)
+{
+    m_512 = "";
+    m_516 = "";
+    m_488 = "";
+    m_496 = "";
+    m_492 = "";
+    m_500 = "";
+    m_532 = false;
+    m_533 = false;
+    m_524 = new DMSText(canvas);
+    m_528 = new DMSText(canvas);
+    m_524->setDmsHide(true);
+    m_528->setDmsHide(true);
+    m_524->setText("");
+    m_528->setText("");
+    m_520 = true;
+    m_521 = true;
+    m_444 = 0;
+}
+
+DMSParameterPoint::~DMSParameterPoint()
+{
+    if (m_524)
+        delete m_524;
+    if (m_528)
+        delete m_528;
+}
+
 void DMSParameterPoint::setChangeExpressX(QString text)
 {
     setParameterX(text);
@@ -269,8 +264,14 @@ void DMSParameterPoint::loadBaseAttr(QDataStream &s)
     }
 }
 
-void DMSParameterPoint::setDmsRelHide(bool)
+int DMSParameterPoint::rtti() const
 {
+    return 0x303;
+}
+
+bool DMSParameterPoint::getExpShow()
+{
+    return !m_520 || !m_521;
 }
 
 void DMSParameterPoint::setExpShow(bool on)
@@ -281,7 +282,6 @@ void DMSParameterPoint::setExpShow(bool on)
     m_524->setDmsHide(m_521);
 }
 
-bool DMSParameterPoint::getExpShow()
+void DMSParameterPoint::setDmsRelHide(bool)
 {
-    return !m_520 || !m_521;
 }

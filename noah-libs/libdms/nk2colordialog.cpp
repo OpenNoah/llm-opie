@@ -25,94 +25,6 @@ int p_ColorArray[30][3] = {
     { 0, 64, 128 }, { 0, 0, 128 }, { 64, 0, 128 }, { 128, 0, 128 }, { 128, 0, 64 }
 };
 
-void ColorPanelButton::setActive(bool ok)
-{
-    m_196 = ok;
-    if (m_196)
-        setFrameStyle(Panel | Sunken);
-    else
-        setFrameStyle(NoFrame);
-}
-
-void ColorPanelButton::enterEvent(QEvent *e)
-{
-    if (!m_196)
-        setFrameStyle(Panel | Sunken);
-}
-
-void ColorPanelButton::leaveEvent(QEvent *e)
-{
-    if (!m_196)
-        setFrameStyle(NoFrame);
-}
-
-void NK2ColorDialog::ButtonClicked(WindowDecorationInterface::Button button)
-{
-}
-
-void NK2ColorDialog::enterBtnClicked()
-{
-    accept();
-}
-
-QString NK2ColorDialog::GetButtonImageSrc(WindowDecorationInterface::Button button, int n) const
-{
-    return QString("");
-}
-
-void NK2ColorDialog::buttonSelected(const QColor &color, int n)
-{
-    m_168 = color;
-    colorSelected(m_168, n);
-    m_192->setBackgroundColor(color);
-}
-
-NK2ColorDialog::~NK2ColorDialog()
-{
-}
-
-void ColorPanelButton::mousePressEvent(QMouseEvent *e)
-{
-    QWidget::mousePressEvent(e);
-}
-
-void ColorPanelButton::mouseReleaseEvent(QMouseEvent *e)
-{
-    selected(m_188, m_200);
-}
-
-void ColorPanelButton::paintEvent(QPaintEvent *e)
-{
-    QFrame::paintEvent(e);
-    QPainter painter;
-    painter.begin((QPaintDevice *)this);
-    painter.fillRect(2, 2, 20, 20, QBrush(m_188));
-    painter.setPen(Qt::black);
-    painter.drawRect(2, 2, 20, 20);
-    painter.end();
-}
-
-ColorPanelButton::ColorPanelButton(const QColor &color, int n, QWidget *parent, const char *name)
-    : QFrame(parent, name)
-{
-    m_188 = color;
-    m_200 = n;
-    setFixedSize(24, 24);
-    setActive(false);
-}
-
-void NK2ColorDialog::addColor(const int *n, int n2, int n3)
-{
-    QColor color(n[0], n[1], n[2]);
-    ColorPanelButton *colorPanelButton = new ColorPanelButton(color, n2 * 6 + n3, m_176);
-    connect(colorPanelButton, SIGNAL(selected(const QColor&, int)), this, SLOT(buttonSelected(const QColor&, int)));
-    m_180->addWidget(colorPanelButton, n2, n3);
-}
-
-ColorPanelButton::~ColorPanelButton()
-{
-}
-
 NK2ColorDialog::NK2ColorDialog(const QColor &color, QWidget *parent, const char *name)
     : QDialog(parent, name, true)
 {
@@ -155,4 +67,92 @@ NK2ColorDialog::NK2ColorDialog(const QColor &color, QWidget *parent, const char 
     layout3->addLayout(layout);
     layout3->addLayout(layout2);
     layout3->addStretch();
+}
+
+void NK2ColorDialog::addColor(const int *n, int n2, int n3)
+{
+    QColor color(n[0], n[1], n[2]);
+    ColorPanelButton *colorPanelButton = new ColorPanelButton(color, n2 * 6 + n3, m_176);
+    connect(colorPanelButton, SIGNAL(selected(const QColor&, int)), this, SLOT(buttonSelected(const QColor&, int)));
+    m_180->addWidget(colorPanelButton, n2, n3);
+}
+
+ColorPanelButton::ColorPanelButton(const QColor &color, int n, QWidget *parent, const char *name)
+    : QFrame(parent, name)
+{
+    m_188 = color;
+    m_200 = n;
+    setFixedSize(24, 24);
+    setActive(false);
+}
+
+ColorPanelButton::~ColorPanelButton()
+{
+}
+
+void ColorPanelButton::paintEvent(QPaintEvent *e)
+{
+    QFrame::paintEvent(e);
+    QPainter painter;
+    painter.begin((QPaintDevice *)this);
+    painter.fillRect(2, 2, 20, 20, QBrush(m_188));
+    painter.setPen(Qt::black);
+    painter.drawRect(2, 2, 20, 20);
+    painter.end();
+}
+
+void ColorPanelButton::mouseReleaseEvent(QMouseEvent *e)
+{
+    selected(m_188, m_200);
+}
+
+void ColorPanelButton::mousePressEvent(QMouseEvent *e)
+{
+    QWidget::mousePressEvent(e);
+}
+
+NK2ColorDialog::~NK2ColorDialog()
+{
+}
+
+void NK2ColorDialog::buttonSelected(const QColor &color, int n)
+{
+    m_168 = color;
+    colorSelected(m_168, n);
+    m_192->setBackgroundColor(color);
+}
+
+QString NK2ColorDialog::GetButtonImageSrc(WindowDecorationInterface::Button button, int n) const
+{
+    return QString("");
+}
+
+void ColorPanelButton::setActive(bool ok)
+{
+    m_196 = ok;
+    if (m_196)
+        setFrameStyle(Panel | Sunken);
+    else
+        setFrameStyle(NoFrame);
+}
+
+void ColorPanelButton::enterEvent(QEvent *e)
+{
+    if (!m_196)
+        setFrameStyle(Panel | Sunken);
+}
+
+void ColorPanelButton::leaveEvent(QEvent *e)
+{
+    if (!m_196)
+        setFrameStyle(NoFrame);
+}
+
+void NK2ColorDialog::ButtonClicked(WindowDecorationInterface::Button button)
+{
+}
+
+void NK2ColorDialog::enterBtnClicked()
+{
+    accept();
 }

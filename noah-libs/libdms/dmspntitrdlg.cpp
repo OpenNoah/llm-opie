@@ -16,31 +16,14 @@
 #include "dmspoint.h"
 #include "nmqdialog.h"
 
-DMSPntItrDlg::~DMSPntItrDlg()
+void DMSPntItrDlg::setPoint(DMSPoint *point)
 {
-    qDebug("DMSPntItrDlg deleted.");
-}
-
-void DMSPntItrDlg::OnOK()
-{
-    if (m_228->text() == "" || m_232->text() == "") {
-        QMessageBox::warning(0, tr("注意"), tr("Xn,Yn初值都不能为空"));
-        return;
+    if (point) {
+        m_228->setText(QTextCodec::codecForName("GBK")->toUnicode(QString::number(ScreenXtoX(point->m_368), 'g').latin1()));
+        m_228->setEnabled(false);
+        m_232->setText(QTextCodec::codecForName("GBK")->toUnicode(QString::number(ScreenYtoY(point->m_376), 'g').latin1()));
+        m_232->setEnabled(false);
     }
-    if (m_224->text().toInt() != m_224->value()) {
-        QMessageBox::warning(0, tr("注意"), tr("迭代次数应在1～999之间!"));
-        return;
-    }
-    accept();
-}
-
-void DMSPntItrDlg::languageChange()
-{
-    setCaption(tr("点列设置"));
-    m_212->setText(tr("Xn初值:"));
-    m_216->setText(tr("Yn初值:"));
-    m_220->setText(tr("迭代次数:"));
-    m_236->setText(tr("确定"));
 }
 
 DMSPntItrDlg::DMSPntItrDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
@@ -81,12 +64,29 @@ DMSPntItrDlg::DMSPntItrDlg(QWidget *parent, const char *name, bool ok, WFlags wF
     connect(m_236, SIGNAL(clicked()), this, SLOT(OnOK()));
 }
 
-void DMSPntItrDlg::setPoint(DMSPoint *point)
+void DMSPntItrDlg::languageChange()
 {
-    if (point) {
-        m_228->setText(QTextCodec::codecForName("GBK")->toUnicode(QString::number(ScreenXtoX(point->m_368), 'g').latin1()));
-        m_228->setEnabled(false);
-        m_232->setText(QTextCodec::codecForName("GBK")->toUnicode(QString::number(ScreenYtoY(point->m_376), 'g').latin1()));
-        m_232->setEnabled(false);
+    setCaption(tr("点列设置"));
+    m_212->setText(tr("Xn初值:"));
+    m_216->setText(tr("Yn初值:"));
+    m_220->setText(tr("迭代次数:"));
+    m_236->setText(tr("确定"));
+}
+
+void DMSPntItrDlg::OnOK()
+{
+    if (m_228->text() == "" || m_232->text() == "") {
+        QMessageBox::warning(0, tr("注意"), tr("Xn,Yn初值都不能为空"));
+        return;
     }
+    if (m_224->text().toInt() != m_224->value()) {
+        QMessageBox::warning(0, tr("注意"), tr("迭代次数应在1～999之间!"));
+        return;
+    }
+    accept();
+}
+
+DMSPntItrDlg::~DMSPntItrDlg()
+{
+    qDebug("DMSPntItrDlg deleted.");
 }

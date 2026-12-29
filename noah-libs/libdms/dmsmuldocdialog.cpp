@@ -163,12 +163,12 @@ void DMSMulDocDialog::loadDoc(QMap<QString, QString> &map)
             m_240.insert(it.key(), it.data());
             m_216->insertItem(it.key(), m_244++);
         }
-        if (n > 1)
-            m_228->setEnabled(true);
     } else {
         m_240.insert("1", "");
         m_216->insertItem("1", m_244++);
     }
+    if (n > 1)
+        m_228->setEnabled(true);
     m_216->setCurrentItem(0);
     m_216->setSelected(0, true);
     m_212->setText(m_216->text(0));

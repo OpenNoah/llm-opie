@@ -18,6 +18,13 @@
 static QColor s_firstColor(0, 0, 255);
 static QColor s_lastColor(255, 128, 0);
 
+void DMSTracePixmap::initPixmap()
+{
+    setVisible(false);
+    setPoints(QPointArray());
+    m_60->repaintAxesAndGrid();
+}
+
 DMSTracePixmap::DMSTracePixmap(QCanvas *canvas)
     : QCanvasPolygon(canvas)
 {
@@ -26,19 +33,6 @@ DMSTracePixmap::DMSTracePixmap(QCanvas *canvas)
     m_72 = 0;
     m_76 = true;
     initColorTable();
-}
-
-DMSTracePixmap::~DMSTracePixmap()
-{
-    if (m_64)
-        delete [] m_64;
-}
-
-void DMSTracePixmap::initPixmap()
-{
-    setVisible(false);
-    setPoints(QPointArray());
-    m_60->repaintAxesAndGrid();
 }
 
 void DMSTracePixmap::initColorTable()
@@ -62,6 +56,19 @@ void DMSTracePixmap::initColorTable()
     }
 }
 
+DMSTracePixmap::~DMSTracePixmap()
+{
+    if (m_64)
+        delete [] m_64;
+}
+
+void DMSTracePixmap::drawShape(QPainter &p)
+{
+    p.setBrush(Qt::SolidPattern);
+    p.setBrush(Qt::green);
+    QCanvasPolygon::drawShape(p);
+}
+
 QColor DMSTracePixmap::getCurrentColor()
 {
     if (m_72 >= m_68) {
@@ -76,9 +83,9 @@ QColor DMSTracePixmap::getCurrentColor()
     return m_64[m_72--];
 }
 
-QPixmap *DMSTracePixmap::getPixmap()
+int DMSTracePixmap::hit(const QPoint &) const
 {
-    return getTracePainter();
+    return 0;
 }
 
 QPixmap *DMSTracePixmap::getTracePainter()
@@ -86,14 +93,7 @@ QPixmap *DMSTracePixmap::getTracePainter()
     return &m_60->m_504->m_60;
 }
 
-void DMSTracePixmap::drawShape(QPainter &p)
+QPixmap *DMSTracePixmap::getPixmap()
 {
-    p.setBrush(Qt::SolidPattern);
-    p.setBrush(Qt::green);
-    QCanvasPolygon::drawShape(p);
-}
-
-int DMSTracePixmap::hit(const QPoint &) const
-{
-    return 0;
+    return getTracePainter();
 }

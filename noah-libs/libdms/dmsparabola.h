@@ -92,7 +92,7 @@ public:
     // inline in the vendor's header, names ours
     void setPoint1(DMSPoint *point) { m_764 = point; point->AddToList(this); }
     void setPoint2(DMSPoint *point) { m_768 = point; point->AddToList(this); }
-    void setPoint3(DMSPoint *point) { m_772 = point; point->AddToList(this); }
+    void setPoint3(DMSPoint *point) { m_772 = point; point->AddToList(this); point->setModified(true); }
 
 public:
     DMSPoint *              m_764;

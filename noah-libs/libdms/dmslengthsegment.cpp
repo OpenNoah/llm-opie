@@ -16,27 +16,6 @@
 #include "dmsvariables.h"
 #include "dmshostinit.h"
 
-DMSLengthSegment::DMSLengthSegment(QCanvas *canvas)
-    : DMSLine(canvas)
-{
-    m_368 = 0;
-    m_480 = 0;
-    m_500 = "";
-    m_504 = 0;
-    m_516 = allotName(NamePoint);
-    m_496 = "";
-    m_492 = "";
-    DMSBaseAttribute::setDmsColor(s_colorLengthSegment);
-    DMSBaseAttribute::setDmsLineWidth(2);
-    m_372 = new DMSPoint(canvas);
-    m_372->AddToList(this);
-    m_372->setDmsHide(true);
-    m_372->setDmsNameStr(m_516);
-#ifndef __mips__
-    m_512 = false;      // the vendor leaves it unset
-#endif
-}
-
 DMSLengthSegment::~DMSLengthSegment()
 {
     if (m_368)
@@ -45,23 +24,41 @@ DMSLengthSegment::~DMSLengthSegment()
         delete m_372;
 }
 
-void DMSLengthSegment::setLengthStartPoint(DMSPoint *point)
+void DMSLengthSegment::load(QDataStream &s)
 {
-    m_368 = point;
-    m_368->AddToList(this);
-    m_368->ModifyItems();
-    setModified(true);
-}
-
-void DMSLengthSegment::setOnEndPoint(double x, double y)
-{
-    if (!m_372) {
-        m_372 = new DMSPoint(canvas());
-        m_372->AddToList(this);
-        m_372->setDmsHide(true);
-        m_372->setDmsNameStr(m_516);
+    int version;
+    s >> version;
+    if (version > 0) {
+        int id;
+        s >> id;
+        DMSBaseAttribute *item = m_pDMSObjectList->find(id);
+        if (!item) {
+            bLoadSuccess = false;
+            qWarning("load DMSLengthSegment On Point!!!");
+            return;
+        }
+        setStartPoint((DMSPoint *)item);
+        s >> m_504;
+        s >> m_488;
+        int value;
+        s >> value;
+        m_512 = (value == 1);
+        removeObjectName(m_516);
+        s >> m_516;
     }
-    m_372->setXY(x, y, true);
+    DMSBaseAttribute::load(s);
+    setlength(m_488);
+    ComputePoint();
+    if (dmsShown())
+        QCanvasLine::show();
+    if (version > 0) {
+        if (!m_372) {
+            bLoadSuccess = false;
+            qWarning("load DMSVectorOP first Line !!!");
+            return;
+        }
+        m_372->loadBaseAttr(s);
+    }
 }
 
 void DMSLengthSegment::setlength(QString length)
@@ -153,10 +150,59 @@ void DMSLengthSegment::ComputePoint()
     }
 }
 
-void DMSLengthSegment::setDmsRelHide(bool hide)
+void DMSLengthSegment::setOnEndPoint(double x, double y)
 {
-    if (m_372)
-        m_372->setDmsHide(hide);
+    if (!m_372) {
+        m_372 = new DMSPoint(canvas());
+        m_372->AddToList(this);
+        m_372->setDmsHide(true);
+        m_372->setDmsNameStr(m_516);
+    }
+    m_372->setXY(x, y, true);
+}
+
+void DMSLengthSegment::loadBaseAttr(QDataStream &s)
+{
+    int version;
+    s >> version;
+    if (version > 0) {
+        s >> m_504;
+        s >> m_492;
+        removeObjectName(m_516);
+        s >> m_516;
+    }
+    DMSLine::loadBaseAttr(s);
+    if (version > 0)
+        m_372->loadBaseAttr(s);
+}
+
+DMSLengthSegment::DMSLengthSegment(QCanvas *canvas)
+    : DMSLine(canvas)
+{
+    m_368 = 0;
+    m_480 = 0;
+    m_500 = "";
+    m_504 = 0;
+    m_516 = allotName(NamePoint);
+    m_496 = "";
+    m_492 = "";
+    DMSBaseAttribute::setDmsColor(s_colorLengthSegment);
+    DMSBaseAttribute::setDmsLineWidth(2);
+    m_372 = new DMSPoint(canvas);
+    m_372->AddToList(this);
+    m_372->setDmsHide(true);
+    m_372->setDmsNameStr(m_516);
+#ifndef __mips__
+    m_512 = false;      // the vendor leaves it unset
+#endif
+}
+
+void DMSLengthSegment::setLengthStartPoint(DMSPoint *point)
+{
+    m_368 = point;
+    m_368->AddToList(this);
+    m_368->ModifyItems();
+    setModified(true);
 }
 
 void DMSLengthSegment::draw(QPainter &p)
@@ -176,43 +222,6 @@ void DMSLengthSegment::save(QDataStream &s)
     m_372->saveBaseAttr(s);
 }
 
-void DMSLengthSegment::load(QDataStream &s)
-{
-    int version;
-    s >> version;
-    if (version > 0) {
-        int id;
-        s >> id;
-        DMSBaseAttribute *item = m_pDMSObjectList->find(id);
-        if (!item) {
-            bLoadSuccess = false;
-            qWarning("load DMSLengthSegment On Point!!!");
-            return;
-        }
-        setStartPoint((DMSPoint *)item);
-        s >> m_504;
-        s >> m_488;
-        int value;
-        s >> value;
-        m_512 = (value == 1);
-        removeObjectName(m_516);
-        s >> m_516;
-    }
-    DMSBaseAttribute::load(s);
-    setlength(m_488);
-    ComputePoint();
-    if (dmsShown())
-        QCanvasLine::show();
-    if (version > 0) {
-        if (!m_372) {
-            bLoadSuccess = false;
-            qWarning("load DMSVectorOP first Line !!!");
-            return;
-        }
-        m_372->loadBaseAttr(s);
-    }
-}
-
 void DMSLengthSegment::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -223,22 +232,13 @@ void DMSLengthSegment::saveBaseAttr(QDataStream &s)
     m_372->saveBaseAttr(s);
 }
 
-void DMSLengthSegment::loadBaseAttr(QDataStream &s)
-{
-    int version;
-    s >> version;
-    if (version > 0) {
-        s >> m_504;
-        s >> m_492;
-        removeObjectName(m_516);
-        s >> m_516;
-    }
-    DMSLine::loadBaseAttr(s);
-    if (version > 0)
-        m_372->loadBaseAttr(s);
-}
-
 int DMSLengthSegment::rtti() const
 {
     return 0x540;
+}
+
+void DMSLengthSegment::setDmsRelHide(bool hide)
+{
+    if (m_372)
+        m_372->setDmsHide(hide);
 }

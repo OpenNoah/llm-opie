@@ -20,30 +20,48 @@ int gScreenFlag;
 QString DMSPATH("");
 QString STATPATH("");
 
-// Screen size, origin of the drawing plane and directories of the two models.
-void onInitMain()
+MyNumberLineEdit::MyNumberLineEdit(QString str, QWidget *parent, const char *name)
+    : QLineEdit(str, parent, name)
 {
-    QWidget *desktop = QApplication::desktop();
-    if (desktop) {
-        gScreenWidth = desktop->width();
-        gScreenHeight = desktop->height();
-        if (gScreenWidth == 480) {
-            gScreenFlag = 1;
-            DmsSysX = 224;
-            DmsSysY = 121;
-        } else {
-            DmsSysX = 144;
-            DmsSysY = 105;
-            gScreenFlag = 0;
-        }
-    }
-    if (gScreenFlag == 1) {
-        DMSPATH = "/mnt/UsrDisk/学习/图形计算/数学画板";
-        STATPATH = "/mnt/UsrDisk/学习/统计/";
+}
+
+void MyNumberLineEdit::keyPressEvent(QKeyEvent *e)
+{
+    QString str = text();
+    if (e->key() == Qt::Key_0 || e->key() == Qt::Key_1 || e->key() == Qt::Key_2
+        || e->key() == Qt::Key_3 || e->key() == Qt::Key_4 || e->key() == Qt::Key_5
+        || e->key() == Qt::Key_6 || e->key() == Qt::Key_7 || e->key() == Qt::Key_8
+        || e->key() == Qt::Key_9) {
+        if (str.compare("0") == 0)
+            backspace();
+        QLineEdit::keyPressEvent(e);
+        setText(QString::number(text().toDouble(), 'g', 14));
+    } else if (e->key() == Qt::Key_Up || e->key() == Qt::Key_Down
+               || e->key() == Qt::Key_Left || e->key() == Qt::Key_Right) {
+        QLineEdit::keyPressEvent(e);
+    } else if (e->key() == Qt::Key_BackSpace) {
+        if ((int)str.length() > 1)
+            QLineEdit::keyPressEvent(e);
+        else
+            setText("");
+    } else if (e->key() == Qt::Key_Period) {
+        if (str.find(".") == -1)
+            QLineEdit::keyPressEvent(e);
+    } else if (e->key() == Qt::Key_Minus) {
+        double d = str.toDouble();
+        setText(QString::number(d, 'g', 14));
     } else {
-        DMSPATH = "/mnt/UsrDisk/数学/图形计算/数学画板";
-        STATPATH = "/mnt/UsrDisk/数学/统计";
+        QWidget::keyPressEvent(e);
     }
+}
+
+MyNumberLineEdit::MyNumberLineEdit(QWidget *parent, const char *name)
+    : QLineEdit(parent, name)
+{
+}
+
+MyNumberLineEdit::~MyNumberLineEdit()
+{
 }
 
 // Makes the directory and its parents, all under /mnt/UsrDisk.
@@ -82,46 +100,28 @@ int createUsrDiskDir(QString path)
     return ok;
 }
 
-MyNumberLineEdit::~MyNumberLineEdit()
+// Screen size, origin of the drawing plane and directories of the two models.
+void onInitMain()
 {
-}
-
-MyNumberLineEdit::MyNumberLineEdit(QWidget *parent, const char *name)
-    : QLineEdit(parent, name)
-{
-}
-
-MyNumberLineEdit::MyNumberLineEdit(QString str, QWidget *parent, const char *name)
-    : QLineEdit(str, parent, name)
-{
-}
-
-void MyNumberLineEdit::keyPressEvent(QKeyEvent *e)
-{
-    QString str = text();
-    if (e->key() == Qt::Key_0 || e->key() == Qt::Key_1 || e->key() == Qt::Key_2
-        || e->key() == Qt::Key_3 || e->key() == Qt::Key_4 || e->key() == Qt::Key_5
-        || e->key() == Qt::Key_6 || e->key() == Qt::Key_7 || e->key() == Qt::Key_8
-        || e->key() == Qt::Key_9) {
-        if (str.compare("0") == 0)
-            backspace();
-        QLineEdit::keyPressEvent(e);
-        setText(QString::number(text().toDouble(), 'g', 14));
-    } else if (e->key() == Qt::Key_Up || e->key() == Qt::Key_Down
-               || e->key() == Qt::Key_Left || e->key() == Qt::Key_Right) {
-        QLineEdit::keyPressEvent(e);
-    } else if (e->key() == Qt::Key_BackSpace) {
-        if ((int)str.length() > 1)
-            QLineEdit::keyPressEvent(e);
-        else
-            setText("");
-    } else if (e->key() == Qt::Key_Period) {
-        if (str.find(".") == -1)
-            QLineEdit::keyPressEvent(e);
-    } else if (e->key() == Qt::Key_Minus) {
-        double d = str.toDouble();
-        setText(QString::number(d, 'g', 14));
+    QWidget *desktop = QApplication::desktop();
+    if (desktop) {
+        gScreenWidth = desktop->width();
+        gScreenHeight = desktop->height();
+        if (gScreenWidth == 480) {
+            gScreenFlag = 1;
+            DmsSysX = 224;
+            DmsSysY = 121;
+        } else {
+            DmsSysX = 144;
+            DmsSysY = 105;
+            gScreenFlag = 0;
+        }
+    }
+    if (gScreenFlag == 1) {
+        DMSPATH = "/mnt/UsrDisk/学习/图形计算/数学画板";
+        STATPATH = "/mnt/UsrDisk/学习/统计/";
     } else {
-        QWidget::keyPressEvent(e);
+        DMSPATH = "/mnt/UsrDisk/数学/图形计算/数学画板";
+        STATPATH = "/mnt/UsrDisk/数学/统计";
     }
 }

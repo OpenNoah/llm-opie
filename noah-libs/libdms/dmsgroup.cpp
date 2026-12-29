@@ -26,13 +26,6 @@
 
 int DMSGroup::IterateTimes = 3;
 
-DMSGroup::DMSGroup(QCanvas *canvas)
-    : DMSBaseAttribute(canvas), QCanvasLine(canvas)
-{
-    m_620 = "000";
-    m_624 = 0;
-}
-
 DMSGroup::~DMSGroup()
 {
     m_524.setAutoDelete(true);
@@ -93,21 +86,6 @@ void DMSGroup::load(QDataStream &s)
     m_624 = times;
     if (m_phandle)
         m_phandle->ShowIterateHandle(this);
-}
-
-void DMSGroup::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_624;
-    int n = m_460.count();
-    s << n;
-    for (int i = 0; i < n; i++)
-        s << m_460.at(i)->m_76;
-    n = m_588.count();
-    s << n;
-    for (int i = 0; i < n; i++)
-        s << *m_588.at(i);
-    DMSBaseAttribute::saveNoPic(s);
 }
 
 void DMSGroup::Iterate(int times)
@@ -299,6 +277,21 @@ DMSPoint *DMSGroup::LocatePoint(int index)
     return m_460.at(index);
 }
 
+void DMSGroup::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_624;
+    int n = m_460.count();
+    s << n;
+    for (int i = 0; i < n; i++)
+        s << m_460.at(i)->m_76;
+    n = m_588.count();
+    s << n;
+    for (int i = 0; i < n; i++)
+        s << *m_588.at(i);
+    DMSBaseAttribute::saveNoPic(s);
+}
+
 void DMSGroup::compute()
 {
     setModified(false);
@@ -427,6 +420,13 @@ void DMSGroup::ChangeMap(int index)
     m_620 = *m_588.at(index);
 }
 
+DMSGroup::DMSGroup(QCanvas *canvas)
+    : DMSBaseAttribute(canvas), QCanvasLine(canvas)
+{
+    m_620 = "000";
+    m_624 = 0;
+}
+
 int DMSGroup::AddToGroup(DMSBaseAttribute *item)
 {
     m_460.append((DMSPoint *)item);
@@ -447,12 +447,12 @@ void DMSGroup::setModified(bool on)
     DMSBaseAttribute::setModified(on);
 }
 
-int DMSGroup::LocatePoint(int, double)
-{
-    return 0;
-}
-
 bool DMSGroup::getModified()
 {
     return m_44;
+}
+
+int DMSGroup::LocatePoint(int, double)
+{
+    return 0;
 }

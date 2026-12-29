@@ -21,71 +21,16 @@
 #include "dmsmovebtndlg.h"
 #include "nmqdialog.h"
 
-void DMSMoveBtnDlg::setMoveSpeed(int n)
+DMSMoveBtnDlg::~DMSMoveBtnDlg()
 {
-    if ((uint)n > 2)
-        n = 1;
-    m_220->setCurrentItem(n);
 }
 
-unsigned int DMSMoveBtnDlg::getMoveSpeed()
+DMSMoveBtnDlg::DMSMoveBtnDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
+    : NMQDialog(parent, name, ok, wFlags)
 {
-    int n = m_220->currentItem();
-    if (n < 0 || n > 2)
-        n = 1;
-    return n;
-}
-
-void DMSMoveBtnDlg::MoveLeft()
-{
-    int n = m_216->currentItem();
-    if (n < 0)
-        return;
-    m_256.append(m_224.at(n));
-    m_212->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(m_224.at(n)->m_124)).latin1()));
-    m_224.remove(n);
-    m_216->removeItem(n);
-    m_212->setCurrentItem(m_256.count() - 1);
-}
-
-void DMSMoveBtnDlg::MoveRight()
-{
-    int n = m_212->currentItem();
-    if (n < 0)
-        return;
-    m_224.append(m_256.at(n));
-    m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(m_256.at(n)->m_124)).latin1()));
-    m_256.remove(n);
-    m_212->removeItem(n);
-    m_216->setCurrentItem(m_224.count() - 1);
-}
-
-void DMSMoveBtnDlg::addSelect(int id)
-{
-    DMSBaseAttribute *attr = 0;
-    int i;
-    for (i = 0; (uint)i < m_256.count(); i++) {
-        attr = m_256.at(i);
-        if (m_256.at(i)->m_76 == id) {
-            attr = m_256.at(i);
-            break;
-        }
-    }
-    if (attr) {
-        m_224.append(attr);
-        m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(attr->m_124)).latin1()));
-        m_256.remove(attr);
-        m_212->removeItem(i);
-        m_216->setCurrentItem(m_224.count() - 1);
-    }
-}
-
-void DMSMoveBtnDlg::clickEnterBtn()
-{
-    if (m_224.count() == 0)
-        QMessageBox::warning(0, QObject::tr("提示"), QObject::tr("没有选择运动对象!"));
-    else
-        accept();
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("选择运动点"));
+    initUI();
 }
 
 void DMSMoveBtnDlg::initUI()
@@ -159,14 +104,69 @@ void DMSMoveBtnDlg::initUI()
     layout->addSpacing(10);
 }
 
-DMSMoveBtnDlg::DMSMoveBtnDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
-    : NMQDialog(parent, name, ok, wFlags)
+void DMSMoveBtnDlg::clickEnterBtn()
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("选择运动点"));
-    initUI();
+    if (m_224.count() == 0)
+        QMessageBox::warning(0, QObject::tr("提示"), QObject::tr("没有选择运动对象!"));
+    else
+        accept();
 }
 
-DMSMoveBtnDlg::~DMSMoveBtnDlg()
+void DMSMoveBtnDlg::addSelect(int id)
 {
+    DMSBaseAttribute *attr = 0;
+    int i;
+    for (i = 0; (uint)i < m_256.count(); i++) {
+        attr = m_256.at(i);
+        if (m_256.at(i)->m_76 == id) {
+            attr = m_256.at(i);
+            break;
+        }
+    }
+    if (attr) {
+        m_224.append(attr);
+        m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(attr->m_124)).latin1()));
+        m_256.remove(attr);
+        m_212->removeItem(i);
+        m_216->setCurrentItem(m_224.count() - 1);
+    }
+}
+
+void DMSMoveBtnDlg::MoveRight()
+{
+    int n = m_212->currentItem();
+    if (n < 0)
+        return;
+    m_224.append(m_256.at(n));
+    m_216->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(m_256.at(n)->m_124)).latin1()));
+    m_256.remove(n);
+    m_212->removeItem(n);
+    m_216->setCurrentItem(m_224.count() - 1);
+}
+
+void DMSMoveBtnDlg::MoveLeft()
+{
+    int n = m_216->currentItem();
+    if (n < 0)
+        return;
+    m_256.append(m_224.at(n));
+    m_212->insertItem(QTextCodec::codecForName("GBK")->toUnicode(("点" + QString(m_224.at(n)->m_124)).latin1()));
+    m_224.remove(n);
+    m_216->removeItem(n);
+    m_212->setCurrentItem(m_256.count() - 1);
+}
+
+unsigned int DMSMoveBtnDlg::getMoveSpeed()
+{
+    int n = m_220->currentItem();
+    if (n < 0 || n > 2)
+        n = 1;
+    return n;
+}
+
+void DMSMoveBtnDlg::setMoveSpeed(int n)
+{
+    if ((uint)n > 2)
+        n = 1;
+    m_220->setCurrentItem(n);
 }

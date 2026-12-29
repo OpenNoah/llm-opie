@@ -13,22 +13,6 @@
 
 #include "dmshostinit.h"
 
-DMSPerpendicularLine::DMSPerpendicularLine(QCanvas *canvas)
-    : DMSTwoLine(canvas)
-{
-    m_479 = false;
-    m_478 = false;
-    if (!m_372) {
-        m_372 = new DMSPoint(canvas);
-        m_372->setDmsHide(false);
-        m_372->setXY(0, 0, true);
-    }
-}
-
-DMSPerpendicularLine::~DMSPerpendicularLine()
-{
-}
-
 // The second point of the line is the foot, or, for a point on the line itself, the corner of a
 // triangle over a part of the line.
 void DMSPerpendicularLine::ComputePoint()
@@ -95,6 +79,22 @@ void DMSPerpendicularLine::ComputePoint()
     } else if (foot) {
         free(foot);
     }
+}
+
+DMSPerpendicularLine::DMSPerpendicularLine(QCanvas *canvas)
+    : DMSTwoLine(canvas)
+{
+    m_479 = false;
+    m_478 = false;
+    if (!m_372) {
+        m_372 = new DMSPoint(canvas);
+        m_372->setDmsHide(false);
+        m_372->setXY(0, 0, true);
+    }
+}
+
+DMSPerpendicularLine::~DMSPerpendicularLine()
+{
 }
 
 void DMSPerpendicularLine::save(QDataStream &s)

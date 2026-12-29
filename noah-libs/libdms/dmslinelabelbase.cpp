@@ -13,23 +13,6 @@
 
 #include "dmshostinit.h"
 
-DMSLineLabelBase::DMSLineLabelBase(QCanvas *canvas)
-    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
-{
-    m_356 = 0;
-    m_352 = 0;
-    m_384 = 0;
-}
-
-DMSLineLabelBase::~DMSLineLabelBase()
-{
-    if (m_352) {
-        for (int i = 0; i < m_384; i++)
-            delete m_352[i];
-        delete [] m_352;
-    }
-}
-
 void DMSLineLabelBase::compute()
 {
     if (!m_356->dmsExist()) {
@@ -59,6 +42,23 @@ void DMSLineLabelBase::compute()
     m_376 = dmsPix(m_356->m_416 + (m_356->m_432 - m_356->m_416) * 0.25);
     m_380 = dmsPix(m_356->m_424 + (m_356->m_440 - m_356->m_424) * 0.25);
     setModified(false);
+}
+
+DMSLineLabelBase::DMSLineLabelBase(QCanvas *canvas)
+    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
+{
+    m_356 = 0;
+    m_352 = 0;
+    m_384 = 0;
+}
+
+DMSLineLabelBase::~DMSLineLabelBase()
+{
+    if (m_352) {
+        for (int i = 0; i < m_384; i++)
+            delete m_352[i];
+        delete [] m_352;
+    }
 }
 
 void DMSLineLabelBase::load(QDataStream &s)
@@ -115,17 +115,17 @@ void DMSLineLabelBase::loadBaseAttr(QDataStream &s)
     DMSBaseAttribute::loadBaseAttr(s);
 }
 
-void DMSLineLabelBase::setDmsRelHide(bool on)
+int DMSLineLabelBase::getRTTI()
 {
-    for (int i = 0; i < m_384; i++)
-        m_352[i]->setVisible(on);
+    return rtti();
 }
 
 void DMSLineLabelBase::drawShape(QPainter &)
 {
 }
 
-int DMSLineLabelBase::getRTTI()
+void DMSLineLabelBase::setDmsRelHide(bool on)
 {
-    return rtti();
+    for (int i = 0; i < m_384; i++)
+        m_352[i]->setVisible(on);
 }

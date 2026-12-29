@@ -17,18 +17,42 @@
 #include "myqtable.h"
 #include "nmqdialog.h"
 
-QWidget*DMSNumTableItem::createEditor() const
+DMSStatPutinSettingDlg::DMSStatPutinSettingDlg(QWidget *parent, const char *name, bool modal, WFlags f)
+    : NMQDialog(parent, name, true, f, true)
 {
-    return MyQTableItem::createEditor();
+    m_210 = 0;
+    initUI();
 }
 
-DMSNumTableItem::~DMSNumTableItem()
+void DMSStatPutinSettingDlg::initUI()
+{
+    setFont(QFont("times", 14, 50));
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("导入选项"));
+    QBoxLayout *layout = new QVBoxLayout(this);
+    QVButtonGroup *group = new QVButtonGroup(this);
+    layout->addWidget(group);
+    connect(group, SIGNAL(clicked(int)), this, SLOT(groupClicked(int)));
+    QRadioButton *radioButton = new QRadioButton(group);
+    radioButton->setText(tr("从程序数据导入"));
+    radioButton->setChecked(true);
+    radioButton = new QRadioButton(group);
+    radioButton->setText(tr("从文件导入"));
+    QHBox *hBox = new QHBox(this);
+    layout->addWidget(hBox);
+    QPushButton *btn = new QPushButton(tr("确定"), hBox);
+    connect(btn, SIGNAL(clicked()), this, SLOT(accept()));
+    btn = new QPushButton(tr("取消"), hBox);
+    connect(btn, SIGNAL(clicked()), this, SLOT(reject()));
+}
+
+DMSStatPutinSettingDlg::~DMSStatPutinSettingDlg()
 {
 }
 
-DMSNumTableItem::DMSNumTableItem(MyQTable *qTable, MyQTableItem::EditType editType, const QString &str)
-    : MyQTableItem(qTable, editType, str)
+void DMSStatPutinSettingDlg::groupClicked(int n)
 {
+    m_210 = n;
 }
 
 DMSNumTableItem::DMSNumTableItem(MyQTable *qTable, MyQTableItem::EditType editType, const QString &str, const QPixmap &pixmap)
@@ -59,40 +83,16 @@ void DMSNumTableItem::paint(QPainter *painter, const QColorGroup &colorGroup, co
     painter->drawText(x + 2, 0, w - x - 4, h, wordWrap() ? (alignment() | WordBreak) : alignment(), text());
 }
 
-void DMSStatPutinSettingDlg::groupClicked(int n)
-{
-    m_210 = n;
-}
-
-DMSStatPutinSettingDlg::~DMSStatPutinSettingDlg()
+DMSNumTableItem::DMSNumTableItem(MyQTable *qTable, MyQTableItem::EditType editType, const QString &str)
+    : MyQTableItem(qTable, editType, str)
 {
 }
 
-void DMSStatPutinSettingDlg::initUI()
+DMSNumTableItem::~DMSNumTableItem()
 {
-    setFont(QFont("times", 14, 50));
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("导入选项"));
-    QBoxLayout *layout = new QVBoxLayout(this);
-    QVButtonGroup *group = new QVButtonGroup(this);
-    layout->addWidget(group);
-    connect(group, SIGNAL(clicked(int)), this, SLOT(groupClicked(int)));
-    QRadioButton *radioButton = new QRadioButton(group);
-    radioButton->setText(tr("从程序数据导入"));
-    radioButton->setChecked(true);
-    radioButton = new QRadioButton(group);
-    radioButton->setText(tr("从文件导入"));
-    QHBox *hBox = new QHBox(this);
-    layout->addWidget(hBox);
-    QPushButton *btn = new QPushButton(tr("确定"), hBox);
-    connect(btn, SIGNAL(clicked()), this, SLOT(accept()));
-    btn = new QPushButton(tr("取消"), hBox);
-    connect(btn, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
-DMSStatPutinSettingDlg::DMSStatPutinSettingDlg(QWidget *parent, const char *name, bool modal, WFlags f)
-    : NMQDialog(parent, name, true, f, true)
+QWidget*DMSNumTableItem::createEditor() const
 {
-    m_210 = 0;
-    initUI();
+    return MyQTableItem::createEditor();
 }

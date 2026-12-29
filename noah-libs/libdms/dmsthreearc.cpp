@@ -14,6 +14,12 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
+void DMSThreeArc::setArcName()
+{
+    QString name = "弧" + m_412->dmsName() + m_460->dmsName() + m_416->dmsName();
+    setDmsNameStr(name);
+}
+
 #ifndef __mips__
 // Three points on one line have no center: the vendor deletes it and then saves through the null pointer. Here a hidden
 // point takes its place in the file, and is skipped when the file is read again.
@@ -40,31 +46,6 @@ DMSThreeArc::DMSThreeArc(QCanvas *canvas)
     m_468 = (tag_CDMSPOINT *)malloc(m_464 * sizeof(tag_CDMSPOINT));
 }
 
-DMSThreeArc::~DMSThreeArc()
-{
-    if (m_468) {
-        free(m_468);
-        m_468 = 0;
-    }
-    hide();
-}
-
-void DMSThreeArc::setMiddlePoint(DMSPoint *point)
-{
-    m_460 = point;
-    point->AddToList(this);
-}
-
-DMSPoint *DMSThreeArc::getCenter()
-{
-    if (!m_408) {
-        m_408 = new DMSPoint(0);
-        m_408->AddToList(this);
-        m_408->setDmsHide(false);
-    }
-    return m_408;
-}
-
 void DMSThreeArc::getHandlePoint(QList<DMSPoint> &list)
 {
     getCenter();
@@ -74,21 +55,19 @@ void DMSThreeArc::getHandlePoint(QList<DMSPoint> &list)
     list.append(m_460);
 }
 
-void DMSThreeArc::draw(QPainter &p)
+void DMSThreeArc::save(QDataStream &s)
 {
-    DMSArc::draw(p);
-}
-
-void DMSThreeArc::drawShape(QPainter &p)
-{
-    p.setPen(dmsPen());
-    if (m_408) {
-        for (int i = 1; i < m_464; i++)
-            p.drawLine(dmsPix(m_468[i - 1].x), dmsPix(m_468[i - 1].y), dmsPix(m_468[i].x), dmsPix(m_468[i].y));
-    } else {            // three points on one line
-        p.drawLine(dmsPix(m_468[0].x), dmsPix(m_468[0].y), dmsPix(m_468[1].x), dmsPix(m_468[1].y));
-        p.drawLine(dmsPix(m_468[1].x), dmsPix(m_468[1].y), dmsPix(m_468[2].x), dmsPix(m_468[2].y));
-    }
+    s << 1;             // version
+    s << m_412->m_76;
+    s << m_416->m_76;
+    s << m_460->m_76;
+    DMSArc::save(s);
+#ifndef __mips__
+    if (!m_408)
+        saveNoCenter(canvas(), s);
+    else
+#endif
+    m_408->saveBaseAttr(s);
 }
 
 void DMSThreeArc::ComputePoint()
@@ -143,7 +122,7 @@ void DMSThreeArc::ComputePoint()
     tag_CDMSANGLEVALUE angle = TreePointAngle(q1, q2, q3);
     if (angle.angle <= M_PI) {
         m_368 = dmsInt(ArcToAngle(a2));
-        if (a2 < a1)
+        if (a1 > a2)
             m_372 = dmsInt(ArcToAngle(a1 - a2));
         else
             m_372 = dmsInt(ArcToAngle(a1 - a2 + 2 * M_PI));
@@ -201,25 +180,23 @@ void DMSThreeArc::setXYRadius()
     }
 }
 
-void DMSThreeArc::setXYCircle()
+DMSThreeArc::~DMSThreeArc()
 {
-    setXYRadius();
-    m_432 = m_440 * (2 * M_PI) * m_448 / 360;
+    if (m_468) {
+        free(m_468);
+        m_468 = 0;
+    }
+    hide();
 }
 
-void DMSThreeArc::save(QDataStream &s)
+DMSPoint *DMSThreeArc::getCenter()
 {
-    s << 1;             // version
-    s << m_412->m_76;
-    s << m_416->m_76;
-    s << m_460->m_76;
-    DMSArc::save(s);
-#ifndef __mips__
-    if (!m_408)
-        saveNoCenter(canvas(), s);
-    else
-#endif
-    m_408->saveBaseAttr(s);
+    if (!m_408) {
+        m_408 = new DMSPoint(0);
+        m_408->AddToList(this);
+        m_408->setDmsHide(false);
+    }
+    return m_408;
 }
 
 void DMSThreeArc::load(QDataStream &s)
@@ -272,6 +249,12 @@ void DMSThreeArc::load(QDataStream &s)
     }
 }
 
+void DMSThreeArc::setMiddlePoint(DMSPoint *point)
+{
+    m_460 = point;
+    point->AddToList(this);
+}
+
 void DMSThreeArc::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -299,8 +282,25 @@ void DMSThreeArc::loadBaseAttr(QDataStream &s)
         m_408->loadBaseAttr(s);
 }
 
-void DMSThreeArc::setArcName()
+void DMSThreeArc::draw(QPainter &p)
 {
-    QString name = "弧" + m_412->dmsName() + m_460->dmsName() + m_416->dmsName();
-    setDmsNameStr(name);
+    DMSArc::draw(p);
+}
+
+void DMSThreeArc::drawShape(QPainter &p)
+{
+    p.setPen(dmsPen());
+    if (m_408) {
+        for (int i = 1; i < m_464; i++)
+            p.drawLine(dmsPix(m_468[i - 1].x), dmsPix(m_468[i - 1].y), dmsPix(m_468[i].x), dmsPix(m_468[i].y));
+    } else {            // three points on one line
+        p.drawLine(dmsPix(m_468[0].x), dmsPix(m_468[0].y), dmsPix(m_468[1].x), dmsPix(m_468[1].y));
+        p.drawLine(dmsPix(m_468[1].x), dmsPix(m_468[1].y), dmsPix(m_468[2].x), dmsPix(m_468[2].y));
+    }
+}
+
+void DMSThreeArc::setXYCircle()
+{
+    setXYRadius();
+    m_432 = m_440 * (2 * M_PI) * m_448 / 360;
 }

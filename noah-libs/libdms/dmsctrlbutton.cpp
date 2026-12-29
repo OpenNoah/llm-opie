@@ -23,25 +23,6 @@
 QTimer *DMSCtrlButton::m_pTimer = 0;
 QList<DMSCtrlButton> DMSCtrlButton::m_ItemIdList;
 
-DMSCtrlButton::DMSCtrlButton(QCanvas *canvas)
-    : DMSBaseAttribute(canvas), QCanvasRectangle(canvas), m_364(0)
-{
-    m_ItemIdList.append(this);
-    m_364 = new DMSPanelPushbutton(m_pDMathView);
-    connect(m_364->m_156, SIGNAL(clicked()), this, SLOT(onClick()));
-    if (!m_pTimer) {
-        m_pTimer = new QTimer;
-        connect(m_pTimer, SIGNAL(timeout()), this, SLOT(cartoon()));
-    }
-    m_404 = 1;
-    m_400 = 0;
-    m_360 = false;
-    m_408.push_back(2);
-    m_408.push_back(4);
-    m_408.push_back(8);
-    m_408.push_back(5);
-}
-
 DMSCtrlButton::~DMSCtrlButton()
 {
     if (m_364) {
@@ -232,6 +213,25 @@ void DMSCtrlButton::save(QDataStream &s)
         s << m_368.at(i)->m_76;
     s << m_364->m_156->text();
     DMSBaseAttribute::saveNoPic(s);
+}
+
+DMSCtrlButton::DMSCtrlButton(QCanvas *canvas)
+    : DMSBaseAttribute(canvas), QCanvasRectangle(canvas), m_364(0)
+{
+    m_ItemIdList.append(this);
+    m_364 = new DMSPanelPushbutton(m_pDMathView);
+    connect(m_364->m_156, SIGNAL(clicked()), this, SLOT(onClick()));
+    if (!m_pTimer) {
+        m_pTimer = new QTimer;
+        connect(m_pTimer, SIGNAL(timeout()), this, SLOT(cartoon()));
+    }
+    m_404 = 1;
+    m_400 = 0;
+    m_360 = false;
+    m_408.push_back(2);
+    m_408.push_back(4);
+    m_408.push_back(8);
+    m_408.push_back(5);
 }
 
 void DMSCtrlButton::setSpeed(int speed)

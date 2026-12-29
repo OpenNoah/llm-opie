@@ -9,38 +9,6 @@
 #include "dmspoint.h"
 #include "dmshostinit.h"
 
-DMSDiameterCircle::DMSDiameterCircle(QCanvas *canvas)
-    : DMSCircle(canvas), m_448(0), m_452(0)
-{
-    setPen(QPen(Qt::black, 1, SolidLine));
-}
-
-DMSDiameterCircle::~DMSDiameterCircle()
-{
-    hide();
-}
-
-void DMSDiameterCircle::setFirstPoint(DMSPoint *point)
-{
-    m_448 = point;
-}
-
-void DMSDiameterCircle::setSecondPoint(DMSPoint *point)
-{
-    m_452 = point;
-    m_448->AddToList(this);
-    m_452->AddToList(this);
-    setModified(true);
-}
-
-void DMSDiameterCircle::getHandlePoint(QList<DMSPoint> &list)
-{
-    getCenter();
-    list.append(m_408);
-    list.append(m_448);
-    list.append(m_452);
-}
-
 void DMSDiameterCircle::ComputePoint()
 {
     if (m_448->dmsExist() && m_452->dmsExist())
@@ -91,6 +59,30 @@ void DMSDiameterCircle::ComputePoint()
     DMSCircle::ComputePoint();
 }
 
+void DMSDiameterCircle::setCircleName()
+{
+    bool shown = dmsNameShown();
+    QString name = "⊙" + m_448->dmsName() + m_452->dmsName();
+    setDmsNameStr(name);
+    setDmsHideName(shown);
+}
+
+void DMSDiameterCircle::getHandlePoint(QList<DMSPoint> &list)
+{
+    getCenter();
+    list.append(m_408);
+    list.append(m_448);
+    list.append(m_452);
+}
+
+void DMSDiameterCircle::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_448->m_76;
+    s << m_452->m_76;
+    DMSCircle::save(s);
+}
+
 void DMSDiameterCircle::setXYRadius()
 {
     double x1 HOST_ZERO, y1 HOST_ZERO, x2, y2;
@@ -115,12 +107,15 @@ void DMSDiameterCircle::setXYRadius()
     m_392 = circle.r;
 }
 
-void DMSDiameterCircle::save(QDataStream &s)
+DMSDiameterCircle::DMSDiameterCircle(QCanvas *canvas)
+    : DMSCircle(canvas), m_448(0), m_452(0)
 {
-    s << 1;             // version
-    s << m_448->m_76;
-    s << m_452->m_76;
-    DMSCircle::save(s);
+    setPen(QPen(Qt::black, 1, SolidLine));
+}
+
+DMSDiameterCircle::~DMSDiameterCircle()
+{
+    hide();
 }
 
 void DMSDiameterCircle::load(QDataStream &s)
@@ -149,6 +144,14 @@ void DMSDiameterCircle::load(QDataStream &s)
     DMSCircle::load(s);
 }
 
+void DMSDiameterCircle::setSecondPoint(DMSPoint *point)
+{
+    m_452 = point;
+    m_448->AddToList(this);
+    m_452->AddToList(this);
+    setModified(true);
+}
+
 void DMSDiameterCircle::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -162,10 +165,7 @@ void DMSDiameterCircle::loadBaseAttr(QDataStream &s)
     DMSCircle::loadBaseAttr(s);
 }
 
-void DMSDiameterCircle::setCircleName()
+void DMSDiameterCircle::setFirstPoint(DMSPoint *point)
 {
-    bool shown = dmsNameShown();
-    QString name = "⊙" + m_448->dmsName() + m_452->dmsName();
-    setDmsNameStr(name);
-    setDmsHideName(shown);
+    m_448 = point;
 }

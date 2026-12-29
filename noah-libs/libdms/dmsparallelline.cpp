@@ -22,10 +22,6 @@ DMSParallelLine::DMSParallelLine(QCanvas *canvas)
     m_372->setDmsHide(false);
 }
 
-DMSParallelLine::~DMSParallelLine()
-{
-}
-
 void DMSParallelLine::ComputePoint()
 {
     if (!m_480 || !m_484)
@@ -47,6 +43,10 @@ void DMSParallelLine::ComputePoint()
     double dx = m_480->m_372->m_368 - m_480->m_368->m_368;
     double dy = m_480->m_372->m_376 - m_480->m_368->m_376;
     m_372->setXY(p.x + dx, p.y + dy, true);
+}
+
+DMSParallelLine::~DMSParallelLine()
+{
 }
 
 void DMSParallelLine::save(QDataStream &s)

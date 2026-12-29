@@ -28,106 +28,6 @@ static const QString s_photo2[] = {
     "Σ", "Φ", "Ψ", "Ω", "∠", "△"
 };
 
-void CDInputDialog::SetCaption(const QString &str)
-{
-    setCaption(str);
-}
-
-void CDInputDialog::setIm(unsigned short im, unsigned short defIm)
-{
-    m_220->setDefInputMethods(im, defIm);
-}
-
-void CDInputDialog::SetLabel(const QString &str)
-{
-    m_216->setText(str);
-    int w = str.length() * 16;
-    m_216->setFixedSize(w, 24);
-    int h;
-    if (m_256 == 1)
-        h = 24;
-    else
-        h = 46;
-    if (w <= 0)
-        h = 140;
-    m_220->setFixedSize(316 - w, h);
-}
-
-void CDInputDialog::EnterBtnClicked()
-{
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-    accept();
-}
-
-void CDInputDialog::keyPressEvent(QKeyEvent *e)
-{
-    if (e->key() == Qt::Key_Enter)
-        EnterBtnClicked();
-}
-
-CDInputDialog::~CDInputDialog()
-{
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-    if (m_216) {
-        delete m_216;
-        m_216 = 0;
-    }
-    if (m_220) {
-        delete m_220;
-        m_220 = 0;
-    }
-    if (m_224) {
-        delete m_224;
-        m_224 = 0;
-    }
-    if (m_228) {
-        delete m_228;
-        m_228 = 0;
-    }
-    if (m_232) {
-        delete m_232;
-        m_232 = 0;
-    }
-    if (m_236) {
-        delete m_236;
-        m_236 = 0;
-    }
-    if (m_244) {
-        delete m_244;
-        m_244 = 0;
-    }
-    if (m_248) {
-        delete m_248;
-        m_248 = 0;
-    }
-    if (m_252) {
-        delete m_252;
-        m_252 = 0;
-    }
-    if (m_240) {
-        delete m_240;
-        m_240 = 0;
-    }
-}
-
-void CDInputDialog::SetPhoto2Clicked(int n)
-{
-    if (n == 0)
-        return;
-    m_220->insert(tr(s_photo2[n].latin1()));
-    m_220->setFocus();
-    m_228->setCurrentItem(0);
-}
-
-void CDInputDialog::SetPhoto1Clicked(int n)
-{
-    if (n == 0)
-        return;
-    m_220->insert(tr(s_photo1[n].latin1()));
-    m_220->setFocus();
-    m_224->setCurrentItem(0);
-}
-
 CDInputDialog::CDInputDialog(QString str2, int n2, QWidget *parent, const char *name, bool ok2, WFlags wFlags)
     : NMQDialog(parent, name, true, 0, true)
 {
@@ -205,4 +105,104 @@ CDInputDialog::CDInputDialog(QString str2, int n2, QWidget *parent, const char *
     connect(m_228, SIGNAL(activated (int)), this, SLOT(SetPhoto2Clicked(int)));
     connect(m_232, SIGNAL(clicked()), this, SLOT(EnterBtnClicked()));
     connect(m_236, SIGNAL(clicked()), this, SLOT(reject()));
+}
+
+void CDInputDialog::SetPhoto1Clicked(int n)
+{
+    if (n == 0)
+        return;
+    m_220->insert(tr(s_photo1[n].latin1()));
+    m_220->setFocus();
+    m_224->setCurrentItem(0);
+}
+
+void CDInputDialog::SetPhoto2Clicked(int n)
+{
+    if (n == 0)
+        return;
+    m_220->insert(tr(s_photo2[n].latin1()));
+    m_220->setFocus();
+    m_228->setCurrentItem(0);
+}
+
+CDInputDialog::~CDInputDialog()
+{
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+    if (m_216) {
+        delete m_216;
+        m_216 = 0;
+    }
+    if (m_220) {
+        delete m_220;
+        m_220 = 0;
+    }
+    if (m_224) {
+        delete m_224;
+        m_224 = 0;
+    }
+    if (m_228) {
+        delete m_228;
+        m_228 = 0;
+    }
+    if (m_232) {
+        delete m_232;
+        m_232 = 0;
+    }
+    if (m_236) {
+        delete m_236;
+        m_236 = 0;
+    }
+    if (m_244) {
+        delete m_244;
+        m_244 = 0;
+    }
+    if (m_248) {
+        delete m_248;
+        m_248 = 0;
+    }
+    if (m_252) {
+        delete m_252;
+        m_252 = 0;
+    }
+    if (m_240) {
+        delete m_240;
+        m_240 = 0;
+    }
+}
+
+void CDInputDialog::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Enter)
+        EnterBtnClicked();
+}
+
+void CDInputDialog::EnterBtnClicked()
+{
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+    accept();
+}
+
+void CDInputDialog::SetLabel(const QString &str)
+{
+    m_216->setText(str);
+    int w = str.length() * 16;
+    m_216->setFixedSize(w, 24);
+    int h;
+    if (m_256 == 1)
+        h = 24;
+    else
+        h = 46;
+    if (w <= 0)
+        h = 140;
+    m_220->setFixedSize(316 - w, h);
+}
+
+void CDInputDialog::setIm(unsigned short im, unsigned short defIm)
+{
+    m_220->setDefInputMethods(im, defIm);
+}
+
+void CDInputDialog::SetCaption(const QString &str)
+{
+    setCaption(str);
 }

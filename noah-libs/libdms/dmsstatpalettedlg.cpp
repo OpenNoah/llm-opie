@@ -20,42 +20,6 @@
 #include "nmqdialog.h"
 #include "dmshostinit.h"
 
-int DMSStatPalettedlg::getPhysicsX(double d)
-{
-    return dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
-}
-
-int DMSStatPalettedlg::getPhysicsY(double d)
-{
-    return dmsPix(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
-}
-
-void DMSStatPalettedlg::coordinateToPels(QPainter *painter, double x, double y)
-{
-    painter->setPen(QPen(Qt::black, 3));
-    painter->drawLine(HOST_NEAR(getPhysicsX(x)) + 2, m_216.m_16, HOST_NEAR(getPhysicsX(x)) + 2, HOST_NEAR(getPhysicsY(y)));
-}
-
-tag_StatPalette DMSStatPalettedlg::getSetPalette()
-{
-    return m_216;
-}
-
-void DMSStatPalettedlg::initUI()
-{
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("统计作图"));
-    setFont(QFont("times", 14, 50));
-    if (m_216.m_8 == 28)
-        m_212 = new QTextBrowser(this);
-}
-
-DMSStatPalettedlg::DMSStatPalettedlg(tag_StatPalette statPalette, QWidget *parent, const char *name)
-    : NMQDialog(parent, name, true), m_216(statPalette)
-{
-    initUI();
-}
-
 void DMSStatPalettedlg::paintEvent(QPaintEvent *)
 {
     m_216.m_4 = height();
@@ -379,4 +343,40 @@ DMSStatPalettedlg::~DMSStatPalettedlg()
 {
     if (m_216.m_8 == 28 && m_212)
         delete m_212;
+}
+
+DMSStatPalettedlg::DMSStatPalettedlg(tag_StatPalette statPalette, QWidget *parent, const char *name)
+    : NMQDialog(parent, name, true), m_216(statPalette)
+{
+    initUI();
+}
+
+void DMSStatPalettedlg::initUI()
+{
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("统计作图"));
+    setFont(QFont("times", 14, 50));
+    if (m_216.m_8 == 28)
+        m_212 = new QTextBrowser(this);
+}
+
+tag_StatPalette DMSStatPalettedlg::getSetPalette()
+{
+    return m_216;
+}
+
+void DMSStatPalettedlg::coordinateToPels(QPainter *painter, double x, double y)
+{
+    painter->setPen(QPen(Qt::black, 3));
+    painter->drawLine(HOST_NEAR(getPhysicsX(x)) + 2, m_216.m_16, HOST_NEAR(getPhysicsX(x)) + 2, HOST_NEAR(getPhysicsY(y)));
+}
+
+int DMSStatPalettedlg::getPhysicsX(double d)
+{
+    return dmsPix(m_216.m_12 + (m_216.m_0 - m_216.m_12 - 18) / m_216.m_32 * d);
+}
+
+int DMSStatPalettedlg::getPhysicsY(double d)
+{
+    return dmsPix(m_216.m_16 - (m_216.m_16 - 18) / m_216.m_40 * d);
 }

@@ -45,10 +45,10 @@ public:
     void Move(DMSArc *, const tag_CDMSPOINT &, DMSArc *);
     void Move(DMSFan *, const tag_CDMSPOINT &, DMSFan *);
     void Move(DMSRegion *, const tag_CDMSPOINT &, DMSRegion *);
-    int checkMoveable(DMSCircle *);
-    int checkMoveable(DMSArc *);
-    int checkMoveable(DMSFan *);
-    int checkMoveable(DMSRegion *);
+    bool checkMoveable(DMSCircle *);
+    bool checkMoveable(DMSArc *);
+    bool checkMoveable(DMSFan *);
+    bool checkMoveable(DMSRegion *);
     void Mirror(DMSCircle *, DMSPoint *, DMSCircle *);
     void Mirror(DMSArc *, DMSPoint *, DMSArc *);
     void Mirror(DMSFan *, DMSPoint *, DMSFan *);
@@ -97,7 +97,7 @@ public:
     void Scale(DMSFiveConic *, double, tag_CDMSPOINT *);
     void Scale(DMSFiveConic *, double, DMSPoint *, tag_CDMSPOINT *);
     void Move(DMSFiveConic *, const tag_CDMSPOINT &, tag_CDMSPOINT *);
-    int checkMoveable(DMSFiveConic *);
+    bool checkMoveable(DMSFiveConic *);
     void Mirror(DMSFiveConic *, DMSPoint *, tag_CDMSPOINT *);
     double Distance(QPoint, QPoint);
     bool checkMoveable(DMSEllipseThreePoint *);

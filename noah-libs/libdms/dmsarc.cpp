@@ -13,45 +13,6 @@
 #include "dmstracepixmap.h"
 #include "dmshostinit.h"
 
-DMSArc::DMSArc(QCanvas *canvas)
-    : QCanvasEllipse(canvas), DMSBaseAttribute(canvas), m_408(0), m_412(0), m_416(0)
-{
-    setVisible(false);
-    m_376 = 1;
-    m_457 = true;
-    m_392 = 0;
-    m_384 = 0;
-    m_432 = 0;
-    m_400 = 0;
-    m_368 = 0;
-    m_372 = 0;
-    m_440 = 0;
-    DMSBaseAttribute::setDmsColor(s_colorArc);
-    DMSBaseAttribute::setDmsLineWidth(1);
-    setDmsPen(QPen(s_colorArc, 1, SolidLine));
-    m_448 = 0;
-}
-
-DMSArc::~DMSArc()
-{
-    if (m_457) {
-        if (m_408) {
-            delete m_408;
-            m_408 = 0;
-        }
-    }
-}
-
-void DMSArc::ComputePoint()
-{
-    if (m_408) {
-        m_384 = m_408->m_368;
-        m_392 = m_408->m_376;
-    }
-    move(m_384, m_392);
-    setSize(dmsPix(m_400) * 2, dmsPix(m_400) * 2);
-}
-
 void DMSArc::compute()
 {
     ComputePoint();
@@ -88,6 +49,25 @@ void DMSArc::compute()
     setModified(false);
 }
 
+DMSArc::DMSArc(QCanvas *canvas)
+    : QCanvasEllipse(canvas), DMSBaseAttribute(canvas), m_408(0), m_412(0), m_416(0)
+{
+    setVisible(false);
+    m_376 = 1;
+    m_457 = true;
+    m_392 = 0;
+    m_384 = 0;
+    m_432 = 0;
+    m_400 = 0;
+    m_368 = 0;
+    m_372 = 0;
+    m_440 = 0;
+    DMSBaseAttribute::setDmsColor(s_colorArc);
+    DMSBaseAttribute::setDmsLineWidth(1);
+    setDmsPen(QPen(s_colorArc, 1, SolidLine));
+    m_448 = 0;
+}
+
 void DMSArc::draw(QPainter &p)
 {
     p.setPen(dmsPen());
@@ -118,6 +98,14 @@ void DMSArc::draw(QPainter &p)
     }
 }
 
+void DMSArc::setCenter(DMSPoint *point)
+{
+    m_408 = point;
+    point->AddToList(this);
+    m_384 = m_408->m_368;
+    m_392 = m_408->m_376;
+}
+
 void DMSArc::drawShape(QPainter &p)
 {
     if (!m_408)
@@ -127,15 +115,6 @@ void DMSArc::drawShape(QPainter &p)
     int w = width();
     int h = height();
     p.drawArc(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
-}
-
-// blinks red and yellow
-void DMSArc::AnimateFocus(int count, int interval)
-{
-    if (dmsBlinks() <= 0)
-        m_40 = dmsPen();
-    setDmsBlinks(count);
-    startTimer(interval);
 }
 
 void DMSArc::timerEvent(QTimerEvent *)
@@ -151,6 +130,25 @@ void DMSArc::timerEvent(QTimerEvent *)
     }
     if (canvas())
         canvas()->update();
+}
+
+// blinks red and yellow
+void DMSArc::AnimateFocus(int count, int interval)
+{
+    if (dmsBlinks() <= 0)
+        m_40 = dmsPen();
+    setDmsBlinks(count);
+    startTimer(interval);
+}
+
+DMSArc::~DMSArc()
+{
+    if (m_457) {
+        if (m_408) {
+            delete m_408;
+            m_408 = 0;
+        }
+    }
 }
 
 void DMSArc::getHandlePoint(QList<DMSPoint> &list)
@@ -170,12 +168,14 @@ DMSPoint *DMSArc::getCenter()
     return m_408;
 }
 
-void DMSArc::setCenter(DMSPoint *point)
+void DMSArc::ComputePoint()
 {
-    m_408 = point;
-    point->AddToList(this);
-    m_384 = m_408->m_368;
-    m_392 = m_408->m_376;
+    if (m_408) {
+        m_384 = m_408->m_368;
+        m_392 = m_408->m_376;
+    }
+    move(m_384, m_392);
+    setSize(dmsPix(m_400) * 2, dmsPix(m_400) * 2);
 }
 
 void DMSArc::setFirstPoint(DMSPoint *point)
@@ -235,33 +235,19 @@ void DMSArc::loadBaseAttr(QDataStream &s)
     DMSBaseAttribute::loadBaseAttr(s);
 }
 
-void DMSArc::setDmsRelHide(bool hide)
+void DMSArc::SwapFirstAndSecondPoints()
 {
-    if (m_408)
-        m_408->setDmsHide(hide);
+    DMSPoint *point = m_412;
+    m_412 = m_416;
+    m_416 = point;
 }
 
-void DMSArc::setXYArc()
-{
-}
-
-void DMSArc::setXYCircle()
+void DMSArc::setArc()
 {
 }
 
-void DMSArc::setXYRadius()
+void DMSArc::updateItem()
 {
-    m_440 = 0;
-}
-
-void DMSArc::setArcName()
-{
-}
-
-void DMSArc::setSecondPoint(double x, double y)
-{
-    if (m_416)
-        m_416->setXY(x, y, true);
 }
 
 void DMSArc::setFirstPoint(double x, double y)
@@ -270,17 +256,31 @@ void DMSArc::setFirstPoint(double x, double y)
         m_412->setXY(x, y, true);
 }
 
-void DMSArc::updateItem()
+void DMSArc::setSecondPoint(double x, double y)
+{
+    if (m_416)
+        m_416->setXY(x, y, true);
+}
+
+void DMSArc::setArcName()
 {
 }
 
-void DMSArc::setArc()
+void DMSArc::setXYRadius()
+{
+    m_440 = 0;
+}
+
+void DMSArc::setXYCircle()
 {
 }
 
-void DMSArc::SwapFirstAndSecondPoints()
+void DMSArc::setXYArc()
 {
-    DMSPoint *point = m_412;
-    m_412 = m_416;
-    m_416 = point;
+}
+
+void DMSArc::setDmsRelHide(bool hide)
+{
+    if (m_408)
+        m_408->setDmsHide(hide);
 }

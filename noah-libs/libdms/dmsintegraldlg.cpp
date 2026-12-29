@@ -25,239 +25,129 @@ QString precisionSArray111[3] = {
     QObject::tr("定积分"), QObject::tr("达布上和"), QObject::tr("达布下和")
 };
 
-void DMSIntegralDlg::InputMethord(int n)
+DMSIntegralDlg::DMSIntegralDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
+    : NMQDialog(parent, name, true)
 {
-    m_384 = n;
-}
-
-bool DMSIntegralDlg::eventFilter(QObject *obj, QEvent *e)
-{
-    if (e->type() == QEvent::MouseButtonRelease) {
-        if (!m_224->hasFocus()) {
-            if (!m_364->hasFocus()) {
-                if (!m_372->hasFocus()) {
-                    if (m_380->hasFocus())
-                        m_312 = m_380;
-                } else {
-                    m_312 = m_372;
-                }
-            } else {
-                m_312 = m_364;
-            }
-        } else {
-            m_312 = m_224;
-        }
-    }
-    return QObject::eventFilter(obj, e);
-}
-
-void DMSIntegralDlg::enterFuhaodelClicked()
-{
-    m_312->backspace();
-}
-
-void DMSIntegralDlg::enterBtnClicked()
-{
-    QString str(m_224->text());
-    QString str2("");
-    str = QTextCodec::codecForName("GBK")->fromUnicode(str);
-    int n = ReplaceVariables(m_308, QString(str), str2);
-    if (n != 0) {
-        n = TestFunction(m_308.latin1());
-        if (n == 0) {
-            QMessageBox::warning(0, tr("警告"), tr("表达式输入不合法。"));
-            return;
-        } else if (n == 3) {
-            QMessageBox::warning(0, tr("警告"), tr("表达式为空。"));
-            return;
-        } else if (n == 4) {
-            QMessageBox::warning(0, tr("警告"), tr("输入的数字不能超过100000!"));
-            return;
-        }
-    }
-    m_316 = QTextCodec::codecForName("GBK")->fromUnicode(m_364->text());
-    n = TestFunction(m_316.latin1());
-    if (n == 0) {
-        QMessageBox::warning(0, tr("警告"), tr("下限表达式输入不合法。"));
-        return;
-    } else if (n == 3) {
-        QMessageBox::warning(0, tr("警告"), tr("下限表达式为空。"));
-        return;
-    } else if (n == 4) {
-        QMessageBox::warning(0, tr("警告"), tr("下限输入的数字不能超过100000!"));
-        return;
-    }
-    m_320 = QTextCodec::codecForName("GBK")->fromUnicode(m_372->text());
-    n = TestFunction(m_320.latin1());
-    if (n == 0) {
-        QMessageBox::warning(0, tr("警告"), tr("上限表达式输入不合法。"));
-        return;
-    } else if (n == 3) {
-        QMessageBox::warning(0, tr("警告"), tr("上限表达式为空。"));
-        return;
-    } else if (n == 4) {
-        QMessageBox::warning(0, tr("警告"), tr("上限输入的数字不能超过100000!"));
-        return;
-    }
-    m_324 = QTextCodec::codecForName("GBK")->fromUnicode(m_380->text());
-    QString str3;
-    n = ReplaceVariables(str3, QString(m_324), str2);
-    if (n != 0) {
-        n = TestFunction(str3.latin1());
-        if (n == 0) {
-            QMessageBox::warning(0, tr("警告"), tr("段数输入不合法。"));
-            return;
-        } else if (n == 3) {
-            QMessageBox::warning(0, tr("警告"), tr("段数表达式为空。"));
-            return;
-        } else if (n == 4) {
-            QMessageBox::warning(0, tr("警告"), tr("段数输入的数字不能超过100000!"));
-            return;
-        }
-    }
-    m_308 = QTextCodec::codecForName("GBK")->fromUnicode(m_224->text());
-    accept();
-}
-
-void DMSIntegralDlg::enterFuhaorkClicked()
-{
-    m_312->insert(")");
-}
-
-void DMSIntegralDlg::enterFuhaolkClicked()
-{
-    m_312->insert("(");
-}
-
-void DMSIntegralDlg::enterFuhaocfClicked()
-{
-    m_312->insert("^");
-}
-
-void DMSIntegralDlg::enterFuhaodivClicked()
-{
-    m_312->insert("/");
-}
-
-void DMSIntegralDlg::enterFuhaomulClicked()
-{
-    m_312->insert("*");
-}
-
-void DMSIntegralDlg::enterFuhaodecClicked()
-{
-    m_312->insert("-");
-}
-
-void DMSIntegralDlg::enterFuhaoaddClicked()
-{
-    m_312->insert("+");
-}
-
-void DMSIntegralDlg::enterFuhaoxClicked()
-{
-    m_224->insert("x");
-}
-
-void DMSIntegralDlg::enterFuhaodotClicked()
-{
-    m_312->insert(".");
-}
-
-void DMSIntegralDlg::enterFuhao9Clicked()
-{
-    m_312->insert("9");
-}
-
-int DMSIntegralDlg::isInputSuitable()
-{
-    if (m_312 == m_224)
-        return 1;
-    QMessageBox::warning(this, tr("警告"), tr("输入不合法"));
-    return 0;
-}
-
-void DMSIntegralDlg::InputShuzhi(int)
-{
-    if (m_356->currentItem() == 0 || m_356->currentItem() == 1 || m_312 == m_380) {
-        m_312->insert(m_356->text(m_356->currentItem()));
-        m_312->setFocus();
+    clearWFlags(WStyle_ContextHelp);
+    setCaption(tr("函数需在区间内连续可积"));
+    setFont(QFont("times", 16, 50));
+    setFixedSize(gScreenWidth, gScreenHeight - 10);
+    m_308 = "";
+    qApp->installEventFilter(this);
+    iniUI();
+    m_384 = (int)precisionIArray111[0];
+    m_312 = m_224;
+    if (gScreenWidth == 320) {
+        showMaximized();
     } else {
-        if (!isInputSuitable())
-            return;
-        m_224->insert(m_356->text(m_356->currentItem()));
-        m_224->setFocus();
+        setFixedSize(320, 220);
+        move((gScreenWidth - 320) / 2, (gScreenHeight - 240) / 2);
     }
 }
 
-void DMSIntegralDlg::InputFunction(int n)
+void DMSIntegralDlg::iniUI()
 {
-    if (isInputSuitable() == 0)
-        return;
-    m_224->insert(sFunction[n]);
-    m_224->cursorLeft(false);
-    m_224->setFocus();
-}
-
-void DMSIntegralDlg::AddVar()
-{
-    m_356->insertItem("PI", 0);
-    m_356->insertItem("e", 1);
-    int n = variablelist.count();
-    for (int i = 2; i < n + 2; i++) {
-        DMSVariables *v = variablelist.at(i - 2);
-        m_356->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(v->m_376).latin1()), i);
-    }
-}
-
-DMSIntegralDlg::~DMSIntegralDlg()
-{
-    qApp->removeEventFilter(this);
-}
-
-void DMSIntegralDlg::enterFuhao8Clicked()
-{
-    m_312->insert("8");
-}
-
-void DMSIntegralDlg::enterFuhao7Clicked()
-{
-    m_312->insert("7");
-}
-
-void DMSIntegralDlg::enterFuhao6Clicked()
-{
-    m_312->insert("6");
-}
-
-void DMSIntegralDlg::enterFuhao5Clicked()
-{
-    m_312->insert("5");
-}
-
-void DMSIntegralDlg::enterFuhao4Clicked()
-{
-    m_312->insert("4");
-}
-
-void DMSIntegralDlg::enterFuhao3Clicked()
-{
-    m_312->insert("3");
-}
-
-void DMSIntegralDlg::enterFuhao2Clicked()
-{
-    m_312->insert("2");
-}
-
-void DMSIntegralDlg::enterFuhao1Clicked()
-{
-    m_312->insert("1");
-}
-
-void DMSIntegralDlg::enterFuhao0Clicked()
-{
-    m_312->insert("0");
+    InitFuhao();
+    QBoxLayout *layout = new QHBoxLayout();
+    layout->addSpacing(5);
+    layout->addWidget(m_352);
+    layout->addWidget(m_340);
+    layout->addWidget(m_224);
+    layout->addSpacing(5);
+    QBoxLayout *layout2 = new QHBoxLayout();
+    layout2->addSpacing(10);
+    layout2->addWidget(m_360);
+    layout2->addSpacing(5);
+    layout2->addWidget(m_364);
+    layout2->addSpacing(10);
+    layout2->addWidget(m_368);
+    layout2->addSpacing(5);
+    layout2->addWidget(m_372);
+    layout2->addSpacing(10);
+    layout2->addWidget(m_376);
+    layout2->addSpacing(5);
+    layout2->addWidget(m_380);
+    layout2->addStretch();
+    layout2->addSpacing(10);
+    QBoxLayout *layout3 = new QHBoxLayout();
+    layout3->addWidget(m_256);
+    layout3->addWidget(m_260);
+    layout3->addWidget(m_264);
+    layout3->addWidget(m_280);
+    layout3->addWidget(m_296);
+    QBoxLayout *layout4 = new QHBoxLayout();
+    layout4->addWidget(m_244);
+    layout4->addWidget(m_248);
+    layout4->addWidget(m_252);
+    layout4->addWidget(m_284);
+    layout4->addWidget(m_300);
+    QBoxLayout *layout5 = new QHBoxLayout();
+    layout5->addWidget(m_232);
+    layout5->addWidget(m_236);
+    layout5->addWidget(m_240);
+    layout5->addWidget(m_288);
+    layout5->addWidget(m_304);
+    QBoxLayout *layout6 = new QHBoxLayout();
+    layout6->addWidget(m_228);
+    layout6->addWidget(m_272);
+    layout6->addWidget(m_276);
+    layout6->addWidget(m_292);
+    layout6->addWidget(m_268);
+    QBoxLayout *layout7 = new QVBoxLayout();
+    layout7->addLayout(layout3);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout4);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout5);
+    layout7->addSpacing(5);
+    layout7->addLayout(layout6);
+    layout7->addStretch();
+    layout3 = new QHBoxLayout();
+    layout3->addWidget(m_336);
+    layout3->addSpacing(5);
+    layout3->addWidget(m_356);
+    layout3->addStretch();
+    layout4 = new QHBoxLayout();
+    layout4->addWidget(m_328);
+    layout4->addSpacing(5);
+    layout4->addWidget(m_332);
+    layout4->addStretch();
+    layout5 = new QHBoxLayout();
+    layout5->addWidget(m_344);
+    layout5->addSpacing(5);
+    layout5->addWidget(m_348);
+    layout5->addSpacing(5);
+    layout5->addStretch();
+    layout6 = new QVBoxLayout();
+    layout6->addLayout(layout3);
+    layout6->addSpacing(5);
+    layout6->addLayout(layout4);
+    layout6->addSpacing(5);
+    layout6->addLayout(layout5);
+    layout6->addStretch();
+    layout3 = new QHBoxLayout();
+    layout3->addSpacing(20);
+    layout3->addLayout(layout7);
+    layout3->addSpacing(50);
+    layout3->addLayout(layout6);
+    layout3->addSpacing(10);
+    layout4 = new QHBoxLayout();
+    layout4->addStretch();
+    layout4->addWidget(m_212);
+    layout4->addStretch();
+    layout4->addWidget(m_216);
+    layout4->addStretch();
+    layout5 = new QVBoxLayout(this);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout2);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout3);
+    layout5->addSpacing(5);
+    layout5->addLayout(layout4);
+    layout5->addSpacing(5);
+    layout5->addStretch();
 }
 
 void DMSIntegralDlg::InitFuhao()
@@ -372,127 +262,237 @@ void DMSIntegralDlg::InitFuhao()
     connect(m_216, SIGNAL(clicked()), this, SLOT(reject()));
 }
 
-void DMSIntegralDlg::iniUI()
+void DMSIntegralDlg::enterFuhao0Clicked()
 {
-    InitFuhao();
-    QBoxLayout *layout = new QHBoxLayout();
-    layout->addSpacing(5);
-    layout->addWidget(m_352);
-    layout->addWidget(m_340);
-    layout->addWidget(m_224);
-    layout->addSpacing(5);
-    QBoxLayout *layout2 = new QHBoxLayout();
-    layout2->addSpacing(10);
-    layout2->addWidget(m_360);
-    layout2->addSpacing(5);
-    layout2->addWidget(m_364);
-    layout2->addSpacing(10);
-    layout2->addWidget(m_368);
-    layout2->addSpacing(5);
-    layout2->addWidget(m_372);
-    layout2->addSpacing(10);
-    layout2->addWidget(m_376);
-    layout2->addSpacing(5);
-    layout2->addWidget(m_380);
-    layout2->addStretch();
-    layout2->addSpacing(10);
-    QBoxLayout *layout3 = new QHBoxLayout();
-    layout3->addWidget(m_256);
-    layout3->addWidget(m_260);
-    layout3->addWidget(m_264);
-    layout3->addWidget(m_280);
-    layout3->addWidget(m_296);
-    QBoxLayout *layout4 = new QHBoxLayout();
-    layout4->addWidget(m_244);
-    layout4->addWidget(m_248);
-    layout4->addWidget(m_252);
-    layout4->addWidget(m_284);
-    layout4->addWidget(m_300);
-    QBoxLayout *layout5 = new QHBoxLayout();
-    layout5->addWidget(m_232);
-    layout5->addWidget(m_236);
-    layout5->addWidget(m_240);
-    layout5->addWidget(m_288);
-    layout5->addWidget(m_304);
-    QBoxLayout *layout6 = new QHBoxLayout();
-    layout6->addWidget(m_228);
-    layout6->addWidget(m_272);
-    layout6->addWidget(m_276);
-    layout6->addWidget(m_292);
-    layout6->addWidget(m_268);
-    QBoxLayout *layout7 = new QVBoxLayout();
-    layout7->addLayout(layout3);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout4);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout5);
-    layout7->addSpacing(5);
-    layout7->addLayout(layout6);
-    layout7->addStretch();
-    layout3 = new QHBoxLayout();
-    layout3->addWidget(m_336);
-    layout3->addSpacing(5);
-    layout3->addWidget(m_356);
-    layout3->addStretch();
-    layout4 = new QHBoxLayout();
-    layout4->addWidget(m_328);
-    layout4->addSpacing(5);
-    layout4->addWidget(m_332);
-    layout4->addStretch();
-    layout5 = new QHBoxLayout();
-    layout5->addWidget(m_344);
-    layout5->addSpacing(5);
-    layout5->addWidget(m_348);
-    layout5->addSpacing(5);
-    layout5->addStretch();
-    layout6 = new QVBoxLayout();
-    layout6->addLayout(layout3);
-    layout6->addSpacing(5);
-    layout6->addLayout(layout4);
-    layout6->addSpacing(5);
-    layout6->addLayout(layout5);
-    layout6->addStretch();
-    layout3 = new QHBoxLayout();
-    layout3->addSpacing(20);
-    layout3->addLayout(layout7);
-    layout3->addSpacing(50);
-    layout3->addLayout(layout6);
-    layout3->addSpacing(10);
-    layout4 = new QHBoxLayout();
-    layout4->addStretch();
-    layout4->addWidget(m_212);
-    layout4->addStretch();
-    layout4->addWidget(m_216);
-    layout4->addStretch();
-    layout5 = new QVBoxLayout(this);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout2);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout3);
-    layout5->addSpacing(5);
-    layout5->addLayout(layout4);
-    layout5->addSpacing(5);
-    layout5->addStretch();
+    m_312->insert("0");
 }
 
-DMSIntegralDlg::DMSIntegralDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
-    : NMQDialog(parent, name, true)
+void DMSIntegralDlg::enterFuhao1Clicked()
 {
-    clearWFlags(WStyle_ContextHelp);
-    setCaption(tr("函数需在区间内连续可积"));
-    setFont(QFont("times", 16, 50));
-    setFixedSize(gScreenWidth, gScreenHeight - 10);
-    m_308 = "";
-    qApp->installEventFilter(this);
-    iniUI();
-    m_384 = (int)precisionIArray111[0];
-    m_312 = m_224;
-    if (gScreenWidth == 320) {
-        showMaximized();
-    } else {
-        setFixedSize(320, 220);
-        move((gScreenWidth - 320) / 2, (gScreenHeight - 240) / 2);
+    m_312->insert("1");
+}
+
+void DMSIntegralDlg::enterFuhao2Clicked()
+{
+    m_312->insert("2");
+}
+
+void DMSIntegralDlg::enterFuhao3Clicked()
+{
+    m_312->insert("3");
+}
+
+void DMSIntegralDlg::enterFuhao4Clicked()
+{
+    m_312->insert("4");
+}
+
+void DMSIntegralDlg::enterFuhao5Clicked()
+{
+    m_312->insert("5");
+}
+
+void DMSIntegralDlg::enterFuhao6Clicked()
+{
+    m_312->insert("6");
+}
+
+void DMSIntegralDlg::enterFuhao7Clicked()
+{
+    m_312->insert("7");
+}
+
+void DMSIntegralDlg::enterFuhao8Clicked()
+{
+    m_312->insert("8");
+}
+
+DMSIntegralDlg::~DMSIntegralDlg()
+{
+    qApp->removeEventFilter(this);
+}
+
+void DMSIntegralDlg::AddVar()
+{
+    m_356->insertItem("PI", 0);
+    m_356->insertItem("e", 1);
+    int n = variablelist.count();
+    for (int i = 2; i < n + 2; i++) {
+        DMSVariables *v = variablelist.at(i - 2);
+        m_356->insertItem(QTextCodec::codecForName("GBK")->toUnicode(QString(v->m_376).latin1()), i);
     }
+}
+
+void DMSIntegralDlg::InputFunction(int n)
+{
+    if (isInputSuitable() == 0)
+        return;
+    m_224->insert(sFunction[n]);
+    m_224->cursorLeft(false);
+    m_224->setFocus();
+}
+
+void DMSIntegralDlg::InputShuzhi(int)
+{
+    if (m_356->currentItem() == 0 || m_356->currentItem() == 1 || m_312 == m_380) {
+        m_312->insert(m_356->text(m_356->currentItem()));
+        m_312->setFocus();
+    } else {
+        if (!isInputSuitable())
+            return;
+        m_224->insert(m_356->text(m_356->currentItem()));
+        m_224->setFocus();
+    }
+}
+
+int DMSIntegralDlg::isInputSuitable()
+{
+    if (m_312 == m_224)
+        return 1;
+    QMessageBox::warning(this, tr("警告"), tr("输入不合法"));
+    return 0;
+}
+
+void DMSIntegralDlg::enterFuhao9Clicked()
+{
+    m_312->insert("9");
+}
+
+void DMSIntegralDlg::enterFuhaodotClicked()
+{
+    m_312->insert(".");
+}
+
+void DMSIntegralDlg::enterFuhaoxClicked()
+{
+    m_224->insert("x");
+}
+
+void DMSIntegralDlg::enterFuhaoaddClicked()
+{
+    m_312->insert("+");
+}
+
+void DMSIntegralDlg::enterFuhaodecClicked()
+{
+    m_312->insert("-");
+}
+
+void DMSIntegralDlg::enterFuhaomulClicked()
+{
+    m_312->insert("*");
+}
+
+void DMSIntegralDlg::enterFuhaodivClicked()
+{
+    m_312->insert("/");
+}
+
+void DMSIntegralDlg::enterFuhaocfClicked()
+{
+    m_312->insert("^");
+}
+
+void DMSIntegralDlg::enterFuhaolkClicked()
+{
+    m_312->insert("(");
+}
+
+void DMSIntegralDlg::enterFuhaorkClicked()
+{
+    m_312->insert(")");
+}
+
+void DMSIntegralDlg::enterBtnClicked()
+{
+    QString str(m_224->text());
+    QString str2("");
+    str = QTextCodec::codecForName("GBK")->fromUnicode(str);
+    int n = ReplaceVariables(m_308, QString(str), str2);
+    if (n != 0) {
+        n = TestFunction(m_308.latin1());
+        if (n == 0) {
+            QMessageBox::warning(0, tr("警告"), tr("表达式输入不合法。"));
+            return;
+        } else if (n == 3) {
+            QMessageBox::warning(0, tr("警告"), tr("表达式为空。"));
+            return;
+        } else if (n == 4) {
+            QMessageBox::warning(0, tr("警告"), tr("输入的数字不能超过100000!"));
+            return;
+        }
+    }
+    m_316 = QTextCodec::codecForName("GBK")->fromUnicode(m_364->text());
+    n = TestFunction(m_316.latin1());
+    if (n == 0) {
+        QMessageBox::warning(0, tr("警告"), tr("下限表达式输入不合法。"));
+        return;
+    } else if (n == 3) {
+        QMessageBox::warning(0, tr("警告"), tr("下限表达式为空。"));
+        return;
+    } else if (n == 4) {
+        QMessageBox::warning(0, tr("警告"), tr("下限输入的数字不能超过100000!"));
+        return;
+    }
+    m_320 = QTextCodec::codecForName("GBK")->fromUnicode(m_372->text());
+    n = TestFunction(m_320.latin1());
+    if (n == 0) {
+        QMessageBox::warning(0, tr("警告"), tr("上限表达式输入不合法。"));
+        return;
+    } else if (n == 3) {
+        QMessageBox::warning(0, tr("警告"), tr("上限表达式为空。"));
+        return;
+    } else if (n == 4) {
+        QMessageBox::warning(0, tr("警告"), tr("上限输入的数字不能超过100000!"));
+        return;
+    }
+    m_324 = QTextCodec::codecForName("GBK")->fromUnicode(m_380->text());
+    QString str3;
+    n = ReplaceVariables(str3, QString(m_324), str2);
+    if (n != 0) {
+        n = TestFunction(str3.latin1());
+        if (n == 0) {
+            QMessageBox::warning(0, tr("警告"), tr("段数输入不合法。"));
+            return;
+        } else if (n == 3) {
+            QMessageBox::warning(0, tr("警告"), tr("段数表达式为空。"));
+            return;
+        } else if (n == 4) {
+            QMessageBox::warning(0, tr("警告"), tr("段数输入的数字不能超过100000!"));
+            return;
+        }
+    }
+    m_308 = QTextCodec::codecForName("GBK")->fromUnicode(m_224->text());
+    accept();
+}
+
+void DMSIntegralDlg::enterFuhaodelClicked()
+{
+    m_312->backspace();
+}
+
+bool DMSIntegralDlg::eventFilter(QObject *obj, QEvent *e)
+{
+    if (e->type() == QEvent::MouseButtonRelease) {
+        if (!m_224->hasFocus()) {
+            if (!m_364->hasFocus()) {
+                if (!m_372->hasFocus()) {
+                    if (m_380->hasFocus())
+                        m_312 = m_380;
+                } else {
+                    m_312 = m_372;
+                }
+            } else {
+                m_312 = m_364;
+            }
+        } else {
+            m_312 = m_224;
+        }
+    }
+    return QObject::eventFilter(obj, e);
+}
+
+void DMSIntegralDlg::InputMethord(int n)
+{
+    m_384 = n;
 }

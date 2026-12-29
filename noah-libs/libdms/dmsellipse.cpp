@@ -23,137 +23,236 @@
 
 #include "dmshostinit.h"
 
-void DMSEllipse::loadBaseAttr(QDataStream &s)
+DMSEllipse::DMSEllipse(QCanvas *canvas)
+    : DMSConicBase(canvas)
 {
-    int version;
-    s >> version;
-    DMSBaseAttribute::loadBaseAttr(s);
+    m_360 = QPointArray(76);
+    m_368 = QPointArray(20);
+    m_376 = QPointArray(20);
+    m_384 = QPointArray(20);
+    m_392 = QPointArray(20);
+    m_400 = true;
+    setDmsBrush(QBrush(Qt::NoBrush));
+    DMSBaseAttribute::setDmsColor(s_colorEllipse);
+    DMSBaseAttribute::setDmsLineWidth(1);
 }
 
-void DMSEllipse::saveBaseAttr(QDataStream &s)
+DMSEllipseThreePoint::~DMSEllipseThreePoint()
 {
-    s << 1;             // version
-    DMSBaseAttribute::saveBaseAttr(s);
+    if (m_1880)
+        m_1880->RemovefromList(this);
+    if (m_1884)
+        m_1884->RemovefromList(this);
+    if (m_1888)
+        m_1888->RemovefromList(this);
 }
 
-void DMSEllipse::save(QDataStream &s)
+DMSEllipseFocusLenght::~DMSEllipseFocusLenght()
 {
-    s << 1;             // version
-    DMSConicBase::save(s);
+    if (m_1880)
+        m_1880->RemovefromList(this);
+    if (m_1884)
+        m_1884->RemovefromList(this);
 }
 
-// A point of the curve on the screen, (0, 0) if there is none with this number.
-tag_CDMSPOINT DMSEllipse::getPoint(int index)
+DMSEllipse::~DMSEllipse()
 {
-    tag_CDMSPOINT p;
-    if (m_400 && index < (int)m_360.size()) {
-        p.x = m_664[index].x;
-        p.y = m_664[index].y;
+    hide();
+}
+
+DMSEllipseThreePoint::DMSEllipseThreePoint(QCanvas *canvas)
+    : DMSEllipse(canvas)
+{
+    m_1880 = 0;
+    m_1884 = 0;
+    m_1888 = 0;
+}
+
+DMSEllipseFocusLenght::DMSEllipseFocusLenght(QCanvas *canvas)
+    : DMSEllipse(canvas)
+{
+    m_1880 = 0;
+    m_1884 = 0;
+    m_1888 = 0;
+    m_1896 = true;
+    m_1916 = false;
+    m_1908 = "";
+    m_1900 = "";
+    m_1912 = "";
+}
+
+void DMSEllipse::compute()
+{
+    ComputePoint();
+    computXXX();
+    double a[6];
+    tag_CDMSPOINT center HOST_ZERO;
+    double angle;
+    ConvertConicToStandardConic(m_356, a, &angle, &center);
+    if (dmsShown() && dmsNameShown() && dmsNameItem()) {
+        QCanvasItem *name = dmsNameItem();
+        name->setX(XtoScreenX(center.x));
+        name->setY(YtoScreenY(center.y));
+    }
+    if (dmsHideExp()) {
+        if (!dmsExist())
+            return;
+        switch (m_72) {
+        case 1:
+            setExpression(FormExpression1(conic()));
+            break;
+        case 0:
+            setExpression(FormExpression(conic().a));
+            break;
+        default:
+            setExpression(FormExpression(conic().a));
+            break;
+        }
+        setFormulaPos(dmsInt(XtoScreenX(center.x) + 16), dmsInt(YtoScreenY(center.y)));
+    }
+    setModified(false);
+}
+
+// The points of the curve from the control points of its four parts.
+void DMSEllipse::computXXX()
+{
+    if (m_400) {
+        tag_CDMSPOINT in[4], out[20];
+        int i;
+        in[0].x = m_408[0].x;
+        in[0].y = m_408[0].y;
+        in[1].x = m_408[1].x;
+        in[1].y = m_408[1].y;
+        in[2].x = m_408[2].x;
+        in[2].y = m_408[2].y;
+        in[3].x = m_408[3].x;
+        in[3].y = m_408[3].y;
+        myBezier(in, out, 0);
+        for (i = 0; i < 19; i++) {
+            m_664[i].x = out[i].x;
+            m_664[i].y = out[i].y;
+            m_368.setPoint(i, fround(out[i].x), fround(out[i].y));
+        }
+        m_368.setPoint(19, fround(out[19].x), fround(out[19].y));
+        in[0].x = m_408[4].x;
+        in[0].y = m_408[4].y;
+        in[1].x = m_408[5].x;
+        in[1].y = m_408[5].y;
+        in[2].x = m_408[6].x;
+        in[2].y = m_408[6].y;
+        in[3].x = m_408[7].x;
+        in[3].y = m_408[7].y;
+        myBezier(in, out, 0);
+        for (i = 0; i < 19; i++) {
+            m_664[37 - i].x = out[i].x;
+            m_664[37 - i].y = out[i].y;
+            m_376.setPoint(i, fround(out[i].x), fround(out[i].y));
+        }
+        m_376.setPoint(19, fround(out[19].x), fround(out[19].y));
+        in[0].x = m_408[12].x;
+        in[0].y = m_408[12].y;
+        in[1].x = m_408[13].x;
+        in[1].y = m_408[13].y;
+        in[2].x = m_408[14].x;
+        in[2].y = m_408[14].y;
+        in[3].x = m_408[15].x;
+        in[3].y = m_408[15].y;
+        myBezier(in, out, 0);
+        for (i = 0; i < 19; i++) {
+            m_664[38 + i].x = out[i].x;
+            m_664[38 + i].y = out[i].y;
+            m_392.setPoint(i, fround(out[i].x), fround(out[i].y));
+        }
+        m_392.setPoint(19, fround(out[19].x), fround(out[19].y));
+        in[0].x = m_408[8].x;
+        in[0].y = m_408[8].y;
+        in[1].x = m_408[9].x;
+        in[1].y = m_408[9].y;
+        in[2].x = m_408[10].x;
+        in[2].y = m_408[10].y;
+        in[3].x = m_408[11].x;
+        in[3].y = m_408[11].y;
+        myBezier(in, out, 0);
+        for (i = 0; i < 19; i++) {
+            m_664[75 - i].x = out[i].x;
+            m_664[75 - i].y = out[i].y;
+            m_384.setPoint(i, fround(out[i].x), fround(out[i].y));
+        }
+        m_384.setPoint(19, fround(out[19].x), fround(out[19].y));
+        for (i = 0; i < 76; i++)
+            m_360.setPoint(i, fround(m_664[i].x), fround(m_664[i].y));
+        DMSPolygon::RoundPointList(m_360);
+        setPoints(m_360);
     } else {
-        p.x = 0;
-        p.y = 0;
-    }
-    return p;
-}
-
-void DMSEllipse::drawEllipse()
-{
-    compute();
-    if (canvas())
-        canvas()->setAllChanged();
-}
-
-void DMSEllipse::load(QDataStream &s)
-{
-    int version;
-    s >> version;
-    DMSConicBase::load(s);
-    drawEllipse();
-}
-
-// 1 if the sum is longer than the distance of the foci
-int DMSEllipseFocusLenght::setLenght(double value)
-{
-    if (!m_1880 || !m_1884 || value <= 0) {
-        m_1888 = 0;
-        return 0;
-    }
-    float dy = m_1880->m_376 - m_1884->m_376;
-    float dx = m_1880->m_368 - m_1884->m_368;
-    if (sqrt((double)dx * dx + (double)dy * dy) < value * DmsZoom) {
-        m_1888 = value;
-        m_1884->setModified(true);
-        return 1;
-    }
-    return 0;
-}
-
-void DMSEllipseFocusLenght::loadBaseAttr(QDataStream &s)
-{
-    int version;
-    s >> version;
-    DMSEllipse::loadBaseAttr(s);
-}
-
-void DMSEllipseFocusLenght::saveBaseAttr(QDataStream &s)
-{
-    s << 1;             // version
-    DMSEllipse::saveBaseAttr(s);
-}
-
-void DMSEllipseThreePoint::loadBaseAttr(QDataStream &s)
-{
-    int version;
-    s >> version;
-    DMSEllipse::loadBaseAttr(s);
-}
-
-void DMSEllipseThreePoint::saveBaseAttr(QDataStream &s)
-{
-    s << 1;             // version
-    DMSEllipse::saveBaseAttr(s);
-}
-
-// The slope of the axis through both foci.
-double DMSEllipseFocusLenght::getEllipseAngle()
-{
-    int same = m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376;
-    if (same)
-        return 0;
-    double x1 = ScreenXtoX(m_1880->m_368);
-    double y1 = ScreenYtoY(m_1880->m_376);
-    double x2 = ScreenXtoX(m_1884->m_368);
-    double y2 = ScreenYtoY(m_1884->m_376);
-    return asin((y2 - y1) / sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2)));
-}
-
-// The slope of the axis through both foci.
-double DMSEllipseThreePoint::getEllipseAngle()
-{
-    int same = m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376;
-    if (same)
-        return 0;
-    double x1 = ScreenXtoX(m_1880->m_368);
-    double y1 = ScreenYtoY(m_1880->m_376);
-    double x2 = ScreenXtoX(m_1884->m_368);
-    double y2 = ScreenYtoY(m_1884->m_376);
-    return asin((y2 - y1) / sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2)));
-}
-
-void DMSEllipseThreePoint::ComputePoint()
-{
-    if (!m_1880 || !m_1884 || !m_1888) {
-        m_356->type = CONIC_EMPTY;
-        setExist(false);
-        m_400 = false;
+        for (int i = 0; i < 76; i++)
+            m_360.setPoint(i, 0, 0);
         return;
     }
-    if (!m_1880->dmsExist() || !m_1884->dmsExist() || !m_1888->dmsExist()) {
+}
+
+// The parameters: axes, centre and foci.
+QString DMSEllipse::FormExpression1(tag_CDMSCONIC c)
+{
+    QString exp;
+    char text[HOST_TEXT(200)];
+    tag_CDMSPOINT focus[2];
+    tag_CDMSPOINT center;
+    double ra, rb;
+    int form = 0;
+    GetEllipseParametersEquation(c, &ra, &rb, &center, focus, &form);
+    exp = QObject::tr("长半轴长:");
+    exp += PointSavePos(ra);
+    exp += QString(";");
+    exp += QObject::tr("短半轴长:");
+    exp += PointSavePos(rb);
+    exp += QString("\n");
+    exp += QObject::tr("中心点:");
+    sprintf(text, "(%s,%s)\n", PointSavePos(center.x).latin1(), PointSavePos(center.y).latin1());
+    exp += QString(text);
+    exp += QObject::tr("焦点:");
+    sprintf(text, "[(%s,%s),(%s,%s)]", PointSavePos(focus[0].x).latin1(), PointSavePos(focus[0].y).latin1(),
+            PointSavePos(focus[1].x).latin1(), PointSavePos(focus[1].y).latin1());
+    exp += QString(text);
+    return exp;
+}
+
+void DMSEllipseFocusLenght::ComputePoint()
+{
+    if (m_1896) {
+        if (m_1916) {
+            m_1888 = m_1900.toDouble();
+            if (m_1888 < 0) {
+                setExist(false);
+                return;
+            }
+        } else if (ReplaceVariables(m_1908, m_1900, m_1912)) {
+            int error;
+            m_1888 = FunctionValue(m_1908.latin1(), &error);
+            if (error == 0) {
+                setExist(true);
+                if (m_1888 < 0 || m_1888 > 400) {
+                    setExist(false);
+                    return;
+                }
+                m_1888 = m_1888;
+            } else if (error == 1 || error == 2) {
+                setExist(false);
+                return;
+            }
+        }
+    }
+    if (!m_1880 || !m_1884 || m_1888 <= 0) {
+        m_400 = false;
+        setExist(false);
+        m_356->type = CONIC_EMPTY;
+        return;
+    }
+    if (!m_1880->dmsExist() || !m_1884->dmsExist()) {
         setExist(false);
         return;
     }
     setExist(true);
-    tag_CDMSPOINT p1, p2, p3;
+    tag_CDMSPOINT p1, p2;
     p1.x = m_1880->m_368;
     p1.y = m_1880->m_376;
     p1.x = ScreenXtoX(p1.x);
@@ -162,13 +261,11 @@ void DMSEllipseThreePoint::ComputePoint()
     p2.y = m_1884->m_376;
     p2.x = ScreenXtoX(p2.x);
     p2.y = ScreenYtoY(p2.y);
-    p3.x = m_1888->m_368;
-    p3.y = m_1888->m_376;
-    p3.x = ScreenXtoX(p3.x);
-    p3.y = ScreenYtoY(p3.y);
     int ok = 0;
-    tag_CDMSCONIC c = Ellipse_3_points(p1, p2, p3, &ok);
+    tag_CDMSCONIC c = Matrix_of_ellipse(p1, p2, m_1888, &ok);
     if (ok == 1) {
+        if (c.type != CONIC_ELLIPSE)
+            return;
         tag_CDMSPOINTLIST list = GetPointOnConic(&c);
         memcpy(m_356, &c, sizeof(c));
         if (list.count == 16) {
@@ -185,147 +282,62 @@ void DMSEllipseThreePoint::ComputePoint()
     setExist(false);
 }
 
-void DMSEllipse::drawShape(QPainter &p)
+void DMSEllipseFocusLenght::load(QDataStream &s)
 {
-    if (m_356->type == CONIC_ELLIPSE || m_356->type == CONIC_CIRCLE) {
-        p.drawPolyline(m_368, 0, m_368.size());
-        p.drawPolyline(m_376, 0, m_376.size());
-        p.drawPolyline(m_384, 0, m_384.size());
-        p.drawPolyline(m_392, 0, m_392.size());
-    }
-}
-
-void DMSEllipse::draw(QPainter &p)
-{
-    p.setPen(dmsPen());
-    p.setBrush(dmsBrush());
-    drawShape(p);
-    if (dmsTrace() && m_pTracePixmap) {
-        QPainter painter;
-        painter.begin(m_pTracePixmap->getPixmap());
-        QPen pen(dmsPen());
-        pen.setColor(pen.color().light(150));
-        pen.setWidth(1);
-        painter.setPen(pen);
-        QBrush brush(dmsBrush());
-        if (dmsFillMode() == 2) {
-            painter.setRasterOp(Qt::XorROP);
-            brush.setColor(brush.color().light(150));
-            brush.setStyle(Qt::Dense3Pattern);
-        }
-        painter.setBrush(brush);
-        if (m_356->type == CONIC_ELLIPSE || m_356->type == CONIC_CIRCLE) {
-            painter.drawPolyline(m_368, 0, m_368.size());
-            painter.drawPolyline(m_376, 0, m_376.size());
-            painter.drawPolyline(m_384, 0, m_384.size());
-            painter.drawPolyline(m_392, 0, m_392.size());
-        }
-        painter.end();
-    }
-}
-
-void DMSEllipseThreePoint::load(QDataStream &s)
-{
-    int version, id;
+    int version;
     s >> version;
+    m_1896 = false;
     if (version > 0) {
+        int id;
         s >> id;
         DMSPoint *point = (DMSPoint *)m_pDMSObjectList->find(id);
         if (!point) {
             bLoadSuccess = false;
-            qWarning("load DMSEllipseThreePoint error!!!");
+            qWarning("load DMSEllipseFocusLenght error!!!");
             return;
         }
         m_1880 = point;
+        point->AddToList(this);
         s >> id;
         point = (DMSPoint *)m_pDMSObjectList->find(id);
         if (!point) {
             bLoadSuccess = false;
-            qWarning("load DMSEllipseThreePoint error!!!");
+            qWarning("load DMSEllipseFocusLenght error!!!");
             return;
         }
         m_1884 = point;
-        s >> id;
-        point = (DMSPoint *)m_pDMSObjectList->find(id);
-        if (!point) {
-            bLoadSuccess = false;
-            qWarning("load DMSEllipseThreePoint error!!!");
-            return;
-        }
-        m_1888 = point;
-        m_1880->AddToList(this);
-        m_1884->AddToList(this);
-        m_1888->AddToList(this);
-        point->setModified(true);
+        point->AddToList(this);
+        s >> m_1888;
+    }
+    if (version > 1) {
+        m_1896 = true;
+        QString text;
+        s >> text;
+        int on;
+        s >> on;
+        m_1916 = on == 1;
+        setLenght(text);
     }
     DMSEllipse::load(s);
 }
 
-void DMSEllipseThreePoint::save(QDataStream &s)
+int DMSEllipseFocusLenght::setLenght(QString text)
 {
-    s << 1;             // version
-    s << m_1880->m_76;
-    s << m_1884->m_76;
-    s << m_1888->m_76;
-    DMSEllipse::save(s);
-}
-
-bool DMSEllipseFocusLenght::isOnEllipse(QPoint &pos)
-{
-#ifndef __mips__
-    if (!m_1880 || !m_1884)     // vendor: reads address 0
-        return false;
-#endif
-    bool on = false;
-    if (m_1880 || m_1884) {
-        float d1 = sqrtf(pow(m_1880->x() - pos.x(), 2) + pow(m_1880->y() - pos.y(), 2));
-        float d2 = sqrtf(pow(m_1884->x() - pos.x(), 2) + pow(m_1884->y() - pos.y(), 2));
-        on = fabs((double)(d1 + d2) - m_1888 * DmsZoom) < 3;
+    setLenghtText(text);
+    setLenghtExpression(text);
+    if (!m_1916)
+        setLenghtExpression(m_1900.replace(QRegExp("-"), "-1*"));
+    QString exp = text;
+    for (int i = 0; i < (int)variablelist.count(); i++) {
+        DMSVariables *variable = variablelist.at(i);
+        QString name = variable->variableName();
+        if (exp.find(name) != -1) {
+            variable->AddToRel(this);
+            variable->setRelModified(true);
+        }
     }
-    return on;
-}
-
-bool DMSEllipseThreePoint::isOnEllipse(QPoint &pos)
-{
-#ifndef __mips__
-    if (!m_1880 || !m_1884 || !m_1888)  // vendor: reads address 0
-        return false;
-#endif
-    bool on = false;
-    if (m_1880 || m_1884) {
-        float d1 = sqrtf(pow(m_1880->x() - pos.x(), 2) + pow(m_1880->y() - pos.y(), 2));
-        float d2 = sqrtf(pow(m_1884->x() - pos.x(), 2) + pow(m_1884->y() - pos.y(), 2));
-        float d3 = sqrtf(pow(m_1880->x() - m_1888->x(), 2) + pow(m_1880->y() - m_1888->y(), 2));
-        float d4 = sqrtf(pow(m_1884->x() - m_1888->x(), 2) + pow(m_1884->y() - m_1888->y(), 2));
-        on = fabs((double)(d1 + d2) - (double)(d3 + d4)) < 3;
-    }
-    return on;
-}
-
-// blinks red and blue
-void DMSEllipse::timerEvent(QTimerEvent *)
-{
-    int count = dmsBlinks();
-    if (count & 1)
-        setDmsColor(Qt::red);
-    else
-        setDmsColor(Qt::blue);
-    count--;
-    setDmsBlinks(count);
-    if (count <= 0) {
-        killTimers();
-        setDmsPen(m_40);
-    }
-    if (canvas())
-        canvas()->update();
-}
-
-void DMSEllipse::AnimateFocus(int count, int interval)
-{
-    if (dmsBlinks() <= 0)
-        m_40 = dmsPen();
-    setDmsBlinks(count);
-    startTimer(interval);
+    setModified(true);
+    return 1;
 }
 
 // Standard form if the axes are parallel to those of the coordinates, else ax^2+bxy+cy^2+dx+ey+f=0. Changes p to the
@@ -405,62 +417,176 @@ QString DMSEllipse::FormExpression(double *p)
     return exp;
 }
 
-int DMSEllipseFocusLenght::setLenght(QString text)
+void DMSEllipse::AnimateFocus(int count, int interval)
 {
-    setLenghtText(text);
-    setLenghtExpression(text);
-    if (!m_1916)
-        setLenghtExpression(m_1900.replace(QRegExp("-"), "-1*"));
-    QString exp = text;
-    for (int i = 0; i < (int)variablelist.count(); i++) {
-        DMSVariables *variable = variablelist.at(i);
-        QString name = variable->variableName();
-        if (exp.find(name) != -1) {
-            variable->AddToRel(this);
-            variable->setRelModified(true);
-        }
-    }
-    setModified(true);
-    return 1;
+    if (dmsBlinks() <= 0)
+        m_40 = dmsPen();
+    setDmsBlinks(count);
+    startTimer(interval);
 }
 
-void DMSEllipseFocusLenght::load(QDataStream &s)
+void DMSEllipse::draw(QPainter &p)
 {
-    int version;
+    p.setPen(dmsPen());
+    p.setBrush(dmsBrush());
+    drawShape(p);
+    if (dmsTrace() && m_pTracePixmap) {
+        QPainter painter;
+        painter.begin(m_pTracePixmap->getPixmap());
+        QPen pen(dmsPen());
+        pen.setColor(pen.color().light(150));
+        pen.setWidth(1);
+        painter.setPen(pen);
+        QBrush brush(dmsBrush());
+        if (dmsFillMode() == 2) {
+            painter.setRasterOp(Qt::XorROP);
+            brush.setColor(brush.color().light(150));
+            brush.setStyle(Qt::Dense3Pattern);
+        }
+        painter.setBrush(brush);
+        if (m_356->type == CONIC_ELLIPSE || m_356->type == CONIC_CIRCLE) {
+            painter.drawPolyline(m_368, 0, m_368.size());
+            painter.drawPolyline(m_376, 0, m_376.size());
+            painter.drawPolyline(m_384, 0, m_384.size());
+            painter.drawPolyline(m_392, 0, m_392.size());
+        }
+        painter.end();
+    }
+}
+
+bool DMSEllipseThreePoint::isOnEllipse(QPoint &pos)
+{
+#ifndef __mips__
+    if (!m_1880 || !m_1884 || !m_1888)  // vendor: reads address 0
+        return false;
+#endif
+    bool on = false;
+    if (m_1880 || m_1884) {
+        float d1 = sqrtf(pow(m_1880->x() - pos.x(), 2) + pow(m_1880->y() - pos.y(), 2));
+        float d2 = sqrtf(pow(m_1884->x() - pos.x(), 2) + pow(m_1884->y() - pos.y(), 2));
+        float d3 = sqrtf(pow(m_1880->x() - m_1888->x(), 2) + pow(m_1880->y() - m_1888->y(), 2));
+        float d4 = sqrtf(pow(m_1884->x() - m_1888->x(), 2) + pow(m_1884->y() - m_1888->y(), 2));
+        on = fabs((double)(d1 + d2) - (double)(d3 + d4)) < 3;
+    }
+    return on;
+}
+
+bool DMSEllipseFocusLenght::isOnEllipse(QPoint &pos)
+{
+#ifndef __mips__
+    if (!m_1880 || !m_1884)     // vendor: reads address 0
+        return false;
+#endif
+    bool on = false;
+    if (m_1880 || m_1884) {
+        float d1 = sqrtf(pow(m_1880->x() - pos.x(), 2) + pow(m_1880->y() - pos.y(), 2));
+        float d2 = sqrtf(pow(m_1884->x() - pos.x(), 2) + pow(m_1884->y() - pos.y(), 2));
+        on = fabs((double)(d1 + d2) - m_1888 * DmsZoom) < 3;
+    }
+    return on;
+}
+
+void DMSEllipseThreePoint::load(QDataStream &s)
+{
+    int version, id;
     s >> version;
-    m_1896 = false;
     if (version > 0) {
-        int id;
         s >> id;
         DMSPoint *point = (DMSPoint *)m_pDMSObjectList->find(id);
         if (!point) {
             bLoadSuccess = false;
-            qWarning("load DMSEllipseFocusLenght error!!!");
+            qWarning("load DMSEllipseThreePoint error!!!");
             return;
         }
         m_1880 = point;
-        point->AddToList(this);
         s >> id;
         point = (DMSPoint *)m_pDMSObjectList->find(id);
         if (!point) {
             bLoadSuccess = false;
-            qWarning("load DMSEllipseFocusLenght error!!!");
+            qWarning("load DMSEllipseThreePoint error!!!");
             return;
         }
         m_1884 = point;
-        point->AddToList(this);
-        s >> m_1888;
-    }
-    if (version > 1) {
-        m_1896 = true;
-        QString text;
-        s >> text;
-        int on;
-        s >> on;
-        m_1916 = on == 1;
-        setLenght(text);
+        s >> id;
+        point = (DMSPoint *)m_pDMSObjectList->find(id);
+        if (!point) {
+            bLoadSuccess = false;
+            qWarning("load DMSEllipseThreePoint error!!!");
+            return;
+        }
+        m_1888 = point;
+        m_1880->AddToList(this);
+        m_1884->AddToList(this);
+        m_1888->AddToList(this);
+        point->setModified(true);
     }
     DMSEllipse::load(s);
+}
+
+void DMSEllipse::load(QDataStream &s)
+{
+    int version;
+    s >> version;
+    DMSConicBase::load(s);
+    drawEllipse();
+}
+
+void DMSEllipse::drawEllipse()
+{
+    compute();
+    if (canvas())
+        canvas()->setAllChanged();
+}
+
+// blinks red and blue
+void DMSEllipse::timerEvent(QTimerEvent *)
+{
+    int count = dmsBlinks();
+    if (count & 1)
+        setDmsColor(Qt::red);
+    else
+        setDmsColor(Qt::blue);
+    count--;
+    setDmsBlinks(count);
+    if (count <= 0) {
+        killTimers();
+        setDmsPen(m_40);
+    }
+    if (canvas())
+        canvas()->update();
+}
+
+void DMSEllipse::drawShape(QPainter &p)
+{
+    if (m_356->type == CONIC_ELLIPSE || m_356->type == CONIC_CIRCLE) {
+        p.drawPolyline(m_368, 0, m_368.size());
+        p.drawPolyline(m_376, 0, m_376.size());
+        p.drawPolyline(m_384, 0, m_384.size());
+        p.drawPolyline(m_392, 0, m_392.size());
+    }
+}
+
+// A point of the curve on the screen, (0, 0) if there is none with this number.
+tag_CDMSPOINT DMSEllipse::getPoint(int index)
+{
+    tag_CDMSPOINT p;
+    if (m_400 && index < (int)m_360.size()) {
+        p.x = m_664[index].x;
+        p.y = m_664[index].y;
+    } else {
+        p.x = 0;
+        p.y = 0;
+    }
+    return p;
+}
+
+void DMSEllipseThreePoint::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_1880->m_76;
+    s << m_1884->m_76;
+    s << m_1888->m_76;
+    DMSEllipse::save(s);
 }
 
 void DMSEllipseFocusLenght::save(QDataStream &s)
@@ -474,43 +600,20 @@ void DMSEllipseFocusLenght::save(QDataStream &s)
     DMSEllipse::save(s);
 }
 
-void DMSEllipseFocusLenght::ComputePoint()
+void DMSEllipseThreePoint::ComputePoint()
 {
-    if (m_1896) {
-        if (m_1916) {
-            m_1888 = m_1900.toDouble();
-            if (m_1888 < 0) {
-                setExist(false);
-                return;
-            }
-        } else if (ReplaceVariables(m_1908, m_1900, m_1912)) {
-            int error;
-            m_1888 = FunctionValue(m_1908.latin1(), &error);
-            if (error == 0) {
-                setExist(true);
-                if (m_1888 < 0 || m_1888 > 400) {
-                    setExist(false);
-                    return;
-                }
-                m_1888 = m_1888;
-            } else if (error == 1 || error == 2) {
-                setExist(false);
-                return;
-            }
-        }
-    }
-    if (!m_1880 || !m_1884 || m_1888 <= 0) {
-        m_400 = false;
-        setExist(false);
+    if (!m_1880 || !m_1884 || !m_1888) {
         m_356->type = CONIC_EMPTY;
+        setExist(false);
+        m_400 = false;
         return;
     }
-    if (!m_1880->dmsExist() || !m_1884->dmsExist()) {
+    if (!m_1880->dmsExist() || !m_1884->dmsExist() || !m_1888->dmsExist()) {
         setExist(false);
         return;
     }
     setExist(true);
-    tag_CDMSPOINT p1, p2;
+    tag_CDMSPOINT p1, p2, p3;
     p1.x = m_1880->m_368;
     p1.y = m_1880->m_376;
     p1.x = ScreenXtoX(p1.x);
@@ -519,11 +622,13 @@ void DMSEllipseFocusLenght::ComputePoint()
     p2.y = m_1884->m_376;
     p2.x = ScreenXtoX(p2.x);
     p2.y = ScreenYtoY(p2.y);
+    p3.x = m_1888->m_368;
+    p3.y = m_1888->m_376;
+    p3.x = ScreenXtoX(p3.x);
+    p3.y = ScreenYtoY(p3.y);
     int ok = 0;
-    tag_CDMSCONIC c = Matrix_of_ellipse(p1, p2, m_1888, &ok);
+    tag_CDMSCONIC c = Ellipse_3_points(p1, p2, p3, &ok);
     if (ok == 1) {
-        if (c.type != CONIC_ELLIPSE)
-            return;
         tag_CDMSPOINTLIST list = GetPointOnConic(&c);
         memcpy(m_356, &c, sizeof(c));
         if (list.count == 16) {
@@ -540,194 +645,90 @@ void DMSEllipseFocusLenght::ComputePoint()
     setExist(false);
 }
 
-// The parameters: axes, centre and foci.
-QString DMSEllipse::FormExpression1(tag_CDMSCONIC c)
+// The slope of the axis through both foci.
+double DMSEllipseThreePoint::getEllipseAngle()
 {
-    QString exp;
-    char text[HOST_TEXT(200)];
-    tag_CDMSPOINT focus[2];
-    tag_CDMSPOINT center;
-    double ra, rb;
-    int form = 0;
-    GetEllipseParametersEquation(c, &ra, &rb, &center, focus, &form);
-    exp = QObject::tr("长半轴长:");
-    exp += PointSavePos(ra);
-    exp += QString(";");
-    exp += QObject::tr("短半轴长:");
-    exp += PointSavePos(rb);
-    exp += QString("\n");
-    exp += QObject::tr("中心点:");
-    sprintf(text, "(%s,%s)\n", PointSavePos(center.x).latin1(), PointSavePos(center.y).latin1());
-    exp += QString(text);
-    exp += QObject::tr("焦点:");
-    sprintf(text, "[(%s,%s),(%s,%s)]", PointSavePos(focus[0].x).latin1(), PointSavePos(focus[0].y).latin1(),
-            PointSavePos(focus[1].x).latin1(), PointSavePos(focus[1].y).latin1());
-    exp += QString(text);
-    return exp;
+    int same = m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376;
+    if (same)
+        return 0;
+    double x1 = ScreenXtoX(m_1880->m_368);
+    double y1 = ScreenYtoY(m_1880->m_376);
+    double x2 = ScreenXtoX(m_1884->m_368);
+    double y2 = ScreenYtoY(m_1884->m_376);
+    return asin((y2 - y1) / sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2)));
 }
 
-// The points of the curve from the control points of its four parts.
-void DMSEllipse::computXXX()
+// The slope of the axis through both foci.
+double DMSEllipseFocusLenght::getEllipseAngle()
 {
-    if (!m_400) {
-        for (int i = 0; i < 76; i++)
-            m_360.setPoint(i, 0, 0);
-        return;
+    int same = m_1880->m_368 == m_1884->m_368 && m_1880->m_376 == m_1884->m_376;
+    if (same)
+        return 0;
+    double x1 = ScreenXtoX(m_1880->m_368);
+    double y1 = ScreenYtoY(m_1880->m_376);
+    double x2 = ScreenXtoX(m_1884->m_368);
+    double y2 = ScreenYtoY(m_1884->m_376);
+    return asin((y2 - y1) / sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2)));
+}
+
+// 1 if the sum is longer than the distance of the foci
+int DMSEllipseFocusLenght::setLenght(double value)
+{
+    if (!m_1880 || !m_1884 || value <= 0) {
+        m_1888 = 0;
+        return 0;
     }
-    tag_CDMSPOINT in[4], out[20];
-    int i;
-    in[0].x = m_408[0].x;
-    in[0].y = m_408[0].y;
-    in[1].x = m_408[1].x;
-    in[1].y = m_408[1].y;
-    in[2].x = m_408[2].x;
-    in[2].y = m_408[2].y;
-    in[3].x = m_408[3].x;
-    in[3].y = m_408[3].y;
-    myBezier(in, out, 0);
-    for (i = 0; i < 19; i++) {
-        m_664[i].x = out[i].x;
-        m_664[i].y = out[i].y;
-        m_368.setPoint(i, fround(out[i].x), fround(out[i].y));
+    float dy = m_1880->m_376 - m_1884->m_376;
+    float dx = m_1880->m_368 - m_1884->m_368;
+    if (sqrt((double)dx * dx + (double)dy * dy) < value * DmsZoom) {
+        m_1888 = value;
+        m_1884->setModified(true);
+        return 1;
     }
-    m_368.setPoint(19, fround(out[19].x), fround(out[19].y));
-    in[0].x = m_408[4].x;
-    in[0].y = m_408[4].y;
-    in[1].x = m_408[5].x;
-    in[1].y = m_408[5].y;
-    in[2].x = m_408[6].x;
-    in[2].y = m_408[6].y;
-    in[3].x = m_408[7].x;
-    in[3].y = m_408[7].y;
-    myBezier(in, out, 0);
-    for (i = 0; i < 19; i++) {
-        m_664[37 - i].x = out[i].x;
-        m_664[37 - i].y = out[i].y;
-        m_376.setPoint(i, fround(out[i].x), fround(out[i].y));
-    }
-    m_376.setPoint(19, fround(out[19].x), fround(out[19].y));
-    in[0].x = m_408[12].x;
-    in[0].y = m_408[12].y;
-    in[1].x = m_408[13].x;
-    in[1].y = m_408[13].y;
-    in[2].x = m_408[14].x;
-    in[2].y = m_408[14].y;
-    in[3].x = m_408[15].x;
-    in[3].y = m_408[15].y;
-    myBezier(in, out, 0);
-    for (i = 0; i < 19; i++) {
-        m_664[38 + i].x = out[i].x;
-        m_664[38 + i].y = out[i].y;
-        m_392.setPoint(i, fround(out[i].x), fround(out[i].y));
-    }
-    m_392.setPoint(19, fround(out[19].x), fround(out[19].y));
-    in[0].x = m_408[8].x;
-    in[0].y = m_408[8].y;
-    in[1].x = m_408[9].x;
-    in[1].y = m_408[9].y;
-    in[2].x = m_408[10].x;
-    in[2].y = m_408[10].y;
-    in[3].x = m_408[11].x;
-    in[3].y = m_408[11].y;
-    myBezier(in, out, 0);
-    for (i = 0; i < 19; i++) {
-        m_664[75 - i].x = out[i].x;
-        m_664[75 - i].y = out[i].y;
-        m_384.setPoint(i, fround(out[i].x), fround(out[i].y));
-    }
-    m_384.setPoint(19, fround(out[19].x), fround(out[19].y));
-    for (i = 0; i < 76; i++)
-        m_360.setPoint(i, fround(m_664[i].x), fround(m_664[i].y));
-    DMSPolygon::RoundPointList(m_360);
-    setPoints(m_360);
+    return 0;
 }
 
-void DMSEllipse::compute()
+void DMSEllipse::save(QDataStream &s)
 {
-    ComputePoint();
-    computXXX();
-    double a[6];
-    tag_CDMSPOINT center HOST_ZERO;
-    double angle;
-    ConvertConicToStandardConic(m_356, a, &angle, &center);
-    if (dmsShown() && dmsNameShown() && dmsNameItem()) {
-        QCanvasItem *name = dmsNameItem();
-        name->setX(XtoScreenX(center.x));
-        name->setY(YtoScreenY(center.y));
-    }
-    if (dmsHideExp()) {
-        if (!dmsExist())
-            return;
-        switch (m_72) {
-        case 1:
-            setExpression(FormExpression1(conic()));
-            break;
-        case 0:
-            setExpression(FormExpression(conic().a));
-            break;
-        default:
-            setExpression(FormExpression(conic().a));
-            break;
-        }
-        setFormulaPos(dmsInt(XtoScreenX(center.x) + 16), dmsInt(YtoScreenY(center.y)));
-    }
-    setModified(false);
+    s << 1;             // version
+    DMSConicBase::save(s);
 }
 
-DMSEllipse::DMSEllipse(QCanvas *canvas)
-    : DMSConicBase(canvas)
+void DMSEllipseThreePoint::saveBaseAttr(QDataStream &s)
 {
-    m_360 = QPointArray(76);
-    m_368 = QPointArray(20);
-    m_376 = QPointArray(20);
-    m_384 = QPointArray(20);
-    m_392 = QPointArray(20);
-    m_400 = true;
-    setDmsBrush(QBrush(Qt::NoBrush));
-    DMSBaseAttribute::setDmsColor(s_colorEllipse);
-    DMSBaseAttribute::setDmsLineWidth(1);
+    s << 1;             // version
+    DMSEllipse::saveBaseAttr(s);
 }
 
-DMSEllipseFocusLenght::DMSEllipseFocusLenght(QCanvas *canvas)
-    : DMSEllipse(canvas)
+void DMSEllipseFocusLenght::saveBaseAttr(QDataStream &s)
 {
-    m_1880 = 0;
-    m_1884 = 0;
-    m_1888 = 0;
-    m_1896 = true;
-    m_1916 = false;
-    m_1908 = "";
-    m_1900 = "";
-    m_1912 = "";
+    s << 1;             // version
+    DMSEllipse::saveBaseAttr(s);
 }
 
-DMSEllipseThreePoint::DMSEllipseThreePoint(QCanvas *canvas)
-    : DMSEllipse(canvas)
+void DMSEllipse::saveBaseAttr(QDataStream &s)
 {
-    m_1880 = 0;
-    m_1884 = 0;
-    m_1888 = 0;
+    s << 1;             // version
+    DMSBaseAttribute::saveBaseAttr(s);
 }
 
-DMSEllipse::~DMSEllipse()
+void DMSEllipseThreePoint::loadBaseAttr(QDataStream &s)
 {
-    hide();
+    int version;
+    s >> version;
+    DMSEllipse::loadBaseAttr(s);
 }
 
-DMSEllipseFocusLenght::~DMSEllipseFocusLenght()
+void DMSEllipseFocusLenght::loadBaseAttr(QDataStream &s)
 {
-    if (m_1880)
-        m_1880->RemovefromList(this);
-    if (m_1884)
-        m_1884->RemovefromList(this);
+    int version;
+    s >> version;
+    DMSEllipse::loadBaseAttr(s);
 }
 
-DMSEllipseThreePoint::~DMSEllipseThreePoint()
+void DMSEllipse::loadBaseAttr(QDataStream &s)
 {
-    if (m_1880)
-        m_1880->RemovefromList(this);
-    if (m_1884)
-        m_1884->RemovefromList(this);
-    if (m_1888)
-        m_1888->RemovefromList(this);
+    int version;
+    s >> version;
+    DMSBaseAttribute::loadBaseAttr(s);
 }

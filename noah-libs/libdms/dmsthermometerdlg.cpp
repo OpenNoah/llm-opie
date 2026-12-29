@@ -21,47 +21,12 @@ static const QString s_range[10] = {
 };
 static const QString s_unit[5] = { "10", "20", "30", "40", "50" };
 
-void DMSThermometerDlg::cancelButtonClicked()
+DMSThermometerDlg::DMSThermometerDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
+    : NMQDialog(parent, name, true)
 {
-    reject();
-}
-
-void DMSThermometerDlg::getTheRange(int *min, int *max)
-{
-    int i = m_224->currentItem();
-    *min = -(i + 1) * 10;
-    *max = (i + 1) * 10;
-}
-
-DMSThermometerDlg::~DMSThermometerDlg()
-{
-}
-
-float DMSThermometerDlg::getTheValue()
-{
-    bool ok;
-    return m_232->text().toFloat(&ok);
-}
-
-int DMSThermometerDlg::getTheUnit()
-{
-    bool ok;
-    return m_228->currentText().toInt(&ok);
-}
-
-void DMSThermometerDlg::OKButtonClicked()
-{
-    bool ok;
-    float value = m_232->text().toFloat(&ok);
-    if (!ok) {
-        QMessageBox::information(this, QTextCodec::codecForName("GBK")->toUnicode("当前温度必须为数值"), QTextCodec::codecForName("GBK")->toUnicode("确定"), QString::null, QString::null, QString::null);
-        return;
-    }
-    int i = m_224->currentItem();
-    if (value < -(i + 1) * 10 || value > (i + 1) * 10)
-        QMessageBox::information(this, QTextCodec::codecForName("GBK")->toUnicode("当前温度必须在温度范围"), QTextCodec::codecForName("GBK")->toUnicode("确定"), QString::null, QString::null, QString::null);
-    else
-        accept();
+    setCaption(QTextCodec::codecForName("GBK")->toUnicode("数轴设置"));
+    setFixedSize(gScreenWidth, gScreenHeight);
+    InitUI();
 }
 
 void DMSThermometerDlg::InitUI()
@@ -117,10 +82,45 @@ void DMSThermometerDlg::InitUI()
     qDebug("33333333333333");
 }
 
-DMSThermometerDlg::DMSThermometerDlg(QWidget *parent, const char *name, bool ok, WFlags wFlags)
-    : NMQDialog(parent, name, true)
+void DMSThermometerDlg::OKButtonClicked()
 {
-    setCaption(QTextCodec::codecForName("GBK")->toUnicode("数轴设置"));
-    setFixedSize(gScreenWidth, gScreenHeight);
-    InitUI();
+    bool ok;
+    float value = m_232->text().toFloat(&ok);
+    if (!ok) {
+        QMessageBox::information(this, QTextCodec::codecForName("GBK")->toUnicode("当前温度必须为数值"), QTextCodec::codecForName("GBK")->toUnicode("确定"), QString::null, QString::null, QString::null);
+        return;
+    }
+    int i = m_224->currentItem();
+    if (value < -(i + 1) * 10 || value > (i + 1) * 10)
+        QMessageBox::information(this, QTextCodec::codecForName("GBK")->toUnicode("当前温度必须在温度范围"), QTextCodec::codecForName("GBK")->toUnicode("确定"), QString::null, QString::null, QString::null);
+    else
+        accept();
+}
+
+int DMSThermometerDlg::getTheUnit()
+{
+    bool ok;
+    return m_228->currentText().toInt(&ok);
+}
+
+float DMSThermometerDlg::getTheValue()
+{
+    bool ok;
+    return m_232->text().toFloat(&ok);
+}
+
+DMSThermometerDlg::~DMSThermometerDlg()
+{
+}
+
+void DMSThermometerDlg::getTheRange(int *min, int *max)
+{
+    int i = m_224->currentItem();
+    *min = -(i + 1) * 10;
+    *max = (i + 1) * 10;
+}
+
+void DMSThermometerDlg::cancelButtonClicked()
+{
+    reject();
 }

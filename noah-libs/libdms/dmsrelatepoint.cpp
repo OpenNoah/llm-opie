@@ -10,19 +10,6 @@
 #include "dmsrelatepoint.h"
 #include "dmstext.h"
 
-DMSRelatePoint::DMSRelatePoint(QCanvas *canvas)
-    : DMSBaseAttribute(canvas)
-{
-    m_296 = 0;
-    m_300 = 0;
-    m_304 = 0;
-    m_308 = 0;
-}
-
-DMSRelatePoint::~DMSRelatePoint()
-{
-}
-
 void DMSRelatePoint::compute()
 {
     if (m_308 == 1) {
@@ -45,6 +32,19 @@ void DMSRelatePoint::save(QDataStream &s)
         s << m_300->m_76;
     s << m_304->m_76;
     DMSBaseAttribute::saveNoPic(s);
+}
+
+DMSRelatePoint::DMSRelatePoint(QCanvas *canvas)
+    : DMSBaseAttribute(canvas)
+{
+    m_296 = 0;
+    m_300 = 0;
+    m_304 = 0;
+    m_308 = 0;
+}
+
+DMSRelatePoint::~DMSRelatePoint()
+{
 }
 
 void DMSRelatePoint::load(QDataStream &s)

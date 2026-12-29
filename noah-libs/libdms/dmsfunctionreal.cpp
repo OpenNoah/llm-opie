@@ -18,29 +18,13 @@
 
 #include "dmshostinit.h"
 
-DMSFunctionReal::DMSFunctionReal(QCanvas *canvas)
-    : DMSFunction(canvas)
+void DMSFunctionReal::ComputePoint()
 {
-    m_572 = 1;
-    m_532.setAutoDelete(false);
-    m_564 = 0;
-    m_416 = "";
-#ifndef __mips__
-    m_568 = 0;          // vendor: not set, freed by the destructor even if there were no points
-#endif
-}
-
-DMSFunctionReal::~DMSFunctionReal()
-{
-    free(m_568);
-}
-
-void DMSFunctionReal::AddPoints(QList<DMSPoint> list)
-{
-    m_532 = list;
-    m_568 = (tag_CDMSPOINT *)malloc(list.count() * sizeof(tag_CDMSPOINT));
-    for (DMSPoint *point = list.first(); point; point = list.next())
-        point->AddToList(this);
+    ConstructExpress();
+    if (dmsExist())
+        DMSFunction::ComputePoint();
+    else
+        m_448->setText(tr("y=不存在"));
 }
 
 // Makes the expression from the points: m_564 is 0 polynomial of degree m_572, 1 a*ln(x)+b, 2 b*a^x, 3 Lagrange.
@@ -134,15 +118,6 @@ void DMSFunctionReal::ConstructExpress()
     setDmsHideName(false);
 }
 
-void DMSFunctionReal::ComputePoint()
-{
-    ConstructExpress();
-    if (dmsExist())
-        DMSFunction::ComputePoint();
-    else
-        m_448->setText(tr("y=不存在"));
-}
-
 void DMSFunctionReal::load(QDataStream &s)
 {
     int version;
@@ -169,6 +144,31 @@ void DMSFunctionReal::load(QDataStream &s)
     if (dmsShown())
         show();
     drawfunction();
+}
+
+DMSFunctionReal::~DMSFunctionReal()
+{
+    free(m_568);
+}
+
+DMSFunctionReal::DMSFunctionReal(QCanvas *canvas)
+    : DMSFunction(canvas)
+{
+    m_572 = 1;
+    m_532.setAutoDelete(false);
+    m_564 = 0;
+    m_416 = "";
+#ifndef __mips__
+    m_568 = 0;          // vendor: not set, freed by the destructor even if there were no points
+#endif
+}
+
+void DMSFunctionReal::AddPoints(QList<DMSPoint> list)
+{
+    m_532 = list;
+    m_568 = (tag_CDMSPOINT *)malloc(list.count() * sizeof(tag_CDMSPOINT));
+    for (DMSPoint *point = list.first(); point; point = list.next())
+        point->AddToList(this);
 }
 
 // The degree m_572 is not saved: a loaded polynomial is a straight line.

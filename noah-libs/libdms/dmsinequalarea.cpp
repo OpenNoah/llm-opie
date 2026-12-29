@@ -31,6 +31,26 @@
 #include "dmszline.h"
 #include "dmshostinit.h"
 
+void DMSInequalArea::load(QDataStream &s)
+{
+    int version;
+    s >> version;
+    if (version > 0) {
+        int on = 0;
+        s >> on;
+        m_572 = on == 1;
+        int n = 0;
+        s >> n;
+        for (int i = 0; i < n; i++) {
+            DMSCoffList *coff = new DMSCoffList;
+            coff->load(s);
+            m_388.append(coff);
+        }
+    }
+    DMSBaseAttribute::load(s);
+    drawregion();
+}
+
 void DMSInequalArea::drawregion()
 {
     double a = m_508->m_0;
@@ -55,16 +75,16 @@ void DMSInequalArea::drawregion()
             x2 = 1;
         } else {
             type = coff->m_44;
-            if (b == 0) {
-                x2 = c / a;
-                x1 = x2;
-                y1 = -1;
-                y2 = 1;
-            } else {
+            if (b != 0) {
                 x1 = 1;
                 y1 = (c - a) / b;
                 x2 = -1;
                 y2 = (c + a) / b;
+            } else {
+                x2 = c / a;
+                x1 = x2;
+                y1 = -1;
+                y2 = 1;
             }
         }
         DMSPoint *p1 = new DMSPoint(canvas());
@@ -180,16 +200,16 @@ void DMSInequalArea::drawregion()
         y1 = y2;
         x1 = -1;
         x2 = 1;
-    } else if (b != 0) {
-        x1 = 1;
-        y1 = (c - a) / b;
-        x2 = -1;
-        y2 = (c + a) / b;
-    } else {
+    } else if (b == 0) {
         x2 = c / a;
         x1 = x2;
         y1 = -1;
         y2 = 1;
+    } else {
+        x1 = 1;
+        y1 = (c - a) / b;
+        x2 = -1;
+        y2 = (c + a) / b;
     }
     DMSPoint *p1 = new DMSPoint(canvas());
     p1->setDmsHide(false);
@@ -211,302 +231,6 @@ void DMSInequalArea::drawregion()
     free(minPoint);
     m_528->AddToList(this);
     setModified(true);
-}
-
-void DMSInequalArea::drawShape(QPainter &painter)
-{
-    if (m_584 == 1)
-        painter.drawPolyline(m_488);
-    else
-        painter.drawPolygon(m_488);
-    if (m_572) {
-        double k = m_520->getLinek();
-        qDebug("slopek is=%f ", k);
-        if (m_512) {
-            double x, y;
-            if (k != 1e+100) {
-                double d = ScreenYtoY(m_512->m_376) - k * ScreenXtoX(m_512->m_368);
-                x = ScreenXtoX(m_512->m_368 + 10);
-                y = k * x + d;
-            } else {
-                x = ScreenXtoX(m_512->m_368);
-                y = ScreenYtoY(m_512->m_376 + 10);
-            }
-            Tag_CDMSLine line;
-            line.x1 = XtoScreenX(x);
-            line.y1 = YtoScreenY(y);
-            line.x2 = m_512->m_368;
-            line.y2 = m_512->m_376;
-            tag_CDMSPOINT p1;
-            tag_CDMSPOINT p2;
-            p1.x = 0;
-            p1.y = 0;
-            p2.x = 0;
-            p2.y = 0;
-            Line_two(line, &p1, &p2);
-            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
-            qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
-        }
-        if (m_516) {
-            double x, y;
-            if (k != 1e+100) {
-                double d = ScreenYtoY(m_516->m_376) - k * ScreenXtoX(m_516->m_368);
-                x = ScreenXtoX(m_516->m_368 + 10);
-                y = k * x + d;
-            } else {
-                x = ScreenXtoX(m_516->m_368);
-                y = ScreenYtoY(m_516->m_376 + 10);
-            }
-            Tag_CDMSLine line;
-            line.x1 = XtoScreenX(x);
-            line.y1 = YtoScreenY(y);
-            line.x2 = m_516->m_368;
-            line.y2 = m_516->m_376;
-            tag_CDMSPOINT p1;
-            tag_CDMSPOINT p2;
-            p1.x = 0;
-            p1.y = 0;
-            p2.x = 0;
-            p2.y = 0;
-            Line_two(line, &p1, &p2);
-            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
-            qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
-        }
-    }
-}
-
-void DMSInequalArea::setDmsRelHide(bool ok)
-{
-}
-
-void DMSInequalArea::loadBaseAttr(QDataStream &s)
-{
-    int version;
-    s >> version;
-    DMSBaseAttribute::loadBaseAttr(s);
-}
-
-void DMSInequalArea::saveBaseAttr(QDataStream &s)
-{
-    s << 1;
-    DMSBaseAttribute::saveBaseAttr(s);
-}
-
-void DMSInequalArea::moveline()
-{
-    if (m_568 == 1)
-        m_560->start(100);
-}
-
-void DMSInequalArea::draw(QPainter &painter)
-{
-    qDebug("DMSInequalArea::draw");
-    painter.setPen(QPen(m_100));
-    painter.setBrush(QBrush(m_112));
-    drawShape(painter);
-}
-
-void DMSInequalArea::displayregions()
-{
-    m_556 = 0;
-    if (m_524) {
-        m_552->start(100);
-        m_524->setDmsLineWidth(8);
-    } else if (m_584 == 1) {
-        m_552->start(100);
-        setDmsLineWidth(5);
-    } else if (m_572) {
-        m_572 = false;
-        hide();
-    } else {
-        m_572 = true;
-        show();
-    }
-    if (canvas())
-        canvas()->update();
-}
-
-void DMSInequalArea::FlashOnebyOne()
-{
-    if (m_584 == 1) {
-        if (m_556 % 2 == 0)
-            setDmsLineWidth(2);
-        else
-            setDmsLineWidth(5);
-        m_556++;
-        if (m_556 == 10) {
-            m_552->stop();
-            m_556 = 0;
-            setDmsLineWidth(1);
-        }
-    } else {
-        if (m_556 % 2 == 0)
-            m_524->setDmsLineWidth(3);
-        else
-            m_524->setDmsLineWidth(8);
-        m_556++;
-        if (m_556 == 10) {
-            m_552->stop();
-            m_556 = 0;
-            m_524->setDmsLineWidth(3);
-        }
-    }
-    if (canvas())
-        canvas()->update();
-}
-
-void DMSInequalArea::linemove()
-{
-    if (!m_516 || !m_512)
-        return;
-    if (m_564 == 0) {
-        if (fabs(m_516->m_368 - m_512->m_368) > fabs(m_516->m_376 - m_512->m_376)) {
-            m_520->m_368->setXY(m_520->m_368->m_368 - 1, m_520->m_368->m_376, true);
-            m_520->m_372->setXY(m_520->m_372->m_368 - 1, m_520->m_372->m_376, true);
-            if (m_520->m_372->m_368 <= m_516->m_368) {
-                m_560->stop();
-                m_564 = 1;
-            }
-        } else {
-            m_520->m_368->setXY(m_520->m_368->m_368, m_520->m_368->m_376 + 1, true);
-            m_520->m_372->setXY(m_520->m_372->m_368, m_520->m_372->m_376 + 1, true);
-            if (m_520->m_372->m_376 >= m_516->m_376) {
-                m_560->stop();
-                m_564 = 1;
-            }
-        }
-    } else if (m_564 == 1) {
-        if (fabs(m_516->m_368 - m_512->m_368) > fabs(m_516->m_376 - m_512->m_376)) {
-            m_520->m_368->setXY(m_520->m_368->m_368 + 1, m_520->m_368->m_376, true);
-            m_520->m_372->setXY(m_520->m_372->m_368 + 1, m_520->m_372->m_376, true);
-            if (m_520->m_372->m_368 >= m_512->m_368) {
-                m_560->stop();
-                m_564 = 0;
-            }
-        } else {
-            m_520->m_368->setXY(m_520->m_368->m_368, m_520->m_368->m_376 - 1, true);
-            m_520->m_372->setXY(m_520->m_372->m_368, m_520->m_372->m_376 - 1, true);
-            if (m_520->m_372->m_376 <= m_512->m_376) {
-                m_560->stop();
-                m_564 = 0;
-            }
-        }
-    }
-    if (canvas())
-        canvas()->update();
-}
-
-void DMSInequalArea::save(QDataStream &s)
-{
-    s << 1;
-    s << (int)m_572;
-    int n = m_388.count();
-    s << n;
-    for (int i = 0; i < n; i++)
-        m_388.at(i)->save(s);
-    DMSBaseAttribute::save(s);
-}
-
-DMSInequalArea::DMSInequalArea(QCanvas *canvas)
-    : DMSBaseAttribute(canvas), QCanvasPolygon(canvas)
-{
-    m_508 = new DMSCoffList;
-    m_508->m_0 = 1;
-    m_508->m_16 = 1;
-    m_508->m_32 = 0;
-    m_508->m_44 = 0;
-    m_508->m_8 = "1";
-    m_508->m_24 = "1";
-    m_508->m_40 = "0";
-    m_356.setAutoDelete(true);
-    m_420.setAutoDelete(true);
-    m_388.setAutoDelete(true);
-    m_452.setAutoDelete(true);
-    setDmsPen(QPen(Qt::darkBlue, 1));
-    setDmsBrush(QBrush(Qt::darkBlue, Dense4Pattern));
-    setZ(10);
-    m_544 = 0;
-    m_548 = 0;
-    m_500 = new DMSPanelPushbutton(m_pDMathView);
-    connect(m_500->m_156, SIGNAL(clicked()), this, SLOT(displayregions()));
-    m_500->setButtonText(tr("显示区域"));
-    m_500->move(4, (int)DmsHeigth - 25);
-    m_500->show();
-    m_496 = new DMSPanelPushbutton(m_pDMathView);
-    connect(m_496->m_156, SIGNAL(clicked()), this, SLOT(moveline()));
-    m_496->setButtonText(tr("运动"));
-    m_496->move(4, (int)(DmsHeigth - 50));
-    m_496->show();
-    m_496->hide();
-    m_552 = new QTimer();
-    connect(m_552, SIGNAL(timeout()), this, SLOT(FlashOnebyOne()));
-    m_560 = new QTimer();
-    connect(m_560, SIGNAL(timeout()), this, SLOT(linemove()));
-    m_572 = true;
-    m_580 = 5;
-    m_524 = 0;
-    m_520 = 0;
-    m_528 = new DMSPoint(canvas);
-    m_528->setXY(0, 0, true);
-    setDmsHide(true);
-    m_584 = 0;
-    m_504 = 0;
-    m_512 = 0;
-    m_516 = 0;
-    m_520 = 0;
-    m_524 = 0;
-}
-
-DMSInequalArea::~DMSInequalArea()
-{
-    if (m_508) {
-        delete m_508;
-        m_508 = 0;
-    }
-    if (m_500) {
-        delete m_500;
-        m_500 = 0;
-    }
-    if (m_496) {
-        delete m_496;
-        m_496 = 0;
-    }
-    if (m_552) {
-        delete m_552;
-        m_552 = 0;
-    }
-    if (m_560) {
-        delete m_560;
-        m_560 = 0;
-    }
-    if (m_528) {
-        delete m_528;
-        m_528 = 0;
-    }
-    if (m_504) {
-        delete m_504;
-        m_504 = 0;
-    }
-    if (m_512) {
-        delete m_512;
-        m_512 = 0;
-    }
-    if (m_516) {
-        delete m_516;
-        m_516 = 0;
-    }
-    if (m_520) {
-        delete m_520;
-        m_520 = 0;
-    }
-    if (m_524) {
-        delete m_524;
-        m_524 = 0;
-    }
-    m_356.clear();
-    m_420.clear();
-    m_388.clear();
-    m_452.clear();
 }
 
 void DMSInequalArea::ComputePoint()
@@ -606,22 +330,298 @@ void DMSInequalArea::ComputePoint()
     }
 }
 
-void DMSInequalArea::load(QDataStream &s)
+DMSInequalArea::~DMSInequalArea()
+{
+    if (m_508) {
+        delete m_508;
+        m_508 = 0;
+    }
+    if (m_500) {
+        delete m_500;
+        m_500 = 0;
+    }
+    if (m_496) {
+        delete m_496;
+        m_496 = 0;
+    }
+    if (m_552) {
+        delete m_552;
+        m_552 = 0;
+    }
+    if (m_560) {
+        delete m_560;
+        m_560 = 0;
+    }
+    if (m_528) {
+        delete m_528;
+        m_528 = 0;
+    }
+    if (m_504) {
+        delete m_504;
+        m_504 = 0;
+    }
+    if (m_512) {
+        delete m_512;
+        m_512 = 0;
+    }
+    if (m_516) {
+        delete m_516;
+        m_516 = 0;
+    }
+    if (m_520) {
+        delete m_520;
+        m_520 = 0;
+    }
+    if (m_524) {
+        delete m_524;
+        m_524 = 0;
+    }
+    m_356.clear();
+    m_420.clear();
+    m_388.clear();
+    m_452.clear();
+}
+
+DMSInequalArea::DMSInequalArea(QCanvas *canvas)
+    : DMSBaseAttribute(canvas), QCanvasPolygon(canvas)
+{
+    m_508 = new DMSCoffList;
+    m_508->m_0 = 1;
+    m_508->m_16 = 1;
+    m_508->m_32 = 0;
+    m_508->m_44 = 0;
+    m_508->m_8 = "1";
+    m_508->m_24 = "1";
+    m_508->m_40 = "0";
+    m_356.setAutoDelete(true);
+    m_420.setAutoDelete(true);
+    m_388.setAutoDelete(true);
+    m_452.setAutoDelete(true);
+    setDmsPen(QPen(Qt::darkBlue, 1));
+    setDmsBrush(QBrush(Qt::darkBlue, Dense4Pattern));
+    setZ(10);
+    m_544 = 0;
+    m_548 = 0;
+    m_500 = new DMSPanelPushbutton(m_pDMathView);
+    connect(m_500->m_156, SIGNAL(clicked()), this, SLOT(displayregions()));
+    m_500->setButtonText(tr("显示区域"));
+    m_500->move(4, (int)DmsHeigth - 25);
+    m_500->show();
+    m_496 = new DMSPanelPushbutton(m_pDMathView);
+    connect(m_496->m_156, SIGNAL(clicked()), this, SLOT(moveline()));
+    m_496->setButtonText(tr("运动"));
+    m_496->move(4, (int)(DmsHeigth - 50));
+    m_496->show();
+    m_496->hide();
+    m_552 = new QTimer();
+    connect(m_552, SIGNAL(timeout()), this, SLOT(FlashOnebyOne()));
+    m_560 = new QTimer();
+    connect(m_560, SIGNAL(timeout()), this, SLOT(linemove()));
+    m_572 = true;
+    m_580 = 5;
+    m_524 = 0;
+    m_520 = 0;
+    m_528 = new DMSPoint(canvas);
+    m_528->setXY(0, 0, true);
+    setDmsHide(true);
+    m_584 = 0;
+    m_504 = 0;
+    m_512 = 0;
+    m_516 = 0;
+    m_520 = 0;
+    m_524 = 0;
+}
+
+void DMSInequalArea::save(QDataStream &s)
+{
+    s << 1;
+    s << (int)m_572;
+    int n = m_388.count();
+    s << n;
+    for (int i = 0; i < n; i++)
+        m_388.at(i)->save(s);
+    DMSBaseAttribute::save(s);
+}
+
+void DMSInequalArea::linemove()
+{
+    if (!m_516 || !m_512)
+        return;
+    if (m_564 == 0) {
+        if (fabs(m_516->m_368 - m_512->m_368) > fabs(m_516->m_376 - m_512->m_376)) {
+            m_520->m_368->setXY(m_520->m_368->m_368 - 1, m_520->m_368->m_376, true);
+            m_520->m_372->setXY(m_520->m_372->m_368 - 1, m_520->m_372->m_376, true);
+            if (m_520->m_372->m_368 <= m_516->m_368) {
+                m_560->stop();
+                m_564 = 1;
+            }
+        } else {
+            m_520->m_368->setXY(m_520->m_368->m_368, m_520->m_368->m_376 + 1, true);
+            m_520->m_372->setXY(m_520->m_372->m_368, m_520->m_372->m_376 + 1, true);
+            if (m_520->m_372->m_376 >= m_516->m_376) {
+                m_560->stop();
+                m_564 = 1;
+            }
+        }
+    } else if (m_564 == 1) {
+        if (fabs(m_516->m_368 - m_512->m_368) > fabs(m_516->m_376 - m_512->m_376)) {
+            m_520->m_368->setXY(m_520->m_368->m_368 + 1, m_520->m_368->m_376, true);
+            m_520->m_372->setXY(m_520->m_372->m_368 + 1, m_520->m_372->m_376, true);
+            if (m_520->m_372->m_368 >= m_512->m_368) {
+                m_560->stop();
+                m_564 = 0;
+            }
+        } else {
+            m_520->m_368->setXY(m_520->m_368->m_368, m_520->m_368->m_376 - 1, true);
+            m_520->m_372->setXY(m_520->m_372->m_368, m_520->m_372->m_376 - 1, true);
+            if (m_520->m_372->m_376 <= m_512->m_376) {
+                m_560->stop();
+                m_564 = 0;
+            }
+        }
+    }
+    if (canvas())
+        canvas()->update();
+}
+
+void DMSInequalArea::FlashOnebyOne()
+{
+    if (m_584 == 1) {
+        if (m_556 % 2 == 0)
+            setDmsLineWidth(2);
+        else
+            setDmsLineWidth(5);
+        m_556++;
+        if (m_556 == 10) {
+            m_552->stop();
+            m_556 = 0;
+            setDmsLineWidth(1);
+        }
+    } else {
+        if (m_556 % 2 == 0)
+            m_524->setDmsLineWidth(3);
+        else
+            m_524->setDmsLineWidth(8);
+        m_556++;
+        if (m_556 == 10) {
+            m_552->stop();
+            m_556 = 0;
+            m_524->setDmsLineWidth(3);
+        }
+    }
+    if (canvas())
+        canvas()->update();
+}
+
+void DMSInequalArea::displayregions()
+{
+    m_556 = 0;
+    if (m_524) {
+        m_552->start(100);
+        m_524->setDmsLineWidth(8);
+    } else if (m_584 == 1) {
+        m_552->start(100);
+        setDmsLineWidth(5);
+    } else if (m_572) {
+        m_572 = false;
+        hide();
+    } else {
+        m_572 = true;
+        show();
+    }
+    if (canvas())
+        canvas()->update();
+}
+
+void DMSInequalArea::drawShape(QPainter &painter)
+{
+    if (m_584 == 1)
+        painter.drawPolyline(m_488);
+    else
+        painter.drawPolygon(m_488);
+    if (m_572) {
+        double k = m_520->getLinek();
+        qDebug("slopek is=%f ", k);
+        if (m_512) {
+            double x, y;
+            if (k != 1e+100) {
+                double d = ScreenYtoY(m_512->m_376) - k * ScreenXtoX(m_512->m_368);
+                x = ScreenXtoX(m_512->m_368 + 10);
+                y = k * x + d;
+            } else {
+                x = ScreenXtoX(m_512->m_368);
+                y = ScreenYtoY(m_512->m_376 + 10);
+            }
+            Tag_CDMSLine line;
+            line.x1 = XtoScreenX(x);
+            line.y1 = YtoScreenY(y);
+            line.x2 = m_512->m_368;
+            line.y2 = m_512->m_376;
+            tag_CDMSPOINT p1;
+            tag_CDMSPOINT p2;
+            p1.x = 0;
+            p1.y = 0;
+            p2.x = 0;
+            p2.y = 0;
+            Line_two(line, &p1, &p2);
+            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
+            qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
+        }
+        if (m_516) {
+            double x, y;
+            if (k != 1e+100) {
+                double d = ScreenYtoY(m_516->m_376) - k * ScreenXtoX(m_516->m_368);
+                x = ScreenXtoX(m_516->m_368 + 10);
+                y = k * x + d;
+            } else {
+                x = ScreenXtoX(m_516->m_368);
+                y = ScreenYtoY(m_516->m_376 + 10);
+            }
+            Tag_CDMSLine line;
+            line.x1 = XtoScreenX(x);
+            line.y1 = YtoScreenY(y);
+            line.x2 = m_516->m_368;
+            line.y2 = m_516->m_376;
+            tag_CDMSPOINT p1;
+            tag_CDMSPOINT p2;
+            p1.x = 0;
+            p1.y = 0;
+            p2.x = 0;
+            p2.y = 0;
+            Line_two(line, &p1, &p2);
+            painter.drawLine(dmsPix(p1.x), dmsPix(p1.y), dmsPix(p2.x), dmsPix(p2.y));
+            qDebug("--->>sx is=%f ,sy=%f ,ex=%f.ey=%f", p1.x, p1.y, p2.x, p2.y);
+        }
+    }
+}
+
+void DMSInequalArea::draw(QPainter &painter)
+{
+    qDebug("DMSInequalArea::draw");
+    painter.setPen(QPen(m_100));
+    painter.setBrush(QBrush(m_112));
+    drawShape(painter);
+}
+
+void DMSInequalArea::moveline()
+{
+    if (m_568 == 1)
+        m_560->start(100);
+}
+
+void DMSInequalArea::saveBaseAttr(QDataStream &s)
+{
+    s << 1;
+    DMSBaseAttribute::saveBaseAttr(s);
+}
+
+void DMSInequalArea::loadBaseAttr(QDataStream &s)
 {
     int version;
     s >> version;
-    if (version > 0) {
-        int on = 0;
-        s >> on;
-        m_572 = on == 1;
-        int n = 0;
-        s >> n;
-        for (int i = 0; i < n; i++) {
-            DMSCoffList *coff = new DMSCoffList;
-            coff->load(s);
-            m_388.append(coff);
-        }
-    }
-    DMSBaseAttribute::load(s);
-    drawregion();
+    DMSBaseAttribute::loadBaseAttr(s);
+}
+
+void DMSInequalArea::setDmsRelHide(bool ok)
+{
 }

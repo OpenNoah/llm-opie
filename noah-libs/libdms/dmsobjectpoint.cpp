@@ -184,15 +184,15 @@ double DMSObjectPoint::calDistancePtoL(double &place, tag_CDMSPOINT &point, QPoi
     } else {
         distance = sqrt((x - x1) * (x - x1) + (y - y1) * (y - y1));
         double d2 = sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
-        if (d2 < distance) {
+        if (!(d2 < distance)) {
+            point.x = x1;
+            point.y = y1;
+            place = (x1 - p1->m_368) / (p2->m_368 - p1->m_368);
+        } else {
             distance = d2;
             point.x = x2;
             point.y = y2;
             place = (x2 - p1->m_368) / (p2->m_368 - p1->m_368);
-        } else {
-            point.x = x1;
-            point.y = y1;
-            place = (x1 - p1->m_368) / (p2->m_368 - p1->m_368);
         }
     }
     return distance;
@@ -418,9 +418,9 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
             }
         }
 #define SIDE_LENGTH(I) \
-            DMSPoint *p1 = (DMSPoint *)m_540.at(I); \
-            DMSPoint *p2 = (DMSPoint *)m_540.at(I + 1); \
-            double length = sqrt((p1->m_368 - p2->m_368) * (p1->m_368 - p2->m_368) + (p1->m_376 - p2->m_376) * (p1->m_376 - p2->m_376));
+        DMSPoint *p1 = (DMSPoint *)m_540.at(I); \
+        DMSPoint *p2 = (DMSPoint *)m_540.at(I + 1); \
+        double length = sqrt((p1->m_368 - p2->m_368) * (p1->m_368 - p2->m_368) + (p1->m_376 - p2->m_376) * (p1->m_376 - p2->m_376));
         double total = 0;
         for (int i = 0; (uint)i <= m_540.count() - 2; i++) {
             SIDE_LENGTH(i)
@@ -507,16 +507,16 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
             m_504 = false;
         } else {
             double step = distance / r;
-            if (m_584 > angle) {
-                if (m_584 - angle > M_PI)
-                    m_584 += step;
-                else
-                    m_584 -= step;
-            } else {
+            if (!(m_584 > angle)) {
                 if (angle - m_584 > M_PI)
                     m_584 -= step;
                 else
                     m_584 += step;
+            } else {
+                if (m_584 - angle > M_PI)
+                    m_584 += step;
+                else
+                    m_584 -= step;
             }
         }
         break;
@@ -691,8 +691,8 @@ void DMSObjectPoint::drawPoint()
         DMSBaseAttribute *item = m_540.at(0);
         if ((item->getRTTI() & 0xfff0) == 0x410 || (item->getRTTI() & 0xfff0) == 0x440) {
             m_608 = item->m_140;
-            item->m_140 = Qt::CrossPattern;
             m_572 = 2;
+            item->m_140 = Qt::CrossPattern;
             m_584 = random % 360 / 180 * M_PI;      // vendor bug: 0 or pi only
             item->m_112.setStyle(Qt::CrossPattern);
         } else if ((item->getRTTI() & 0xfff0) == 0x430) {

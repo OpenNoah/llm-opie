@@ -15,19 +15,7 @@
 
 int DMSLineRatio::iRatioIndex = 0;
 
-DMSLineRatio::DMSLineRatio(QCanvas *canvas)
-    : DMSVariables(canvas)
-{
-    m_440 = 0;
-    m_444 = 0;
-    m_448 = 0;
-    m_452 = 0;
-    m_456 = 0;
-}
-
-DMSLineRatio::~DMSLineRatio()
-{
-}
+bool PointIsOnLine(DMSLine *line, DMSPoint *point);
 
 void DMSLineRatio::ComputePoint()
 {
@@ -45,48 +33,6 @@ void DMSLineRatio::ComputePoint()
     m_384 = m_456;
     m_392 = QString::number(m_456);
     m_396 = QString::number(m_456);
-}
-
-void DMSLineRatio::drawLineRatio()
-{
-    ComputePoint();
-    m_408 = true;
-    m_376 = m_444->dmsName() + m_452->dmsName() + "/" + m_444->dmsName() + m_448->dmsName();
-    setDmsNameStr(m_376);
-}
-
-void DMSLineRatio::setLine(DMSLine *line)
-{
-    m_440 = line;
-    line->AddToRel(this);
-}
-
-void DMSLineRatio::setRootPoint(DMSPoint *point)
-{
-    m_444 = point;
-    point->AddToList(this);
-}
-
-void DMSLineRatio::setPointP1(DMSPoint *point)
-{
-    m_448 = point;
-    point->AddToList(this);
-}
-
-void DMSLineRatio::setPointP2(DMSPoint *point)
-{
-    m_452 = point;
-    point->AddToList(this);
-}
-
-void DMSLineRatio::save(QDataStream &s)
-{
-    s << 1;             // version
-    s << m_440->m_76;
-    s << m_444->m_76;
-    s << m_448->m_76;
-    s << m_452->m_76;
-    DMSVariables::save(s);
 }
 
 void DMSLineRatio::load(QDataStream &s)
@@ -134,6 +80,75 @@ void DMSLineRatio::load(QDataStream &s)
     setDmsHideName(false);
 }
 
+void DMSLineRatio::drawLineRatio()
+{
+    ComputePoint();
+    m_408 = true;
+    m_376 = m_444->dmsName() + m_452->dmsName() + "/" + m_444->dmsName() + m_448->dmsName();
+    setDmsNameStr(m_376);
+}
+
+// Whether the objects 0 to 3 of a list (a line and three points) fit for a ratio: all points on the line.
+int testRatioLine(QList<DMSBaseAttribute> &list)
+{
+    DMSLine *line = (DMSLine *)list.at(0);
+    DMSPoint *point1 = (DMSPoint *)list.at(1);
+    DMSPoint *point2 = (DMSPoint *)list.at(2);
+    DMSPoint *point3 = (DMSPoint *)list.at(3);
+    // vendor: the first point is tested twice
+    if (PointIsOnLine(line, point1) && PointIsOnLine(line, point1) && PointIsOnLine(line, point2))
+        return PointIsOnLine(line, point3);
+    return 0;
+}
+
+void DMSLineRatio::save(QDataStream &s)
+{
+    s << 1;             // version
+    s << m_440->m_76;
+    s << m_444->m_76;
+    s << m_448->m_76;
+    s << m_452->m_76;
+    DMSVariables::save(s);
+}
+
+DMSLineRatio::DMSLineRatio(QCanvas *canvas)
+    : DMSVariables(canvas)
+{
+    m_440 = 0;
+    m_444 = 0;
+    m_448 = 0;
+    m_452 = 0;
+    m_456 = 0;
+}
+
+DMSLineRatio::~DMSLineRatio()
+{
+}
+
+void DMSLineRatio::setLine(DMSLine *line)
+{
+    m_440 = line;
+    line->AddToRel(this);
+}
+
+void DMSLineRatio::setRootPoint(DMSPoint *point)
+{
+    m_444 = point;
+    point->AddToList(this);
+}
+
+void DMSLineRatio::setPointP1(DMSPoint *point)
+{
+    m_448 = point;
+    point->AddToList(this);
+}
+
+void DMSLineRatio::setPointP2(DMSPoint *point)
+{
+    m_452 = point;
+    point->AddToList(this);
+}
+
 void DMSLineRatio::saveBaseAttr(QDataStream &s)
 {
     s << 1;             // version
@@ -171,17 +186,4 @@ bool PointIsOnLine(DMSLine *line, DMSPoint *point)
         return false;
     }
     return false;
-}
-
-// Whether the objects 0 to 3 of a list (a line and three points) fit for a ratio: all points on the line.
-int testRatioLine(QList<DMSBaseAttribute> &list)
-{
-    DMSLine *line = (DMSLine *)list.at(0);
-    DMSPoint *point1 = (DMSPoint *)list.at(1);
-    DMSPoint *point2 = (DMSPoint *)list.at(2);
-    DMSPoint *point3 = (DMSPoint *)list.at(3);
-    // vendor: the first point is tested twice
-    if (PointIsOnLine(line, point1) && PointIsOnLine(line, point1) && PointIsOnLine(line, point2))
-        return PointIsOnLine(line, point3);
-    return 0;
 }

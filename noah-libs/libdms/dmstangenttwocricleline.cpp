@@ -12,39 +12,6 @@
 #include "dmstangent2cline.h"
 #include "dmshostinit.h"
 
-DMSTangentTwoCricleLine::DMSTangentTwoCricleLine(QCanvas *canvas)
-    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
-{
-    m_352 = 0;
-    m_356 = 0;
-    m_364 = 0;
-    m_360 = false;
-    m_368 = new DMSTangent2CLine(canvas);
-    m_368->m_492 = this;
-    m_368->setExist(false);
-    m_368->setDmsColor(s_colorTangentTwoCircle);
-    m_372 = new DMSTangent2CLine(canvas);
-    m_372->m_492 = this;
-    m_372->setDmsColor(s_colorTangentTwoCircle2);
-    m_372->setExist(false);
-}
-
-DMSTangentTwoCricleLine::~DMSTangentTwoCricleLine()
-{
-    if (m_368) {
-        delete m_368;
-        m_368 = 0;
-    }
-    if (m_372) {
-        delete m_372;
-        m_372 = 0;
-    }
-    if (m_352)
-        m_352->RemoveFromRel(this);
-    if (m_356)
-        m_356->RemoveFromRel(this);
-}
-
 void DMSTangentTwoCricleLine::setDmsNameString()
 {
     m_368->setDmsNameStr(allotName((NameType)1));
@@ -101,6 +68,39 @@ void DMSTangentTwoCricleLine::save(QDataStream &s)
     DMSBaseAttribute::save(s);
     m_368->saveBaseAttr(s);
     m_372->saveBaseAttr(s);
+}
+
+DMSTangentTwoCricleLine::DMSTangentTwoCricleLine(QCanvas *canvas)
+    : QCanvasPolygonalItem(canvas), DMSBaseAttribute(canvas)
+{
+    m_352 = 0;
+    m_356 = 0;
+    m_364 = 0;
+    m_360 = false;
+    m_368 = new DMSTangent2CLine(canvas);
+    m_368->m_492 = this;
+    m_368->setExist(false);
+    m_368->setDmsColor(s_colorTangentTwoCircle);
+    m_372 = new DMSTangent2CLine(canvas);
+    m_372->m_492 = this;
+    m_372->setDmsColor(s_colorTangentTwoCircle2);
+    m_372->setExist(false);
+}
+
+DMSTangentTwoCricleLine::~DMSTangentTwoCricleLine()
+{
+    if (m_368) {
+        delete m_368;
+        m_368 = 0;
+    }
+    if (m_372) {
+        delete m_372;
+        m_372 = 0;
+    }
+    if (m_352)
+        m_352->RemoveFromRel(this);
+    if (m_356)
+        m_356->RemoveFromRel(this);
 }
 
 void DMSTangentTwoCricleLine::load(QDataStream &s)
@@ -184,10 +184,6 @@ void DMSTangentTwoCricleLine::setDmsHide(bool hidden)
     DMSBaseAttribute::setDmsHide(hidden);
 }
 
-void DMSTangentTwoCricleLine::drawShape(QPainter &)
-{
-}
-
 // type: the tool, 523 is the one for the inner tangents
 void DMSTangentTwoCricleLine::setisInline(int type)
 {
@@ -195,4 +191,8 @@ void DMSTangentTwoCricleLine::setisInline(int type)
         m_360 = true;
     else
         m_360 = false;
+}
+
+void DMSTangentTwoCricleLine::drawShape(QPainter &)
+{
 }

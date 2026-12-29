@@ -63,7 +63,7 @@ void DMSConicBase::loadBaseAttr(QDataStream &s)
 QString DMSConicBase::getLineExpession(Tag_CDMSLine line)
 {
     QString exp;
-    char text[HOST_TEXT(24)];    // vendor: overflows for numbers of more than 19 characters
+    char text[HOST_TEXT(24)];    // vendor: overflows for numbers of more than 19 characters in front of the point
     if (fabs(line.a) >= 0.001) {
         sprintf(text, "%.2fx", line.a);
         exp += QString(text);
@@ -118,8 +118,8 @@ QPointArray DMSConicBase::myBezier(QPointArray &in)
 QColor DMSConicBase::getPixel(const QPoint &pos)
 {
 #ifdef Q_WS_QWS
-    QColor color;
     int width = gScreenWidth;
+    QColor color;
     QPoint p = m_pDMathView->viewport()->mapToGlobal(pos);
 #ifndef __mips__
     // the window begins below the title bar: the last rows of the caller lie behind the screen

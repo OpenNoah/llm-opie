@@ -102,6 +102,7 @@ public:
         m_1880->AddToList(this);
         m_1884->AddToList(this);
         m_1888->AddToList(this);
+        point->setModified(true);
     }
 
 public:
