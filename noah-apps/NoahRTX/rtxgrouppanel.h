@@ -59,6 +59,10 @@ private:
 class RTXGroupPanel : public QWidget
 {
     Q_OBJECT
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *) { preCalc(); updateItems(); }
+#endif
 public:
     RTXGroupPanel(QWidget *parent = 0, const char *name = 0);
     ~RTXGroupPanel();

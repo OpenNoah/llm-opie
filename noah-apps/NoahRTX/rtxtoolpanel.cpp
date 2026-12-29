@@ -39,6 +39,9 @@ void RTXToolPanel::relayout()
     int x = 2;
     for (int i = 0; i < 4; i++) {
         m_buttons[i]->move(x, (height() - m_buttons[i]->height()) / 2);
+#ifdef NOAH_HOST_PORT           // the text keeps the keyboard
+        m_buttons[i]->setFocusPolicy(NoFocus);
+#endif
         x += m_buttons[i]->width() + 2;
     }
 }

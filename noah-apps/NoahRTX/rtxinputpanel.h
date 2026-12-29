@@ -26,6 +26,9 @@ public:
 
     QString text();
     void clear();
+#ifdef NOAH_HOST_PORT
+    void send() { procSendClicked(); }
+#endif
 
 public slots:
     void insert(QString text);

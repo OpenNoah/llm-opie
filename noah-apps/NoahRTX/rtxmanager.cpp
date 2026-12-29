@@ -89,6 +89,44 @@ void RTXManager::setParentWidget(QWidget *parent)
     m_parent = parent;
 }
 
+#ifdef NOAH_HOST_PORT
+#include <qregexp.h>
+// Names from the network are shown in rich text. GBK: none of these is a second byte.
+static void cleanTags(char *s)
+{
+    for (; *s; s++) {
+        if (*s == '<' || *s == '>' || *s == '&')
+            *s = ' ';
+    }
+}
+
+// A message is <font color="#..." size="." face="...">text</font>. The vendor shows everything
+// that comes, also pictures of any file.
+static QString cleanMessage(QString text)
+{
+    QString font;
+    if (text.left(6) == "<font ") {
+        const int end = text.find('>');
+        if (end != -1) {
+            const QString tag = text.left(end);
+            text = text.mid(end + 1);
+            const char *const forms[] = { "color=\"#[0-9A-Fa-f]*\"", "size=\"[0-9]*\"", "face=\"[-0-9A-Za-z_ ]*\"" };
+            for (int i = 0; i < 3; i++) {
+                int len;
+                const int pos = QRegExp(forms[i]).match(tag, 0, &len);
+                if (pos != -1 && len < 60)
+                    font += " " + tag.mid(pos, len);
+            }
+        }
+    }
+    if (text.right(7) == "</font>")
+        text.truncate(text.length() - 7);
+    text.replace(QRegExp("<"), "&lt;");
+    text.replace(QRegExp(">"), "&gt;");
+    return "<font" + font + ">" + text + "</font>";
+}
+#endif
+
 int RTXManager::procRecvLinkMan(const UI_UserInfo *info)
 {
     TRACE_FUNC;
@@ -96,6 +134,12 @@ int RTXManager::procRecvLinkMan(const UI_UserInfo *info)
     if (s_instance) {
         UI_UserInfo *user = new UI_UserInfo;
         *user = *info;
+#ifdef NOAH_HOST_PORT
+        cleanTags(user->name);
+        cleanTags(user->university);
+        cleanTags(user->interest);
+        cleanTags(user->remark);
+#endif
         g_RecvUserInfoList.append(user);
     }
     pthread_mutex_unlock(&g_Doing_Mutex);
@@ -158,6 +202,9 @@ void RTXManager::procDoing()
 {
     if (pthread_mutex_trylock(&g_UI_Mutex) != 0)
         return;
+#ifdef NOAH_HOST_PORT           // the four functions above are called here, not from another thread
+    UI_Deliver();
+#endif
     if (pthread_mutex_trylock(&g_Doing_Mutex) == 0) {
         for (int i = 0; i < g_RecvUserInfoList.count(); i++) {
             UI_UserInfo *info = g_RecvUserInfoList.at(i);
@@ -173,9 +220,15 @@ void RTXManager::procDoing()
             if (p[0] == '1' && p[1] == '0' && p[2] == '0'
                 && p[3] == '1') {
                 QString text = GBK_QSTRING(p + 4);
+#ifdef NOAH_HOST_PORT
+                text = cleanMessage(text);
+#endif
                 emit s_instance->SIG_RecvMSG(msg->user, msg->qid, text);
             } else if (p[0] == '2' && p[1] == '0' && p[2] == '0'
                        && p[3] == '1') {
+#ifdef NOAH_HOST_PORT
+                cleanTags(p);
+#endif
                 QString text = GBK_QSTRING(p + 4);
                 emit s_instance->SIG_RecvGroup(text);
             } else if (p[0] == '2' && p[1] == '0' && p[2] == '0'

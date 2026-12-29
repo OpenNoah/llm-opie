@@ -80,10 +80,10 @@ void FileTransferItem::setFileProperty(FileTransferNode *node)
     QString size = tr("大小:") + FileSizeToStr(node->size);
     QString done = tr("已传输:") + FileSizeToStr(node->done);
     // vendor: with an empty file this divides by 0
-#ifdef __mips__
-    int percent = (int)((double)node->done / (double)node->size * 100.0);
+#ifdef NOAH_HOST_PORT
+    int percent = node->size > 0 ? (int)((double)node->done / (double)node->size * 100.0) : 0;
 #else
-    int percent = node->size ? (int)((double)node->done / (double)node->size * 100.0) : 100;
+    int percent = (int)((double)node->done / (double)node->size * 100.0);
 #endif
     if (percent != m_progress->progress())
         m_progress->setProgress(percent);
@@ -215,7 +215,9 @@ FileTransferDlg::FileTransferDlg(QWidget *parent, const char *name, bool modal, 
     m_current = 0;
     initWidgetList();
     m_changed = FALSE;
+#ifndef NOAH_HOST_RESIZE
     setFixedSize(320, 214);
+#endif
     m_progressTimer = new QTimer(this);
     connect(m_progressTimer, SIGNAL(timeout()), this, SLOT(fileProgress()));
     m_progressTimer->start(200);
@@ -306,7 +308,12 @@ void FileTransferDlg::slotProComm(int cmd, UI_IdTag fid)
     item = 0;
     node = 0;
 #endif
+#ifdef NOAH_HOST_PORT           // the same thread may have it: a click inside its processEvents()
+    if (pthread_mutex_trylock(&g_UI_Mutex) != 0)
+        return;
+#else
     pthread_mutex_lock(&g_UI_Mutex);
+#endif
     pthread_mutex_lock(&g_fileTransferListMutex);
     uint i;
     for (i = 0; i < m_items.count(); i++) {
@@ -375,6 +382,10 @@ void FileTransferDlg::slotProComm(int cmd, UI_IdTag fid)
                         strncpy(path, GBK_CSTRING(file), sizeof(path) - 1);
 #endif
                         unsigned long free;
+#ifdef NOAH_HOST_PORT           // the name the user chose, also a long one
+                        QCString longPath = GBK_CSTRING(file);
+                        const char *path = longPath.data();
+#endif
                         if (file.find("/mnt/mmc") == -1)
                             free = GetDiskFreeSize("/mnt/UsrDisk");
                         else
@@ -564,6 +575,10 @@ void FileTransferDlg::startLayout()
 void FileTransferDlg::doLayout()
 {
     puts(__PRETTY_FUNCTION__);
+#ifdef NOAH_HOST_RESIZE
+    m_perPage = QMAX(2, height() / 100);
+    m_empty->setGeometry(rect());
+#endif
     if (m_items.count() == 0) {
         m_scrollBar->hide();
         m_empty->show();
@@ -614,10 +629,14 @@ void FileTransferDlg::showCurrentPage()
             break;
         if (i >= m_current && i - m_current < m_perPage) {
             int n = (i - m_current) % m_perPage;
+#ifdef NOAH_HOST_RESIZE
+            item->setGeometry(0, n * 100, width() - (m_scroll ? 20 : 0), 100);
+#else
             if (!m_scroll)
                 item->setGeometry(0, n * 100, 320, 100);
             else
                 item->setGeometry(0, n * 100, 300, 100);
+#endif
             item->show();
         } else {
             item->hide();

@@ -170,6 +170,10 @@ void RTXFriendItem::addMessage(QString &text)
         pos = text.find('(', pos);
     }
     m_messages.append(text);
+#ifdef NOAH_HOST_PORT           // the vendor keeps all that comes
+    if (m_messages.count() > 1000)
+        m_messages.remove(m_messages.begin());
+#endif
 }
 
 void RTXFriendItem::paintEvent(QPaintEvent *e)
@@ -313,7 +317,11 @@ void RTXFriendPanel::preCalc()
             m_visible++;
     }
     if (m_visible * m_itemHeight > height()) {
+#ifdef NOAH_HOST_RESIZE         // also at another height
+        {
+#else
         if (!m_scroll) {
+#endif
             m_scroll = TRUE;
             m_up->show();
             m_up->setFixedSize(width(), 12);

@@ -16,6 +16,13 @@
 
 #include "nk2config.h"
 
+#ifdef NOAH_HOST_PORT
+#include <sys/stat.h>
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+QString g_strNetwork;
+#endif
+
 QString PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/NoahRTX/";
 QString FACE_PICS_PATH = PICS_PATH + "CustomFace/";
 QString CONFIG_PATH = "/mnt/Settings/NoahRTX/";
@@ -87,6 +94,11 @@ int isExistsSDCard()
 unsigned long GetDiskFreeSize(const char *path)
 {
     struct statfs st;
+#ifdef NOAH_HOST_PORT
+    if (statfs(NOAH_PATH_C(path), &st) != 0)
+        return (unsigned long)-1;
+    return (unsigned long)st.f_bsize * st.f_bavail;
+#endif
     if (statfs(path, &st) != 0)
         return (unsigned long)-1;
     return st.f_bsize * st.f_bfree;
@@ -99,6 +111,10 @@ void initGlobalVar()
 
 void createDefautDir()
 {
+#ifdef NOAH_HOST_PORT
+    noahMakeDirs(DEFAULT_DIR);
+    noahMakeDirs(CONFIG_PATH);
+#else
     QCString dir = GBK_CSTRING(DEFAULT_DIR);
     char buf[CMD_SIZE];
     sprintf(buf, "test -d %s || mkdir -p %s", dir.data(), dir.data());
@@ -109,6 +125,7 @@ void createDefautDir()
     dir = GBK_CSTRING(CONFIG_PATH);
     sprintf(buf, "test -d %s || mkdir -p %s", dir.data(), dir.data());
     system(buf);
+#endif
 }
 
 QString FileSizeToStr(unsigned long size)
@@ -182,6 +199,10 @@ void loadConfig()
     g_strFontName = config.readEntry("fontname", "HF_Song");
     g_iFontSize = config.readNumEntry("fontsize", 12);
     g_iFontColor = config.readNumEntry("fontcolor", 0);
+#ifdef NOAH_HOST_PORT
+    config.setGroup("HOST");
+    g_strNetwork = config.readEntry("network", "");
+#endif
 }
 
 void saveConfig()
@@ -212,7 +233,17 @@ void saveConfig()
     config.writeEntry("fontname", g_strFontName);
     config.writeEntry("fontsize", g_iFontSize);
     config.writeEntry("fontcolor", g_iFontColor);
+#ifdef NOAH_HOST_PORT           // the card is nobody else's business
+    config.setGroup("HOST");
+    config.writeEntry("network", g_strNetwork);
+    mode_t mask = umask(077);
     config.write(QString::null);
+    umask(mask);
+    QCString host = GBK_CSTRING(file);
+    chmod(NOAH_PATH_C(host.data()), 0600);
+#else
+    config.write(QString::null);
+#endif
 }
 
 // Starts the browser

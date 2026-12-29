@@ -42,6 +42,9 @@ protected:
     void showEvent(QShowEvent *e);
     void closeEvent(QCloseEvent *e);
     void keyPressEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private slots:
     void procAutoSearch();
@@ -92,6 +95,9 @@ private:
     void initUI();
     void initTitleWidgets();
     void layoutAll();
+#ifdef NOAH_HOST_RESIZE
+    void hostLayout();
+#endif
     void layoutPanel(int which);        // 0: none, 1: the friends, 2: the groups
     void showWelcome();
     void hideWelcome();

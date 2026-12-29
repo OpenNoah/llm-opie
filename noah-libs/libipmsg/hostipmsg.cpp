@@ -106,14 +106,15 @@ static bool s_running, s_stop;
 static int s_udp = -1, s_tcp = -1, s_wake[2] = { -1, -1 };
 static U32 s_addr, s_mask, s_broadcast, s_no;
 static Card s_card;
-static std::list<User> s_users;
-static std::list<Unsent> s_unsent;
-static std::list<Parts> s_parts;
-static std::list<Seen> s_seen;
-static std::deque<Event> s_events;
-static std::list<File> s_offered;      // by us
-static std::list<File> s_incoming;     // to us
-static std::list<Conn> s_conns;
+// Never destroyed: the program leaves in one of its last destructors
+static std::list<User> &s_users = *new std::list<User>;
+static std::list<Unsent> &s_unsent = *new std::list<Unsent>;
+static std::list<Parts> &s_parts = *new std::list<Parts>;
+static std::list<Seen> &s_seen = *new std::list<Seen>;
+static std::deque<Event> &s_events = *new std::deque<Event>;
+static std::list<File> &s_offered = *new std::list<File>;      // by us
+static std::list<File> &s_incoming = *new std::list<File>;     // to us
+static std::list<Conn> &s_conns = *new std::list<Conn>;
 static CardFunc s_cardFunc;
 static MessageFunc s_messageFunc;
 static OfferFunc s_offerFunc;
@@ -1050,6 +1051,23 @@ int UI_GetHostId(U32 *id)
         return 1;
     if (id)
         *id = addr;
+    return 0;
+}
+
+// The network UI_InitDevice() would use, as 192.168.1.0/24 (32 bytes)
+int UI_GetNetwork(char *text)
+{
+    U32 addr, mask, broadcast;
+    if (!findNetwork(addr, mask, broadcast))
+        return 1;
+    int bits = 0;
+    for (U32 m = ntohl(mask); m & 0x80000000u; m <<= 1)
+        bits++;
+    struct in_addr a;
+    a.s_addr = addr & mask;
+    char name[INET_ADDRSTRLEN];
+    inet_ntop(AF_INET, &a, name, sizeof(name));
+    sprintf(text, "%s/%d", name, bits);
     return 0;
 }
 

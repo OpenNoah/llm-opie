@@ -72,6 +72,10 @@ private:
 class RTXFriendPanel : public QWidget
 {
     Q_OBJECT
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *) { preCalc(); updateItems(); }
+#endif
 public:
     RTXFriendPanel(QWidget *parent = 0, const char *name = 0);
     ~RTXFriendPanel();

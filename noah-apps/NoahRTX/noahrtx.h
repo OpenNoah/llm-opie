@@ -86,6 +86,10 @@ int UI_UserInfoChange(UI_UserInfo *info);
 int UI_SendMsg(UI_ULONG user, UI_IdTag qid, const char *msg, int len);
 int UI_SendFile(UI_ULONG user, UI_IdTag qid, UI_IdTag fid, const char *path);
 int UI_FileTransfCtrl(int cmd, UI_IdTag fid, const char *path);
+#ifdef NOAH_HOST_PORT           // hostipmsg.cpp
+int UI_Deliver();               // calls the functions for all that has arrived
+int UI_GetNetwork(char *text);  // the network, as 192.168.1.0/24; 32 bytes
+#endif
 }
 
 // What libipmsg's threads have received, until RTXManager::procDoing() takes it
@@ -185,6 +189,9 @@ extern UI_UserInfo g_selfInfo;
 extern QString g_strFontName;
 extern int g_iFontColor;
 extern int g_iFontSize;
+#ifdef NOAH_HOST_PORT
+extern QString g_strNetwork;            // where the user agreed to send the card
+#endif
 
 bool CheckDiskFree(unsigned long size);
 bool CheckDiskFree(const char *path);

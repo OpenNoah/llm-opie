@@ -10,6 +10,23 @@
 #include <sys/time.h>
 
 #include <nmfilebrowser.h>
+#ifdef NOAH_HOST_PORT
+#include <qmessagebox.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+
+// The picture in the size of the widget
+static void stretchBackground(QWidget *w, const char *name)
+{
+    QImage img = rtxLoadImage(name);
+    if (img.isNull() || w->width() <= 0 || w->height() <= 0)
+        return;
+    QPixmap pm;
+    pm.convertFromImage(img.size() == w->size() ? img : img.smoothScale(w->width(), w->height()));
+    w->setBackgroundPixmap(pm);
+}
+#endif
 
 #include "ctextedit.h"
 #include "filetransferdlg.h"
@@ -90,7 +107,15 @@ void RTXMainWnd::initUI()
     m_group = 0;
     m_manager = RTXManager::Instance(this);
     initTitleWidgets();
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);
+    m_left = 0;
+    m_files = 0;
+    resize(320, 214);
+    setMinimumSize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
 
     m_left = new QWidget(this);
     m_left->setGeometry(0, 0, 87, 214);
@@ -187,6 +212,9 @@ void RTXMainWnd::initTitleWidgets()
                                               rtxLoadPixmap(clk), rtxLoadPixmap(gry),
                                               tr(s_titleTexts[i]));
         connect(m_titleButtons[i], SIGNAL(clicked()), this, SLOT(procTitleButtonClicked()));
+#ifdef NOAH_HOST_PORT
+        m_titleButtons[i]->setFocusPolicy(NoFocus);
+#endif
     }
 }
 
@@ -233,7 +261,64 @@ void RTXMainWnd::layoutAll()
     m_input->setFocus();
     int h = m_hint->height() + m_view->height();
     s_viewRect = QRect(m_tools->x(), m_hint->y() + 26, m_tools->width(), h);
+#ifdef NOAH_HOST_RESIZE
+    if (m_files)
+        hostLayout();
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+// Any size: the messages and the lists get the room. At the device's size it is the vendor's layout.
+void RTXMainWnd::hostLayout()
+{
+    const int w = width(), h = height(), x = m_full ? 0 : 87;
+    const char *const full = m_full ? "full_" : "";
+    m_left->setGeometry(0, 0, 87, h);
+    stretchBackground(m_left, "left_bg");
+    QWidget *const inLeft[] = { m_facePanel, m_friendPanel, m_groupPanel };
+    for (int i = 0; i < 3; i++) {
+        PARENT_BACKGROUND(inLeft[i], m_left)
+    }
+    const int list = h - 214 + 128;
+    m_friendPanel->setFixedSize(85, list);
+    m_groupPanel->setFixedSize(85, list);
+    layoutPanel(m_friendPanel->isVisibleTo(m_left) ? 1 : m_groupPanel->isVisibleTo(m_left) ? 2 : 0);
+    m_input->setGeometry(x, 0, w - x, 48);
+    m_tools->setGeometry(x, 48, w - x, 29);
+    m_hint->setGeometry(x, 77, w - x, 17);
+    m_view->setGeometry(x, 94, w - x, h - 94);
+    stretchBackground(m_input, QString("inputedit_%1bg").arg(full));
+    stretchBackground(m_tools, QString("toolbox_%1bg").arg(full));
+    stretchBackground(m_hint, "systemhint_bg");
+    m_flicker->move(w - x - 6 - m_flicker->width(), 4);
+    s_viewRect = QRect(x, 103, w - x, h - 77);
+    if (m_welcome) {
+        m_welcome->setGeometry(x, 77, w - x, h - 77);
+        m_welcome->setBackgroundPixmap(rtxLoadPixmap("output_popup_bg"));
+    }
+    QWidget *const popups[] = { m_faceSelector, m_fontSelector };
+    for (int i = 0; i < 2; i++) {
+        if (popups[i]) {
+            QRect r = s_viewRect;       // on the screen
+            if (popups[i]->isTopLevel()) {
+                const QPoint shift = noahWindowShift(this);
+                r.moveBy(shift.x(), shift.y());
+            }
+            r.setSize(r.size().expandedTo(QSize(233, 137)));
+            popups[i]->setGeometry(r);
+            stretchBackground(popups[i], QString("output_popup_%1bg").arg(full));
+        }
+    }
+    m_files->setGeometry(0, 0, w, h);
+}
+
+void RTXMainWnd::resizeEvent(QResizeEvent *e)
+{
+    NK2Widget::resizeEvent(e);
+    if (m_left && m_files)
+        hostLayout();
+}
+#endif
 
 void RTXMainWnd::layoutPanel(int which)
 {
@@ -313,6 +398,12 @@ void RTXMainWnd::closeEvent(QCloseEvent *e)
 void RTXMainWnd::login()
 {
     QString name = GBK_QSTRING(g_selfInfo.name);
+#ifdef NOAH_HOST_PORT           // also shown again after it was hidden
+    static bool once = FALSE;
+    if (once)
+        return;
+    once = TRUE;
+#endif
     if (name == QString::null || name == "") {
         if (!procOptionUserClicked())
             qApp->quit();
@@ -326,6 +417,24 @@ void RTXMainWnd::login()
 void RTXMainWnd::connectNetwork()
 {
     puts(__PRETTY_FUNCTION__);
+#ifdef NOAH_HOST_PORT
+    // Nothing goes out before the user agrees, once for each network. Without it the
+    // program stays open, 刷新网络 asks again.
+    char network[32];
+    if (UI_GetNetwork(network) != 0) {
+        QMessageBox::warning(this, tr("诺亚即时通"), tr("没有找到局域网。\n连接网络后请点击【刷新网络】。"), tr("确定"));
+        return;
+    }
+    if (g_strNetwork != network) {
+        if (QMessageBox::information(this, tr("诺亚即时通"),
+                                     tr("要连接局域网 %1 吗？\n\n您的用户信息（姓名、性别、生日、\n学校、爱好和备注）会发给该网络中\n的"
+                                        "所有人。信息和文件都不加密。").arg(network),
+                                     tr("连接"), tr("取消"), QString::null, 1, 1) != 0)
+            return;
+        g_strNetwork = network;
+        saveConfig();
+    }
+#endif
     NK2WaitDialog *wait = new NK2WaitDialog(tr("正在连接网络，请稍候..."), this);
     wait->start();
     qApp->processEvents();
@@ -333,6 +442,11 @@ void RTXMainWnd::connectNetwork()
         wait->stop();
         if (wait)
             delete wait;
+#ifdef NOAH_HOST_PORT           // the program stays open
+        QMessageBox::warning(this, tr("诺亚即时通"),
+                             tr("网络连接失败。\n端口 2423 可能已被使用。"), tr("确定"));
+        return;
+#endif
         NK2MessageBox::setCloseTime(5000);
         NK2MessageBox::warning(this, "", tr("网络连接失败，请检查网络设置"));
         NK2MessageBox::setCloseTime(2000);
@@ -360,6 +474,9 @@ void RTXMainWnd::procAutoSearch()
 // FileTransferDlg::slotProComm(), which waits for the same lock for ever (read, not tried).
 void RTXMainWnd::procUpdate()
 {
+#ifdef NOAH_HOST_PORT           // nothing here needs it, and a click handled in it would hang
+    return;
+#endif
     if (pthread_mutex_trylock(&g_UI_Mutex) == 0) {
         qApp->processEvents();
         pthread_mutex_unlock(&g_UI_Mutex);
@@ -410,7 +527,12 @@ void RTXMainWnd::procTitleButtonClicked()
                     m_menus[1]->setItemEnabled(j, FALSE);
             }
         }
+#ifdef NOAH_HOST_RESIZE         // below its button
+        const QPoint at = mapToGlobal(QPoint(width() - 320 + s_menuPos[i].x(), 0));
+        int cmd = m_menus[i]->exec(at) + i * 100;
+#else
         int cmd = m_menus[i]->exec(s_menuPos[i]) + i * 100;
+#endif
         switch (cmd) {
         case 0:
         case 1:
@@ -564,6 +686,10 @@ void RTXMainWnd::procRecvGroup(QString text)
 {
     RTXGroup group;
     if (StringToGroup(text, &group)) {
+#ifdef NOAH_HOST_PORT           // another computer can send any number
+        if (group.users.count() > 256 || (!m_groupPanel->itemByID(group.id) && m_groupPanel->item(99)))
+            return;
+#endif
         m_groupPanel->procAddItem(group);
         if (m_group && m_groupPanel->itemByID(group.id) == m_group)
             setTalkObjectText(group.name);
@@ -621,6 +747,12 @@ int RTXMainWnd::sendFile(unsigned long user, UI_IdTag qid, QString path)
     struct timeval tv;
     gettimeofday(&tv, 0);
     fid.no = tv.tv_sec % 86400 * 1000 + tv.tv_usec / 1000;
+#ifdef NOAH_HOST_PORT           // for a group: several in the same millisecond
+    static UI_ULONG last = 0;
+    if (fid.no <= last && last - fid.no < 10000)
+        fid.no = last + 1;
+    last = fid.no;
+#endif
 #ifdef __mips__
     printf(">>>>^@^<<<<:fid is (%lu, %lu)\n", fid.host, fid.no);
 #else
@@ -661,7 +793,15 @@ int RTXMainWnd::sendFile(unsigned long user, UI_IdTag qid, QString path)
     strncpy(buf, s.data(), sizeof(buf) - 1);
 #endif
     // vendor: the result is not checked
+#ifdef NOAH_HOST_PORT
+    if (UI_SendFile(user, qid, fid, s.data()) != 0) {
+        node->state = FileTransferNode::Error;
+        m_files->freshNode(node);
+        return -1;
+    }
+#else
     UI_SendFile(user, qid, fid, buf);
+#endif
     return 0;
 }
 
@@ -741,7 +881,12 @@ void RTXMainWnd::procFileProgress()
     m_tools->hide();
     m_hint->hide();
     m_view->hide();
+#ifdef NOAH_HOST_RESIZE
+    m_files->show();
+    m_files->raise();
+#else
     m_files->showMaximized();
+#endif
     m_files->setFocus();
 }
 
@@ -774,6 +919,9 @@ void RTXMainWnd::procFontClicked()
         m_fontSelector->setBackgroundPixmap(rtxLoadPixmap("output_popup_full_bg"));
     else
         m_fontSelector->setBackgroundPixmap(rtxLoadPixmap("output_popup_bg"));
+#ifdef NOAH_HOST_RESIZE
+    hostLayout();
+#endif
     m_fontSelector->show();
 }
 
@@ -790,6 +938,9 @@ void RTXMainWnd::procFaceClicked()
         m_faceSelector->setBackgroundPixmap(rtxLoadPixmap("output_popup_full_bg"));
     else
         m_faceSelector->setBackgroundPixmap(rtxLoadPixmap("output_popup_bg"));
+#ifdef NOAH_HOST_RESIZE
+    hostLayout();
+#endif
     m_faceSelector->show();
 }
 
@@ -1093,6 +1244,12 @@ void RTXMainWnd::procOperateInfo()
 
 void RTXMainWnd::procOperateUpdate()
 {
+#ifdef NOAH_HOST_PORT
+    if (UI_FreshUser(&g_selfInfo) != 0) {       // not connected yet
+        connectNetwork();
+        return;
+    }
+#endif
     m_friendPanel->hideall();
     UI_FreshUser(&g_selfInfo);
 }

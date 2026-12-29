@@ -34,8 +34,15 @@ static inline void vl_warn_exit(int code)
     exit(code);
 }
 
+#ifdef NOAH_HOST_PORT
+extern bool noahReturnIsEnter;          // libqpe: Return is the device's OK key
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef NOAH_HOST_PORT
+    noahReturnIsEnter = true;
+#else
     char buf[56];
     int code;
     memcpy(buf, vl_check_src, 48);
@@ -57,6 +64,7 @@ bad:
         vl_warn_exit(code);
     }
     puts("cmp ok");
+#endif
 
     QPEApplication app(argc, argv, QApplication::GuiClient);
     if (QString(QTextCodec::locale()).contains("zh_CN"))

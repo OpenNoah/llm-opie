@@ -16,6 +16,12 @@ void RTXMultiLineEdit::keyPressEvent(QKeyEvent *e)
     // vendor: keys of the device
     if (e->key() == Key_Menu || e->key() == Key_F3 || e->key() == Key_F4 || e->key() == Key_F2)
         return;
+#ifdef NOAH_HOST_PORT           // Return sends, with Shift or Control it is a new line
+    if ((e->key() == Key_Return || e->key() == Key_Enter) && !(e->state() & (ShiftButton | ControlButton))) {
+        ((RTXInputPanel *)parentWidget())->send();
+        return;
+    }
+#endif
     QMultiLineEdit::keyPressEvent(e);
 }
 
