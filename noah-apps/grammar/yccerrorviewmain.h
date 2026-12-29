@@ -3,6 +3,7 @@
 #ifndef YCCERRORVIEWMAIN_H
 #define YCCERRORVIEWMAIN_H
 
+#include <iostream>
 #include <qstring.h>
 #include <qpixmap.h>
 #include "yccfileread.h"

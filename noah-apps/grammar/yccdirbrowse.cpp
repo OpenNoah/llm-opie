@@ -1,5 +1,6 @@
 // YccDirBrowse (see yccdirbrowse.h).
 
+#include <iostream>
 #include "yccdirbrowse.h"
 #include <string.h>
 #include <qlistview.h>

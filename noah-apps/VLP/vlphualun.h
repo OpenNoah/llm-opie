@@ -18,25 +18,7 @@ class QCheckBox;
 class QPushButton;
 class VLLineEdit;
 
-class vlpHuaLun;
-
-/* The group's picture; it tells where it is clicked. 232 bytes. */
-class VLPGroupPrivate : public QLabel
-{
-    Q_OBJECT
-public:
-    VLPGroupPrivate(QWidget* parent);
-    VLPGroupPrivate(const QString& text, QWidget* parent);     /* nobody calls it */
-    ~VLPGroupPrivate();
-
-    vlpHuaLun* m_pDialog;       /* +228 */
-
-signals:
-    void mousePressed(const QPoint& pnt);
-
-protected:
-    void mousePressEvent(QMouseEvent* e);
-};
+class VLPGroupPrivate;
 
 class vlpHuaLun : public NK2Dialog
 {
@@ -133,6 +115,24 @@ private:
     QPixmap      m_pixWoodBox;     /* +560 */
     QPixmap      m_pixIronBox;     /* +576 */
     QPixmap      m_pixWaterBarrel; /* +592 */
+};
+
+/* The group's picture; it tells where it is clicked. 232 bytes. */
+class VLPGroupPrivate : public QLabel
+{
+    Q_OBJECT
+public:
+    VLPGroupPrivate(QWidget* parent);
+    VLPGroupPrivate(const QString& text, QWidget* parent);     /* nobody calls it */
+    ~VLPGroupPrivate();
+
+    vlpHuaLun* m_pDialog;       /* +228 */
+
+signals:
+    void mousePressed(const QPoint& pnt);
+
+protected:
+    void mousePressEvent(QMouseEvent* e);
 };
 
 #endif /* VLPHUALUN_H */

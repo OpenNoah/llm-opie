@@ -3,7 +3,6 @@
 #ifndef YCCDIRBROWSE_H
 #define YCCDIRBROWSE_H
 
-#include <iostream>
 #include <qstring.h>
 #include <nmqdialog.h>
 

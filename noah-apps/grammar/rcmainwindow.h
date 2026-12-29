@@ -3,7 +3,6 @@
 #ifndef RCMAINWINDOW_H
 #define RCMAINWINDOW_H
 
-#include <iostream>
 #include <qstring.h>
 #include <nmqdialog.h>
 

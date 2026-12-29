@@ -78,7 +78,6 @@ int adjust_citie;         /* index of the coil with magnet (type 91) found, and 
 int adjust_citie_y;
 int dianxian_x;           /* the wire's anchor */
 int dianxian_y;
-QString bitmap_path;      /* PICS_PATH + "obj/" (initUI): where the objects' pictures are */
 
 /* Five file-scope messages, built by this file's static initializer
  * (0x559E24..0x559EB0) with QString(const char*). Only the delete query
@@ -93,6 +92,7 @@ static QString s_msgDeleteQuery("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa
     /* 0x6483C4 ← 确定删除所选的对象吗？ @0x5D1B8C (deleteObject) */
 static QString s_msgMustDeleteLinks("\xc4\xfa\xb1\xd8\xd0\xeb\xcf\xc8\xc9\xbe\xb3\xfd\xd3\xeb\xb4\xcb\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3\xcf\xe0\xc1\xac\xb5\xc4\xb5\xaf\xbb\xc9\xa3\xac\xc9\xfe\xd7\xd3\xba\xcd\xc1\xac\xb8\xcb!");
     /* 0x6483C8 ← 您必须先删除与此运动对象相连的弹簧，绳子和连杆! @0x5D1BA4 (unused) */
+QString bitmap_path;      /* PICS_PATH + "obj/" (initUI): where the objects' pictures are */
 
 void deal_heihezi_data();
 void auto_make_dotxy();

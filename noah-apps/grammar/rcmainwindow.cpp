@@ -1,5 +1,6 @@
 // RCMainWindow (see rcmainwindow.h).
 
+#include <iostream>
 #include "rcmainwindow.h"
 #include <ctype.h>
 #include <stdlib.h>

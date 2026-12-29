@@ -22,9 +22,10 @@ extern QString VLP_TEMP_DIR;
 extern QString FILE_EXTENDED_NAME;
 extern QString CONFIG_PATH;
 
+extern VLPMainWindow *g_pMainWindow; /* vlpmainwindow.cpp */
+
 void createDefautDir();
 
-VLPMainWindow *g_pMainWindow;
 
 /* The check at the start: the kernel's call 4322 has to turn the first table into the second.
  * Compared through a pointer, as with vl_check_expect[i] gcc puts the table into .rodata. */

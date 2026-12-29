@@ -188,8 +188,8 @@ public:
 
 class VLPMainWindow;
 
-/* g_pMainWindow and createDefautDir are in main.cpp; m_pSaveFileDlg
- * (below) is in vlpmainwindow.cpp. */
+/* createDefautDir is in main.cpp; g_pMainWindow and m_pSaveFileDlg
+ * (below) are in vlpmainwindow.cpp. */
 extern VLPMainWindow* g_pMainWindow;
 void createDefautDir();
 

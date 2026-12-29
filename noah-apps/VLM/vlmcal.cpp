@@ -68,13 +68,13 @@ struct zx {
     QString rhs;        /* +16 */
 };
 
+char maincx[500][100];  /* @0x6deb70 — program 0's lines, GBK */
 int errortype;          /* @0x6eaec0 — runcx's error code */
 int errorbh;            /* the failing program */
 int errorhs;            /* the failing line */
 int runbh;              /* the program being run */
 caltree myallcaltree;
 zx myzx;
-char maincx[500][100];  /* @0x6deb70 — program 0's lines, GBK */
 
 int stotree(int n);
 int allstotree(char* s);

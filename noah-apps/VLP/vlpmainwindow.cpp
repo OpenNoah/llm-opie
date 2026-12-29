@@ -35,6 +35,8 @@ extern QString VLP_TEMP_DIR;
 extern QString FILE_EXTENDED_NAME;   /* ".vlp" */
 extern const char* VL_ERROR_MSG[];   /* vlstorage.cpp */
 
+VLPMainWindow* g_pMainWindow;
+
 /* What the eleven title buttons leave free: the width of button 11, the spacer. */
 static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 11
                         - USER_BUTTON_WIDTH * 7 - MENU_BUTTON_WIDTH * 3;

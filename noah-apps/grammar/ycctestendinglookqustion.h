@@ -3,6 +3,7 @@
 #ifndef YCCTESTENDINGLOOKQUSTION_H
 #define YCCTESTENDINGLOOKQUSTION_H
 
+#include <iostream>
 #include <qstring.h>
 #include <qpixmap.h>
 #include <nmqdialog.h>
