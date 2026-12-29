@@ -1,0 +1,45 @@
+busybox: BusyBox 1.10.3 with one change by the vendor
+=====================================================
+
+BusyBox is under the GNU GPL, version 2. Only the changed file is here, whole, in overlay/ with its path in the public tree,
+and the vendor's options in config. All other files are the public ones, unchanged.
+
+The public source: https://busybox.net/downloads/busybox-1.10.3.tar.bz2
+         md5    112be5621350c2805386f5591885d964
+         sha256 f300b72531c2674f932b91fe4c6a34d65c6616381372269db761777c79dec222
+
+prepare.sh unpacks it in src/, copies overlay/ and config over it and changes two rules of its Makefile that GNU make no longer
+accepts.
+
+  make BUSYBOX=<archive>          builds busybox
+  make BUSYBOX=<archive> check    compares it with the vendor's bin/busybox
+  make fd F=<symbol>              shows the differences of one function
+  make clean
+
+What the vendor changed
+-----------------------
+
+  coreutils/sync.c   after sync() it runs " /sbin/flushcache  /dev/ubiblock6 ", which writes out and drops the buffers of the
+                     user's disk (noah-apps/systools). bin/sync is a link to busybox, so every "sync" does this. Here only on
+                     MIPS: other systems have neither the program nor the device.
+
+Nothing else: no applet and no option was added, and none of the five corrections published for 1.10.3 (mount, msh, tar,
+tcpudp, udhcpc) is in it. msh is switched off and the one for tcpudp changes no code, so these two could not be seen.
+
+config was found again from the list of applets, the usage texts, the exported names and the code. Nearly everything is on.
+Off are 27 applets (among them fdisk, tftp, dpkg, hush, msh, chat and those for SELinux), and DESKTOP, PAM, SELINUX and STATIC.
+
+Result
+------
+
+The same 276 applets, usage texts, imports and exports. All 703 exported functions have the vendor's address and size, and all
+data is equal. Three differences are left:
+
+  - ip (two functions) and arrays of their size: the vendor's linux/if_link.h was that of Linux 2.6.22, with two attributes
+    less than the one of the compiler (2.6.24). The firmware has it in usr/include. With HDR=<directory that has
+    linux/if_link.h> make takes it from there and the functions are equal
+  - loadfont_main: two independent instructions in the other order; changing the order in the source does not change it
+  - the size of sysconf in the table of imports, 1080 and not 1072: the vendor linked with another build of glibc 2.3.6, the
+    one in the firmware
+
+The version texts have the vendor's build time (STAMP in the Makefile).
