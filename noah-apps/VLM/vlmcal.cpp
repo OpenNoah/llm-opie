@@ -1001,6 +1001,9 @@ int runcx(int p)
                 if (k < 0)
                     k = 0;
 #endif
+#ifdef NOAH_HOST_PORT
+                cond[k] = 0;            /* the closing bracket, as in the loop below */
+#endif
                 r = pd(cond);
                 if (r == -1) {
                     errortype = 30;

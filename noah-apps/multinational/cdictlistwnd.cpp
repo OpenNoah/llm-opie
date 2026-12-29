@@ -327,9 +327,8 @@ void CDictListWnd::ShowDictList()
     char magic[5] = { 0 };
     QString name;
     FILE *fp = fopen(m_iniFile, "rb");
-#ifdef __mips__
-    if (!fp) {
 #ifdef NOAH_HOST_PORT
+    if (!fp) {
         /* The file can't be written: show what the search found. */
         static bool s_searching = FALSE;
         if (s_searching) {
@@ -349,9 +348,11 @@ void CDictListWnd::ShowDictList()
         s_searching = TRUE;
         OnBtnSearchClick();
         s_searching = FALSE;
-#else
+        return;
+    }
+#elif defined(__mips__)
+    if (!fp) {
         OnBtnSearchClick();
-#endif
         return;
     }
 #else
