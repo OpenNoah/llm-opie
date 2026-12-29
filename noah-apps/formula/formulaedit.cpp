@@ -1,4 +1,5 @@
 // The calculator of a formula. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <string.h>
 #include <qfont.h>
 #include <qfontmetrics.h>

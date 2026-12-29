@@ -16,7 +16,7 @@ extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* The TU's static initialisers: the nk2public picture directory
  * (unused here) and the six picture names. */
-static QString s_bulbName[6] = { "01", "02", "03", "04", "05", "06" };
+static const QString s_bulbName[6] = { "01", "02", "03", "04", "05", "06" };
 
 /* The bulbs (vendor .rodata 0x5CE5C8): rated voltage, rated power, then
  * the values stored at +264, the nominal resistance (unused) and the

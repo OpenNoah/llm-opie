@@ -95,8 +95,8 @@ struct InputButton                      // a button of an input row (name ours)
     int key;
     int ascii;
 };
-extern InputButton bttext[19];          // DMSLinearDialog
-extern InputButton btntext[19];         // DMSInequalDialog
+extern const InputButton bttext[19];          // DMSLinearDialog
+extern const InputButton btntext[19];         // DMSInequalDialog
 extern QString sFunction[15];           // DMSBinarySolveFunctionDlg
 extern double precisionIArray[12];
 extern QString precisionSArray[12];

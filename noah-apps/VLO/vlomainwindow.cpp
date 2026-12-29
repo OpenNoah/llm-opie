@@ -66,7 +66,7 @@ void createDefautDir()
  * the copy every NK2 TU gets and is unused here. s_titleSpace is the
  * width GetButtonWidth gives button 12 (the spacer). */
 static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 11
-                        - MENU_BUTTON_WIDTH * 2 - USER_BUTTON_WIDTH * 8;          /* 0x5d79a8 */
+                        - USER_BUTTON_WIDTH * 8 - MENU_BUTTON_WIDTH * 2;          /* 0x5d79a8 */
 static QPoint s_menuPos[3] = { QPoint(0, 26), QPoint(30, 26), QPoint(64, 26) };   /* 0x5d79ac */
 static QString s_strNoObject = "\xc7\xeb\xcf\xc8\xd4\xda\xb5\xe3\xb9\xe2\xd4\xb4\xc9\xcf"
                                "\xb9\xd8\xc1\xaa\xca\xb5\xce\xef!";

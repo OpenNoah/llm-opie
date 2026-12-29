@@ -10,8 +10,8 @@
 #include <qiconset.h>
 #include <stdlib.h>
 
-static QString HB_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/HandBookcase/";
-static QString HB_SETTINGS_PATH("/mnt/Settings/HandBookcase/");
+static const QString HB_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/HandBookcase/";
+static const QString HB_SETTINGS_PATH("/mnt/Settings/HandBookcase/");
 
 // The name of the bookmark list given to txtview.
 extern QString g_strBookmarkName;

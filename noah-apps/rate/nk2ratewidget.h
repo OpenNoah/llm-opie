@@ -10,22 +10,6 @@
 class MySkinButton;
 class QScrollView;
 
-// The name of a currency.
-class NK2Label : public QLabel
-{
-    Q_OBJECT
-public:
-    NK2Label(QWidget *parent, const char *name = 0, WFlags f = 0);
-    NK2Label(const QString &text, QWidget *parent, const char *name = 0, WFlags f = 0);
-    ~NK2Label();
-
-signals:
-    void focusInSign();
-
-protected:
-    void mousePressEvent(QMouseEvent *e);
-};
-
 // The number of a currency.
 class NK2LineEdit : public QLineEdit
 {
@@ -45,6 +29,22 @@ protected:
 
 private:
     int m_unused;
+};
+
+// The name of a currency.
+class NK2Label : public QLabel
+{
+    Q_OBJECT
+public:
+    NK2Label(QWidget *parent, const char *name = 0, WFlags f = 0);
+    NK2Label(const QString &text, QWidget *parent, const char *name = 0, WFlags f = 0);
+    ~NK2Label();
+
+signals:
+    void focusInSign();
+
+protected:
+    void mousePressEvent(QMouseEvent *e);
 };
 
 // A currency: name and number.

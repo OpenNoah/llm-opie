@@ -18,16 +18,16 @@
 #include "dmsvariables.h"
 #include "dmshostinit.h"
 
-static QString s_forms[4] = {
+static const QString s_forms[4] = {
     "y=f(x)", "x=f(y)", "ρ=f(θ)", "θ=f(ρ)"
 };
-static QString s_functions[13] = {
+static const QString s_functions[13] = {
     "sin()", "cos()", "tan()", "asin()", "acos()", "atan()", "abs()", "sqrt()", "ln()", "lg()", "sgn()", "round()", "trunc()"
 };
-static QString s_constants[5] = {
+static const QString s_constants[5] = {
     "e", "π", "x", "y", "z"
 };
-static QString s_argument[4] = {
+static const QString s_argument[4] = {
     "x", "y", "θ", "ρ"
 };
 

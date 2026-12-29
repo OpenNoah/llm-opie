@@ -22,34 +22,34 @@
 #include "dmscolortable.h"
 #include "dmsnames.h"
 
-static QString pointNames[14] = {
+static const QString pointNames[14] = {
     QObject::tr("点及向量"), "Point", "Ratiopoint", "Center", "Focus", "Vertex", "Centroid",
     "Intersect", "Root", "Extremum", "InflectionPoint", "Vection", "Direction",
     "PerpendicularVector"
 };
 
-static QString lineNames[17] = {
+static const QString lineNames[17] = {
     QObject::tr("线"), "line", "perpendicular", "linebisector", "AngularBisector",
     "AngularBisector", "Tangent", "CommonTangent", "Asymptote", "Directrix", "Axes", "FirstAxis",
     "SecondAxis", "Polar", "Diameter", "Segment", "Ray"
 };
 
-static QString angleNames[3] = {
+static const QString angleNames[3] = {
     QObject::tr("角"), "Angle", "Corner"
 };
 
-static QString conicNames[13] = {
+static const QString conicNames[13] = {
     QObject::tr("曲线"), "Circle", "Ellipse", "Hyperbola", "Parabola", "Conic", "Semicircle",
     "CircularArc", "CircumcircularArc", "Arc", "CurcularSector", "CircumcircularSector", "Sector"
 };
 
-static QString polygonNames[14] = {
+static const QString polygonNames[14] = {
     QObject::tr("多边形"), "polygon", "CalHighline", "Callptriangle", "Callatriangle",
     "Calrtriangle", "Callrtriangle", "Calpatallelogram", "Callozenge", "Calsquare",
     "Calrectangular", "Caltrapezoids", "Calitrapezoid", "Calrtrapeziod"
 };
 
-static QString otherNames[3] = {
+static const QString otherNames[3] = {
     QObject::tr("其它函数"), "e", "π"
 };
 

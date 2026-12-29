@@ -1,4 +1,5 @@
 // The data file of 公式学习. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <stdlib.h>
 #include <string.h>
 #include "driver.h"

@@ -313,6 +313,8 @@ struct ZHU_SHI {
 
 /* graph_set (72 B). */
 struct GRAPH_SET {
+    GRAPH_SET() {}
+
     QString s0;
     int     pad4;
     double  d8;

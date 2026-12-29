@@ -18,11 +18,11 @@
 #include "qpeapplication.h"
 
 // The two lists under the input line.
-static QString s_photo1[] = {
+static const QString s_photo1[] = {
     QObject::tr("数学符号"), "=", "°", "π", "^", "!", "+", "-", "*", "/", "∥", "⊥"
 };
 
-static QString s_photo2[] = {
+static const QString s_photo2[] = {
     QObject::tr("特殊字符"), "α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ", "ν",
     "ξ", "ο", "π", "ρ", "σ", "τ", "υ", "φ", "χ", "ψ", "ω", "Γ", "Δ", "Θ", "Λ", "Ξ", "Π",
     "Σ", "Φ", "Ψ", "Ω", "∠", "△"

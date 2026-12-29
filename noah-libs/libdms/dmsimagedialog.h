@@ -17,6 +17,21 @@ class QPushButton;
 class QTimer;
 class QWidget;
 
+class DMSProgressBar : public QProgressBar
+{
+    Q_OBJECT
+public:
+    DMSProgressBar(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
+    virtual ~DMSProgressBar();
+
+public slots:
+    void addNumber();
+
+public:
+    QTimer *                m_212;
+    int                     m_216;
+};
+
 class DMSImageDialog : public NMQDialog
 {
     Q_OBJECT
@@ -52,21 +67,6 @@ public:
     QString                 m_268;
     DMSProgressBar *        m_272;
     int                     m_276;
-};
-
-class DMSProgressBar : public QProgressBar
-{
-    Q_OBJECT
-public:
-    DMSProgressBar(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
-    virtual ~DMSProgressBar();
-
-public slots:
-    void addNumber();
-
-public:
-    QTimer *                m_212;
-    int                     m_216;
 };
 
 #endif

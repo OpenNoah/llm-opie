@@ -39,7 +39,7 @@ private:
     QPushButton* m_button276;      /* +276 */
     QPushButton* m_button280;      /* +280 */
 
-    static QString PARA_LIST[16];   /* 0x6de630 */
+    static const QString PARA_LIST[16];   /* 0x6de630 */
 };
 
 #endif /* VLMOBJECTPARA_H */

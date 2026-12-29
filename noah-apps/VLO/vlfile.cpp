@@ -59,7 +59,8 @@ QString gs_Recent = "recent.cfg"; /* 0x647e10 */
 QString PACK_CONFIG_NAME = "package.cfg"; /* 0x647e14 */
 QString PACK_CONTENT_NAME = "content.xml"; /* 0x647e18 */
 QString PACK_CONFIG_INFO_NAME = "info.xml"; /* 0x647e1c */
-QString PACK_CONFIG_TAG_NAME = "config.xml"; /* 0x647e20 */
+// const: one of these names is in the vendor's, which one is not known.
+extern const QString PACK_CONFIG_TAG_NAME = "config.xml"; /* 0x647e20 */
 QString PACK_ICON_NAME = "icon.png"; /* 0x647e24 */
 QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
     /* 光学实验室 */

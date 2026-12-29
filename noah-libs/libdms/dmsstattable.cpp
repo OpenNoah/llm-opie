@@ -69,7 +69,7 @@
 int ROWCOUNT = 6;
 int COLCOUNT = 4;
 
-static QString s_names[11] = {
+static const QString s_names[11] = {
     "求和", "最大值", "最小值", "平均数", "中位数", "众数", "方差", "标准差", "极差", "平方和", "样本数"
 };
 

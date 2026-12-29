@@ -14,7 +14,7 @@
 
 /* The quantities a moving object has, in the order of the kernel's codes
  * (du_liang[].i44 = 100 + index). */
-QString VLMObjectPara::PARA_LIST[16] = {
+const QString VLMObjectPara::PARA_LIST[16] = {
     "\xce\xbb\xd2\xc6x\xb7\xd6\xc1\xbf",   /* 位移x分量 */
     "\xce\xbb\xd2\xc6y\xb7\xd6\xc1\xbf",   /* 位移y分量 */
     "\xce\xbb\xd2\xc6\xbe\xf8\xb6\xd4\xd6\xb5r",   /* 位移绝对值r */

@@ -1,7 +1,6 @@
 #ifndef FORMDIRVIEW_H
 #define FORMDIRVIEW_H
 
-#include <iostream>
 #include <vector>
 #include <qstring.h>
 #include <nmqdialog.h>

@@ -17,8 +17,8 @@ extern QString g_pPath;
 int SPECW = 75;
 int SPECH = 50;
 
-static QString picPath = "/pics/np1000/datetime/mainwidgetpic/";
-static QString settingName = "timesettings";
+static const QString picPath = "/pics/np1000/datetime/mainwidgetpic/";
+static const QString settingName = "timesettings";
 
 MainWidget::~MainWidget()
 {

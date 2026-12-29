@@ -37,7 +37,7 @@
 #endif
 #include "wstextbrowser.h"
 
-static QString s_pageInfo(" P%1 of %2 Pages");
+static const QString s_pageInfo(" P%1 of %2 Pages");
 static QSize s_spinSize(52, 18);
 static QSize s_btnSize(24, 18);         // unused
 
@@ -45,10 +45,10 @@ static QSize s_btnSize(24, 18);         // unused
 #include "wslink.h"
 
 #ifdef WIKIPEDIASEARCH
-static QString s_titleTips[5] = { "TTS", "save", "option", "link", "search" };
+static const QString s_titleTips[5] = { "TTS", "save", "option", "link", "search" };
 static const char *s_titleIcons[5] = { "tts", "save", "option", "link", "search" };
 #else
-static QString s_titleTips[4] = { "TTS", "bookmark", "option", "search" };
+static const QString s_titleTips[4] = { "TTS", "bookmark", "option", "search" };
 static const char *s_titleIcons[4] = { "tts", "bookmark", "option", "search" };
 #endif
 

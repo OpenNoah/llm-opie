@@ -115,7 +115,7 @@ VLPackage::~VLPackage()
 
 extern QString gs_isonode;            /* vlfile.cpp — "/mnt/vlmiso/" */
 extern QString PACK_CONFIG_INFO_NAME; /* vlfile.cpp — "info.xml" */
-extern QString PACK_CONFIG_TAG_NAME;  /* vlfile.cpp — "config.xml" */
+extern const QString PACK_CONFIG_TAG_NAME;  /* vlfile.cpp — "config.xml" */
 extern QString gs_ModuleFlag;         /* vlfile.cpp — "wl" */
 extern QString PACK_CONTENT_NAME;     /* vlfile.cpp — "content.xml" */
 

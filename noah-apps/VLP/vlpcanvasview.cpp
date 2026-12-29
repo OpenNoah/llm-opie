@@ -93,7 +93,7 @@ enum { GRID_STEP = 10 };    /* name ours */
 static QString s_strUsedUp = "\xd5\xe2\xd6\xd6\xc6\xf7\xbc\xfe\xd2\xd1\xd3\xc3\xcd\xea\xc1\xcb!"  /* 这种器件已用完了! */;
 static QString s_strAskDelete = "\xd2\xaa\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xc6\xf7\xbc\xfe\xc2\xf0\xa3\xbf"  /* 要删除所选器件吗？ */;
 static QColor s_gridColor(80, 80, 80);
-static QString s_strMenu[MENU_COUNT] = {
+static const QString s_strMenu[MENU_COUNT] = {
     "\xcf\xd4\xca\xbe\xcd\xf8\xb8\xf1"  /* 显示网格 */,
     "\xca\xb5\xd1\xe9\xc9\xe8\xd6\xc3"  /* 实验设置 */,
     "\xb4\xb9\xd6\xb1"  /* 垂直 */,

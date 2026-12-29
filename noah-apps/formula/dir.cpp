@@ -1,4 +1,5 @@
 // A directory of the data file. Reconstructed from the vendor's binary.
+#include <iostream>
 #include "dir.h"
 
 NK2Dir::NK2Dir()

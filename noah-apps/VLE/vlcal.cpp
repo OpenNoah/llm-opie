@@ -34,6 +34,8 @@ struct caltreenode {
 };
 
 struct caltree {
+    caltree() {}
+
     int         num;    /* +0 */
     int         level;  /* +4 */
     caltreenode node[500];
@@ -41,6 +43,8 @@ struct caltree {
 
 /* The statement nowzx is executing — 20 B. */
 struct zx {
+    zx() {}
+
     int     i0;
     int     idx;        /* +4  myallbl index of the assigned variable */
     QString stmt;       /* +8  "name=expr" */

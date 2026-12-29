@@ -19,7 +19,7 @@ const double       LIQUID_BOILING_POINT[LT_COUNT] = { 0, 100, 78, 125, 125, 107 
 const double       LIQUID_MAX_TEMPER[LT_COUNT] = { 0, 100, 78, 125, 125, 107 };
 const double       LIQUID_SPECIFIC_VOTUME[LT_COUNT] = { 0, 0.4326, 0.2472, 0.2163, 0.21, 0.3045 };
 
-QString LIQUID_NAME[LIQUID_KINDS] = { "\xcb\xae"  /* 水 */, "\xbe\xc6\xbe\xab"  /* 酒精 */, "\xc3\xba\xd3\xcd"  /* 煤油 */, "\xc6\xfb\xd3\xcd"  /* 汽油 */, "\xd1\xce\xcb\xae"  /* 盐水 */ };
+extern const QString LIQUID_NAME[LIQUID_KINDS] = { "\xcb\xae"  /* 水 */, "\xbe\xc6\xbe\xab"  /* 酒精 */, "\xc3\xba\xd3\xcd"  /* 煤油 */, "\xc6\xfb\xd3\xcd"  /* 汽油 */, "\xd1\xce\xcb\xae"  /* 盐水 */ };
 
 double VLPVessel::temperature()
 {

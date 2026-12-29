@@ -1,7 +1,6 @@
 #ifndef FORMVIEW_H
 #define FORMVIEW_H
 
-#include <iostream>
 #include <map>
 #include <qlist.h>
 #include <qstring.h>

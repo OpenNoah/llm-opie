@@ -26,6 +26,47 @@ class QScrollView;
 class QVBox;
 class QWidget;
 
+class MyTextView : public QTextView
+{
+    Q_OBJECT
+public:
+    MyTextView(DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
+    virtual void viewportMousePressEvent(QMouseEvent *);
+
+signals:
+    void emitClick(MyTextView *, DMSRecordItem *);
+
+public:
+    DMSRecordItem *         m_196;
+};
+
+class MyQLineEdit : public QLineEdit
+{
+    Q_OBJECT
+public:
+    MyQLineEdit(int, DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
+
+public slots:
+    void changeText();
+
+public:
+    DMSRecordItem *         m_204;
+    int                     m_208;
+};
+
+class MyMulLineEditDlg : public NMQDialog
+{
+    Q_OBJECT
+public:
+    MyMulLineEditDlg(QString, QWidget *parent = 0, const char *name = 0);
+    virtual ~MyMulLineEditDlg();
+
+public:
+    QMultiLineEdit *        m_212;
+    QPushButton *           m_216;
+    QPushButton *           m_220;
+};
+
 class DMSEditTTStextDlg : public NMQDialog
 {
     Q_OBJECT
@@ -59,47 +100,6 @@ public:
     int                     m_300;
     QMap<MyTextView*, MyQLineEdit*> m_304;
     QList<QLineEdit>        m_308;
-};
-
-class MyMulLineEditDlg : public NMQDialog
-{
-    Q_OBJECT
-public:
-    MyMulLineEditDlg(QString, QWidget *parent = 0, const char *name = 0);
-    virtual ~MyMulLineEditDlg();
-
-public:
-    QMultiLineEdit *        m_212;
-    QPushButton *           m_216;
-    QPushButton *           m_220;
-};
-
-class MyQLineEdit : public QLineEdit
-{
-    Q_OBJECT
-public:
-    MyQLineEdit(int, DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
-
-public slots:
-    void changeText();
-
-public:
-    DMSRecordItem *         m_204;
-    int                     m_208;
-};
-
-class MyTextView : public QTextView
-{
-    Q_OBJECT
-public:
-    MyTextView(DMSRecordItem *, QWidget *parent = 0, const char *name = 0);
-    virtual void viewportMousePressEvent(QMouseEvent *);
-
-signals:
-    void emitClick(MyTextView *, DMSRecordItem *);
-
-public:
-    DMSRecordItem *         m_196;
 };
 
 #endif

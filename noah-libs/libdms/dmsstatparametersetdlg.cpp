@@ -45,16 +45,16 @@ int SPINWIDTH = 35;
 int COMBOWIDTH = 72;
 int SIGNCOMBOWIDTH = 38;
 
-static QString s_oneDimensions[12] = {
+static const QString s_oneDimensions[12] = {
     "一维统计", "求和", "最大值", "最小值", "平均数", "中位数", "众数", "方差", "标准差", "极差", "平方和", "样本数"
 };
-static QString s_twoDimensions[11] = {
+static const QString s_twoDimensions[11] = {
     "二维统计", "线性回归", "对数回归", "指数回归", "多项式回归", "协方差", "数学期望", "总体标准差", "相关系数", "加权平均数", "混合运算"
 };
-static QString s_distributions[4] = {
+static const QString s_distributions[4] = {
     "随机分布", "二项分布", "正态分布", "泊松分布"
 };
-static QString s_plots[3] = {
+static const QString s_plots[3] = {
     "统计作图", "散点图", "盒须图"
 };
 

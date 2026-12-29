@@ -23,14 +23,14 @@
 #include "nmqdialog.h"
 #include "dmshostinit.h"
 
-static QString s_smallSteps[20] = {
+static const QString s_smallSteps[20] = {
     "0.01", "0.02", "0.03", "0.04", "0.05", "0.06", "0.08", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.8", "1.0", "1.2", "1.5", "1.6", "1.8", "2.0"
 };
-static QString s_doubleSteps[20] = {
+static const QString s_doubleSteps[20] = {
     "0.02", "0.04", "0.06", "0.08", "0.10", "0.12", "0.16", "0.2", "0.4", "0.6", "0.8", "1.0", "1.2", "1.6", "2.0",
     "2.4", "3.0", "3.2", "3.6", "4.0"
 };
-static QString s_numbers[81] = {
+static const QString s_numbers[81] = {
     "0.0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5",
     "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", "2.9", "3.0", "3.1",
     "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9", "4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7",
@@ -38,7 +38,7 @@ static QString s_numbers[81] = {
     "6.4", "6.5", "6.6", "6.7", "6.8", "6.9", "7.0", "7.1", "7.2", "7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9",
     "8.0"
 };
-static QString s_smallDegrees[10] = {
+static const QString s_smallDegrees[10] = {
     QTextCodec::codecForName("GBK")->toUnicode("0°"), QTextCodec::codecForName("GBK")->toUnicode("1°"),
     QTextCodec::codecForName("GBK")->toUnicode("2°"), QTextCodec::codecForName("GBK")->toUnicode("3°"),
     QTextCodec::codecForName("GBK")->toUnicode("4°"), QTextCodec::codecForName("GBK")->toUnicode("5°"),
@@ -46,7 +46,7 @@ static QString s_smallDegrees[10] = {
     QTextCodec::codecForName("GBK")->toUnicode("8°"), QTextCodec::codecForName("GBK")->toUnicode("9°")
 };
 
-static QString s_degrees[100] = {
+static const QString s_degrees[100] = {
     QTextCodec::codecForName("GBK")->toUnicode("00°"), QTextCodec::codecForName("GBK")->toUnicode("01°"),
     QTextCodec::codecForName("GBK")->toUnicode("02°"), QTextCodec::codecForName("GBK")->toUnicode("03°"),
     QTextCodec::codecForName("GBK")->toUnicode("04°"), QTextCodec::codecForName("GBK")->toUnicode("05°"),

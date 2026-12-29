@@ -10,8 +10,8 @@
 #include <qiconset.h>
 #include <stdlib.h>
 
-static QString CS_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/ChineseSearch/";
-static QString CS_SETTINGS_PATH("/mnt/Settings/ChineseSearch/");
+static const QString CS_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/ChineseSearch/";
+static const QString CS_SETTINGS_PATH("/mnt/Settings/ChineseSearch/");
 
 // The name of the bookmark list of the open pack.
 extern QString g_strBookmarkName;

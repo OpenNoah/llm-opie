@@ -23,16 +23,16 @@
 #include "dmsvariables.h"
 #include "nmqdialog.h"
 
-static QString s_functions[15] = {
+static const QString s_functions[15] = {
     "sin()", "cos()", "tan()", "asin()", "acos()", "atan()", "abs()", "sqrt()", "ln()", "lg()", "sgn()", "exp()", "floor()", "ceil()", "exp()"
 };
-static QString s_forms[2] = {
+static const QString s_forms[2] = {
     "y=f(x)", QTextCodec::codecForName("GBK")->toUnicode("ρ=f(θ)")
 };
-static QString s_prefixes[2] = {
+static const QString s_prefixes[2] = {
     "y=", "ρ="
 };
-static QString s_argument[2] = {
+static const QString s_argument[2] = {
     "x", QTextCodec::codecForName("GBK")->toUnicode("θ")
 };
 
@@ -451,7 +451,7 @@ void DMSDialog::enterFuhaoyClicked()
 void DMSDialog::enterFuhaoxClicked()
 {
     m_424 = 2;
-    QString &str = m_428 == "" ? s_argument[m_400] : m_428;
+    const QString &str = m_428 == "" ? s_argument[m_400] : m_428;
     InsertString(str, false);
 }
 

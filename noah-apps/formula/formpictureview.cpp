@@ -1,4 +1,5 @@
 // A picture of the data file. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <qapplication.h>
 #include <qlabel.h>
 #include <qlayout.h>

@@ -37,33 +37,46 @@ class QPushButton;
 class QWidget;
 class QWidgetStack;
 
-class DMSPropertyAngleDlg : public QFrame
+class DMSPropertyPointDlg : public QFrame
 {
     Q_OBJECT
 public:
-    DMSPropertyAngleDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+    DMSPropertyPointDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
                         const char *name = 0);
-    virtual ~DMSPropertyAngleDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+    virtual ~DMSPropertyPointDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, bool);
+
+private slots:
+    void testFuncClicked() { emit signalLineeditClick(m_228); }
+
+signals:
+    void signalLineeditClick(QLabel *);
 
 public:
     QCheckBox *             m_188;
     QCheckBox *             m_192;
-    QLabel *                m_196;
-    PressLabel *            m_200;
-    int                     m_204;    // not seen in use
-    int                     m_208;    // not seen in use
+    QCheckBox *             m_196;
+    QCheckBox *             m_200;
+    QComboBox *             m_204;
+    QCheckBox *             m_208;
     QLabel *                m_212;
     QComboBox *             m_216;
+    QLabel *                m_220;
+    PressLabel *            m_224;
+    PressLabel *            m_228;
+    PressLineEdit *         m_232;
+    QLabel *                m_236;
+    QComboBox *             m_240;
+    QGroupBox *             m_244;
 };
 
-class DMSPropertyArcDlg : public QFrame
+class DMSPropertyLineDlg : public QFrame
 {
     Q_OBJECT
 public:
-    DMSPropertyArcDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                      const char *name = 0);
-    virtual ~DMSPropertyArcDlg();
+    DMSPropertyLineDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                       const char *name = 0);
+    virtual ~DMSPropertyLineDlg();
     void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
 
 public:
@@ -76,53 +89,10 @@ public:
     QComboBox *             m_212;
     QLabel *                m_216;
     QComboBox *             m_220;
-};
-
-class DMSPropertyAreaDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyAreaDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                       const char *name = 0);
-    virtual ~DMSPropertyAreaDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-public:
-    QCheckBox *             m_188;
-    int                     m_192[3];    // not seen in use
-    QLabel *                m_204;
-    PressLabel *            m_208;
-    QLabel *                m_212;
-    QComboBox *             m_216;
-    QLabel *                m_220;
-    QComboBox *             m_224;
-};
-
-class DMSPropertyButtonDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyButtonDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                         const char *name = 0);
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
-
-private slots:
-    void setObjShowClicked();
-    void setSpeed(int);
-    void setDirect(int);
-    void relabelClicked();
-
-public:
-    QCheckBox *             m_188;
-    QLabel *                m_192;
-    PressLineEdit *         m_196;
-    QLabel *                m_200;
-    QLabel *                m_204;
-    QLabel *                m_208;
-    QComboBox *             m_212;
-    QLabel *                m_216;
-    QComboBox *             m_220;
-    DMSCtrlButton *         m_224;
+    QLabel *                m_224;
+    QComboBox *             m_228;
+    QLabel *                m_232;
+    QComboBox *             m_236;
 };
 
 class DMSPropertyCircleDlg : public QFrame
@@ -156,6 +126,55 @@ public:
     QGroupBox *             m_260;
 };
 
+class DMSPropertyArcDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyArcDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                      const char *name = 0);
+    virtual ~DMSPropertyArcDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    QCheckBox *             m_196;
+    QLabel *                m_200;
+    PressLabel *            m_204;
+    QLabel *                m_208;
+    QComboBox *             m_212;
+    QLabel *                m_216;
+    QComboBox *             m_220;
+};
+
+class DMSPropertySectorDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertySectorDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                         const char *name = 0);
+    virtual ~DMSPropertySectorDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    QCheckBox *             m_196;
+    int                     m_200;    // not seen in use
+    int                     m_204;    // not seen in use
+    QLabel *                m_208;
+    PressLabel *            m_212;
+    QLabel *                m_216;
+    PressLabel *            m_220;
+    QComboBox *             m_224;
+    QComboBox *             m_228;
+    QLabel *                m_232;
+    QComboBox *             m_236;
+    QLabel *                m_240;
+    QLabel *                m_244;
+    QGroupBox *             m_248;
+};
+
 class DMSPropertyConicDlg : public QFrame
 {
     Q_OBJECT
@@ -184,6 +203,202 @@ public:
     QComboBox *             m_224;
     PressLabel *            m_228;
     PressLineEdit *         m_232;
+};
+
+class DMSPropertyPolygonDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyPolygonDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                          const char *name = 0);
+    virtual ~DMSPropertyPolygonDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
+
+public:
+    QCheckBox *             m_188;
+    int                     m_192;    // not seen in use
+    QLabel *                m_196;
+    PressLabel *            m_200;
+    QLabel *                m_204;
+    QComboBox *             m_208;
+    int                     m_212;    // not seen in use
+    int                     m_216;    // not seen in use
+};
+
+class DMSPropertyAngleDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyAngleDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                        const char *name = 0);
+    virtual ~DMSPropertyAngleDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    QLabel *                m_196;
+    PressLabel *            m_200;
+    int                     m_204;    // not seen in use
+    int                     m_208;    // not seen in use
+    QLabel *                m_212;
+    QComboBox *             m_216;
+};
+
+class DMSPropertyTextDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyTextDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                       const char *name = 0);
+    virtual ~DMSPropertyTextDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+private slots:
+    void testFuncClicked() { emit signalLineeditClick(m_220); }
+
+signals:
+    void signalLineeditClick(QLabel *);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    int                     m_196;    // not seen in use
+    QLabel *                m_200;
+    PressLabel *            m_204;
+    QLabel *                m_208;
+    QComboBox *             m_212;
+    QLabel *                m_216;
+    PressLabel *            m_220;
+    PressLineEdit *         m_224;
+    QPushButton *           m_228;
+    QPushButton *           m_232;
+    QLabel *                m_236;
+    QComboBox *             m_240;
+};
+
+class DMSPropertyPicDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyPicDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                      const char *name = 0);
+    virtual ~DMSPropertyPicDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    int                     m_196;    // not seen in use
+    QLabel *                m_200;
+    QComboBox *             m_204;
+};
+
+class DMSPropertyAreaDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyAreaDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                       const char *name = 0);
+    virtual ~DMSPropertyAreaDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    int                     m_192[3];    // not seen in use
+    QLabel *                m_204;
+    PressLabel *            m_208;
+    QLabel *                m_212;
+    QComboBox *             m_216;
+    QLabel *                m_220;
+    QComboBox *             m_224;
+};
+
+class DMSPropertyFuncDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyFuncDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                       const char *name = 0);
+    virtual ~DMSPropertyFuncDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
+
+private slots:
+    void testFuncClicked() { emit signalLineeditClick(m_200); }
+
+signals:
+    void signalLineeditClick(QLabel *);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    QCheckBox *             m_196;
+    PressLabel *            m_200;
+    PressLineEdit *         m_204;
+    QLabel *                m_208;
+    PressLabel *            m_212;
+    QLabel *                m_216;
+    QComboBox *             m_220;
+    QLabel *                m_224;
+    QComboBox *             m_228;
+};
+
+class DMSPropertyVectorDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyVectorDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                         const char *name = 0);
+    virtual ~DMSPropertyVectorDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+    QCheckBox *             m_196;
+    QLabel *                m_200;
+    PressLabel *            m_204;
+};
+
+class DMSPropertyLabelDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyLabelDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                        const char *name = 0);
+    virtual ~DMSPropertyLabelDlg();
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
+
+public:
+    QCheckBox *             m_188;
+    QCheckBox *             m_192;
+};
+
+class DMSPropertyButtonDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSPropertyButtonDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
+                         const char *name = 0);
+    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
+
+private slots:
+    void setObjShowClicked();
+    void setSpeed(int);
+    void setDirect(int);
+    void relabelClicked();
+
+public:
+    QCheckBox *             m_188;
+    QLabel *                m_192;
+    PressLineEdit *         m_196;
+    QLabel *                m_200;
+    QLabel *                m_204;
+    QLabel *                m_208;
+    QComboBox *             m_212;
+    QLabel *                m_216;
+    QComboBox *             m_220;
+    DMSCtrlButton *         m_224;
 };
 
 class DMSListBox : public QListBox
@@ -296,221 +511,6 @@ public:
     bool                    m_388;
     bool                    m_389[31];    // the page for the kind of object is there
     QCanvasItemList         m_420;
-};
-
-class DMSPropertyFuncDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyFuncDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                       const char *name = 0);
-    virtual ~DMSPropertyFuncDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
-
-private slots:
-    void testFuncClicked() { emit signalLineeditClick(m_200); }
-
-signals:
-    void signalLineeditClick(QLabel *);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    QCheckBox *             m_196;
-    PressLabel *            m_200;
-    PressLineEdit *         m_204;
-    QLabel *                m_208;
-    PressLabel *            m_212;
-    QLabel *                m_216;
-    QComboBox *             m_220;
-    QLabel *                m_224;
-    QComboBox *             m_228;
-};
-
-class DMSPropertyLabelDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyLabelDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                        const char *name = 0);
-    virtual ~DMSPropertyLabelDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-};
-
-class DMSPropertyLineDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyLineDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                       const char *name = 0);
-    virtual ~DMSPropertyLineDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    QCheckBox *             m_196;
-    QLabel *                m_200;
-    PressLabel *            m_204;
-    QLabel *                m_208;
-    QComboBox *             m_212;
-    QLabel *                m_216;
-    QComboBox *             m_220;
-    QLabel *                m_224;
-    QComboBox *             m_228;
-    QLabel *                m_232;
-    QComboBox *             m_236;
-};
-
-class DMSPropertyPicDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyPicDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                      const char *name = 0);
-    virtual ~DMSPropertyPicDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    int                     m_196;    // not seen in use
-    QLabel *                m_200;
-    QComboBox *             m_204;
-};
-
-class DMSPropertyPointDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyPointDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                        const char *name = 0);
-    virtual ~DMSPropertyPointDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, bool);
-
-private slots:
-    void testFuncClicked() { emit signalLineeditClick(m_228); }
-
-signals:
-    void signalLineeditClick(QLabel *);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    QCheckBox *             m_196;
-    QCheckBox *             m_200;
-    QComboBox *             m_204;
-    QCheckBox *             m_208;
-    QLabel *                m_212;
-    QComboBox *             m_216;
-    QLabel *                m_220;
-    PressLabel *            m_224;
-    PressLabel *            m_228;
-    PressLineEdit *         m_232;
-    QLabel *                m_236;
-    QComboBox *             m_240;
-    QGroupBox *             m_244;
-};
-
-class DMSPropertyPolygonDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyPolygonDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                          const char *name = 0);
-    virtual ~DMSPropertyPolygonDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
-
-public:
-    QCheckBox *             m_188;
-    int                     m_192;    // not seen in use
-    QLabel *                m_196;
-    PressLabel *            m_200;
-    QLabel *                m_204;
-    QComboBox *             m_208;
-    int                     m_212;    // not seen in use
-    int                     m_216;    // not seen in use
-};
-
-class DMSPropertySectorDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertySectorDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                         const char *name = 0);
-    virtual ~DMSPropertySectorDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    QCheckBox *             m_196;
-    int                     m_200;    // not seen in use
-    int                     m_204;    // not seen in use
-    QLabel *                m_208;
-    PressLabel *            m_212;
-    QLabel *                m_216;
-    PressLabel *            m_220;
-    QComboBox *             m_224;
-    QComboBox *             m_228;
-    QLabel *                m_232;
-    QComboBox *             m_236;
-    QLabel *                m_240;
-    QLabel *                m_244;
-    QGroupBox *             m_248;
-};
-
-class DMSPropertyTextDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyTextDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                       const char *name = 0);
-    virtual ~DMSPropertyTextDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int);
-
-private slots:
-    void testFuncClicked() { emit signalLineeditClick(m_220); }
-
-signals:
-    void signalLineeditClick(QLabel *);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    int                     m_196;    // not seen in use
-    QLabel *                m_200;
-    PressLabel *            m_204;
-    QLabel *                m_208;
-    QComboBox *             m_212;
-    QLabel *                m_216;
-    PressLabel *            m_220;
-    PressLineEdit *         m_224;
-    QPushButton *           m_228;
-    QPushButton *           m_232;
-    QLabel *                m_236;
-    QComboBox *             m_240;
-};
-
-class DMSPropertyVectorDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSPropertyVectorDlg(QValueListIterator<QCanvasItem*>, QCanvasItemList, QWidget *parent = 0,
-                         const char *name = 0);
-    virtual ~DMSPropertyVectorDlg();
-    void InitUI(QValueListIterator<QCanvasItem*>, QCanvasItemList, int, int);
-
-public:
-    QCheckBox *             m_188;
-    QCheckBox *             m_192;
-    QCheckBox *             m_196;
-    QLabel *                m_200;
-    PressLabel *            m_204;
 };
 
 #endif

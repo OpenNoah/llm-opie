@@ -30,7 +30,7 @@ extern const double       LIQUID_DENSITY[LT_COUNT];
 extern const double       LIQUID_BOILING_POINT[LT_COUNT];
 extern const double       LIQUID_MAX_TEMPER[LT_COUNT];
 extern const double       LIQUID_SPECIFIC_VOTUME[LT_COUNT];
-extern QString            LIQUID_NAME[LIQUID_KINDS];
+extern const QString            LIQUID_NAME[LIQUID_KINDS];
 
 class VLPVessel : public VLPUtensil
 {

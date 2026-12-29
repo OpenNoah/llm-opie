@@ -86,8 +86,8 @@
 static int fontSizes[9] = { 8, 10, 12, 14, 16, 18, 20, 22, 24 };
 static int fillModes[2] = { 0, 2 };
 static int fillStyles[10] = { 0, 1, 5, 8, 9, 10, 11, 12, 13, 14 };
-static QString lineStyles[5] = { "linefill", "linelong", "linedot", "linelongdot", "lineslong" };
-static QString fillStyleNames[10] = {
+static const QString lineStyles[5] = { "linefill", "linelong", "linedot", "linelongdot", "lineslong" };
+static const QString fillStyleNames[10] = {
     QObject::tr("无填充"),
     QObject::tr("纯色"),
     QObject::tr("半透明"),
@@ -99,8 +99,8 @@ static QString fillStyleNames[10] = {
     QObject::tr("右斜线"),
     QObject::tr("斜网格")
 };
-static QString fillModeNames[2] = { QObject::tr("覆盖"), QObject::tr("异或") };
-static QString attrNames[32] = {
+static const QString fillModeNames[2] = { QObject::tr("覆盖"), QObject::tr("异或") };
+static const QString attrNames[32] = {
     " ", QObject::tr("点 "),
     QObject::tr("线 "),
     QObject::tr("圆 "),
@@ -131,8 +131,8 @@ static QString attrNames[32] = {
     QObject::tr("比例 "),
     QObject::tr("按钮 ")
 };
-static QString lineNames[3] = { QObject::tr("直线 "), QObject::tr("射线 "), QObject::tr("线段 ") };
-static QString digits[10] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+static const QString lineNames[3] = { QObject::tr("直线 "), QObject::tr("射线 "), QObject::tr("线段 ") };
+static const QString digits[10] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
 bool DMSPropertyDlg::GuganChange()
 {

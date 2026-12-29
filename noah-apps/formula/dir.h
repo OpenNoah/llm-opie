@@ -1,7 +1,6 @@
 #ifndef DIR_H
 #define DIR_H
 
-#include <iostream>
 #include <vector>
 #include <qobject.h>
 

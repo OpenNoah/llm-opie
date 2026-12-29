@@ -1,4 +1,5 @@
 // A text of the data file. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <qapplication.h>
 #include <qlayout.h>
 #include <qtextbrowser.h>

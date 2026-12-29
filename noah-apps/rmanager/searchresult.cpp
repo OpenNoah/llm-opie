@@ -27,10 +27,10 @@
  *   - the vendor's hide/state handling of the title-bar overlay flag byte at +0x30 is not
  *     recovered.
  */
-#include "nmsearchresult.h"
-#include "gbkstring.h"
 #include "nmresultview.h"
 #include "nmresultitem.h"
+#include "nmsearchresult.h"
+#include "gbkstring.h"
 #include "nmfiletypeiconset.h"
 
 #include <qpe/qpeapplication.h>
@@ -125,7 +125,7 @@ void NMResultView::cancelMenuTimer()
 {
 }
 
-// No out-of-line ~NMResultView: the vendor destructor is implicit (2026-12-18;
+// No out-of-line ~NMResultView: the vendor destructor is inline (2026-12-18;
 // D1/D0 0x442054/0x441cac, next to its moc code, emitted on demand, and no D2).
 
 // Dead vendor code (0x42ca08/0x42ca10/0x42ca18): stores only, never called.
@@ -1190,5 +1190,5 @@ void NMSearchResult::hideTip()
     m_pTip->hide();
 }
 
-#include "nmsearchresult.moc"
 #include "nmresultview.moc"
+#include "nmsearchresult.moc"

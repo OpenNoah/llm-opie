@@ -1,7 +1,6 @@
 #ifndef DRIVER_H
 #define DRIVER_H
 
-#include <iostream>
 #include <vector>
 #include <qfile.h>
 #include <qlist.h>

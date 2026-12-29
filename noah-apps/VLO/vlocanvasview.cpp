@@ -60,10 +60,10 @@ static QString s_strAlongNL = "\xd2\xc6\xb6\xaf\xb6\xaf\xbb\xad\xb1\xd8\xd0\xeb\
 static QString s_strRotateType = "\xc6\xf7\xbc\xfe\xb1\xd8\xd0\xeb\xce\xaa\xd5\xe6\xca\xb5\xcd\xb9\xcd\xb8\xbe\xb5\xa1\xa2\xd5\xe6\xca\xb5\xb0\xbc\xcd\xb8\xbe\xb5\xa1\xa2\xcd\xb9\xc3\xe6\xbe\xb5\xa1\xa2\xb0\xbc\xc3\xe6\xbe\xb5" /* GBK "器件必须为真实凸透镜、真实凹透镜、凸面镜、凹面镜" */;
 static QColor s_color(80, 80, 80);
 /* The popup menu texts; the index is the item id. */
-static QString s_strMenu[6] = {
+static const QString s_strMenu[6] = {
     "\xca\xb5\xd1\xe9\xc9\xe8\xd6\xc3" /* GBK "实验设置" */, "\xb8\xb4\xd6\xc6" /* GBK "复制" */, "\xbc\xf4\xc7\xd0" /* GBK "剪切" */, "\xd5\xb3\xcc\xf9" /* GBK "粘贴" */, "\xc9\xbe\xb3\xfd" /* GBK "删除" */, "\xca\xf4\xd0\xd4" /* GBK "属性" */
 };
-static QString s_strPics[14] = {
+static const QString s_strPics[14] = {
     "0.png", "1.png", "2.png", "3.png", "4.png", "5.png", "6.png",
     "00.png", "11.png", "22.png", "33.png", "44.png", "55.png", "66.png"
 };

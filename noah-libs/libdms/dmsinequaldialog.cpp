@@ -30,12 +30,12 @@
 #include "dmsinequaldialog.h"
 #include "nmqdialog.h"
 
-static QString s_relations[3] = {
+static const QString s_relations[3] = {
     "≤", "＝", "≥"
 };
 
 #define T(text) QTextCodec::codecForName("GBK")->toUnicode(text)
-InputButton btntext[19] = {
+extern const InputButton btntext[19] = {
     { T("0"), 0, 48 },
     { T("1"), 0, 49 },
     { T("2"), 0, 50 },

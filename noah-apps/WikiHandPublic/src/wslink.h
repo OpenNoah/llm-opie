@@ -6,7 +6,7 @@
 
 #include <qstring.h>
 
-static QString WS_LINK_BEGIN("!%");
-static QString WS_LINK_END("%");
+static const QString WS_LINK_BEGIN("!%");
+static const QString WS_LINK_END("%");
 
 #endif

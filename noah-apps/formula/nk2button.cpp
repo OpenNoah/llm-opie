@@ -1,4 +1,5 @@
 // A button with two pictures and a text. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <qpainter.h>
 #include <qtextcodec.h>
 #include "nk2button.h"

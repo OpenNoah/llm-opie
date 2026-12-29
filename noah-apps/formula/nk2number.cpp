@@ -1,4 +1,5 @@
 // The bar with the digits. Reconstructed from the vendor's binary.
+#include <iostream>
 #include <qapplication.h>
 #include <qimage.h>
 #include <qpixmap.h>

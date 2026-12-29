@@ -40,7 +40,7 @@ void saveDataToFile(const QString& path, QStringList& list);
 #include <qpushbutton.h>
 
 static QString s_strDelete("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xb5\xc4\xb6\xd4\xcf\xf3\xc2\xf0\xa3\xbf");
-static QString s_strMenu[11] = {
+static const QString s_strMenu[11] = {
     "\xb5\xe3\xc8\xbc",           /* 0 点燃 */
     "\xcf\xa8\xc3\xf0",           /* 1 熄灭 */
     "\xc7\xe3\xb5\xb9",           /* 2 倾倒 */

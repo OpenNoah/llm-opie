@@ -1,7 +1,6 @@
 #ifndef FORMULA_H
 #define FORMULA_H
 
-#include <iostream>
 #include <qbuttongroup.h>
 #include <qpixmap.h>
 #include <qwidget.h>

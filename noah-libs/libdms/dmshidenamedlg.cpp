@@ -31,7 +31,7 @@
 #include <qobjectlist.h>  // not needed; with it the compiler makes the same code as the vendor's
 #include <qtextbrowser.h>  // not needed; with it the compiler makes the same code as the vendor's
 
-static QString attrNames[29] = {
+static const QString attrNames[29] = {
     " ", QObject::tr("点 "), QObject::tr("线 "), QObject::tr("圆 "), "", "", QObject::tr("曲线 "),
     QObject::tr("多边形 "), QObject::tr("多边形 "), QObject::tr("多边形 "), QObject::tr("角 "), QObject::tr("文本 "),
     QObject::tr("图片 "), QObject::tr("区域 "), QObject::tr("函数 y="), QObject::tr("角标注 "), QObject::tr("直线标注 "),
@@ -39,7 +39,7 @@ static QString attrNames[29] = {
     QObject::tr("测量 "), QObject::tr("计算 "), QObject::tr("开方复数 "), QObject::tr("旋转 "), QObject::tr("缩放 "),
     QObject::tr("平移 "), QObject::tr("弓形 ")
 };
-static QString lineNames[3] = { QObject::tr("直线 "), QObject::tr("射线 "), QObject::tr("线段 ") };
+static const QString lineNames[3] = { QObject::tr("直线 "), QObject::tr("射线 "), QObject::tr("线段 ") };
 
 bool DMSHideNameDlg::GetCheckHide(QValueListIterator<QCanvasItem *> it, int type)
 {

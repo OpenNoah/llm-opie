@@ -28,6 +28,175 @@ class QPushButton;
 class QWidget;
 class QWidgetStack;
 
+class DMSStatWeightedAverageDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatWeightedAverageDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatWeightedAverageDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QComboBox *             m_192;
+    QComboBox *             m_196;
+    DMSStatSpinBox *        m_200;
+    DMSStatSpinBox *        m_204;
+    QLineEdit *             m_208;
+    QLineEdit *             m_212;
+};
+
+class DMSStatLinearRegressionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatLinearRegressionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatLinearRegressionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QCheckBox *             m_192;
+    QComboBox *             m_196;
+    QComboBox *             m_200;
+    DMSStatSpinBox *        m_204;
+    DMSStatSpinBox *        m_208;
+    QLineEdit *             m_212;
+    QLineEdit *             m_216;
+    QCheckBox *             m_220;
+};
+
+class DMSStatlogarithmRegressionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatlogarithmRegressionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatlogarithmRegressionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QCheckBox *             m_192;
+    QComboBox *             m_196;
+    QComboBox *             m_200;
+    DMSStatSpinBox *        m_204;
+    DMSStatSpinBox *        m_208;
+    QLineEdit *             m_212;
+    QLineEdit *             m_216;
+};
+
+class DMSStatExponentRegressionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatExponentRegressionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatExponentRegressionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QCheckBox *             m_192;
+    QComboBox *             m_196;
+    QComboBox *             m_200;
+    DMSStatSpinBox *        m_204;
+    DMSStatSpinBox *        m_208;
+    QLineEdit *             m_212;
+    QLineEdit *             m_216;
+};
+
+class DMSStatMultinomialRegressionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatMultinomialRegressionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatMultinomialRegressionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QCheckBox *             m_192;
+    QLabel *                m_196;
+    QComboBox *             m_200;
+    QComboBox *             m_204;
+    QComboBox *             m_208;
+    DMSStatSpinBox *        m_212;
+    DMSStatSpinBox *        m_216;
+    QLineEdit *             m_220;
+    QLineEdit *             m_224;
+};
+
+class DMSStatPowerRegressionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatPowerRegressionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatPowerRegressionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QComboBox *             m_192;
+    QComboBox *             m_196;
+    DMSStatSpinBox *        m_200;
+    DMSStatSpinBox *        m_204;
+    QLineEdit *             m_208;
+    QLineEdit *             m_212;
+};
+
+class DMSStatModuleDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatModuleDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatModuleDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QComboBox *             m_192;
+    QComboBox *             m_196;
+    DMSStatSpinBox *        m_200;
+    DMSStatSpinBox *        m_204;
+    QLineEdit *             m_208;
+    QLineEdit *             m_212;
+};
+
+class DMSStatPoissonDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatPoissonDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatPoissonDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QLabel *                m_192;
+    QLineEdit *             m_196;
+    QComboBox *             m_200;
+    DMSStatSpinBox *        m_204;
+    QLineEdit *             m_208;
+};
+
+class DMSStatNormalDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatNormalDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatNormalDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QComboBox *             m_192;
+    DMSStatSpinBox *        m_196;
+    QLineEdit *             m_200;
+    QLabel *                m_204;
+    QLabel *                m_208;
+    QLineEdit *             m_212;
+    QLineEdit *             m_216;
+};
+
 class DMSStatBinomialDlg : public QFrame
 {
     Q_OBJECT
@@ -47,27 +216,12 @@ public:
     QLineEdit *             m_216;
 };
 
-class DMSStatBoxWhiskerDlg : public QFrame
+class DMSStatPermDlg : public QFrame
 {
     Q_OBJECT
 public:
-    DMSStatBoxWhiskerDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatBoxWhiskerDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QComboBox *             m_192;
-    DMSStatSpinBox *        m_196;
-    QLineEdit *             m_200;
-};
-
-class DMSStatCollectivityDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatCollectivityDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatCollectivityDlg();
+    DMSStatPermDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatPermDlg();
     void InitUI();
 
 public:
@@ -135,27 +289,6 @@ public:
     QLineEdit *             m_212;
 };
 
-class DMSStatDispersePointDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatDispersePointDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatDispersePointDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QLabel *                m_192;
-    QComboBox *             m_196;
-    QComboBox *             m_200;
-    QComboBox *             m_204;
-    DMSStatSpinBox *        m_208;
-    DMSStatSpinBox *        m_212;
-    QLineEdit *             m_216;
-    QLineEdit *             m_220;
-    QCheckBox *             m_224;
-};
-
 class DMSStatExpectationDlg : public QFrame
 {
     Q_OBJECT
@@ -174,64 +307,12 @@ public:
     QLineEdit *             m_212;
 };
 
-class DMSStatExplainDlg : public QFrame
+class DMSStatCollectivityDlg : public QFrame
 {
     Q_OBJECT
 public:
-    DMSStatExplainDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatExplainDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QLabel *                m_192;
-};
-
-class DMSStatExponentRegressionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatExponentRegressionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatExponentRegressionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QCheckBox *             m_192;
-    QComboBox *             m_196;
-    QComboBox *             m_200;
-    DMSStatSpinBox *        m_204;
-    DMSStatSpinBox *        m_208;
-    QLineEdit *             m_212;
-    QLineEdit *             m_216;
-};
-
-class DMSStatLinearRegressionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatLinearRegressionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatLinearRegressionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QCheckBox *             m_192;
-    QComboBox *             m_196;
-    QComboBox *             m_200;
-    DMSStatSpinBox *        m_204;
-    DMSStatSpinBox *        m_208;
-    QLineEdit *             m_212;
-    QLineEdit *             m_216;
-    QCheckBox *             m_220;
-};
-
-class DMSStatModuleDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatModuleDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatModuleDlg();
+    DMSStatCollectivityDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatCollectivityDlg();
     void InitUI();
 
 public:
@@ -242,59 +323,6 @@ public:
     DMSStatSpinBox *        m_204;
     QLineEdit *             m_208;
     QLineEdit *             m_212;
-};
-
-class DMSStatMultinomialRegressionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatMultinomialRegressionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatMultinomialRegressionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QCheckBox *             m_192;
-    QLabel *                m_196;
-    QComboBox *             m_200;
-    QComboBox *             m_204;
-    QComboBox *             m_208;
-    DMSStatSpinBox *        m_212;
-    DMSStatSpinBox *        m_216;
-    QLineEdit *             m_220;
-    QLineEdit *             m_224;
-};
-
-class DMSStatNormalDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatNormalDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatNormalDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QComboBox *             m_192;
-    DMSStatSpinBox *        m_196;
-    QLineEdit *             m_200;
-    QLabel *                m_204;
-    QLabel *                m_208;
-    QLineEdit *             m_212;
-    QLineEdit *             m_216;
-};
-
-class DMSStatOneDimensionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatOneDimensionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatOneDimensionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QCheckBox *             m_192;
 };
 
 class DMSStatOperationDlg : public QFrame
@@ -320,6 +348,68 @@ public:
     QLineEdit *             m_232;
     DMSStatSpinBox *        m_236;
     DMSStatSpinBox *        m_240;
+};
+
+class DMSStatBoxWhiskerDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatBoxWhiskerDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatBoxWhiskerDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QComboBox *             m_192;
+    DMSStatSpinBox *        m_196;
+    QLineEdit *             m_200;
+};
+
+class DMSStatDispersePointDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatDispersePointDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatDispersePointDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QLabel *                m_192;
+    QComboBox *             m_196;
+    QComboBox *             m_200;
+    QComboBox *             m_204;
+    DMSStatSpinBox *        m_208;
+    DMSStatSpinBox *        m_212;
+    QLineEdit *             m_216;
+    QLineEdit *             m_220;
+    QCheckBox *             m_224;
+};
+
+class DMSStatOneDimensionDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatOneDimensionDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatOneDimensionDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QCheckBox *             m_192;
+};
+
+class DMSStatExplainDlg : public QFrame
+{
+    Q_OBJECT
+public:
+    DMSStatExplainDlg(QWidget *parent = 0, const char *name = 0);
+    virtual ~DMSStatExplainDlg();
+    void InitUI();
+
+public:
+    QGridLayout *           m_188;
+    QLabel *                m_192;
 };
 
 class DMSStatParametersetdlg : public NMQDialog
@@ -435,96 +525,6 @@ public:
     QList<tag_RowInfo>      m_24608;
     bool                    m_24640;
     int                     m_24644;    // not seen in use
-};
-
-class DMSStatPermDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatPermDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatPermDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QComboBox *             m_192;
-    QComboBox *             m_196;
-    DMSStatSpinBox *        m_200;
-    DMSStatSpinBox *        m_204;
-    QLineEdit *             m_208;
-    QLineEdit *             m_212;
-};
-
-class DMSStatPoissonDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatPoissonDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatPoissonDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QLabel *                m_192;
-    QLineEdit *             m_196;
-    QComboBox *             m_200;
-    DMSStatSpinBox *        m_204;
-    QLineEdit *             m_208;
-};
-
-class DMSStatPowerRegressionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatPowerRegressionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatPowerRegressionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QComboBox *             m_192;
-    QComboBox *             m_196;
-    DMSStatSpinBox *        m_200;
-    DMSStatSpinBox *        m_204;
-    QLineEdit *             m_208;
-    QLineEdit *             m_212;
-};
-
-class DMSStatWeightedAverageDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatWeightedAverageDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatWeightedAverageDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QComboBox *             m_192;
-    QComboBox *             m_196;
-    DMSStatSpinBox *        m_200;
-    DMSStatSpinBox *        m_204;
-    QLineEdit *             m_208;
-    QLineEdit *             m_212;
-};
-
-class DMSStatlogarithmRegressionDlg : public QFrame
-{
-    Q_OBJECT
-public:
-    DMSStatlogarithmRegressionDlg(QWidget *parent = 0, const char *name = 0);
-    virtual ~DMSStatlogarithmRegressionDlg();
-    void InitUI();
-
-public:
-    QGridLayout *           m_188;
-    QCheckBox *             m_192;
-    QComboBox *             m_196;
-    QComboBox *             m_200;
-    DMSStatSpinBox *        m_204;
-    DMSStatSpinBox *        m_208;
-    QLineEdit *             m_212;
-    QLineEdit *             m_216;
 };
 
 #endif

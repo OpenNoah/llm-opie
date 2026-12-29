@@ -22,7 +22,8 @@ QString gs_Recent = "recent.cfg";
 QString PACK_CONFIG_NAME = "package.cfg";
 QString PACK_CONTENT_NAME = "content.xml";
 QString PACK_CONFIG_INFO_NAME = "info.xml";
-QString PACK_CONFIG_TAG_NAME = "config.xml";
+// const: one of these names is in the vendor's, which one is not known.
+extern const QString PACK_CONFIG_TAG_NAME = "config.xml";
 QString PACK_ICON_NAME = "icon.png";
 QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
     /* 化学实验室 */

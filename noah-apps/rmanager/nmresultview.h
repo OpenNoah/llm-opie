@@ -26,6 +26,7 @@ class NMResultView : public QListView
 public:
     NMResultView( const QString & dir, QWidget * parent = 0, const char * name = 0,
                   bool hidden = FALSE, bool symlinks = FALSE, bool thumbnails = FALSE );
+    ~NMResultView() {}
 
     void setDir( const QString & dir );
     void setShowHidden( bool hidden );          // dead vendor code

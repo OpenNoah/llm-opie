@@ -7,7 +7,7 @@
 #include "NSSPublic.h"
 #include "NSSScoreWidget.h"
 
-static QString resultpixmapfile[4] = { "manage_right", "manage_half right", "manage_wrong", "" };
+static const QString resultpixmapfile[4] = { "manage_right", "manage_half right", "manage_wrong", "" };
 QString numpixmapfile[10] = { "num_0", "num_1", "num_2", "num_3", "num_4", "num_5", "num_6", "num_7", "num_8", "num_9" };
 
 NSSScoreWidget::NSSScoreWidget( QWidget *parent )
@@ -97,9 +97,11 @@ void NSSScoreWidget::setScore( int result, int score )
     list.clear();
     m_result = result;
     m_score = score;
-    QPixmap pm = getPixmap( resultpixmapfile[result].latin1() );
-    if ( !pm.isNull() )
-        list.append( pm );
+    {
+        QPixmap pm = getPixmap( resultpixmapfile[result].latin1() );
+        if ( !pm.isNull() )
+            list.append( pm );
+    }
     if ( m_result == 0 || m_result == 1 ) {
         list.append( QPixmap( NSS_PIC( "num_add.png" ) ) );
         getScorezPixmap( score, list );
@@ -112,7 +114,7 @@ void NSSScoreWidget::setScore( int result, int score )
         if ( h < ( *it ).height() )
             h = ( *it ).height();
     }
-    QPixmap all( w, h, 32 );
+    QPixmap all( w, h, 32, QPixmap::NoOptim );
     QPainter p( &all );
     p.fillRect( 0, 0, w, h, white );
     int x = 0;
