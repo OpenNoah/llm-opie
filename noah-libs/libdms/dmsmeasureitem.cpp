@@ -486,10 +486,10 @@ void DMSMeasureItem::setQitem(QCanvasItem *item)
     case 0x411:
         ((DMSCircle *)m_440)->AddToRel(this);
         break;
-    case 0x412:
+    case 0x413:
         ((DMSCircle *)m_440)->AddToRel(this);
         break;
-    case 0x413:
+    case 0x412:
         ((DMSCircle *)m_440)->AddToRel(this);
         break;
     case 0x414:

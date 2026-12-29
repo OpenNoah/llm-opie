@@ -22,25 +22,19 @@ void DMSThreeFan::setCircleName()
 
 void DMSThreeFan::ComputePoint()
 {
-    double x1 HOST_ZERO, y1 HOST_ZERO, x3 HOST_ZERO, y3 HOST_ZERO;
-    tag_CDMSPOINT p2 HOST_ZERO;
+    tag_CDMSPOINT p1 HOST_ZERO, p2 HOST_ZERO, p3 HOST_ZERO;
     if (m_464) {
-        x1 = m_464->m_368;
-        y1 = m_464->m_376;
+        p1.x = m_464->m_368;
+        p1.y = m_464->m_376;
     }
     if (m_468) {
         p2.x = m_468->m_368;
         p2.y = m_468->m_376;
     }
     if (m_472) {
-        x3 = m_472->m_368;
-        y3 = m_472->m_376;
+        p3.x = m_472->m_368;
+        p3.y = m_472->m_376;
     }
-    tag_CDMSPOINT p1, p3;
-    p1.x = x1;
-    p1.y = y1;
-    p3.x = x3;
-    p3.y = y3;
     tag_CDMSPOINT q1, q2, center, q3, start;
     tag_CDMSCIRCLE *circle = TreePointCircle(p1, p2, p3);
     if (circle) {
@@ -57,31 +51,25 @@ void DMSThreeFan::ComputePoint()
         m_408->setXY(m_368, m_376, true);
         free(circle);
     } else {            // three points on one line: a strip at right angles to it
-        m_480[0].x = x1;
-        m_480[0].y = y1;
-        m_480[1].x = p2.x;
-        m_480[1].y = p2.y;
-        m_480[2].x = x3;
-        m_480[2].y = y3;
+        m_480[0] = p1;
+        m_480[1] = p2;
+        m_480[2] = p3;
         if (CompareTwoPoint(p1, p2) == 1 || CompareTwoPoint(p3, p2) == 1 || CompareTwoPoint(p1, p3) == 1) {
-            m_480[3].x = x1;
-            m_480[3].y = y1;
-            m_480[4].x = x3;
-            m_480[4].y = y3;
+            m_480[3] = p1;
+            m_480[4] = p3;
         } else {
             Tag_CDMSLine line HOST_ZERO;
+            line.x1 = p1.x;
+            line.y1 = p1.y;
+            line.x2 = p3.x;
+            line.y2 = p3.y;
             line.type = 0;
-            line.x1 = x1;
-            line.y1 = y1;
-            line.x2 = x3;
-            line.y2 = y3;
             Tag_CDMSLine normal;
             normal = Perpendicular(p1, line);
             Line_two(normal, &q2, &q1);
-            m_480[3].x = q2.x;
-            m_480[3].y = q2.y;
-            m_480[4].x = x3 + q2.x - x1;
-            m_480[4].y = y3 + q2.y - y1;
+            m_480[3] = q2;
+            m_480[4].x = p3.x + q2.x - p1.x;
+            m_480[4].y = p3.y + q2.y - p1.y;
         }
         if (m_408) {
             delete m_408;
@@ -91,14 +79,14 @@ void DMSThreeFan::ComputePoint()
     if (m_408) {
         double x = m_368;
         double y = m_376;
-        q1.x = ScreenXtoX(x1);
-        q1.y = ScreenYtoY(y1);
+        q1.x = ScreenXtoX(p1.x);
+        q1.y = ScreenYtoY(p1.y);
         q2.x = ScreenXtoX(p2.x);
         q2.y = ScreenYtoY(p2.y);
         center.x = ScreenXtoX(x);
         center.y = ScreenYtoY(y);
-        q3.x = ScreenXtoX(x3);
-        q3.y = ScreenYtoY(y3);
+        q3.x = ScreenXtoX(p3.x);
+        q3.y = ScreenYtoY(p3.y);
         double a1, a2;
         RayLineArcWithXAxis(q1, center, q3, &a1, &a2);
         tag_CDMSANGLEVALUE angle = TreePointAngle(q1, q2, q3);
@@ -123,22 +111,26 @@ void DMSThreeFan::ComputePoint()
             m_480[m_476 - 1] = q3;
             angle = TreePointAngle(q1, center, q3);
         }
-        angle.angle = angle.angle / (m_476 - 1);
+        double parts = m_476 - 1;
+        double step = angle.angle / parts;
         int i;
         for (i = 1; i < m_476 - 1; i++)
-            m_480[i] = AngleSpinFormPoint(start, center, angle.angle * i);
+            m_480[i] = AngleSpinFormPoint(start, center, step * i);
         for (i = 0; i < m_476; i++) {
             m_480[i].x = XtoScreenX(m_480[i].x);
             m_480[i].y = YtoScreenY(m_480[i].y);
         }
-        if (m_452 > 10 && m_452 < 355)
+        if (m_452 > 10 && m_452 < 355) {
             setAngles(m_448 * 16, m_452 * 16);
-        else
+            DMSFan::ComputePoint();
+        } else {
             setAngles(m_448 * 16, 20 * 16);
+            DMSFan::ComputePoint();
+        }
     } else {
         setAngles(m_448 * 16, 20 * 16);
+        DMSFan::ComputePoint();
     }
-    DMSFan::ComputePoint();
 }
 
 void DMSThreeFan::getHandlePoint(QList<DMSPoint> &list)

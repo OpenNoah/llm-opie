@@ -122,7 +122,7 @@ void DMSZLine::ComputePoint()
     if (!AdjustExist())
         return;
 #ifdef __mips__
-    double x1, y1, x2, y2;
+    double y1, x1, y2, x2;
 #else
     double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
 #endif
@@ -138,10 +138,10 @@ void DMSZLine::ComputePoint()
         return;
     Tag_CDMSLine line HOST_ZERO;
     tag_CDMSPOINT p1, p2;
-    line.x1 = x1;
-    line.y1 = y1;
-    line.x2 = x2;
     line.y2 = y2;
+    line.x2 = x2;
+    line.y1 = y1;
+    line.x1 = x1;
     p1.x = 0;
     p1.y = 0;
     p2.x = 0;

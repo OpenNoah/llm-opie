@@ -344,7 +344,7 @@ int DMSEllipseFocusLenght::setLenght(QString text)
 // simplified coefficients.
 QString DMSEllipse::FormExpression(double *p)
 {
-    QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
+    const QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
     QString exp;
     char text[HOST_TEXT(200)];
     tag_CDMSCONIC c HOST_ZERO;      // vendor: SymplifyCoeffOfConic() copies the unset type

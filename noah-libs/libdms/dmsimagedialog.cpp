@@ -211,8 +211,8 @@ DMSProgressBar::~DMSProgressBar()
 
 bool DMSImageDialog::scanHeaderJPG(QFile &, bool &tooBig)
 {
-    int w = 0;
     int h = 0;
+    int w = 0;
     bool found = false;
     {
         std::ifstream in(m_268.latin1(), std::ios::in | std::ios::binary);

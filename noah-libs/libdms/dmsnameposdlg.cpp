@@ -21,15 +21,15 @@ void DMSNamePosDlg::clickedOKBt()
 {
     QCanvasItem *item = m_216.at(m_212->currentItem());
     int n = item->rtti() & 0xff00;
-    if (n == 0x300) {
+    switch (n) {
+    case 0x300:
         m_248 = (DMSPoint *)item;
-        accept();
-    } else if (n != 0x500) {
-        accept();
-    } else {
+        break;
+    case 0x500:
         m_248 = (DMSLine *)item;
-        accept();
+        break;
     }
+    accept();
 }
 
 void DMSNamePosDlg::initUI()

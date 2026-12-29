@@ -63,16 +63,22 @@ void DMSPerpendicularLine::ComputePoint()
             c.y = foot->y;
             if (sqrt((c.x - x1) * (c.x - x1) + (c.y - y1) * (c.y - y1)) > 3) {
                 corner = TwoPointTwoAngleFormTrianglePoint(a, c, M_PI / 4, M_PI / 2);
+                if (corner) {
+                    m_372->setXY(corner->x, corner->y, true);
+                    free(corner);
+                } else {
+                    m_372->setXY(m_432, m_440, true);
+                }
             } else {
-                b.x = x2;
                 b.y = y2;
+                b.x = x2;
                 corner = TwoPointTwoAngleFormTrianglePoint(a, b, M_PI / 2, M_PI / 4);
-            }
-            if (corner) {
-                m_372->setXY(corner->x, corner->y, true);
-                free(corner);
-            } else {
-                m_372->setXY(m_432, m_440, true);
+                if (corner) {
+                    m_372->setXY(corner->x, corner->y, true);
+                    free(corner);
+                } else {
+                    m_372->setXY(m_432, m_440, true);
+                }
             }
         }
         free(foot);

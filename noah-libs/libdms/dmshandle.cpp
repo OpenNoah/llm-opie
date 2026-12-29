@@ -2308,9 +2308,12 @@ void DMSHandle::addLineConstAngle(QPoint pt)
             allotmeasureTextPos();
             m_452->m_432 = true;
             m_452->setXY(m_dmeasureTextx, m_dmeasureTexty);
+            if (dialog)
+                delete dialog;
+        } else {
+            if (dialog)
+                delete dialog;
         }
-        if (dialog)
-            delete dialog;
         m_40 = 0;
         clearSelList();
     }
@@ -2451,6 +2454,8 @@ void DMSHandle::MakePointByFunctionLine(DMSFunction *function, DMSLine *line)
 
 void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *function, bool all, QPoint pt)
 {
+    double x0;
+    int index;
     if (function->getFunctionStruct() == 1) {
         Tag_CDMSLine line = function->getFunctionLine();
         line = LineToPoints(line);
@@ -2461,7 +2466,6 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
             return;
         }
         QList<DMSPoint> list;
-        int index;
         if (all) {
             if (p[0].x == p[1].x && p[0].y == p[1].y) {
                 list.append(addUnMovePoint(QPoint(0, 0), true));
@@ -2472,7 +2476,7 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
                 index = 5;
             }
         } else {
-            double x0 = XtoScreenX(p[0].x);
+            x0 = XtoScreenX(p[0].x);
             double y0 = YtoScreenY(p[0].y);
             double x1 = XtoScreenX(p[1].x);
             double y1 = YtoScreenY(p[1].y);
@@ -2500,7 +2504,6 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
             return;
         }
         QList<DMSPoint> list;
-        int index;
         if (all) {
             for (int i = 0; i < 4; i++) {
                 DMSPoint *point = addUnMovePoint(QPoint(0, 0), true);
@@ -2513,7 +2516,7 @@ void DMSHandle::MakePointByConicFunction(DMSBaseAttribute *conic, DMSFunction *f
         } else {
             index = 0;
             for (int i = 1; i < count; i++) {
-                double x0 = XtoScreenX(p[index].x);
+                x0 = XtoScreenX(p[index].x);
                 double y0 = YtoScreenY(p[index].y);
                 double x1 = XtoScreenX(p[i].x);
                 double y1 = YtoScreenY(p[i].y);
@@ -2638,8 +2641,8 @@ void DMSHandle::MakePointByCircleFunction(DMSCircle *circle, DMSFunction *functi
 
 void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *second, bool all, QPoint pt)
 {
+    Tag_CDMSLine l1;
     if (first->getFunctionStruct() == 1 && second->getFunctionStruct() == 1) {
-        Tag_CDMSLine l1;
         Tag_CDMSLine l2;
         l1 = first->getFunctionLine();
         l1 = LineToPoints(l1);
@@ -2669,7 +2672,6 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
             QMessageBox::warning(0, QObject::tr("注意"), QObject::tr("两线无交点。"));
         free(p);
     } else if (first->getFunctionStruct() == 1 && second->getFunctionStruct() == 2) {
-        Tag_CDMSLine l1;
         l1 = first->getFunctionLine();
         l1 = LineToPoints(l1);
         l1.type = 0;
@@ -2800,11 +2802,10 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
 void DMSHandle::MakePointByLineFunction(DMSLine *line, DMSFunction *function, bool all, QPoint pt)
 {
     DMSTranslate translate;
-    Tag_CDMSLine l1 HOST_ZERO;
+    Tag_CDMSLine l1 HOST_ZERO, l2 HOST_ZERO;
     translate.FillStruct(line, &l1);
     l1 = Coefficient(l1);
     if (function->getFunctionStruct() == 1) {
-        Tag_CDMSLine l2;
         l2 = function->getFunctionLine();
         l2 = LineToPoints(l2);
         l2.x1 = XtoScreenX(l2.x1);
@@ -2815,10 +2816,8 @@ void DMSHandle::MakePointByLineFunction(DMSLine *line, DMSFunction *function, bo
         l2.type = 0;
         int count = 0;
         tag_CDMSPOINT *p = IntersectLines(l1, l2, &count);
-        if (count == 2) {
-            if (!DMSIntersectPoint::Test_PointOnLine(*p, l1))
-                count = 0;
-        }
+        if (count == 2 && !DMSIntersectPoint::Test_PointOnLine(*p, l1))
+            count = 0;
         if (count == 2) {
             double x = p->x;
             double y = p->y;
@@ -3984,14 +3983,15 @@ void DMSHandle::selectPointAndLine(int kind, int mask, QPoint pt)
             DMSLine *line = (DMSLine *)item;
             line->SetFocus(true);
             m_512.append(line);
+            m_40 = 1;
         } else {
             DMSPoint *point = (DMSPoint *)onpoint(pt);
             if (!point)
                 point = selectpoint(pt);
             point->SetFocus(true);
             m_512.append(point);
+            m_40 = 1;
         }
-        m_40 = 1;
     } else if (m_40 == 1) {
         if ((m_512.at(0)->getRTTI() & 0xff00) == 0x300) {
             DMSLine *line = (DMSLine *)online(pt);
@@ -4896,16 +4896,16 @@ void DMSHandle::addsegmentpress(QPoint pt)
         m_512.append(point);
         m_40 = 0;
     }
-    if (m_512.count() == 2) {
-        DMSLine *line = new DMSLine(m_52);
-        line->setStartPoint((DMSPoint *)m_512.at(0));
-        line->setEndPoint((DMSPoint *)m_512.at(1));
-        line->setVisible(true);
-        if (m_pDMSObjectList)
-            m_pDMSObjectList->addToList(line);
-        line->setDmsNameStr(allotName((NameType)1));
-        clearSelList();
-    }
+    if (m_512.count() != 2)
+        return;
+    DMSLine *line = new DMSLine(m_52);
+    line->setStartPoint((DMSPoint *)m_512.at(0));
+    line->setEndPoint((DMSPoint *)m_512.at(1));
+    line->setVisible(true);
+    if (m_pDMSObjectList)
+        m_pDMSObjectList->addToList(line);
+    line->setDmsNameStr(allotName((NameType)1));
+    clearSelList();
 }
 
 void DMSHandle::addmiddlePoint(QPoint pt)
@@ -5554,57 +5554,64 @@ void DMSHandle::MakeTangram()
         points[i] = point;
     }
     DMSRegion *regions[7];
-    regions[0] = new DMSRegion(m_52);
-    regions[0]->addPoint(points[3]);
-    regions[0]->addPoint(points[0]);
-    regions[0]->addPoint(points[1]);
-    regions[0]->setVisible(true);
-    regions[0]->setDmsBrush(QBrush(Qt::red));
-    regions[0]->drawregion();
-    regions[1] = new DMSRegion(m_52);
-    regions[1]->addPoint(points[3]);
-    regions[1]->addPoint(points[7]);
-    regions[1]->addPoint(points[0]);
-    regions[1]->setVisible(true);
-    regions[1]->setDmsBrush(QBrush(Qt::yellow));
-    regions[1]->drawregion();
-    regions[2] = new DMSRegion(m_52);
-    regions[2]->addPoint(points[3]);
-    regions[2]->addPoint(points[2]);
-    regions[2]->addPoint(points[5]);
-    regions[2]->setVisible(true);
-    regions[2]->setDmsBrush(QBrush(Qt::blue));
-    regions[2]->drawregion();
-    regions[3] = new DMSRegion(m_52);
-    regions[3]->addPoint(points[2]);
-    regions[3]->addPoint(points[1]);
-    regions[3]->addPoint(points[6]);
-    regions[3]->addPoint(points[5]);
-    regions[3]->setVisible(true);
-    regions[3]->setDmsBrush(QBrush(Qt::yellow));
-    regions[3]->drawregion();
-    regions[4] = new DMSRegion(m_52);
-    regions[4]->addPoint(points[3]);
-    regions[4]->addPoint(points[5]);
-    regions[4]->addPoint(points[8]);
-    regions[4]->addPoint(points[4]);
-    regions[4]->setVisible(true);
-    regions[4]->setDmsBrush(QBrush(Qt::red));
-    regions[4]->drawregion();
-    regions[5] = new DMSRegion(m_52);
-    regions[5]->addPoint(points[4]);
-    regions[5]->addPoint(points[8]);
-    regions[5]->addPoint(points[7]);
-    regions[5]->setVisible(true);
-    regions[5]->setDmsBrush(QBrush(Qt::green));
-    regions[5]->drawregion();
-    regions[6] = new DMSRegion(m_52);
-    regions[6]->addPoint(points[9]);
-    regions[6]->addPoint(points[8]);
-    regions[6]->addPoint(points[6]);
-    regions[6]->setVisible(true);
-    regions[6]->setDmsBrush(QBrush(Qt::blue));
-    regions[6]->drawregion();
+    DMSRegion *region0 = new DMSRegion(m_52);
+    region0->addPoint(points[3]);
+    region0->addPoint(points[0]);
+    region0->addPoint(points[1]);
+    region0->setVisible(true);
+    region0->setDmsBrush(QBrush(Qt::red));
+    region0->drawregion();
+    regions[0] = region0;
+    DMSRegion *region1 = new DMSRegion(m_52);
+    region1->addPoint(points[3]);
+    region1->addPoint(points[7]);
+    region1->addPoint(points[0]);
+    region1->setVisible(true);
+    region1->setDmsBrush(QBrush(Qt::yellow));
+    region1->drawregion();
+    regions[1] = region1;
+    DMSRegion *region2 = new DMSRegion(m_52);
+    region2->addPoint(points[3]);
+    region2->addPoint(points[2]);
+    region2->addPoint(points[5]);
+    region2->setVisible(true);
+    region2->setDmsBrush(QBrush(Qt::blue));
+    region2->drawregion();
+    regions[2] = region2;
+    DMSRegion *region3 = new DMSRegion(m_52);
+    region3->addPoint(points[2]);
+    region3->addPoint(points[1]);
+    region3->addPoint(points[6]);
+    region3->addPoint(points[5]);
+    region3->setVisible(true);
+    region3->setDmsBrush(QBrush(Qt::yellow));
+    region3->drawregion();
+    regions[3] = region3;
+    DMSRegion *region4 = new DMSRegion(m_52);
+    region4->addPoint(points[3]);
+    region4->addPoint(points[5]);
+    region4->addPoint(points[8]);
+    region4->addPoint(points[4]);
+    region4->setVisible(true);
+    region4->setDmsBrush(QBrush(Qt::red));
+    region4->drawregion();
+    regions[4] = region4;
+    DMSRegion *region5 = new DMSRegion(m_52);
+    region5->addPoint(points[4]);
+    region5->addPoint(points[8]);
+    region5->addPoint(points[7]);
+    region5->setVisible(true);
+    region5->setDmsBrush(QBrush(Qt::green));
+    region5->drawregion();
+    regions[5] = region5;
+    DMSRegion *region6 = new DMSRegion(m_52);
+    region6->addPoint(points[9]);
+    region6->addPoint(points[8]);
+    region6->addPoint(points[6]);
+    region6->setVisible(true);
+    region6->setDmsBrush(QBrush(Qt::blue));
+    region6->drawregion();
+    regions[6] = region6;
     for (int i = 0; i < 7; i++) {
         if (m_pDMSObjectList)
             m_pDMSObjectList->addToList(regions[i]);
@@ -5625,12 +5632,7 @@ void DMSHandle::MakeTangram()
         button->setText(labels[i]);
         if (i < 3) {
             tangram->m_56.append(button);
-            if (i == 0)
-                button->move(240, 190);
-            else if (i == 2)
-                button->move(280, 165);
-            else
-                button->move(280, 190);
+            button->move(i == 0 ? 240 : 280, i == 2 ? 165 : 190);
             button->setFixedSize(40, 25);
         }
         switch (i) {
@@ -6038,8 +6040,8 @@ void DMSHandle::setDMSshape(int shape)
         if (m_52)
             m_52->update();
     } else if (shape == 2574) {
-        int unitX = m_504->m_80;
         int unitY = m_504->m_76;
+        int unitX = m_504->m_80;
         DMSConfigDlg *dialog = new DMSConfigDlg(m_pMainWin);
         dialog->m_268->setCurrentItem(getFunLevelFromFile());
         dialog->SetRadian(isIntegerPoint);
@@ -6618,11 +6620,16 @@ DMSPoint *DMSHandle::MakeUnMovePoint(QPoint pt, DMSPoint *root)
         point->setDmsNameStr(allotName(NamePoint));
     }
     point->setDmsHideName(false);
-    if (m_pDMSObjectList)
+    if (m_pDMSObjectList) {
         m_pDMSObjectList->addToList(point);
-    RootList.append(root);
-    CopyList.append(point);
-    return point;
+        RootList.append(root);
+        CopyList.append(point);
+        return point;
+    } else {
+        RootList.append(root);
+        CopyList.append(point);
+        return point;
+    }
 }
 
 DMSHyperbolaFocusLenght *DMSHandle::MakeNewHyperbolaFocusLenght()
@@ -8663,8 +8670,8 @@ void DMSHandle::DmsMouseReleaseEvent(QPoint pt)
             if (m_52)
                 m_52->update();
         }
-        m_84 = 0;
         m_88 = 0;
+        m_84 = 0;
         m_96 = 0;
         m_456 = 0;
         m_472 = 0;
@@ -8698,15 +8705,15 @@ void DMSHandle::DmsMouseReleaseEvent(QPoint pt)
             if (m_pDMSObjectList)
                 m_pDMSObjectList->addToList(link);
         } else if (m_96 && m_472) {
-            DMSLink *link = new DMSLink(m_52);
             double dx = ((DMSLine *)m_96)->m_416 - ((DMSLine *)m_472)->m_416;
+            DMSLink *link = new DMSLink(m_52);
             double dy = ((DMSLine *)m_96)->m_424 - ((DMSLine *)m_472)->m_424;
             link->Relate((DMSLine *)m_472, 0, (DMSLine *)m_96, 20203, QString::number(dx / DmsZoom, 'g', 8), QString::number(-(dy / DmsZoom), 'g', 8));
             if (m_pDMSObjectList)
                 m_pDMSObjectList->addToList(link);
         } else if (m_84 && m_472) {
-            DMSLink *link = new DMSLink(m_52);
             double dx = ((DMSPoint *)m_84)->m_368 - ((DMSPoint *)m_472)->m_368;
+            DMSLink *link = new DMSLink(m_52);
             double dy = ((DMSPoint *)m_84)->m_376 - ((DMSPoint *)m_472)->m_376;
             link->Relate((DMSPoint *)m_472, 0, m_84, 10103, QString::number(dx / DmsZoom, 'g', 8), QString::number(-(dy / DmsZoom), 'g', 8));
             m_84->setDmsHide(true);

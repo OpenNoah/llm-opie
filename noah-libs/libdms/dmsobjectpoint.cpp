@@ -161,38 +161,34 @@ double DMSObjectPoint::calDistancePtoL(double &place, tag_CDMSPOINT &point, QPoi
 {
     double x = pos.x();
     double y = pos.y();
-    double x1 = p1->m_368;
-    double y1 = p1->m_376;
-    double x2 = p2->m_368;
-    double y2 = p2->m_376;
     double distance;
     Tag_CDMSLine l;
-    l.x1 = x1;
-    l.y1 = y1;
-    l.x2 = x2;
-    l.y2 = y2;
+    l.x1 = p1->m_368;
+    l.y1 = p1->m_376;
+    l.x2 = p2->m_368;
+    l.y2 = p2->m_376;
     tag_CDMSPOINT p;
     p.x = x;
     p.y = y;
     Tag_CDMSLine foot;
     foot = PerpendicularSegment(p, l);
-    if ((foot.x2 - x1) * (foot.x2 - x2) < 0 || (foot.y2 - y1) * (foot.y2 - y2) < 0) {
+    if ((foot.x2 - l.x1) * (foot.x2 - l.x2) < 0 || (foot.y2 - l.y1) * (foot.y2 - l.y2) < 0) {
         distance = sqrt((foot.x1 - foot.x2) * (foot.x1 - foot.x2) + (foot.y1 - foot.y2) * (foot.y1 - foot.y2));
         point.x = foot.x2;
         point.y = foot.y2;
-        place = (foot.x2 - p1->m_368) / (p2->m_368 - p1->m_368);
+        place = (point.x - p1->m_368) / (p2->m_368 - p1->m_368);
     } else {
-        distance = sqrt((x - x1) * (x - x1) + (y - y1) * (y - y1));
-        double d2 = sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
-        if (!(d2 < distance)) {
-            point.x = x1;
-            point.y = y1;
-            place = (x1 - p1->m_368) / (p2->m_368 - p1->m_368);
-        } else {
+        distance = sqrt((x - l.x1) * (x - l.x1) + (y - l.y1) * (y - l.y1));
+        double d2 = sqrt((x - l.x2) * (x - l.x2) + (y - l.y2) * (y - l.y2));
+        if (d2 < distance) {
             distance = d2;
-            point.x = x2;
-            point.y = y2;
-            place = (x2 - p1->m_368) / (p2->m_368 - p1->m_368);
+            point.x = l.x2;
+            point.y = l.y2;
+            place = (point.x - p1->m_368) / (p2->m_368 - p1->m_368);
+        } else {
+            point.x = l.x1;
+            point.y = l.y1;
+            place = (point.x - p1->m_368) / (p2->m_368 - p1->m_368);
         }
     }
     return distance;
@@ -589,7 +585,7 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
             }
         }
         double start = 0;
-        for (int i = 0; i < m_576 + 1; i++) {
+        for (int i = 0; i <= m_576; i++) {
             if (i == 0) {
                 if (m_576 == 0) {
                     start += (m_584 - from) * r;
@@ -611,28 +607,7 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
             if (-way < total / 2)
                 forward = false;
         }
-        if (side == m_576) {
-            if (fabs(place - m_592) < 0.05 && m_576 > 0) {
-                m_592 = place;
-                m_504 = false;
-            } else if (fabs(angle - m_584) < 0.05 && side == 0) {
-                m_584 = angle;
-                m_504 = false;
-            } else {
-                double step = distance / r;
-                if (side == 0) {
-                    if (m_584 < angle)
-                        m_584 += step;
-                    else
-                        m_584 -= step;
-                } else {
-                    if (m_592 < place)
-                        m_592 += step;
-                    else
-                        m_592 -= step;
-                }
-            }
-        } else {
+        if (side != m_576) {
             double step = distance / r;
             if (forward) {
                 if (m_576 == 0) {
@@ -667,6 +642,27 @@ void DMSObjectPoint::drawMovePoint(DMSPoint *target, int distance)
                         if (m_576 == 0)
                             m_584 = to;
                     }
+                }
+            }
+        } else {
+            if (fabs(place - m_592) < 0.05 && m_576 > 0) {
+                m_592 = place;
+                m_504 = false;
+            } else if (fabs(angle - m_584) < 0.05 && side == 0) {
+                m_584 = angle;
+                m_504 = false;
+            } else {
+                double step = distance / r;
+                if (side == 0) {
+                    if (m_584 < angle)
+                        m_584 += step;
+                    else
+                        m_584 -= step;
+                } else {
+                    if (m_592 < place)
+                        m_592 += step;
+                    else
+                        m_592 -= step;
                 }
             }
         }

@@ -193,8 +193,8 @@ tag_CDMSPOLYGON FunctionCompute(char *func, int range, double a, double b)
                 var[0] = r;
                 map.Replace("X", &var[0]);
                 parser.Parse(buf, &y);
-                p->point[i + 1].y = y;
                 p->point[i + 1].x = r;
+                p->point[i + 1].y = y;
             } else if (p->point[i].x != VALUE_LIMIT && p->point[i + 1].x == VALUE_LIMIT) {
                 l = p->point[i].x;
                 r = l + STEP;
@@ -431,8 +431,8 @@ int DichotomySolveFounction(const char *func, double a, double b, double eps, ta
             return 0;
         }
     }
-    root->x = m;
     root->y = y;
+    root->x = m;
     free(buf);
     return 1;
 }

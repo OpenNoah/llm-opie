@@ -140,7 +140,7 @@ void DMSFunctionConic::ComputePoint()
             line.y1 = m_408[0].y;
             line.x2 = m_408[1].x;
             line.y2 = m_408[1].y;
-            tag_CDMSPOINT p2, p1;
+            tag_CDMSPOINT p1, p2;
             Line_two(line, &p1, &p2);
             m_364 = QPointArray(4);
             m_364.setPoint(0, fround(p1.x), fround(p1.y));
@@ -440,7 +440,7 @@ void DMSFunctionConic::functionMove(Vector v)
     std::vector<char> room((m_1892.length() + 1) * (withX.length() + withY.length() + 1));
     char *text = &room[0];
 #endif
-    char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+    char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
     const char *source = m_1892.latin1();
     int n = 0;
     for (int i = 0; source[i]; i++) {
@@ -509,7 +509,7 @@ void DMSFunctionConic::functionSymmetry(int kind)
     if (kind == 0) {
         QString with("(-x)");
         const char *p = with.latin1();
-        char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+        char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
         for (int i = 0; source[i]; i++) {
             if (source[i] == 'x') {
                 int before = 0, after = 0;
@@ -537,7 +537,7 @@ void DMSFunctionConic::functionSymmetry(int kind)
     } else if (kind == 1) {
         QString with("(-y)");
         const char *p = with.latin1();
-        char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+        char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
         for (int i = 0; source[i]; i++) {
             if (source[i] == 'y') {
                 int before = 0, after = 0;
@@ -567,7 +567,7 @@ void DMSFunctionConic::functionSymmetry(int kind)
         const char *xText = withX.latin1();
         QString withY("(-y)");
         const char *yText = withY.latin1();
-        char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+        char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
         for (int i = 0; source[i]; i++) {
             if (source[i] == 'x') {
                 int before = 0, after = 0;
@@ -673,7 +673,7 @@ QString DMSFunctionConic::FormExpression(tag_CDMSCONIC c)
         exp = DMSParabola::FormExpression(c.a);
         break;
     default: {
-            QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
+            const QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
             c = SymplifyCoeffOfConic(c);
             if (fabs(c.a[0]) >= 0.01) {
                 exp += PointSavePos(c.a[0]);

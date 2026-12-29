@@ -199,8 +199,8 @@ QString DMSHideNameDlg::GetAttrName(QValueListIterator<QCanvasItem *> it, int ty
 int DMSHideNameDlg::GetAttrValue(QValueListIterator<QCanvasItem *> it)
 {
     QString str;
-    int type;
     int ret;
+    int type;
     int rtti = (*it)->rtti();
     if ((rtti & 0xff00) == 0x300) {
         if ((rtti & 0xff0f) == 0x303) {

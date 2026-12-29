@@ -92,7 +92,7 @@ void intersectPointLineScreenA(DMSLine *line, tag_CDMSPOINT &p1, tag_CDMSPOINT &
     double right = ScreenXtoX(DmsWidth);
     double top = ScreenYtoY(0);
     double bottom = ScreenYtoY(DmsHeigth);
-    double xa, ya, xb, yb;
+    double ya, xa, yb, xb;
     Tag_CDMSLine l;
     l.x1 = ScreenXtoX(line->m_368->m_368);
     l.y1 = ScreenYtoY(line->m_368->m_376);
@@ -170,17 +170,23 @@ void intersectPointLineScreenA(DMSLine *line, tag_CDMSPOINT &p1, tag_CDMSPOINT &
 bool testPointLink(DMSBaseAttribute *a, DMSBaseAttribute *b)
 {
     DMSBaseAttribute *item;
-    if (a->getRTTI() == 0x301)
+    if (a->getRTTI() == 0x301) {
         item = b;
-    else if (b->getRTTI() == 0x301)
+        int kind = item->getRTTI() & 0xff00;
+        if (kind == 0x500 || kind == 0x400 || kind == 0x600)
+            return true;
+        // Vendor bug: asks the first one, not the one that is no point
+        return a->getRTTI() == 0xc50;
+    } else if (b->getRTTI() == 0x301) {
         item = a;
-    else
+        int kind = item->getRTTI() & 0xff00;
+        if (kind == 0x500 || kind == 0x400 || kind == 0x600)
+            return true;
+        // Vendor bug: asks the first one, not the one that is no point
+        return a->getRTTI() == 0xc50;
+    } else {
         return false;
-    int kind = item->getRTTI() & 0xff00;
-    if (kind == 0x500 || kind == 0x400 || kind == 0x600)
-        return true;
-    // Vendor bug: asks the first one, not the one that is no point
-    return a->getRTTI() == 0xc50;
+    }
 }
 
 DMSPointLink::DMSPointLink(QCanvas *canvas)
@@ -533,12 +539,17 @@ void DMSPointLink::ComputePoint()
 }
 
 // One step of the automatic movement. m_160 is the direction.
+static inline tag_CDMSPOINT pointOf(DMSFunction *function, int i)
+{
+    return function->m_400[i];
+}
+
 void DMSPointLink::drawMoveCartoon()
 {
     switch (m_368->getRTTI() & 0xff00) {
     case 0x500: {
         DMSLine *line = (DMSLine *)m_368;
-        tag_CDMSPOINT p1, p2;
+        tag_CDMSPOINT p2, p1;
         switch (m_368->getRTTI() & 0xfff0) {
         case 0x520:
         case 0x530:
@@ -736,8 +747,7 @@ void DMSPointLink::drawMoveCartoon()
                         m_160 = 1; \
                         break; \
                     } \
-                    tag_CDMSPOINT next = function->m_400[m_400]; \
-                    p = next; \
+                    p = pointOf(function, m_400); \
                 } \
             } else { \
                 m_400 -= m_48; \
@@ -754,8 +764,7 @@ void DMSPointLink::drawMoveCartoon()
                         m_160 = 0; \
                         break; \
                     } \
-                    tag_CDMSPOINT next = function->m_400[m_400]; \
-                    p = next; \
+                    p = pointOf(function, m_400); \
                 } \
             } \
         }

@@ -128,7 +128,7 @@ void DMSGuganFrm::SetZoomClicked(int index)
     label->setFixedSize(100, 100);
     label->move(20, 50);
     label->show();
-    QString names[4] = { tr("从"), tr("到"), tr("步长"), tr("当前值") };
+    const QString names[4] = { tr("从"), tr("到"), tr("步长"), tr("当前值") };
     double values[4];
     values[0] = values[1] = values[2] = values[3] = 100000.0;
     input->m_212->setMaxLength(5);

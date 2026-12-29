@@ -64,7 +64,7 @@ void DMSInequalArea::drawregion()
         double b = coff->m_16;
         double c = coff->m_32;
         int type;
-        double x1, y1, x2, y2;
+        double y2, x2, y1, x1;
         if (a == 0) {
             if (b == 0)
                 break;

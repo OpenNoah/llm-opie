@@ -45,8 +45,8 @@ void DMSRadiusArc::ComputePoint()
         return;
     double x1 = first->m_368;
     double y1 = first->m_376;
-    double x2 = second->m_368;
     double y2 = second->m_376;
+    double x2 = second->m_368;
     int moved = 0;      // 1: the first point gives the radius, 2: the second
     if (!(first->m_45 || m_408->m_45)) {
         if (second->m_45)

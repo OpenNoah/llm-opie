@@ -48,7 +48,7 @@ void DMSFunction::functionMove(tag_CDMSPOINT p)
     std::vector<char> room((m_428.length() + 1) * (with.length() + 1) + plus.length());
     char *text = &room[0];
 #endif
-    char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+    char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
     const char *source = m_428.latin1();
     int n = 0;
     for (int i = 0; source[i]; i++) {
@@ -301,7 +301,7 @@ void DMSFunction::functionSymmetry(int kind)
     if (kind == 0) {
         QString with("(-x)");
         const char *p = with.latin1();
-        char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+        char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
         for (int i = 0; source[i]; i++) {
             if (source[i] == 'x') {
                 int before = 0, after = 0;
@@ -338,7 +338,7 @@ void DMSFunction::functionSymmetry(int kind)
         const char *p = with.latin1();
         text[n++] = '-';
         text[n++] = '(';
-        char signs[7] = { '+', '-', '*', '/', '(', ')', '^' };
+        char signs[] = { '+', '-', '*', '/', '(', ')', '^' };
         for (int i = 0; source[i]; i++) {
             if (source[i] == 'x') {
                 int before = 0, after = 0;

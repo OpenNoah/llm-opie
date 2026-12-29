@@ -131,8 +131,8 @@ void DMSPerBisector::ComputePoint()
     m_372->setModified(false);
     // the middle and the tip of an equilateral triangle as the points of the line
     double x, y;
-    p1.x = x1;
     p1.y = y1;
+    p1.x = x1;
     p2.x = x2;
     p2.y = y2;
     tag_CDMSPOINT *corner = TwoPointTwoAngleFormTrianglePoint(p1, p2, M_PI / 3, M_PI / 3);

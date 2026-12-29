@@ -607,8 +607,7 @@ void DMSRecord::execOperation()
         return;
     }
     for (int i = 0; i < (int)m_36->count(); i++) {
-        if (i + 1 != m_48)
-            continue;
+        if (i + 1 == m_48) {
         int kind = m_36->at(i)->m_0;
         QString name = m_36->at(i)->name();
         int pos = name.find("root");
@@ -1157,6 +1156,7 @@ void DMSRecord::execOperation()
         s_itemPending = true;
         s_item = m_36->at(i);
         return;
+        }
     }
 }
 

@@ -335,8 +335,8 @@ void DMSTriangle::setCircle()
 // The line on which the third point may be dragged.
 void DMSTriangle::getcoff()
 {
+    Tag_CDMSLine line;
     if (m_472 == 0x704) {
-        Tag_CDMSLine line;
         line.x1 = m_444->m_368;
         line.y1 = m_444->m_376;
         line.x2 = m_448->m_368;
@@ -350,7 +350,6 @@ void DMSTriangle::getcoff()
         m_496 = result.c;
     }
     if (m_472 == 0x705) {
-        Tag_CDMSLine line;
         line.x1 = m_444->m_368;
         line.y1 = m_444->m_376;
         line.x2 = m_452->m_368;

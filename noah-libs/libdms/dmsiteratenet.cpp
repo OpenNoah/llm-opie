@@ -72,12 +72,14 @@ void IterateNet::compute()
         if (!(i & 1)) {
             m_824[i] = m_824[i - 1];
             m_424[i] = m_824[i];
+            p.drawLine(dmsPix(XtoScreenX(m_424[i - 1])), dmsPix(YtoScreenY(m_824[i - 1])), dmsPix(XtoScreenX(m_424[i])),
+                       dmsPix(YtoScreenY(m_824[i])));
         } else {
             m_424[i] = m_424[i - 1];
             m_824[i] = m_424[i] * m_368 * (1 - m_424[i]);
+            p.drawLine(dmsPix(XtoScreenX(m_424[i - 1])), dmsPix(YtoScreenY(m_824[i - 1])), dmsPix(XtoScreenX(m_424[i])),
+                       dmsPix(YtoScreenY(m_824[i])));
         }
-        p.drawLine(dmsPix(XtoScreenX(m_424[i - 1])), dmsPix(YtoScreenY(m_824[i - 1])), dmsPix(XtoScreenX(m_424[i])),
-                   dmsPix(YtoScreenY(m_824[i])));
     }
 }
 
@@ -91,14 +93,16 @@ IterateNet::IterateNet(QCanvas *canvas)
     m_400->m_536 = 0;
     m_400->setDmsNameStr(allotName((NameType)1));
     m_400->setDmsHideName(false);
-    m_400->setGugan(QPoint(200, 50), 0.1, 0.1, 4.1);
+    QPoint first(200, 50);
+    m_400->setGugan(first, 0.1, 0.1, 4.1);
     m_400->setLength(3.2);
     m_400->show();
     m_404 = new DMSIntervalStepGugan(m_388);
     m_404->m_536 = 0;
     m_404->setDmsNameStr("x0");
     m_404->setDmsHideName(false);
-    m_404->setGugan(QPoint(200, 90), 0.1, 0.1, 1);
+    QPoint second(200, 90);
+    m_404->setGugan(second, 0.1, 0.1, 1);
     m_404->setLength(0.7);
     m_404->show();
     m_404->m_480->setDmsNameStr("初值");
@@ -106,7 +110,8 @@ IterateNet::IterateNet(QCanvas *canvas)
     m_408->m_536 = 0;
     m_408->setDmsNameStr("n");
     m_408->setDmsHideName(false);
-    m_408->setGugan(QPoint(200, 130), 1, 1, 50);
+    QPoint third(200, 130);
+    m_408->setGugan(third, 1, 1, 50);
     m_408->m_480->setDmsNameStr("迭代次数");
     m_408->setLength(26);
     m_408->show();

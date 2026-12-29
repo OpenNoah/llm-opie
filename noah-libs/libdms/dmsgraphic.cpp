@@ -402,7 +402,7 @@ void DMSGraphic::RePaint()
 {
     qDebug("RePaint");
     if (m_164 && m_220 != 0 && m_224 != 0) {
-        int w, h;
+        int h, w;
         if (m_108) {
             w = m_108->width();
             h = m_108->height();

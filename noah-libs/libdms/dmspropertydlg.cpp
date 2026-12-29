@@ -1437,8 +1437,8 @@ void DMSPropertyPicDlg::InitUI(QValueListIterator<QCanvasItem*> it, QCanvasItemL
         point = 0;
     m_204->clear();
     m_204->insertItem(tr("不关联"), 0);
-    int current = 0;
     int n = 1;
+    int current = 0;
     for (QValueListIterator<QCanvasItem *> i = items.begin(); i != items.end(); ++i) {
         str = ((DMSPropertyDlg *)parent()->parent())->GetPAttrValue(i);
         if (str.length() != 0) {
@@ -1579,14 +1579,14 @@ void DMSPropertyAngleDlg::InitUI(QValueListIterator<QCanvasItem*> it, QCanvasIte
     if (kind != 0) {
         m_212->show();
         m_216->show();
-        if (kind != 1) {
-            m_216->insertItem(tr("显示角度"), 0);
-            m_216->insertItem(tr("显示弧度"), 1);
-            value = ((DMSMeasureMentAngle *)*it)->m_444;
-        } else {
+        if (kind == 1) {
             m_216->insertItem(tr("不显示"), 0);
             m_216->insertItem(tr("显示"), 1);
             value = ((DMSAngle *)*it)->m_392;
+        } else {
+            m_216->insertItem(tr("显示角度"), 0);
+            m_216->insertItem(tr("显示弧度"), 1);
+            value = ((DMSMeasureMentAngle *)*it)->m_444;
         }
         if (value >= 2)
             value = 0;
@@ -2681,11 +2681,11 @@ void DMSPropertyFuncDlg::InitUI(QValueListIterator<QCanvasItem*> it, QCanvasItem
             on = ((DMSFunction *)*it)->m_164;
         m_188->setChecked(on);
     }
-    if (kind == 0) {
+    if (kind != 0) {
+        m_192->hide();
+    } else {
         m_192->show();
         m_192->setChecked(((DMSFunction *)*it)->m_472);
-    } else {
-        m_192->hide();
     }
     if (kind > 0)
         m_196->setGeometry(45, 42, 70, 21);
@@ -2993,8 +2993,8 @@ void DMSPropertyDlg::enterObjectselected(int)
         double max = ArcToAngle(((DMSCircleGugan *)*m_216)->m_496);
         double step = ArcToAngle(((DMSCircleGugan *)*m_216)->m_504);
         double value = ArcToAngle(((DMSCircleGugan *)*m_216)->m_464);
-        int show = ((DMSCircleGugan *)*m_216)->m_476;
         int move = ((DMSCircleGugan *)*m_216)->m_480;
+        int show = ((DMSCircleGugan *)*m_216)->m_476;
         m_308->SetRoom(min, max, value);
         m_308->SetStep(step);
         m_308->SetMoveMode(move);
@@ -3127,15 +3127,15 @@ DMSPropertyDlg::DMSPropertyDlg(QCanvasItemList items, QWidget *parent, const cha
     m_420 = items;
     m_376 = false;
     m_388 = false;
-    initUI(items);
+    initUI(m_420);
     m_212 = m_228->currentItem();
     m_364 = m_228->count() != 0;
-    if (m_364) {
-        m_216 = GetListAttr(m_212);
-        m_244 = new QWidgetStack(this);
-        m_244->setGeometry(105, 19, 210, 170);
-        for (int i = 0; i < 31; i++)
-            m_389[i] = false;
-        enterObjectselected(m_212);
-    }
+    if (!m_364)
+        return;
+    m_216 = GetListAttr(m_212);
+    m_244 = new QWidgetStack(this);
+    m_244->setGeometry(105, 19, 210, 170);
+    for (int i = 0; i < 31; i++)
+        m_389[i] = false;
+    enterObjectselected(m_212);
 }

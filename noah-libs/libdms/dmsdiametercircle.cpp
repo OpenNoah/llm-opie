@@ -24,7 +24,7 @@ void DMSDiameterCircle::ComputePoint()
             return;
         }
     }
-    double x1 HOST_ZERO, y1 HOST_ZERO, x2, y2;
+    double y2, x2, y1 HOST_ZERO, x1 HOST_ZERO;
     if (m_448) {
         x1 = m_448->m_368;
         y1 = m_448->m_376;

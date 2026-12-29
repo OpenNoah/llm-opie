@@ -87,7 +87,7 @@ void DMSFiveConic::ComputePoint()
             line.y1 = m_432[0].y;
             line.x2 = m_432[1].x;
             line.y2 = m_432[1].y;
-            tag_CDMSPOINT p2, p1;
+            tag_CDMSPOINT p1, p2;
             Line_two(line, &p1, &p2);
             m_392 = QPointArray(4);
             m_392.setPoint(0, fround(p1.x), fround(p1.y));
@@ -431,7 +431,7 @@ QString DMSFiveConic::FormExpression(tag_CDMSCONIC c)
         exp = DMSParabola::FormExpression(c.a);
         break;
     default: {
-            QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
+            const QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
             c = SymplifyCoeffOfConic(c);
             if (fabs(c.a[0]) >= 0.01) {
                 exp += PointSavePos(c.a[0]);

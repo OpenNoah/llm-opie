@@ -314,8 +314,8 @@ void DMSLineConstAngle::ComputePoint()
             if (error == 0) {
             } else if (error == 1 || error == 2) {
                 setDmsHide(false);
-                m_393 = false;
                 m_384 = 0;
+                m_393 = false;
                 return;
             }
         } else {
@@ -355,7 +355,7 @@ void DMSLineConstAngle::ComputePoint()
     line.x2 = x2;
     double y2 = ScreenYtoY(m_400->m_440);
     line.y2 = y2;
-    tag_CDMSPOINT p1, p2, p3;
+    tag_CDMSPOINT p2, p3, p1;
     p2.x = ScreenXtoX(m_404->m_368);
     p2.y = ScreenYtoY(m_404->m_376);
     Tag_CDMSLine side = GetRotateLine(line, p2, m_384);
@@ -373,6 +373,8 @@ void DMSLineConstAngle::ComputePoint()
         m_368->line1.y2 = m_400->m_372->m_376;
         m_368->line2.x1 = m_400->m_372->m_368;
         m_368->line2.y1 = m_400->m_372->m_376;
+        m_368->line2.x2 = XtoScreenX(p3.x);
+        m_368->line2.y2 = YtoScreenY(p3.y);
         p1.x = x1;
         p1.y = y1;
     } else {
@@ -382,11 +384,11 @@ void DMSLineConstAngle::ComputePoint()
         m_368->line1.y2 = m_400->m_368->m_376;
         m_368->line2.x1 = m_400->m_368->m_368;
         m_368->line2.y1 = m_400->m_368->m_376;
+        m_368->line2.x2 = XtoScreenX(p3.x);
+        m_368->line2.y2 = YtoScreenY(p3.y);
         p1.x = x2;
         p1.y = y2;
     }
-    m_368->line2.x2 = XtoScreenX(p3.x);
-    m_368->line2.y2 = YtoScreenY(p3.y);
     tag_CDMSPOINT right;    // to the right of the vertex
     right.x = p2.x + 20;
     right.y = p2.y;
@@ -942,14 +944,20 @@ void DMSBisectorAngle::saveBaseAttr(QDataStream &s)
     if (m_480) {
         s << 1;
         m_480->saveBaseAttr(s);
+        if (m_484) {
+            s << 1;
+            m_484->saveBaseAttr(s);
+        } else {
+            s << 0;
+        }
     } else {
         s << 0;
-    }
-    if (m_484) {
-        s << 1;
-        m_484->saveBaseAttr(s);
-    } else {
-        s << 0;
+        if (m_484) {
+            s << 1;
+            m_484->saveBaseAttr(s);
+        } else {
+            s << 0;
+        }
     }
 }
 

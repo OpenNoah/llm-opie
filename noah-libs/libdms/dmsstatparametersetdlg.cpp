@@ -1003,8 +1003,8 @@ void DMSStatParametersetdlg::ComputeOperation()
         QMessageBox::warning(0, tr("警告"), tr("数2不合法，\n请重新输入!"));
         return;
     }
-    QString first(changeValue(m_24476->m_220->text()));
-    QString second(changeValue(m_24476->m_224->text()));
+    const QString first(changeValue(m_24476->m_220->text()));
+    const QString second(changeValue(m_24476->m_224->text()));
     m_212.m_16 = first;
     m_212.m_20 = second;
     bool ok = false;
@@ -1036,9 +1036,9 @@ void DMSStatParametersetdlg::ComputeOperation()
         clewInformation(tr("警告"), tr("您输入的数2必须为数字，\n请重新选择!"), x, y);
         return;
     }
-    QString sign(getSign(m_212.m_24));
-    QString sign1(getSign(m_212.m_28));
-    QString sign2(getSign(m_212.m_32));
+    const QString sign(getSign(m_212.m_24));
+    const QString sign1(getSign(m_212.m_28));
+    const QString sign2(getSign(m_212.m_32));
     if (sign1 == "/" && m_212.m_16.toDouble() == 0) {
         clewInformation(tr("警告"), tr("您输入的除数1不能等于0，\n请重新输入!"), x, y);
         return;
@@ -1047,14 +1047,14 @@ void DMSStatParametersetdlg::ComputeOperation()
         clewInformation(tr("警告"), tr("您输入的除数2不能等于0，\n请重新输入!"), x, y);
         return;
     }
-    QString xs(DMSGiacFunction::vectorTransform(x, count));
-    QString ys(DMSGiacFunction::vectorTransform(y, count));
+    const QString xs(DMSGiacFunction::vectorTransform(x, count));
+    const QString ys(DMSGiacFunction::vectorTransform(y, count));
     m_16384 = DMSGiacFunction::ComputeStatMix(x, y, sign1, sign, sign2, m_212.m_16, m_212.m_20, count);
     if (m_16384.m_0.find("inf") != -1) {
         clewInformation(tr("警告"), tr("运算后分子不能等于0，\n请重新输入!"), x, y);
         return;
     }
-    QString text = "列1为: <b><font color=#0000FF>" + xs + "</font></b><br><br>列2为: <b><font color=#0000FF>" + ys
+    const QString text = "列1为: <b><font color=#0000FF>" + xs + "</font></b><br><br>列2为: <b><font color=#0000FF>" + ys
         + "</font></b><br><br>计算表达式为: <b><font color=#0000FF>(列1" + sign1 + "(" + m_212.m_16 + "))" + sign + "(列2" + sign2 + "("
         + m_212.m_20 + "))" + "</font></b><br><br>混合运算结果为: <b><font color=#FF0000>" + m_16384.m_0 + "</font></b>";
     m_16384.m_24 = count;

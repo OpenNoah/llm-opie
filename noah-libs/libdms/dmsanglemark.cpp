@@ -59,16 +59,14 @@ void DMSAngleMark::ComputePoint()
         toUser(p1, m_400);
         toUser(p2, m_404);
         toUser(p3, m_408);
-        tag_CDMSANGLEVALUE angle = TreePointAngle(p1, p2, p3);
-        m_384 = angle.angle * 180 / M_PI;
+        m_384 = TreePointAngle(p1, p2, p3).angle * 180 / M_PI;
         if ((int)m_phandle->m_600 < 2 && m_384 >= 180)
             m_384 -= 360;
         tag_CDMSPOINT right;    // to the right of the vertex
         double y = m_404->m_376;
         right.x = ScreenXtoX(m_404->m_368 + 20);
         right.y = ScreenYtoY(y);
-        tag_CDMSANGLEVALUE start = TreePointAngle(right, p2, p1);
-        m_376 = start.angle * 180 / M_PI;
+        m_376 = TreePointAngle(right, p2, p1).angle * 180 / M_PI;
         double length1 = PointPointdistance(p1, p2) * DmsZoom;
         double length2 = PointPointdistance(p3, p2) * DmsZoom;
         double shorter = length1 < length2 ? length1 : length2;

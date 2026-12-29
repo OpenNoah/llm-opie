@@ -89,6 +89,8 @@ static QImage qembed_findImage_utility(const QString &name)
     return QImage(QPEApplication::qpeDir().append("pics/np1000/dms/") + name + ".png");
 }
 
+static inline int compareText(const SortStruct &a, const SortStruct &b);
+
 QImage DMSStatTable::GetButtonImage(WindowDecorationInterface::Button button, int state) const
 {
     int clicked = 0;
@@ -97,43 +99,44 @@ QImage DMSStatTable::GetButtonImage(WindowDecorationInterface::Button button, in
     bool first = m_216->currentPageIndex() == 0;
     if (m_320) {
         QString names[9] = { "help", "statset", "statfunction", "statsearch", "showmap", "putout", "putin", "statop", "problem" };
+        int index = button - 4;
         switch (button) {
-        case 4:
-            if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 5:
-            if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 6:
-            if (clicked && first)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 7:
-            if (clicked && first)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 8:
-            if (clicked && first)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 9:
-            if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 10:
-            if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
-        case 11:
-            if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
         case 12:
             if (clicked)
-                return qembed_findImage_utility(names[button - 4] + "_clk");
-            return qembed_findImage_utility(names[button - 4]);
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 11:
+            if (clicked)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 10:
+            if (clicked)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 9:
+            if (clicked)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 8:
+            if (clicked && first)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 7:
+            if (clicked && first)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 6:
+            if (clicked && first)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 5:
+            if (clicked)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
+        case 4:
+            if (clicked)
+                return qembed_findImage_utility(names[index] + "_clk");
+            return qembed_findImage_utility(names[index]);
         default:
             if (clicked)
                 return qembed_findImage_utility(names[0] + "_clk");
@@ -141,23 +144,24 @@ QImage DMSStatTable::GetButtonImage(WindowDecorationInterface::Button button, in
         }
     }
     QString names[4] = { "statset", "putout", "putin", "statop" };
+    int index = button - 4;
     switch (button) {
-    case 4:
-        if (clicked)
-            return qembed_findImage_utility(names[button - 4] + "_clk");
-        return qembed_findImage_utility(names[button - 4]);
-    case 5:
-        if (clicked)
-            return qembed_findImage_utility(names[button - 4] + "_clk");
-        return qembed_findImage_utility(names[button - 4]);
-    case 6:
-        if (clicked)
-            return qembed_findImage_utility(names[button - 4] + "_clk");
-        return qembed_findImage_utility(names[button - 4]);
     case 7:
         if (clicked)
-            return qembed_findImage_utility(names[button - 4] + "_clk");
-        return qembed_findImage_utility(names[button - 4]);
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
+    case 6:
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
+    case 5:
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
+    case 4:
+        if (clicked)
+            return qembed_findImage_utility(names[index] + "_clk");
+        return qembed_findImage_utility(names[index]);
     default:
         if (clicked)
             return qembed_findImage_utility(names[0] + "_clk");
@@ -397,8 +401,8 @@ void DMSStatTable::ComputeData(int type, int all)
                 }
                 QList<tag_tableList> list = selected.columns;
                 int columns = list.count();
-                double *data = new double[columns];
                 int count = 0;
+                double *data = new double[columns];
                 for (int i = 0; i < columns; i++) {
                     if (list.at(i)->values[0] != "") {
                         bool ok = false;
@@ -529,12 +533,12 @@ void DMSStatTable::TableOperate()
         InsertRow(true);
         TableChanged(1);
         break;
-    case 1:
-        InsertRow(false);
-        TableChanged(1);
-        break;
     case 2:
         InsertCol(true);
+        TableChanged(1);
+        break;
+    case 1:
+        InsertRow(false);
         TableChanged(1);
         break;
     case 3:
@@ -583,8 +587,10 @@ void DMSStatTable::TableOperate()
         if (getTableChage() != 0) {
             if (QMessageBox::information(this, tr("温馨提示"), tr("是否保存数据?"), tr("是"), tr("否"), 0, 0, 1) == 0)
                 PutOutData();
+            cleanGraphicWidget();
+        } else {
+            cleanGraphicWidget();
         }
-        cleanGraphicWidget();
         cleanStatParameter();
         cleanStatPalette();
         m_204->setNumCols(0);
@@ -1165,8 +1171,8 @@ void DMSStatTable::ReadDataFromFile(const QString &name)
                     if (element2.tagName() == "pic") {
                         QDomNode node3 = element2.firstChild();
                         int drawType = 0;
-                        int dataType = 0;
                         double start = 0.0;
+                        int dataType = 0;
                         double step = 1.0;
                         int teamNum = 2;
                         bool autoTeam = true;
@@ -1224,10 +1230,11 @@ void DMSStatTable::DrawImageDistributing(tag_StatPalette palette)
 
 void DMSStatTable::QuickSort(SortStruct *data, int low, int high)
 {
-    if (high - low <= 0)
+    int count = high - low;
+    if (count <= 0)
         return;
-    if (high - low == 1) {
-        if (Compare(QTextCodec::codecForName("GBK")->fromUnicode(data[high].m_4), QTextCodec::codecForName("GBK")->fromUnicode(data[low].m_4)) < 0)
+    if (count == 1) {
+        if (compareText(data[high], data[low]) < 0)
             swap(data[high], data[low]);
         return;
     }
@@ -1263,17 +1270,11 @@ int DMSStatTable::partition(SortStruct *data, int low, int high)
 {
     SortStruct pivot(data[low]);
     while (low < high) {
-        while (low < high) {
-            if (Compare(QTextCodec::codecForName("GBK")->fromUnicode(data[high].m_4), QTextCodec::codecForName("GBK")->fromUnicode(pivot.m_4)) < 0)
-                break;
+        while (low < high && compareText(data[high], pivot) >= 0)
             high--;
-        }
         swap(data[low], data[high]);
-        while (low < high) {
-            if (Compare(QTextCodec::codecForName("GBK")->fromUnicode(data[low].m_4), QTextCodec::codecForName("GBK")->fromUnicode(pivot.m_4)) > 0)
-                break;
+        while (low < high && compareText(data[low], pivot) <= 0)
             low++;
-        }
         swap(data[low], data[high]);
     }
     return low;
@@ -1363,7 +1364,7 @@ void DMSStatTable::BubbleSort(SortStruct *data, int, int high)
     for (int i = 0; i < high; i++) {
         int min = i;
         for (int j = i + 1; j <= high; j++) {
-            if (Compare(QTextCodec::codecForName("GBK")->fromUnicode(data[min].m_4), QTextCodec::codecForName("GBK")->fromUnicode(data[j].m_4)) > 0)
+            if (compareText(data[min], data[j]) > 0)
                 min = j;
         }
         if (min != i) {
@@ -1402,18 +1403,19 @@ int DMSStatTable::Compare(const char *a, const char *b)
 
 int DMSStatTable::Separate(const char *str)
 {
-    bool empty = str[0] == 0;
+    int type = 1;
+    if (str[0] == 0)
+        type = 0;
     int length = strlen(str);
-    int type = !empty;
     for (int i = 0; i < length; i++) {
         int c = str[i];
-        if (!(c >= '0' && c <= '9')) {
-            if (c != '.' && c != '-') {
-                return 2;
-            }
-        }
+        if (c >= '0' && c <= '9')
+            continue;
+        if (c == '.' || c == '-')
+            continue;
+        return 2;
     }
-    if (!empty) {
+    if (type == 1) {
         QString text(str);
         if (text.find("-") > 0)
             type = 2;
@@ -1604,49 +1606,49 @@ QString DMSStatTable::GetButtonTip(WindowDecorationInterface::Button button)
     QString str;
     if (m_320) {
         switch (button) {
-        case 4:
-            str = tr("帮助");
-            break;
-        case 5:
-            str = tr("设置");
-            break;
-        case 6:
-            str = tr("分类统计");
-            break;
-        case 7:
-            str = tr("查找数据");
-            break;
-        case 8:
-            str = tr("显示图表");
-            break;
-        case 9:
-            str = tr("导出数据");
-            break;
-        case 10:
-            str = tr("导入数据");
+        case 12:
+            str = tr("添加试题");
             break;
         case 11:
             str = tr("表格操作");
             break;
-        case 12:
-            str = tr("添加试题");
+        case 10:
+            str = tr("导入数据");
+            break;
+        case 9:
+            str = tr("导出数据");
+            break;
+        case 8:
+            str = tr("显示图表");
+            break;
+        case 7:
+            str = tr("查找数据");
+            break;
+        case 6:
+            str = tr("分类统计");
+            break;
+        case 5:
+            str = tr("设置");
+            break;
+        case 4:
+            str = tr("帮助");
             break;
         default:
             str = NMTitleButtonsInterface::GetButtonTip(button);
         }
     } else {
         switch (button) {
-        case 4:
-            str = tr("设置");
-            break;
-        case 5:
-            str = tr("导出数据");
+        case 7:
+            str = tr("表格操作");
             break;
         case 6:
             str = tr("导入数据");
             break;
-        case 7:
-            str = tr("表格操作");
+        case 5:
+            str = tr("导出数据");
+            break;
+        case 4:
+            str = tr("设置");
             break;
         default:
             str = NMTitleButtonsInterface::GetButtonTip(button);
@@ -1680,14 +1682,14 @@ void DMSStatTable::DrawImage(int drawType, int dataType, double start, double st
         graphic->m_72.clear();
         MyQHeader *header = getTable()->horizontalHeader();
         MyQHeader *header2 = m_204->verticalHeader();
-        if (graphic->m_65) {
-            int count = bottomRow - topRow + (bottomRow >= 0);
-            for (int i = 0; i < count; i++)
-                graphic->m_72.append(new QString(tr(" ") + header2->label(topRow + i)));
-        } else {
+        if (!graphic->m_65) {
             int count = rightCol - leftCol + (rightCol >= 0);
             for (int i = 0; i < count; i++)
                 graphic->m_72.append(new QString(tr(" ") + header->label(leftCol + i)));
+        } else {
+            int count = bottomRow - topRow + (bottomRow >= 0);
+            for (int i = 0; i < count; i++)
+                graphic->m_72.append(new QString(tr(" ") + header2->label(topRow + i)));
         }
     }
     connect(this, SIGNAL(TableChanged(int)), graphic, SLOT(OnDataChange(int)));
@@ -2343,4 +2345,9 @@ void DMSStatTable::initFunctionMenu()
 int MyThreadfunction(void *void2)
 {
     return 0;
+}
+
+static inline int compareText(const SortStruct &a, const SortStruct &b)
+{
+    return DMSStatTable::Compare(QTextCodec::codecForName("GBK")->fromUnicode(a.m_4), QTextCodec::codecForName("GBK")->fromUnicode(b.m_4));
 }

@@ -230,10 +230,15 @@ void DMSLine::compute()
             name->setX((m_416 + m_432) / 2 + dmsNameX());
             name->setY((m_424 + m_440) / 2 + dmsNameY());
         }
-    }
-    if (m_416 != m_432 || m_424 != m_440) {
-        setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
-        DMSBaseAttribute::compute();
+        if (m_416 != m_432 || m_424 != m_440) {
+            setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
+            DMSBaseAttribute::compute();
+        }
+    } else {
+        if (m_416 != m_432 || m_424 != m_440) {
+            setPoints(dmsPix(m_416), dmsPix(m_424), dmsPix(m_432), dmsPix(m_440));
+            DMSBaseAttribute::compute();
+        }
     }
 }
 

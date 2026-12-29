@@ -315,8 +315,8 @@ void DMSIntervalStepGugan::ComputePoint()
         } else {
             m_576 = m_368->m_368 + m_576 - m_544;
             m_544 = m_368->m_368;
-            m_560 = m_544 + length;
             m_552 = m_368->m_376;
+            m_560 = m_544 + length;
             m_568 = m_552;
             m_584 = m_552;
             m_372->setXY(m_560, m_568, true);

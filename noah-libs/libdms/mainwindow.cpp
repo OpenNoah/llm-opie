@@ -1069,11 +1069,14 @@ void MainWindow::repaintTabBar()
 void MainWindow::moveMainWidgetPos()
 {
     if (m_524) {
-        int y = gScreenFlag == 1 ? 217 : 185;
-        if (m_544 && m_544->isVisible())
-            m_524->move(30, y - 24);
+        int y;
+        if (gScreenFlag == 1)
+            y = 217;
         else
-            m_524->move(30, y);
+            y = 185;
+        if (m_544 && m_544->isVisible())
+            y -= 24;
+        m_524->move(30, y);
     }
 }
 
@@ -1482,6 +1485,9 @@ QString MainWindow::GetButtonTip(WindowDecorationInterface::Button button)
     QString str;
     QString disabled(tr("已经禁止"));
     switch (button) {
+    case 4:
+        str = tr("帮助");
+        break;
     case 5:
         str = tr("撤销前个操作");
         break;
@@ -1494,9 +1500,6 @@ QString MainWindow::GetButtonTip(WindowDecorationInterface::Button button)
             str = tr("演示作图过程");
         else if (iRecordFlag == 3)
             str = tr("暂停演示");
-        break;
-    case 4:
-        str = tr("帮助");
         break;
     default:
         str = NMTitleButtonsInterface::GetButtonTip(button);
@@ -1770,15 +1773,20 @@ QImage MainWindow::GetButtonImage(WindowDecorationInterface::Button button, int 
     int clicked = 0;
     if (state & QWSButton::MouseOver)
         clicked = (state & QWSButton::Clicked) != 0;
-    if (button == 5) {
-        if (m_pDMSObjectList->m_4.count() == 0) {
-            initNameIndex();
-            return qembed_findImage_utility("undo_gry");
-        }
+    switch (button) {
+    case 4:
         if (clicked)
-            return qembed_findImage_utility("undo_gry");
-        return qembed_findImage_utility("undo");
-    } else if (button == 6) {
+            return qembed_findImage_utility("help_clk");
+        return qembed_findImage_utility("help");
+    case 5:
+        if (m_pDMSObjectList->m_4.count() != 0) {
+            if (clicked)
+                return qembed_findImage_utility("undo_gry");
+            return qembed_findImage_utility("undo");
+        }
+        initNameIndex();
+        return qembed_findImage_utility("undo_gry");
+    case 6:
         if (iRecordFlag == 0) {
             if (clicked)
                 return qembed_findImage_utility("menu_RECORD_CLK");
@@ -1796,82 +1804,83 @@ QImage MainWindow::GetButtonImage(WindowDecorationInterface::Button button, int 
                 return qembed_findImage_utility("menu_PAUSE_CLK");
             return qembed_findImage_utility("menu_PAUSE");
         }
-    } else if (button == 4) {
-        if (clicked)
-            return qembed_findImage_utility("help_clk");
-        return qembed_findImage_utility("help");
-    } else if (m_216 == 0) {
-        switch (button) {
-        case 7:
-            if (clicked)
-                return qembed_findImage_utility("menu_stat_clk");
-            return qembed_findImage_utility("menu_stat");
-        case 8:
-            if (clicked)
-                return qembed_findImage_utility("menu_tool_clk");
-            return qembed_findImage_utility("menu_tool");
-        case 9:
-            if (clicked)
-                return qembed_findImage_utility("menu_edit_clk");
-            return qembed_findImage_utility("menu_edit");
-        case 10:
-            if (clicked)
-                return qembed_findImage_utility("menu_file_clk");
-            return qembed_findImage_utility("menu_file");
-        }
-    } else if (m_216 == 1) {
-        switch (button) {
-        case 7:
-            if (!m_220)
+        break;
+    default:
+        if (m_216 == 0) {
+            switch (button) {
+            case 7:
+                if (clicked)
+                    return qembed_findImage_utility("menu_stat_clk");
+                return qembed_findImage_utility("menu_stat");
+            case 8:
+                if (clicked)
+                    return qembed_findImage_utility("menu_tool_clk");
+                return qembed_findImage_utility("menu_tool");
+            case 9:
+                if (clicked)
+                    return qembed_findImage_utility("menu_edit_clk");
+                return qembed_findImage_utility("menu_edit");
+            case 10:
+                if (clicked)
+                    return qembed_findImage_utility("menu_file_clk");
+                return qembed_findImage_utility("menu_file");
+            }
+        } else if (m_216 == 1) {
+            switch (button) {
+            case 7:
+                if (m_220) {
+                    if (clicked)
+                        return qembed_findImage_utility("senddms_clk");
+                    return qembed_findImage_utility("senddms_clk");
+                }
                 return qembed_findImage_utility("senddms_gry");
-            if (clicked)
-                return qembed_findImage_utility("senddms_clk");
-            return qembed_findImage_utility("senddms_clk");
-        case 8:
-            if (clicked)
-                return qembed_findImage_utility("menu_stat_clk");
-            return qembed_findImage_utility("menu_stat");
-        case 9:
-            if (clicked)
-                return qembed_findImage_utility("menu_tool_clk");
-            return qembed_findImage_utility("menu_tool");
-        case 10:
-            if (clicked)
-                return qembed_findImage_utility("menu_edit_clk");
-            return qembed_findImage_utility("menu_edit");
-        case 11:
-            if (clicked)
-                return qembed_findImage_utility("menu_file_clk");
-            return qembed_findImage_utility("menu_file");
-        }
-    } else if (m_216 == 2) {
-        switch (button) {
-        case 7:
-            if (!m_220)
+            case 8:
+                if (clicked)
+                    return qembed_findImage_utility("menu_stat_clk");
+                return qembed_findImage_utility("menu_stat");
+            case 9:
+                if (clicked)
+                    return qembed_findImage_utility("menu_tool_clk");
+                return qembed_findImage_utility("menu_tool");
+            case 10:
+                if (clicked)
+                    return qembed_findImage_utility("menu_edit_clk");
+                return qembed_findImage_utility("menu_edit");
+            case 11:
+                if (clicked)
+                    return qembed_findImage_utility("menu_file_clk");
+                return qembed_findImage_utility("menu_file");
+            }
+        } else if (m_216 == 2) {
+            switch (button) {
+            case 7:
+                if (m_220) {
+                    if (clicked)
+                        return qembed_findImage_utility("senddms_clk");
+                    return qembed_findImage_utility("senddms_clk");
+                }
                 return qembed_findImage_utility("senddms_gry");
-            if (clicked)
-                return qembed_findImage_utility("senddms_clk");
-            return qembed_findImage_utility("senddms_clk");
-        case 8:
-            if (clicked)
-                return qembed_findImage_utility("gatherdms_clk");
-            return qembed_findImage_utility("gatherdms");
-        case 9:
-            if (clicked)
-                return qembed_findImage_utility("menu_stat_clk");
-            return qembed_findImage_utility("menu_stat");
-        case 10:
-            if (clicked)
-                return qembed_findImage_utility("menu_tool_clk");
-            return qembed_findImage_utility("menu_tool");
-        case 11:
-            if (clicked)
-                return qembed_findImage_utility("menu_edit_clk");
-            return qembed_findImage_utility("menu_edit");
-        case 12:
-            if (clicked)
-                return qembed_findImage_utility("menu_file_clk");
-            return qembed_findImage_utility("menu_file");
+            case 8:
+                if (clicked)
+                    return qembed_findImage_utility("gatherdms_clk");
+                return qembed_findImage_utility("gatherdms");
+            case 9:
+                if (clicked)
+                    return qembed_findImage_utility("menu_stat_clk");
+                return qembed_findImage_utility("menu_stat");
+            case 10:
+                if (clicked)
+                    return qembed_findImage_utility("menu_tool_clk");
+                return qembed_findImage_utility("menu_tool");
+            case 11:
+                if (clicked)
+                    return qembed_findImage_utility("menu_edit_clk");
+                return qembed_findImage_utility("menu_edit");
+            case 12:
+                if (clicked)
+                    return qembed_findImage_utility("menu_file_clk");
+                return qembed_findImage_utility("menu_file");
+            }
         }
     }
     return QImage();
@@ -2144,12 +2153,12 @@ void MainWindow::initUI()
     m_pMainWin = this;
     m_232 = "";
     iRecordFlag = 0;
+    m_216 = 0;
     m_520 = true;
     m_220 = true;
     m_492 = 0;
     m_524 = 0;
     m_240 = false;
-    m_216 = 0;
     m_444 = false;
     m_412 = 0;
     SetCustomButtons(7);
@@ -2858,13 +2867,13 @@ int MainWindow::saveMulDocObject(QString &name)
         }
     }
     FILE *file = fopen(QTextCodec::codecForName("GBK")->fromUnicode(name).data(), "wb");
-    if (!file) {
+    if (file) {
+        fwrite(data.data(), data.size(), 1, file);
+        fclose(file);
+    } else {
         QMessageBox::warning(0, tr("警告"), tr("文件保存失败!!!"));
         if (QFile::exists(name))
             QFile::remove(name);
-    } else {
-        fwrite(data.data(), data.size(), 1, file);
-        fclose(file);
     }
     return 1;
 }

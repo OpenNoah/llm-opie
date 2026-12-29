@@ -189,7 +189,7 @@ DMSHyperbola::DMSHyperbola(QCanvas *canvas)
 // simplified coefficients.
 QString DMSHyperbola::FormExpression(double *p)
 {
-    QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
+    const QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
     QString exp;
     char text[HOST_TEXT(200)];
     Tag_CDMSLine line[2];

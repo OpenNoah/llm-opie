@@ -397,13 +397,18 @@ void DMSONPoint::ComputePoint()
 }
 
 // One step of the automatic movement. m_160 is the direction; m_536 counts the full cycles.
+static inline tag_CDMSPOINT pointOf(DMSFunction *function, int i)
+{
+    return function->m_400[i];
+}
+
 void DMSONPoint::drawMoveCartoon()
 {
     int turns = s_turns;
     switch (m_500->rtti() & 0xff00) {
     case 0x500: {
         DMSLine *line = (DMSLine *)m_500;
-        tag_CDMSPOINT p1, p2;
+        tag_CDMSPOINT p2, p1;
         switch (line->rtti() & 0xfff0) {
         case 0x520:
         case 0x530:
@@ -623,8 +628,7 @@ void DMSONPoint::drawMoveCartoon()
                         m_160 = 1; \
                         break; \
                     } \
-                    tag_CDMSPOINT next = function->m_400[m_520]; \
-                    p = next; \
+                    p = pointOf(function, m_520); \
                 } \
             } else { \
                 m_520 -= m_48; \
@@ -642,8 +646,7 @@ void DMSONPoint::drawMoveCartoon()
                         m_160 = 0; \
                         break; \
                     } \
-                    tag_CDMSPOINT next = function->m_400[m_520]; \
-                    p = next; \
+                    p = pointOf(function, m_520); \
                 } \
             } \
             if (s_turns != 0 && turns != s_turns && s_turns % 2 == 0) \
@@ -753,37 +756,38 @@ double DMSONPoint::getObjectMaxLenght()
 // one step towards another point
 void DMSONPoint::drawMovePoint(DMSPoint *target, int distance)
 {
+    tag_CDMSPOINT p;
     switch (m_500->rtti() & 0xff00) {
     case 0x500: {
         DMSLine *line = (DMSLine *)m_500;
-        double x1, y1, x2, y2;
+        Tag_CDMSLine l;
         tag_CDMSPOINT p1, p2;
         switch (line->rtti() & 0xfff0) {
         case 0x520:
         case 0x530:
         case 0x540:
         case 0x560:
-            x1 = line->m_368->m_368;
-            y1 = line->m_368->m_376;
-            x2 = line->m_372->m_368;
-            y2 = line->m_372->m_376;
+            l.x1 = line->m_368->m_368;
+            l.y1 = line->m_368->m_376;
+            l.x2 = line->m_372->m_368;
+            l.y2 = line->m_372->m_376;
             break;
         case 0x550:
             intersectPointLineScreen(line, p2, p1);
-            x1 = line->m_368->m_368;
-            y1 = line->m_368->m_376;
-            x2 = p1.x;
-            y2 = p1.y;
+            l.x1 = line->m_368->m_368;
+            l.y1 = line->m_368->m_376;
+            l.x2 = p1.x;
+            l.y2 = p1.y;
             break;
         default:
             intersectPointLineScreen(line, p1, p2);
-            x1 = p1.x;
-            y1 = p1.y;
-            x2 = p2.x;
-            y2 = p2.y;
+            l.x1 = p1.x;
+            l.y1 = p1.y;
+            l.x2 = p2.x;
+            l.y2 = p2.y;
             break;
         }
-        double step = distance / sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+        double step = distance / sqrt((l.x1 - l.x2) * (l.x1 - l.x2) + (l.y1 - l.y2) * (l.y1 - l.y2));
         if (target->getRTTI() == 773 && m_500 == ((DMSONPoint *)target)->m_500) {
             DMSONPoint *point = (DMSONPoint *)target;
             if (fabs(point->m_488 - m_488) < 0.05) {
@@ -795,28 +799,20 @@ void DMSONPoint::drawMovePoint(DMSPoint *target, int distance)
                 m_488 -= step;
             }
         } else {
-            double x = target->m_368;
-            double y = target->m_376;
+            p.x = target->m_368;
+            p.y = target->m_376;
             double place = 0;
-            Tag_CDMSLine l;
-            l.x1 = x1;
-            l.y1 = y1;
-            l.x2 = x2;
-            l.y2 = y2;
-            tag_CDMSPOINT p;
-            p.x = x;
-            p.y = y;
             Tag_CDMSLine foot;
             foot = PerpendicularSegment(p, l);
-            if ((foot.x2 - x1) * (foot.x2 - x2) < 0 || (foot.y2 - y1) * (foot.y2 - y2) < 0) {
+            if ((foot.x2 - l.x1) * (foot.x2 - l.x2) < 0 || (foot.y2 - l.y1) * (foot.y2 - l.y2) < 0) {
                 line->getcoef();
                 if (fabs(line->m_376) < fabs(line->m_384))
                     place = (foot.x2 - line->m_368->m_368) / (line->m_372->m_368 - line->m_368->m_368);
                 else
                     place = (foot.y2 - line->m_368->m_376) / (line->m_372->m_376 - line->m_368->m_376);
             } else {
-                double d1 = sqrt((x - x1) * (x - x1) + (y - y1) * (y - y1));
-                double d2 = sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
+                double d1 = sqrt((p.x - l.x1) * (p.x - l.x1) + (p.y - l.y1) * (p.y - l.y1));
+                double d2 = sqrt((p.x - l.x2) * (p.x - l.x2) + (p.y - l.y2) * (p.y - l.y2));
                 if (d1 > d2)
                     place = 1;
             }
@@ -1015,15 +1011,15 @@ void DMSONPoint::drawMoveing(QPoint &pos)
                 break;
             default:
                 intersectPointLineScreen(line, p1, p2);
-                x1 = p1.x;
                 y1 = p1.y;
+                x1 = p1.x;
                 x2 = p2.x;
                 y2 = p2.y;
                 break;
             }
             line->getcoef();
             if (fabs(line->m_376) < fabs(line->m_384)) {
-                double min, max;
+                double max, min;
                 if (x1 > x2) {
                     max = x1;
                     min = x2;
@@ -1040,7 +1036,7 @@ void DMSONPoint::drawMoveing(QPoint &pos)
                 if ((line->m_368->m_368 - line->m_372->m_368) * (line->m_368->m_368 - x) < 0)
                     m_488 = 0 - m_488;
             } else {
-                double min, max;
+                double max, min;
                 if (y1 > y2) {
                     max = y1;
                     min = y2;
@@ -1059,7 +1055,7 @@ void DMSONPoint::drawMoveing(QPoint &pos)
             }
         } else {
             double y = pos.y();
-            double min, max;
+            double max, min;
             switch (line->rtti() & 0xfff0) {
             case 0x520:
             case 0x530:

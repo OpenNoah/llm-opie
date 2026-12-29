@@ -799,9 +799,9 @@ void ConvertNoCenterConicToStandardConic(double *a, double *r, double *angle, ta
         f = -2 * C * E * D * pow(A, 2) + F * pow(C, 2) * pow(A, 2) - 2 * pow(C, 2) * pow(E, 2) * A + pow(D, 2) * B * pow(A, 2)
             - pow(C, 2) * B * pow(E, 2) + F * pow(C, 2) * pow(B, 2) + F * 2 * pow(C, 2) * B * A;
         if (fabs(d) > 1e-7) {
-            double x2 = -(e + sqrt(pow(e, 2) - 4 * d * f)) / 2 / d;
             x = (-(e - sqrt(pow(e, 2) - 4 * d * f)) / 2 / d);
             y = -(x * pow(A, 2) + A * D + x * pow(C, 2) + C * E) / C / (A + B);
+            double x2 = -(e + sqrt(pow(e, 2) - 4 * d * f)) / 2 / d;
         } else {
             double t94 = -f / e;
             x = t94;
@@ -817,11 +817,13 @@ void ConvertNoCenterConicToStandardConic(double *a, double *r, double *angle, ta
         }
     }
     if (_CompareTwoDoubleData(a[3], 0) != 0) {
+        double k = a[1] / a[3];
+        double m = -a[0] / a[3];
         *angle = M_PI / 4;
-        if (a[1] / a[3] > 0)
-            *angle = atan(a[1] / a[3]);
+        if (k > 0)
+            *angle = atan(k);
         else
-            *angle = atan(-a[0] / a[3]);
+            *angle = atan(m);
     } else {
         *angle = 0;
     }
@@ -2589,8 +2591,8 @@ int TwoLineAngularBisector(Tag_CDMSLine line1, Tag_CDMSLine line2, Tag_CDMSLine 
         free(q);
     }
     p1.x = dx1 + p2.x;
-    p3.x = line2.x2 - line2.x1 + p2.x;
     p1.y = p2.y + t4;
+    p3.x = line2.x2 - line2.x1 + p2.x;
     p3.y = line2.y2 - line2.y1 + p2.y;
     a = _TreePointAngle(p1, p2, p3);
     *line = _AngularBisector(a.p1, a.p2, a.p3);

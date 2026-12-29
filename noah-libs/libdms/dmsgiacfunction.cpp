@@ -42,11 +42,7 @@ void *DMSGiacFunction::m_pGiacHandle = 0;
 
 bool DMSGiacFunction::loadso()
 {
-    if (!m_pGiacHandle) {
-        m_pGiacHandle = dlopen("libdmsgiac.so", RTLD_LAZY);
-        return m_pGiacHandle != 0;
-    }
-    return true;
+    return m_pGiacHandle || (m_pGiacHandle = dlopen("libdmsgiac.so", RTLD_LAZY));
 }
 
 tag_StatResult DMSGiacFunction::ComputeStatDistributing(int kind, double *x, QString a, QString b, double count)

@@ -60,7 +60,7 @@ void DMSParabola::compute()
 // simplified coefficients.
 QString DMSParabola::FormExpression(double *p)
 {
-    QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
+    const QString names[6] = { "x^2", "y^2", "", "xy", "x", "y" };
     QString exp;
     char text[HOST_TEXT(200)];
     char number[HOST_TEXT(100)];    // written, not used
@@ -75,7 +75,7 @@ QString DMSParabola::FormExpression(double *p)
     c.type = CONIC_PARABOLA;
     GetParabolaParametersEquation(c, &focus, &line, &vertex, &form);
     if (form) {
-        char *s[3];
+        char *s[3] = { 0, 0, 0 };
         if (form == 1) {
             sprintf(text, "(y%s)^2=2*%s*(x%s)",
                     ChangeMinusstring(&s[0], (char *)PointSavePos(vertex.y).latin1()),

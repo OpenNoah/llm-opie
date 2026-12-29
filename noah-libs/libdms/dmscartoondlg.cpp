@@ -221,10 +221,14 @@ void DMSCartoonDlg::addMovingObject(DMSBaseAttribute *object)
             m_220->start(s_interval, true);
             m_224 = false;
         }
+        object->m_176 = 0;
+        dispCurrMovable(index);
+        m_156->setCurrentItem(index);
+    } else {
+        object->m_176 = 0;
+        dispCurrMovable(index);
+        m_156->setCurrentItem(index);
     }
-    object->m_176 = 0;
-    dispCurrMovable(index);
-    m_156->setCurrentItem(index);
 }
 
 int DMSCartoonDlg::load(QDataStream &s)

@@ -17,7 +17,7 @@ double *CalculatePlural(double *data, int n, int *count)
     int *times = (int *)malloc((n > 0 ? n : 1) * sizeof(int));
 #endif
     double *r;
-    int i, j, k = 0, max = 1;
+    int k = 0, i, j, max = 1;
     for (i = 0; i < n; i++) {
         for (j = 0; j < k; j++) {
             if (data[i] == value[j]) {

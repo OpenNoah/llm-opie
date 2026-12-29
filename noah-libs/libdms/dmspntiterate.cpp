@@ -123,8 +123,8 @@ void DMSPntIterate::compute()
     double y = ScreenYtoY(m_408->m_376);
     // vendor: not used
     QString patternX = "[¤,(,+,*,^,/,-]" + QString("X") + "[¤,),^,+,*,/,-]";
-    QString patternY = "[¤,(,+,*,^,/,-]" + QString("Y") + "[¤,),^,+,*,/,-]";
     DMSVariables *varX = 0;
+    QString patternY = "[¤,(,+,*,^,/,-]" + QString("Y") + "[¤,),^,+,*,/,-]";
     DMSVariables *varY = 0;
     DMSVariables *varN = 0;
     qDebug("-------------------");

@@ -38,11 +38,12 @@ DMSMPoint::~DMSMPoint()
 // With a ratio of more than 60 the point is beside the end point (a formula then gives 62).
 void DMSMPoint::ComputePoint()
 {
-    if (!m_496->m_165 || !m_500->m_165) {
+    if (m_496->m_165 && m_500->m_165) {
+        setExist(true);
+    } else {
         setExist(false);
         return;
     }
-    setExist(true);
     setExist(true);
     if (m_516) {
         m_488 = m_504.toDouble();
@@ -68,8 +69,7 @@ void DMSMPoint::ComputePoint()
         if (ReplaceVariables(m_512, m_504, m_508)) {
             int error;
             m_488 = FunctionValue(m_512.latin1(), &error);
-            switch (error) {
-            case 0:
+            if (error == 0) {
                 if (m_488 == -1) {
                     setExist(false);
                     return;
@@ -89,12 +89,12 @@ void DMSMPoint::ComputePoint()
                     setXY(p->x, p->y, true);
                     free(p);
                 }
-                break;
-            case 1:
-            case 2:
+            } else if (error == 1) {
                 setExist(false);
                 m_488 = 0;
-                break;
+            } else if (error == 2) {
+                setExist(false);
+                m_488 = 0;
             }
         } else {
             setExist(false);

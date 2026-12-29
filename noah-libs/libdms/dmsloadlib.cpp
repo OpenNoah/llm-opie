@@ -22,12 +22,7 @@ void DMSLoadLib::unloadso()
 
 bool DMSLoadLib::loadsoMitex()
 {
-    bool ok = true;
-    if (m_pMitexLibHandle == 0) {
-        m_pMitexLibHandle = dlopen("libmimetex.so", RTLD_LAZY);
-        ok = m_pMitexLibHandle != 0;
-    }
-    return ok;
+    return m_pMitexLibHandle || (m_pMitexLibHandle = dlopen("libmimetex.so", RTLD_LAZY));
 }
 
 int DMSLoadLib::dmsTTS_GetCurrentState()
@@ -102,12 +97,7 @@ int DMSLoadLib::dmsTTS_PlayResume()
 
 bool DMSLoadLib::loadsoTTS()
 {
-    bool ok = true;
-    if (m_pTTSLibHandle == 0) {
-        m_pTTSLibHandle = dlopen("libTTS.so", RTLD_LAZY);
-        ok = m_pTTSLibHandle != 0;
-    }
-    return ok;
+    return m_pTTSLibHandle || (m_pTTSLibHandle = dlopen("libTTS.so", RTLD_LAZY));
 }
 
 char *DMSLoadLib::dmsCreateGifFromEq(char *eq)

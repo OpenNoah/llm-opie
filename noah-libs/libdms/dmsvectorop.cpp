@@ -292,8 +292,8 @@ DMSVectorOP::DMSVectorOP(QCanvas *canvas)
     m_540 = 0;
     setDmsHideName(true);
     setDms80(0);
-    m_524 = true;
     m_496 = 1;
+    m_524 = true;
 }
 
 DMSVectorOP::~DMSVectorOP()

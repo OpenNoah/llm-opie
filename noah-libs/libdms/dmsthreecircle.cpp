@@ -136,39 +136,35 @@ void DMSThreeCircle::drawShape(QPainter &p)
             p.drawPie(dmsPix(x() - w / 2.0 + 0.5), dmsPix(y() - h / 2.0 + 0.5), w, h, a1, a2);
         return;
     }
-    double x1 = m_448->m_368;
-    double y1 = m_448->m_376;
-    double x2 = m_456->m_368;
-    double y2 = m_456->m_376;
-    double x3 = m_452->m_368;
-    double y3 = m_452->m_376;
-    if (fabs(x1 - x2) < 10 && fabs(y1 - y2) < 10) {
-        x2 = x3;
-        y2 = y3;
-    } else if (fabs(x1 - x2) < 20 && fabs(y1 - y2) < 4) {
-        x2 = x3;
-        y2 = y3;
-    }
     Tag_CDMSLine points HOST_ZERO;
-    points.x1 = x1;
-    points.y1 = y1;
-    points.x2 = x2;
-    points.y2 = y2;
+    points.x1 = m_448->m_368;
+    points.y1 = m_448->m_376;
+    points.x2 = m_456->m_368;
+    points.y2 = m_456->m_376;
+    double y3 = m_452->m_376;
+    double x3 = m_452->m_368;
+    if (fabs(points.x1 - points.x2) < 10 && fabs(points.y1 - points.y2) < 10) {
+        points.x2 = x3;
+        points.y2 = y3;
+    } else if (fabs(points.x1 - points.x2) < 20 && fabs(points.y1 - points.y2) < 4) {
+        points.x2 = x3;
+        points.y2 = y3;
+    }
     Tag_CDMSLine line = Coefficient(points);
     int left = 0, top = 0, right = 0, bottom = 0;
-    if (fabs(x2 - x1) < 3) {
-        left = dmsPix(x2);
-        right = dmsPix(x2);
+    if (fabs(points.x2 - points.x1) < 3) {
+        left = dmsPix(points.x2);
+        right = dmsPix(points.x2);
         bottom = (int)DmsHeigth;
-    } else if (fabs(y2 - y1) < 3) {
-        top = dmsPix(y2);
+    } else if (fabs(points.y2 - points.y1) < 3) {
+        top = dmsPix(points.y2);
         right = (int)DmsWidth;
-        bottom = dmsPix(y2);
-    } else if (fabs(x2 - x1) <= fabs(y2 - y1)) {
+        bottom = dmsPix(points.y2);
+    } else if (fabs(points.x2 - points.x1) <= fabs(points.y2 - points.y1)) {
         top = (int)DmsHeigth;
         left = -dmsPix((line.b * top + line.c) / line.a);
         right = -dmsPix(line.c / line.a);
-    } else if (fabs(x2 - x1) > fabs(y2 - y1)) {
+    } else if (fabs(points.x2 - points.x1) > fabs(points.y2 - points.y1)) {
         left = (int)DmsWidth;
         top = -dmsPix((line.a * left + line.c) / line.b);
         bottom = -dmsPix((line.a * right + line.c) / line.b);
