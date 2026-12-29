@@ -150,6 +150,9 @@ VLECanvasView::VLECanvasView(QWidget* parent, const char* name, uint wflags)
      * VLEDraw @+216, NK2Mp3 @+524 — all automatic here). m_pressTimer and
      * m_timer are not zeroed: initUI() creates both QTimers before any use
      * (the old belt-and-braces zeroing removed 2026-12-18). */
+#ifndef __mips__
+    m_pressed = 0;     // vendor: not set before the first press, procTiming() reads it at every tick
+#endif
     initUI();          /* @0x55975c→0x559208 */
 }
 
