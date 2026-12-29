@@ -1,0 +1,34 @@
+fuser-mmc: fuser of PSmisc 22.6
+===============================
+
+PSmisc is under the GNU GPL, version 2 or later. The vendor changed nothing in its source; bin/fuser-mmc is the public fuser
+under another name. The fuser of busybox knows -m and -k too, but not -n.
+
+The public source: http://archive.debian.org/debian/pool/main/p/psmisc/psmisc_22.6.orig.tar.gz
+         sha256 a13c81897c94b3d6e705fc9da07c610492e28cf7abd5ff8e992f0ec95a269d62
+
+  make PSMISC=<archive>          builds fuser-mmc with the compiler of the firmware (gcc 4.1.2, -O2)
+  make PSMISC=<archive> check    compares code and data with the vendor's file
+  make clean
+
+Who runs it
+-----------
+
+  /etc/udev/scripts/mmc_hotplug.sh        -m /mnt/mmc, and -k -m /mnt/mmc: ENDS (SIGKILL) every program that has a file open
+                                          on the card when the card is taken out
+  /sbin/noah_net_service_manager.sh       -n tcp www, -n tcp 55500: who listens on these ports
+
+Vendor bug, kept
+----------------
+
+signames.h, the list of signal names, is made during the build with the preprocessor of the PC. So it has the numbers of x86:
+on the device "fuser-mmc -USR1" sends signal 10, which is SIGBUS on MIPS. HUP, INT, KILL, SEGV and TERM have the same number on
+both, and the firmware only uses -k alone (KILL). The list is in signames.h here, because a PC of today gives another one
+(UNUSED is gone). For the right numbers: take the cp of signames.h out of the Makefile, delete src/src/signames.h and run
+make -C src/src signames.h CPP="mipsel-linux-gcc -E".
+
+Result
+------
+
+Code (16736 bytes), constants and data are the vendor's, byte by byte. In the whole file, without symbols, three bytes differ: a
+count of the linker in the dynamic section and two bytes behind the loaded part.

@@ -1,0 +1,5 @@
+/src/
+/fuser-mmc
+/fuser-mmc.*
+text.*
+rodata.*

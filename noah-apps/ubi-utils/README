@@ -1,0 +1,48 @@
+ubi-utils: two UBI tools of the vendor, made from mtd-utils 1.2.0
+=================================================================
+
+mtd-utils is under the GNU GPL, version 2 or later. overlay/ has only the changed files, whole, with their paths in the public
+tree. All other files are the public ones.
+
+The public source: https://infraroot.at/pub/mtd/mtd-utils-1.2.0.tar.bz2
+         sha256 05c6ee9dd87d4a323c37b69009769f2912fe67e8f9a5c9f98b169b8b2bd9dbc4
+
+The vendor started from the git tree (git://git.infradead.org/mtd-utils.git, d9f463a49600b60f313a94d8765da261aabf867a, May
+2008). In the files used here only ubiupdatevol.c differs between that and 1.2.0, and that one is in overlay/ from the git tree.
+
+  make MTDUTILS=<archive>          builds both programs with the compiler of the firmware (gcc 4.1.2, -O2)
+  make MTDUTILS=<archive> check    compares them with the vendor's
+  make clean
+
+What the vendor changed
+-----------------------
+
+  include/libubi.h, src/libubi.c   ubi_leb_read_start(): reads one logical eraseblock with an ioctl ('O', 3) that only the
+                                   vendor's kernel has
+  src/ubicrcvol.c                  new (usr/sbin/ubicrcvol, it calls itself ubicrcfatvol): the CRC-32 over a whole volume,
+                                   printed and written to /tmp/fschecksum. It only reads. libnp1000_test_lib runs it
+  src/ubiupdatevol.c               usr/sbin/ubiupdatevol-all: -o and -l give the part of the image file to write, and the
+                                   image has 4 more bytes behind every logical eraseblock, which are not written
+
+ubiupdatevol-all REPLACES THE WHOLE CONTENT OF A UBI VOLUME, like the public ubiupdatevol. The vendor's file is a program for
+x86 PCs that was left in the firmware: it cannot run on the device and nothing calls it.
+
+Vendor bugs, kept
+-----------------
+
+  - ubicrcvol: -s ends in a null pointer, because the option has no argument in the short form; --size=<n> is taken and not used
+  - ubicrcvol: the text for a wrong number of arguments asks for an image file
+  - ubiupdatevol-all: when the image is not a multiple of a block plus 4 bytes, the last block is written 4 bytes short but the
+    kernel is told the full size, so the update does not end and the volume stays marked as damaged
+  - ubiupdatevol-all: -o and -l take any text as a number
+
+Result
+------
+
+ubicrcvol without its symbols is the vendor's file, byte by byte.
+
+ubiupdatevol-all is NOT checked by code: the vendor's was built for x86 with the gcc 4.2.1 of a PC. The source was written from
+its disassembly; the texts, the options and their order are the same.
+
+64 bit: the request of ubi_leb_read_start() has a pointer, so its size and with it the number of the ioctl are others in a
+64-bit program. The vendor's kernel is 32 bit and knows only the first.

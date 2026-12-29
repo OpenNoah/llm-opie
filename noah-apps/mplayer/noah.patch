@@ -1,0 +1,290 @@
+--- a/cfg-common.h
++++ b/cfg-common.h
+@@ -202,6 +202,8 @@
+ 	{"af", &af_cfg.list, CONF_TYPE_STRING_LIST, 0, 0, 0, NULL},
+ 
+ 	{"vop", "-vop has been removed, use -vf instead.\n", CONF_TYPE_PRINT, CONF_NOCFG ,0,0, NULL},
++	/* RE: vendor: a part of a file, see parse_noah_settings_list() in m_option.c */
++	{"noah", &noah_settings, CONF_TYPE_NOAH_SETTINGS_LIST, 0, 0, 0, NULL},
+ 	{"vf*", &vf_settings, CONF_TYPE_OBJ_SETTINGS_LIST, 0, 0, 0, &vf_obj_list},
+ 	// select audio/video codec (by name) or codec family (by number):
+ //	{"afm", &audio_family, CONF_TYPE_INT, CONF_MIN, 0, 22, NULL}, // keep ranges in sync
+@@ -562,6 +564,7 @@
+ extern float  mf_fps;
+ extern char * mf_type;
+ extern m_obj_settings_t* vf_settings;
++extern m_obj_settings_t* noah_settings; /* RE: vendor, stream/stream.c */
+ extern m_obj_list_t vf_obj_list;
+ 
+ m_option_t mfopts_conf[]={
+--- a/m_option.h
++++ b/m_option.h
+@@ -124,6 +124,9 @@
+  */
+ extern m_option_type_t m_option_type_custom_url;
+ 
++/// RE: vendor: a part of a file: name=offset:end:keyfile:mode
++extern m_option_type_t m_option_type_noah_settings_list;
++
+ /// Extra definition needed for \ref m_option_type_obj_params options.
+ typedef struct {
+   /// Field descriptions.
+@@ -168,6 +171,7 @@
+ #define CONF_TYPE_OBJ_SETTINGS_LIST (&m_option_type_obj_settings_list)
+ #define CONF_TYPE_OBJ_PRESETS	(&m_option_type_obj_presets)
+ #define CONF_TYPE_CUSTOM_URL	(&m_option_type_custom_url)
++#define CONF_TYPE_NOAH_SETTINGS_LIST	(&m_option_type_noah_settings_list)
+ #define CONF_TYPE_OBJ_PARAMS	(&m_option_type_obj_params)
+ #define CONF_TYPE_TIME		(&m_option_type_time)
+ #define CONF_TYPE_TIME_SIZE	(&m_option_type_time_size)
+--- a/m_option.c
++++ b/m_option.c
+@@ -2119,4 +2119,127 @@
+   NULL,
+   NULL,
+   NULL
+-};	
++};
++
++/* RE: vendor: the option -noah <name>=<offset>:<end>:<key file>:<mode>. The result has the form of a list of filters with
++   one entry; its attribs are the four texts, a missing mode is an empty text. The name is not looked at.
++   Vendor bugs, kept: a value without '=' or with fewer than two ':' ends in a null pointer; a part of 100 characters or
++   more runs over its array or has no end. */
++static int parse_noah_settings(char *str, m_obj_settings_t **_ret) {
++  char *param, *p1, *p2, *p3;
++  char **plist;
++  char offset[100] = { 0 }, end[100] = { 0 }, key[100] = { 0 }, mode[100] = { 0 };
++  m_obj_settings_t *ret = _ret ? *_ret : NULL;
++
++  param = strchr(str, '=');
++  if(param) {
++    param[0] = '\0';
++    param++;
++    if(strlen(param) <= 0)
++      param = NULL;
++  }
++
++  p1 = strchr(param, ':');
++  if(p1)
++    strncpy(offset, param, strlen(param) - strlen(p1));
++  p2 = strchr(p1 + 1, ':');
++  if(p2)
++    strncpy(end, param + strlen(offset) + 1, strlen(param) - strlen(offset) - strlen(p2) - 1);
++  p3 = strchr(p2 + 1, ':');
++  if(p3) {
++    strcpy(mode, p3 + 1);
++    strncpy(key, param + strlen(offset) + strlen(end) + 2,
++            strlen(param) - strlen(offset) - strlen(end) - strlen(p3) - 2);
++  } else
++    strncpy(key, param + strlen(offset) + strlen(end) + 2, strlen(param) - strlen(offset) - strlen(end) - 2);
++
++  plist = calloc(5, sizeof(char*));
++  plist[0] = strdup(offset);
++  plist[1] = strdup(end);
++  plist[2] = strdup(key);
++  plist[3] = strdup(mode);
++
++  if(!_ret)
++    return 1;
++
++  ret = realloc(ret, 2 * sizeof(m_obj_settings_t));
++  memset(ret, 0, 2 * sizeof(m_obj_settings_t));
++  ret[0].name = strdup(str);
++  ret[0].attribs = plist;
++
++  *_ret = ret;
++  return 1;
++}
++
++static void free_noah_settings_list(void* dst) {
++  int n;
++  m_obj_settings_t *d;
++
++  if(!dst || !VAL(dst)) return;
++
++  d = VAL(dst);
++#ifndef NO_FREE
++  for(n = 0 ; d[n].name ; n++) {
++    free(d[n].name);
++    free_str_list(&(d[n].attribs));
++  }
++  free(d);
++#endif
++  VAL(dst) = NULL;
++}
++
++static int parse_noah_settings_list(m_option_t* opt,char *name,
++				    char *param, void* dst, int src) {
++  m_obj_settings_t *res = NULL;
++
++  if(param == NULL || strlen(param) == 0)
++    return M_OPT_MISSING_PARAM;
++
++  if(dst && VAL(dst))
++    free_noah_settings_list(dst);
++
++  parse_noah_settings(param, dst ? &res : NULL);
++
++  if(dst)
++    VAL(dst) = res;
++  return 1;
++}
++
++static void copy_noah_settings_list(m_option_t* opt,void* dst, void* src) {
++  m_obj_settings_t *d,*s;
++  int n;
++
++  if(!(dst && src))
++    return;
++
++  s = VAL(src);
++
++  if(VAL(dst))
++    free_noah_settings_list(dst);
++  if(!s) return;
++
++  for(n = 0 ; s[n].name ; n++)
++    /* NOP */;
++  d = malloc((n+1)*sizeof(m_obj_settings_t));
++  for(n = 0 ; s[n].name ; n++) {
++    d[n].name = strdup(s[n].name);
++    d[n].attribs = NULL;
++    copy_str_list(NULL,&(d[n].attribs),&(s[n].attribs));
++  }
++  d[n].name = NULL;
++  d[n].attribs = NULL;
++  VAL(dst) = d;
++}
++
++m_option_type_t m_option_type_noah_settings_list = {
++  "noah settings list",
++  "",
++  sizeof(m_obj_settings_t*),
++  M_OPT_TYPE_DYNAMIC|M_OPT_TYPE_ALLOW_WILDCARD,
++  parse_noah_settings_list,
++  NULL,
++  copy_noah_settings_list,
++  copy_noah_settings_list,
++  copy_noah_settings_list,
++  free_noah_settings_list,
++};
+--- a/stream/stream.c
++++ b/stream/stream.c
+@@ -200,6 +200,18 @@
+ }
+ 
+ 
++/* RE: vendor: the option -noah (m_option.c). attribs: offset, end, key file, mode */
++m_obj_settings_t* noah_settings = NULL;
++static unsigned char noah_key32[0x8000 + 1];	/* mode 1 */
++static unsigned char noah_key64[0x10000 + 1];	/* mode 2 */
++
++/* RE: vendor: the end of the part of the file, 0: none */
++int stream_Getstoppos(void) {
++  if(noah_settings)
++    return atoi(noah_settings->attribs[1]);
++  return 0;
++}
++
+ stream_t* open_stream_full(char* filename,int mode, char** options, int* file_format) {
+   int i,j,l,r;
+   stream_info_t* sinfo;
+@@ -219,7 +231,36 @@
+ 		      (strncmp("://",filename+l,3) == 0))) {
+ 	*file_format = DEMUXER_TYPE_UNKNOWN;
+ 	s = open_stream_plugin(sinfo,filename,mode,options,file_format,&r);
+-	if(s) return s;
++	if(s) {
++	  /* RE: vendor. It is done for every stream that is opened, so for a subtitle or sound file too.
++	     Vendor bug: no test whether the key file could be opened */
++	  if(noah_settings) {
++	    FILE *fp;
++	    printf("------offset=%d------------\n", atoi(noah_settings->attribs[0]));
++	    printf("------len=%d------------\n", atoi(noah_settings->attribs[1]));
++	    printf("------xor=%s------------\n", noah_settings->attribs[2]);
++	    printf("------vio=%d------------\n", atoi(noah_settings->attribs[3]));
++	    if(noah_settings->attribs[2] && strlen(noah_settings->attribs[2]) > 4) {
++	      if(noah_settings->attribs[3] && atoi(noah_settings->attribs[3]) == 1) {
++		memset(noah_key32, 0, sizeof(noah_key32));
++		fp = fopen(noah_settings->attribs[2], "rb");
++		fread(noah_key32, 1, 0x8000, fp);
++		fclose(fp);
++	      } else if(noah_settings->attribs[3] && atoi(noah_settings->attribs[3]) == 2) {
++		memset(noah_key64, 0, sizeof(noah_key64));
++		fp = fopen(noah_settings->attribs[2], "rb");
++		fread(noah_key64, 1, 0x10000, fp);
++		fclose(fp);
++	      }
++	    }
++	    s->start_pos += atoi(noah_settings->attribs[0]);
++	    if(atoi(noah_settings->attribs[1])) {
++	      if(atoi(noah_settings->attribs[1]) < s->end_pos)
++		s->end_pos = atoi(noah_settings->attribs[1]);
++	    }
++	  }
++	  return s;
++	}
+ 	if(r != STREAM_UNSUPPORTED) {
+ 	  mp_msg(MSGT_OPEN,MSGL_ERR, MSGTR_FailedToOpen,filename);
+ 	  return NULL;
+@@ -272,6 +313,20 @@
+   s->buf_len=len;
+   s->pos+=len;
+ //  printf("[%d]",len);fflush(stdout);
++  /* RE: vendor: undo the XOR behind offset. The key repeats from there. Vendor bug: the place in the key is not taken
++     round inside a block, so offset has to be a multiple of STREAM_BUFFER_SIZE (2048); 10240 is */
++  if(noah_settings && noah_settings->attribs[2] && s->pos > atoi(noah_settings->attribs[0])) {
++    int i, k;
++    if(noah_settings->attribs[3] && atoi(noah_settings->attribs[3]) == 1) {
++      k = (s->pos - len - atoi(noah_settings->attribs[0])) % 0x8000;
++      for(i = 0; i < len; i++)
++	s->buffer[i] ^= noah_key32[k + i];
++    } else if(noah_settings->attribs[3] && atoi(noah_settings->attribs[3]) == 2) {
++      k = (s->pos - len - atoi(noah_settings->attribs[0])) % 0x10000;
++      for(i = 0; i < len; i++)
++	s->buffer[i] ^= noah_key64[k + i];
++    }
++  }
+   return len;
+ }
+ 
+--- a/stream/stream.h
++++ b/stream/stream.h
+@@ -127,6 +127,7 @@
+ #define stream_enable_cache(x,y,z,w) 1
+ #endif
+ void fixup_network_stream_cache(stream_t *stream);
++int stream_Getstoppos(void); /* RE: vendor */
+ int stream_write_buffer(stream_t *s, unsigned char *buf, int len);
+ 
+ inline static int stream_read_char(stream_t *s){
+--- a/libmpdemux/aviheader.c
++++ b/libmpdemux/aviheader.c
+@@ -56,10 +56,14 @@
+ int idxfix_divx=0;
+ avi_priv_t* priv=demuxer->priv;
+ off_t list_end=0;
++unsigned int stoppos,pos;
+ 
+ //---- AVI header:
+ priv->idx_size=0;
+ priv->audio_streams=0;
++/* RE: vendor: stop at the end given by -noah */
++stoppos=stream_Getstoppos();
++printf("------read_avi_header------stoppos=%d--------\n",stoppos);
+ while(1){
+   int id=stream_read_dword_le(demuxer->stream);
+   unsigned chunksize,size2;
+@@ -67,6 +71,12 @@
+   static int last_fccHandler=0;
+   char* hdr=NULL;
+   //
++  /* RE: vendor: stream_tell(), written out, in 32 bit */
++  pos=demuxer->stream->pos-demuxer->stream->buf_len+demuxer->stream->buf_pos;
++  if(stoppos && pos >= stoppos) {
++    printf("stopwhile\n"); /* the vendor's text is longer */
++    break;
++  }
+   if(stream_eof(demuxer->stream)) break;
+   // Imply -forceidx if -saveidx is specified
+   if (index_file_save)

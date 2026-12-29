@@ -1,0 +1,80 @@
+mplayer: the vendor's option -noah, as a patch to MPlayer 1.0rc2
+================================================================
+
+MPlayer is under the GNU GPL, version 2. This is ONLY the option -noah, which the vendor added to play a film that is part of a
+file and is hidden by an XOR. The vendor's bin/mplayer has much more that is not here, see "What is missing".
+
+The public source: https://mplayerhq.hu/MPlayer/releases/MPlayer-1.0rc2.tar.bz2
+         md5    7e27e535c2d267637df34898f1b91707
+         sha256 3875b7cc85e8e7df81c02a638db6b4a970d1e66a86dad6ebf29a1d19f38f5953
+
+  make MPLAYER=<archive>          builds the public mplayer with noah.patch, for the device (gcc 4.1.2, -O2 -mips32)
+  make MPLAYER=<archive> check    compares the seven functions of the option with the vendor's
+  make clean
+
+noah.patch also fits a build for another system: patch -p1 < noah.patch in the public tree, then its own configure.
+
+What the option does
+--------------------
+
+  mplayer -noah <name>=<offset>:<end>:<key file>:<mode> <file>
+
+  name       anything; the callers use "val"
+  offset     the film starts at this byte of the file. It has to be a multiple of 2048
+  end        the film ends at this byte OF THE FILE. It is not a length counted from offset, although the callers and the texts
+             of the vendor call it a length. 0: up to the end of the file. The AVI reader stops there too
+  key file   everything from offset on is XORed with the first bytes of this file, repeated from offset on. A name of up to 4
+             characters means: no key
+  mode       1: 32768 bytes of the key file, 2: 65536 bytes. Anything else: no XOR
+
+It counts for every file that this mplayer opens, also for subtitles or a separate sound file.
+
+  m_option.c, m_option.h, cfg-common.h     the option and its type "noah settings list"
+  stream/stream.c, stream/stream.h         open_stream_full() reads the key and sets start and end, stream_fill_buffer() does
+                                           the XOR, stream_Getstoppos() gives the end
+  libmpdemux/aviheader.c                   read_avi_header() stops at the end
+
+Who uses it
+-----------
+
+noah-libs/libvideostudy, for AVTeach (and its variants for the subjects) and AVTeachplayer. It runs
+
+  mplayer -slave -quiet -nortc -noah val=10240:<length>:<key file>:<1|2> -ss <seconds> <lesson file>
+
+and speaks the public slave commands with it (pause, seek, get_time_pos, get_time_length, quit); it reads the lines
+ANS_TIME_POSITION= and ANS_LENGTH=. The lesson file (.avx, .avy) has a head of 10240 bytes, and behind it an AVI film. The program
+makes the key from the head (noah-libs/libvideodecryptkey) and writes it to a temporary file: 32 KB and mode 1, or 64 KB and
+mode 2. The length is from the head too (GetVideoFileLength). mplayer only reads the files. It is not known whether the length in
+the head counts the head; if it does not, the last 10240 bytes of a film are not reached.
+
+What is missing
+---------------
+
+The vendor's bin/mplayer has all this too. It is not written here, and a program from this folder is not the vendor's:
+
+  - the picture unit of the JZ4740 (jz47_put_image, jz47_ipu_init and 15 more: /dev/mem, /dev/fb0, /proc/jz/imem), so pictures
+    are scaled by the processor
+  - dropping of late pictures (AV_presync, drop_image) and changes to the readers of packets that belong to it
+  - WMA in fixed point
+  - 53 functions with MXU instructions of the processor, where the public C functions are used
+  - the RealVideo and Cook decoders of Helix (under the RPSL/RCSL, which does not go together with the GPL; no official source is
+    left) and the AMR code of 3GPP (its licence is not clear)
+  - libmad 0.15.1b for MP3. This is public, but not in the archive of MPlayer; the program built here uses MPlayer's own mp3lib
+  - debug texts in run_command() and parse_obj_settings_list()
+
+The libmplayer in noah-libs is another one: a library made from 1.0rc1.
+
+Vendor bugs, kept
+-----------------
+
+  - a value without "=" or with fewer than two ":" ends in a null pointer; a part of 100 characters or more overruns its array
+  - a key file that cannot be opened ends in a null pointer
+  - an offset that is no multiple of 2048 reads outside the key
+  - positions are taken with atoi(): nothing above 2 GB
+  - libvideostudy: the offset of its caller is not used, it is always 10240
+
+Result
+------
+
+All seven functions (parse, copy and free of the option, open_stream_full, stream_Getstoppos, stream_fill_buffer, read_avi_header;
+6459 instructions) are the vendor's, word by word, except for addresses. One log text is shortened. Nothing was run.
