@@ -356,6 +356,8 @@ void RTXMainWnd::procAutoSearch()
     UI_FreshUser(&g_selfInfo);
 }
 
+// Vendor bug: events are handled while the lock is held. A click on a file's button among them reaches
+// FileTransferDlg::slotProComm(), which waits for the same lock for ever (read, not tried).
 void RTXMainWnd::procUpdate()
 {
     if (pthread_mutex_trylock(&g_UI_Mutex) == 0) {

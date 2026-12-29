@@ -476,7 +476,8 @@ void *nh_newgetFileData(void *arg)
 }
 
 /* Sends a message in as many packets as it needs.
- * vendor: tests the length for 1 (error) instead of the result of msgCreate(). */
+ * vendor: tests the length for 1 (error) instead of the result of msgCreate(). So a last part of one byte is never sent:
+ *         a text whose length is a multiple of 1459 stays incomplete at the receiver, and an empty one is not sent. */
 int nh_sendMsgNode(MsgNode *node)
 {
     char buf[1500];
