@@ -55,14 +55,31 @@ NK2SkinButton::~NK2SkinButton()
 void NK2SkinButton::initVar()
 {
     setPixmap(m_pmNormal);
+#ifdef NK2_GRAY_TEXT
+    m_grayTextColor = Qt::gray;
+#endif
     m_margin = 2;
     m_captionButton = 0;
-    m_flag253 = 0;
-    m_flag254 = 0;
+    m_underLine = 0;
+    m_frame = 0;
     if (parentWidget() && parentWidget()->backgroundPixmap()) {
         setBackgroundOrigin(ParentOrigin);
         setBackgroundPixmap(*parentWidget()->backgroundPixmap());
     }
+#ifdef NK2_GRAY_TEXT
+    /* the size at once, not only when it is drawn */
+    QPixmap* pm = pixmap();
+    if (!m_ctorFlag) {
+        QSize sz = size();
+        if (pm && !pm->isNull()) {
+            sz = pm->size() + QSize(2 * m_margin, 2 * m_margin);
+        } else if (!m_caption.isEmpty()) {
+            sz.setWidth(fontMetrics().width(m_caption, -1) + 2 * m_margin);
+            sz.setHeight(fontMetrics().height() + 2 * m_margin);
+        }
+        setFixedSize(sz);
+    }
+#endif
     setFocusPolicy(StrongFocus);
     repaint();
 }
@@ -72,16 +89,23 @@ void NK2SkinButton::keyPressEvent(QKeyEvent* e)
     QButton::keyPressEvent(e);
 }
 
-/* Nobody calls it; the name is ours. */
-void NK2SkinButton::setFlag253(bool b)
+void NK2SkinButton::setTextUnderLine(bool b)
 {
-    m_flag253 = b;
+    m_underLine = b;
 }
 
-void NK2SkinButton::setFlag254(bool b)
+void NK2SkinButton::setFrame(bool b)
 {
-    m_flag254 = b;
+    m_frame = b;
 }
+
+#ifdef NK2_GRAY_TEXT
+void NK2SkinButton::setGrayTextColor(const QColor& c)
+{
+    m_grayTextColor = c;
+    repaint(FALSE);
+}
+#endif
 
 void NK2SkinButton::setMargin(int m)
 {
@@ -178,14 +202,18 @@ r.setTop(isDown() ? 2 : 0);
 QPen penTemp = p->pen();                      /* the painter's pen@+32 copy */
 if (!isEnabled()) {
 
+#ifdef NK2_GRAY_TEXT
+    p->setPen(m_grayTextColor);
+#else
     p->setPen(Qt::gray);
+#endif
 }
 p->drawText(r, Qt::AlignCenter,
 m_caption, -1, 0, 0);
-if (m_flag253)
+if (m_underLine)
 
 p->drawLine(0, r.bottom(), r.right(), r.bottom());
-if (m_flag254)
+if (m_frame)
     p->drawRect(0, 0, width(), height());
 p->setPen(penTemp);
 }
@@ -271,6 +299,9 @@ QIconSet NK2SkinButton::iconSet() const
 void NK2SkinButton::setText(const QString& s)
 {
     m_caption = s;
+#ifdef NK2_GRAY_TEXT
+    update();
+#endif
 }
 
 QString NK2SkinButton::text() const

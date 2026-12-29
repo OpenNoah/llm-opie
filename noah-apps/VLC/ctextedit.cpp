@@ -122,6 +122,9 @@ void CTextEdit::setText(const QString& text, const QString& context)
 /* Nobody calls it. Qt's QTextView::append. */
 void CTextEdit::append(const QString& text)
 {
+#ifdef NK2_RTX
+    bool scrollBar = verticalScrollBar()->isVisible();
+#endif
     richText()->append( text,  mimeSourceFactory(), styleSheet() );
     if ( isVisible() ) {
         int y = contentsHeight();
@@ -134,6 +137,15 @@ void CTextEdit::append(const QString& text)
         updateContents( contentsX(), y-h, visibleWidth(), h );
     }
     m_engine->m_text += text;
+#ifdef NK2_RTX
+    // The scroll bar has come: the width is another one
+    if ( !scrollBar && verticalScrollBar()->isVisible() ) {
+        int y = contentsHeight();
+        int h = richText()->lastChild()->bottomMargin();
+        updateLayout();
+        updateContents( contentsX(), y-h, visibleWidth(), h );
+    }
+#endif
 }
 
 QString CTextEdit::text() const

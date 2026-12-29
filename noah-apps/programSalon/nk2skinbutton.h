@@ -28,9 +28,11 @@ public:
 
     void    setCaptionButton(bool);
     void    setMargin(int);
-    /* uncalled; names ours */
-    void    setFlag253(bool);
-    void    setFlag254(bool);
+    void    setTextUnderLine(bool);
+    void    setFrame(bool);
+#ifdef NK2_GRAY_TEXT                      /* NoahRTX */
+    void    setGrayTextColor(const QColor&);
+#endif
     int     margin() const;
     void    setCtorFlag(bool);
     bool    ctorFlag() const;
@@ -38,7 +40,8 @@ public:
     void    setTextColor(const QColor&);
     QIconSet iconSet() const;
     void    initVar();                    /* setPixmap(pmNormal); margin=2;
-                                             flag252/253/254 = 0 */
+                                             captionButton, underLine,
+                                             frame = 0 */
     void    setText(const QString&);      /* m_caption = s — the BASE
                                              QButton::setText is NOT called
                                              (the skin button draws its own
@@ -89,8 +92,11 @@ protected:
     bool    m_ctorFlag;                   /* +244 (the ctor bool arg) */
     int     m_margin;                     /* +248 (setMargin; initVar = 2) */
     bool    m_captionButton;              /* +252 (setCaptionButton) */
-    bool    m_flag253;                    /* +253 */
-    bool    m_flag254;                    /* +254 */
+    bool    m_underLine;                  /* +253 */
+    bool    m_frame;                      /* +254 */
+#ifdef NK2_GRAY_TEXT
+    QColor  m_grayTextColor;              /* +256 */
+#endif
 };
 
 #endif /* NK2SKINBUTTON_H */

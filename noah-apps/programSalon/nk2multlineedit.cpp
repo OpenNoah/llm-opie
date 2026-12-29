@@ -9,6 +9,11 @@ void NK2MultiLineEdit::paintEvent(QPaintEvent* e)
 void NK2MultiLineEdit::keyPressEvent(QKeyEvent *e)
 {
 
+#ifdef NK2_RTX
+    if (e->key() == Qt::Key_Menu || e->key() == Qt::Key_F3 || e->key() == Qt::Key_F4
+        || e->key() == Qt::Key_F2)
+        return;
+#endif
     QMultiLineEdit::keyPressEvent(e);
     emit keyPressed(e);
 }

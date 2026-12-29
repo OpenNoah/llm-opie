@@ -13,7 +13,12 @@ NK2TabItem::~NK2TabItem()
 void NK2TabItem::paintEvent(QPaintEvent*)
 {
 
+#ifdef NK2_RTX
+    QPainter p;
+    p.begin(this);
+#else
     QPainter p(this);
+#endif
     if (m_priv->active)
         p.drawPixmap(0, 0, m_priv->pxClicked);
     else
@@ -21,6 +26,9 @@ void NK2TabItem::paintEvent(QPaintEvent*)
     p.setFont(QFont(QString("noah"), 12, 50));
     p.drawText(0, 0, width(), height(), Qt::AlignCenter, m_priv->text,
                -1, 0, 0);
+#ifdef NK2_RTX
+    p.end();
+#endif
 }
 
 /* Nobody calls it; the name is ours. */

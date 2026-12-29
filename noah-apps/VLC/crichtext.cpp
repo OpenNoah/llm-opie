@@ -576,6 +576,12 @@ bool isBreakable( const QChar *c, bool checkNext = FALSE )
     if ( ! ch ) {
         // not latin1, need to do more sophisticated checks for asian fonts
         uchar row = c->row();
+#ifdef NK2_RTX
+        // NoahRTX: not inside U+E526..U+E56A
+        uchar cell = c->cell();
+        if ( row == 0xe5 && cell > 0x25 && cell < 0x6b )
+            return FALSE;
+#endif
         if ( row < 0x11 ) // no asian font
             return FALSE;
         if ( row > 0x2d && row < 0xfb || row == 0x11 ) {
@@ -584,9 +590,25 @@ bool isBreakable( const QChar *c, bool checkNext = FALSE )
             else
                 return !(c+1)->isPunct();
         }
+#ifdef NK2_RTX
+        if ( row == 0xfe || row == 0xff || ( row >= 0x20 && row <= 0x26 ) || ( row >= 0x2f && row <= 0x33 ) )
+            return TRUE;
+    } else {
+        // NoahRTX: everywhere but in a word
+        if ( checkNext && !(c+1)->latin1() )
+            return TRUE;
+        if ( ch == '&' )
+            return FALSE;
+        if ( ch == ',' || ch == ';' || ch == ' ' || ch == '\n' )
+            return TRUE;
+        if ( ( ch >= 'A' && ch <= 'Z' ) || ( ch >= 'a' && ch <= 'z' ) )
+            return FALSE;
+        return TRUE;
+#else
     } else {
         if ( ch == ' ' || ch == '\n' )
             return TRUE;
+#endif
     }
     return FALSE;
 }

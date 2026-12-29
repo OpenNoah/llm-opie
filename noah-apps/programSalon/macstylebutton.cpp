@@ -40,12 +40,18 @@ MacStyleButton::MacStyleButton(QWidget *parent, const char *name)
 
 void MacStyleButton::drawButton(QPainter *p)
 {
+#ifndef MACSTYLE_OWN_BACKGROUND
     if (parentWidget()) {
         QPixmap pm(size());
         pm.fill(parentWidget(), x(), y());
         p->drawPixmap(QPoint(0, 0), pm);
     }
+#endif
+#ifdef MACSTYLE_OWN_BACKGROUND
+    if (m_image)
+#else
     if (m_image && !m_image->isNull())
+#endif
         p->drawImage(0, 0, m_image->smoothScale(width(), height()));
     drawButtonLabel(p);
 }
@@ -79,7 +85,11 @@ void MacStyleButton::init()
     setFocusPolicy(StrongFocus);
     m_text = QString::null;
     m_image = 0;
+#ifdef MACSTYLE_OWN_BACKGROUND            /* NoahRTX */
+    setBackgroundMode(PaletteButton);
+#else
     setBackgroundMode(NoBackground);
+#endif
 }
 
 void MacStyleButton::setText(QString &text)
