@@ -33,8 +33,49 @@ int casdms_get_data(FILE *fp, unsigned char *buf, int size);
         noahUnsupported(); \
         return NOR_SUCCESS; \
     }
+
+/* The widgets of the mathematics programs live in the main thread, films run in their own. */
+struct NOR_MATH_CALL {
+    NOR_NEW_MATH newMath;
+    NOR_MATH_PLAY play;
+    char type;
+    int arg1, arg2, arg3, arg4;
+    NM_LONG offset;
+    NM_DWORD len;
+};
+
+static void noahPlayMath(void *arg)
+{
+    NOR_MATH_CALL *c = (NOR_MATH_CALL *)arg;
+    g_math = c->newMath(NM_GetWindow(), 0);
+    c->play(g_math, c->type, c->arg1, c->arg2, c->arg3, c->arg4, NM_GetFileName(), c->offset, c->len,
+            casdms_get_data);
+}
+
+static void noahDeleteMath(void *)
+{
+    m_deleteMath(g_math);
+}
+
+static void noahSendMath(void *arg)
+{
+    if (g_math)
+        QApplication::sendEvent(g_math, (QCustomEvent *)arg);
+}
+
+#define NOR_START_MATH(newMath, play) \
+    NOR_MATH_CALL call = { newMath, play, type, arg1, arg2, arg3, arg4, offset, len }; \
+    painter.end(); \
+    noahGuiCall(noahPlayMath, &call);
+#define NOR_DELETE() noahGuiCall(noahDeleteMath, 0)
+#define NOR_SEND(e) noahGuiCall(noahSendMath, &e)
 #else
 #define NOR_MATH_THERE(newMath)
+#define NOR_START_MATH(newMath, play) \
+    g_math = newMath(NM_GetWindow(), 0); \
+    play(g_math, type, arg1, arg2, arg3, arg4, NM_GetFileName(), offset, len, casdms_get_data);
+#define NOR_DELETE() m_deleteMath(g_math)
+#define NOR_SEND(e) QApplication::sendEvent(g_math, &e)
 #endif
 
 /* one byte, the resource, and four numbers */
@@ -64,14 +105,13 @@ int casdms_get_data(FILE *fp, unsigned char *buf, int size);
         m_deleteMath = (NOR_DELETE_MATH)dlsym(libImportCasDms, "deleteMath"); \
     } \
     NOR_MATH_THERE(newMath) \
-    g_math = newMath(NM_GetWindow(), 0); \
-    play(g_math, type, arg1, arg2, arg3, arg4, NM_GetFileName(), offset, len, casdms_get_data); \
+    NOR_START_MATH(newMath, play) \
     NM_GetWindow()->repaint(65, 95, 192, 56); \
     return status;
 
 #define NOR_SEND_MATH(type) \
     QCustomEvent e(type); \
-    QApplication::sendEvent(g_math, &e);
+    NOR_SEND(e);
 
 /* The data of a movie are xored with one byte. */
 int casdms_get_data(FILE *fp, unsigned char *buf, int size)
@@ -148,7 +188,7 @@ unsigned char NM_Stop_CasDms(unsigned char *)
             }
             m_deleteMath = (NOR_DELETE_MATH)dlsym(libImportCasDms, "deleteMath");
         }
-        m_deleteMath(g_math);
+        NOR_DELETE();
         usleep(50000);
         g_math = 0;
     }

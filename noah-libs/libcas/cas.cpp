@@ -13,6 +13,8 @@
 #include <string.h>
 
 #include "ccmainwindow.h"
+#include <qpe/noahrootfs.h>
+#include <unistd.h>
 
 #define GBK(s) QTextCodec::codecForName("GBK")->toUnicode(s)
 
@@ -68,13 +70,13 @@ int CAS::Play(char type, int x, int y, int w, int h, const char *file, unsigned 
         unsigned char data[PIECE];
         if (!read)
             return 0;
-        FILE *in = fopen(file, "rb");
+        FILE *in = fopen(NOAH_PATH_C(file), "rb");
         if (!in)
             return 0;
         char *temp = tempnam("/tmp/", "cas_");      // vendor: the file stays there
         strcpy(name, temp);
         free(temp);
-        FILE *out = fopen(name, "w");
+        FILE *out = fopen(NOAH_PATH_C(name), "w");
         if (!out) {
             fclose(in);
             return 0;
@@ -85,7 +87,11 @@ int CAS::Play(char type, int x, int y, int w, int h, const char *file, unsigned 
         while (i < pieces) {
             int n;
             i++;
+#ifdef NOAH_HOST_PORT
+            if (i == pieces && length % PIECE) {
+#else
             if (i == pieces) {
+#endif
                 n = read(in, data, length % PIECE);     // vendor: 0 when the last piece is a whole one
                 fwrite(data, 1, n, out);
             } else {
@@ -100,6 +106,10 @@ int CAS::Play(char type, int x, int y, int w, int h, const char *file, unsigned 
     }
     QString path(name);
     m_window->procOpen(path);
+#ifdef NOAH_HOST_PORT
+    if (differs)
+        unlink(NOAH_PATH_C(name));
+#endif
     setGeometry(x, y, w, h);
     m_window->setss(x, y, w, h - 25);
     return 1;

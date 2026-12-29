@@ -1,6 +1,7 @@
 // The table and its file. A saved file (*.cas) is an NK2Config file: group CasQuestions with NUM and one entry Q0, Q1, ..
 // per question; the answers are not saved.
 
+#include <qpe/noahrootfs.h>
 #include "ccmainwindow.h"
 #include "giac063.h"
 #include <qapplication.h>
@@ -23,7 +24,11 @@
 
 int columnwidth = 280;
 
+#ifdef NOAH_HOST_PORT
+#define CAS_DIR "/mnt/UsrDisk/数学/代数演算/"      /* where cas keeps them */
+#else
 #define CAS_DIR "/mnt/UsrDisk/学习/图形计算/代数演算/"
+#endif
 
 #define GBK(s) QTextCodec::codecForName("GBK")->toUnicode(s)
 
@@ -204,7 +209,8 @@ void CCMainWindow::procSave()
         strcat(command, ".cas");
         system(command);
 #else
-        rename(newPath.local8Bit(), path.local8Bit());
+        const QCString from(NOAH_PATH_C(newPath.local8Bit()));
+        rename(from, NOAH_PATH_C(path.local8Bit()));
 #endif
     }
     if (QFile::exists(path))

@@ -1,5 +1,6 @@
 // The table: input of the questions, calculation with Giac, output of the answers as pictures by libAskEdit.
 
+#include <qfile.h>
 #include <qpainter.h>
 #include "cctableview.h"
 #include "giac063.h"
@@ -217,9 +218,14 @@ void CCTableView::procEnterPressed()
                 GetImage getImage = (GetImage)dlsym(lib, "NK2_GetImage");
                 answer = getImage(QString("<math><mrow>") + giac::gen2mathml(result).c_str()
                                   + QString("</mrow></math>"), "/tmp");
+#ifndef NOAH_HOST_PORT
                 dlclose(lib);
+#endif
             }
             appendQA(question, answer, row);
+#ifdef NOAH_HOST_PORT           // vendor: leaves the pictures in /tmp
+            QFile::remove(answer);
+#endif
             setCurrentCell(row + 2, 1);
         }
     }
