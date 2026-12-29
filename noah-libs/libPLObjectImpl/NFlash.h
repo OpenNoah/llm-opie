@@ -20,7 +20,7 @@ public:
     List<Group> *getGroups();
     int getIndex();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
     QString getHeadword(int index);
     QByteArray *getPronunciation(int index);
@@ -83,7 +83,7 @@ public:
     List<Category> *getCategories();
     List<CategoryMap> *getCategoryMaps();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
     int update();
     NFlashFileListItem *getItem(int index);
@@ -120,7 +120,7 @@ public:
     QString getExplain();
     int getIndex();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     int m_index;
@@ -145,7 +145,7 @@ public:
     int getIndex();
     List<Word> *getWords();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     int m_index;
@@ -178,7 +178,7 @@ public:
     List<Division> *getDivisions();
     bool inherits(const char *name) const;
     GroupTestLevel *getTestLevel(Account *account);
-    int getID();
+    virtual int getID();
 
 private:
     int m_index;

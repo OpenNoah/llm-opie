@@ -30,8 +30,8 @@ public:
     bool removePackage(Package *package);
     bool updatePackage(Package *package);
     Package *getPackage(int id);
-    QString getPackageVersion(int id);
-    bool updatePackageVersion(Package *package);
+    virtual QString getPackageVersion(int id);
+    virtual bool updatePackageVersion(Package *package);
 };
 
 class SqliteWelcomeDAO : public WelcomeDAO
@@ -87,5 +87,11 @@ public:
     void commitTransaction(QCString name);
     void rollbackTransaction(QCString name);
 };
+
+#ifdef NOAH_PL_FIRST
+// see PLObject.h
+inline QString ResourceDAO::getPackageVersion(int id) { return static_cast<SqliteResourceDAO *>(this)->getPackageVersion(id); }
+inline bool ResourceDAO::updatePackageVersion(Package *package) { return static_cast<SqliteResourceDAO *>(this)->updatePackageVersion(package); }
+#endif
 
 #endif

@@ -14,6 +14,8 @@ GROUPS    = AccountImpl CategoryImpl CategoryTransient DivisionImpl DivisionTran
 MOCGROUPS = SqliteDBManager
 OPT       = -O2 -fPIC -fno-exceptions -fno-rtti
 APPINC    = -I. -I../../noah-apps/pocketeng -I$(PLAYER) -I$(BORROW)
+# the interfaces as they were when the vendor built the library, see PLObject.h
+APPINC   += -DNOAH_PL_FIRST
 LIBS      = -lqpe -lsqlite -lPLEngine -lDictEngine -lqte -lstdc++ -lm -lgcc_s -lc
 
 include ../../noah-apps/borrow.mk

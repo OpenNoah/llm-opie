@@ -25,7 +25,7 @@ public:
     void setLevel(int level);
     void login();
     void logout();
-    int getID();
+    virtual int getID();
 
 private:
     QString m_name;
@@ -43,7 +43,7 @@ public:
     List<Group> *getGroups();
     int getIndex();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     QString m_name;
@@ -72,7 +72,7 @@ public:
     int getIndex();
     List<Word> *getWords();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     Group *m_group;
@@ -106,8 +106,8 @@ public:
     void setWord(Word *word);
     void setDateTime(QDateTime time);
     void setTimeUsed(int time);
-    int getID();
-    void setStatus(int status);
+    virtual int getID();
+    virtual void setStatus(int status);
 
 private:
     Account *m_account;
@@ -162,7 +162,7 @@ public:
     List<Division> *getDivisions();
     bool inherits(const char *name) const;
     GroupTestLevel *getTestLevel(Account *account);
-    int getID();
+    virtual int getID();
 
 private:
     Category *m_category;
@@ -194,7 +194,7 @@ public:
     List<Category> *getCategories();
     List<CategoryMap> *getCategoryMaps();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     int m_id;
@@ -231,7 +231,7 @@ public:
     Account *getAccount();
     QDate getDate();
     void save();
-    int getID();
+    virtual int getID();
 
 private:
     Account *m_account;
@@ -283,7 +283,7 @@ public:
     QString getSound();
     QString getEmotion();
     int getType();
-    int getID();
+    virtual int getID();
 
 private:
     int m_id;
@@ -304,7 +304,7 @@ public:
     QString getExplain();
     int getIndex();
     bool inherits(const char *name) const;
-    int getID();
+    virtual int getID();
 
 private:
     Division *m_division;
@@ -318,5 +318,19 @@ public:
     WordTransient(int index, Division *division);
     ~WordTransient();
 };
+
+#ifdef NOAH_PL_FIRST
+// see PLObject.h; the NFlash classes have getID() at the same place
+inline int Account::getID() { return static_cast<AccountImpl *>(this)->getID(); }
+inline int Category::getID() { return static_cast<CategoryImpl *>(this)->getID(); }
+inline int Division::getID() { return static_cast<DivisionImpl *>(this)->getID(); }
+inline int ExerciseRecord::getID() { return static_cast<ExerciseRecordImpl *>(this)->getID(); }
+inline int Group::getID() { return static_cast<GroupImpl *>(this)->getID(); }
+inline int Package::getID() { return static_cast<PackageImpl *>(this)->getID(); }
+inline int StampHistory::getID() { return static_cast<StampHistoryImpl *>(this)->getID(); }
+inline int WelcomeWord::getID() { return static_cast<WelcomeWordImpl *>(this)->getID(); }
+inline int Word::getID() { return static_cast<WordImpl *>(this)->getID(); }
+inline void ExerciseRecord::setStatus(int status) { static_cast<ExerciseRecordImpl *>(this)->setStatus(status); }
+#endif
 
 #endif

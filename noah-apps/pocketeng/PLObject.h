@@ -9,6 +9,17 @@
 #include <qstring.h>
 #include <qdatetime.h>
 
+/* RE: the vendor built libPLObjectImpl.so with an older version of this file (NOAH_PL_FIRST, set in the library's
+   Makefile), in which the last functions of ten interfaces were missing; pocketeng has them. In the library the calls
+   then go straight to the classes that implement them (PLObjectImpl.h, SqliteDAO.h). */
+#ifdef NOAH_PL_FIRST
+#define PL_ADDED
+#define PL_PURE
+#else
+#define PL_ADDED virtual
+#define PL_PURE = 0
+#endif
+
 // A list that owns its elements
 template <class T> class List
 {
@@ -44,7 +55,7 @@ public:
     virtual void setLevel(int level) = 0;
     virtual void login() = 0;
     virtual void logout() = 0;
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class Word
@@ -57,7 +68,7 @@ public:
     virtual QString getExplain() = 0;
     virtual int getIndex() = 0;
     virtual bool inherits(const char *name) const { return strcmp(name, "Word") == 0; }
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class Division
@@ -68,7 +79,7 @@ public:
     virtual int getIndex() = 0;
     virtual List<Word> *getWords() = 0;
     virtual bool inherits(const char *name) const { return strcmp(name, "Division") == 0; }
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class GroupExercise
@@ -93,7 +104,7 @@ public:
     virtual List<Division> *getDivisions() = 0;
     virtual bool inherits(const char *name) const { return strcmp(name, "Group") == 0; }
     virtual GroupTestLevel *getTestLevel(Account *account) = 0;
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class Category
@@ -105,7 +116,7 @@ public:
     virtual List<Group> *getGroups() = 0;
     virtual int getIndex() = 0;
     virtual bool inherits(const char *name) const { return strcmp(name, "Category") == 0; }
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class Package
@@ -119,7 +130,7 @@ public:
     virtual List<Category> *getCategories() = 0;
     virtual List<CategoryMap> *getCategoryMaps() = 0;
     virtual bool inherits(const char *name) const { return strcmp(name, "Package") == 0; }
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class PackageManager
@@ -161,8 +172,8 @@ public:
     virtual void setWord(Word *word) = 0;
     virtual void setDateTime(QDateTime time) = 0;
     virtual void setTimeUsed(int time) = 0;
-    virtual int getID() = 0;
-    virtual void setStatus(int status) = 0;
+    PL_ADDED int getID() PL_PURE;
+    PL_ADDED void setStatus(int status) PL_PURE;
 };
 
 class ExerciseStatus
@@ -190,7 +201,7 @@ public:
     virtual Account *getAccount() = 0;
     virtual QDate getDate() = 0;
     virtual void save() = 0;
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class WelcomeWord
@@ -201,7 +212,7 @@ public:
     virtual QString getSound() = 0;
     virtual QString getEmotion() = 0;
     virtual int getType() = 0;
-    virtual int getID() = 0;
+    PL_ADDED int getID() PL_PURE;
 };
 
 class Receptionist
@@ -235,8 +246,8 @@ public:
     virtual bool removePackage(Package *package) = 0;
     virtual bool updatePackage(Package *package) = 0;
     virtual Package *getPackage(int id) = 0;
-    virtual QString getPackageVersion(int id) = 0;
-    virtual bool updatePackageVersion(Package *package) = 0;
+    PL_ADDED QString getPackageVersion(int id) PL_PURE;
+    PL_ADDED bool updatePackageVersion(Package *package) PL_PURE;
 };
 
 class WelcomeDAO
@@ -333,6 +344,9 @@ public:
     GroupTestLevel *createGroupTestLevel(Account *account, Group *group, int level);
     StampHistory *createStampHistory(Account *account, QDate date);
 };
+
+#undef PL_ADDED
+#undef PL_PURE
 
 extern DAOFactory *gDAOFactory;
 extern GenericFactory *gGenericFactory;
