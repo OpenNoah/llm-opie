@@ -42,6 +42,7 @@ static int writeData(const unsigned char *data, int where)
     memcpy(buf, data, DATA_SIZE);
     for (int i = DATA_INFO; i < DATA_SIZE; i++)
         buf[i] ^= buf[DATA_INFO - 1];
+#ifndef NOAH_HOST_PORT          // never the flash of another computer: only the file
     if (where == 0 || where == 1) {
         /* noah-libs/libregisternum; it writes the flash */
         void *lib = dlopen("libregisternum.so", RTLD_LAZY);
@@ -59,6 +60,7 @@ static int writeData(const unsigned char *data, int where)
             printf("WARNING: load libregisternum.so failed: %s\n", dlerror());
         }
     }
+#endif
     if (where == 2 || where == 0) {
         FILE *f = fopen(DATA_FILE, "wb");
         if (f) {
