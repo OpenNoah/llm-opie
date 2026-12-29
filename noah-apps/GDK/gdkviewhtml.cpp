@@ -580,7 +580,11 @@ void GDKViewHtml::ReadHtml(QString content)
         if (pos == -1) {
             lines[0] = rest;
         } else {
+#ifdef __mips__
             while (pos != -1) {
+#else
+            while (pos != -1 && i < GDK_MAX_STEPS) {        // Vendor bug: not tested
+#endif
                 lines[i] = rest.mid(0, pos + 5);
                 if (lines[i] != "<br/>") {
                     m_steps[m_stepCount] = lines[i];
@@ -643,7 +647,11 @@ void GDKViewHtml::initUI()
     int p = m_content.find("/src");
     int q = m_content.find("gif");
     m_picCount = 0;
+#ifdef __mips__
     while (p != -1 && q != -1) {
+#else
+    while (p != -1 && q != -1 && m_picCount < 1000 && m_picCount < GDK_MAX_PICS) {      // Vendor bug: not tested
+#endif
         rest = rest.mid(p + 4, rest.length() - p - 4);
         rest2 = rest2.mid(q + 3, rest2.length() - q - 3);
         if (m_picCount == 0) {
