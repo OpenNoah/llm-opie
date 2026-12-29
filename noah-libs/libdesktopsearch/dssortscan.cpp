@@ -163,8 +163,8 @@ void DSSortScan::listType()
     }
     m_pages = g_strPageFileS.size();
     m_list->clear();
+    m_page = 0;
     if (m_pages) {
-        m_page = 0;
         for (int i = (int)g_strPageFileS[m_page].size() - 1; i >= 0; i--) {
             QString file = g_strPageFileS[m_page][i].stripWhiteSpace();
             QFileInfo fi(file);

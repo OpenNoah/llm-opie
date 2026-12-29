@@ -17,10 +17,6 @@
 
 QString DATAPATH = QPEApplication::qpeDir();
 
-DSTypeManager::~DSTypeManager()
-{
-}
-
 DSTypeManager::DSTypeManager(QWidget *parent, const char *name)
     : NMQDialog(parent, name, TRUE, WType_TopLevel, TRUE)
 {
@@ -33,25 +29,51 @@ DSTypeManager::DSTypeManager(QWidget *parent, const char *name)
     readFileType();
 }
 
-void DSTypeManager::showTypeList(const QStringList &list)
+void DSTypeManager::ButtonClicked(WindowDecorationInterface::Button b)
 {
-    QStringList l = list;
-    for (QStringList::Iterator it = l.begin(); it != l.end(); ++it) {
-        QString line = (*it).stripWhiteSpace();
-        int pos = line.find("<br>");
-        QString name = line.left(pos);
-        QString date = line.right(line.length() - pos - 4);
-        QString num = QString::number(fileNum(name));
-        int n = m_list->childCount();
-        if (n) {
-            QListViewItemIterator last(m_list);
-            last += n - 1;
-            new QListViewItem(m_list, last.current(), name, num, date);
-        } else
-            new QListViewItem(m_list, name, num, date);
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        if (m_list->childCount())
+            renameType();
+        break;
+    case WindowDecorationInterface::ExtraB:
+        if (m_list->childCount())
+            deleteType();
+        break;
+    case WindowDecorationInterface::ExtraC:
+        newType();
+        break;
+    case WindowDecorationInterface::ExtraD:
+        if (m_list->childCount())
+            open();
+        break;
+    default:
+        break;
     }
-    m_list->setCurrentItem(m_list->firstChild());
-    m_list->setSelected(m_list->firstChild(), TRUE);
+}
+
+void DSTypeManager::OpenSomeType()
+{
+    if (m_list->currentItem())
+        open();
+}
+
+void DSTypeManager::keyPressEvent(QKeyEvent *e)
+{
+    switch (e->key()) {
+    case Key_Escape:
+        close();
+        break;
+    case Key_Return:
+        open();
+        break;
+    case Key_Enter:
+        open();
+        break;
+    default:
+        QDialog::keyPressEvent(e);
+        break;
+    }
 }
 
 void DSTypeManager::open()
@@ -96,44 +118,6 @@ void DSTypeManager::open()
         m_fileManager->showMaximized();
         m_fileManager->exec(FALSE);
         readFileType();
-    }
-}
-
-QImage DSTypeManager::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    bool pressed = (state & QWSButton::MouseOver) && (state & QWSButton::Clicked);
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        if (m_list->childCount()) {
-            if (pressed)
-                return QImage(DS_PICS + "rename_clk.png");
-            else
-                return QImage(DS_PICS + "rename.png");
-        }
-        return QImage(DS_PICS + "rename_gry.png");
-    case WindowDecorationInterface::ExtraB:
-        if (m_list->childCount()) {
-            if (pressed)
-                return QImage(DS_PICS + "delete_clk.png");
-            else
-                return QImage(DS_PICS + "delete.png");
-        }
-        return QImage(DS_PICS + "delete_gry.png");
-    case WindowDecorationInterface::ExtraC:
-        if (pressed)
-            return QImage(DS_PICS + "new_clk.png");
-        else
-            return QImage(DS_PICS + "new.png");
-    case WindowDecorationInterface::ExtraD:
-        if (m_list->childCount()) {
-            if (pressed)
-                return QImage(DS_PICS + "open_clk.png");
-            else
-                return QImage(DS_PICS + "open.png");
-        }
-        return QImage(DS_PICS + "open_gry.png");
-    default:
-        return QImage();
     }
 }
 
@@ -221,98 +205,58 @@ void DSTypeManager::renameType()
     readFileType();
 }
 
-void DSTypeManager::createWidget()
+void DSTypeManager::readFileType()
 {
-    QVBoxLayout *lay = new QVBoxLayout(this, 0);
-    m_list = new DSListView(this, "typelistview");
-    if (!m_list) {
-        QMessageBox::warning(this, QTextCodec::codecForName("GBK")->toUnicode(tr("提示")),
-                             QTextCodec::codecForName("GBK")->toUnicode(tr("分配内存有误")),
-                             QTextCodec::codecForName("GBK")->toUnicode(tr("确定")));
-        return;
+    QStringList dirs;
+    dirs.clear();
+    if (NSLD_Search_judgeSD()) {
+        dirs.append(tr(DS_DIR_USRDISK));
+        dirs.append(tr(DS_DIR_SD));
+    } else
+        dirs.append(tr(DS_DIR_USRDISK));
+    QStringList types;
+    types.clear();
+    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+        QFile file(*it + "type.dat");
+        if (!file.exists())
+            puts("typemanager not exists~");
+        else {
+            if (!file.open(IO_ReadOnly)) {
+                puts("read file first failed~");
+                return;
+            }
+            QTextStream ts(&file);
+            while (!ts.atEnd()) {
+                QString line = ts.readLine().stripWhiteSpace();
+                if (NSLD_Search_compare(types, line) == -1)
+                    types.append(line);
+            }
+            file.close();
+        }
     }
-    m_list->addColumn(QString("   ") + tr("类别名称"), 130);
-    m_list->addColumn(tr("包含文件数"), 90);
-    m_list->addColumn(tr("修建日期"), 80);
-    m_list->setAllColumnsShowFocus(TRUE);
-    m_list->header()->setMovingEnabled(FALSE);
-    m_list->header()->setResizeEnabled(FALSE);
-    m_list->setColumnWidthMode(0, QListView::Manual);
-    m_list->setColumnWidthMode(1, QListView::Manual);
-    m_list->setColumnWidthMode(2, QListView::Manual);
-    m_list->setSorting(0);
-    m_list->setSorting(1);
-    m_list->setSorting(2);
-    connect(m_list, SIGNAL(clickTwo()), this, SLOT(OpenSomeType()));
-    lay->addWidget(m_list);
+    m_list->clear();
+    showTypeList(types);
 }
 
-void DSTypeManager::init()
+void DSTypeManager::showTypeList(const QStringList &list)
 {
-    m_list = 0;
-    m_fileManager = 0;
-    m_newType = 0;
-    m_renameType = 0;
-}
-
-void DSTypeManager::ButtonClicked(WindowDecorationInterface::Button b)
-{
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        if (m_list->childCount())
-            renameType();
-        break;
-    case WindowDecorationInterface::ExtraB:
-        if (m_list->childCount())
-            deleteType();
-        break;
-    case WindowDecorationInterface::ExtraC:
-        newType();
-        break;
-    case WindowDecorationInterface::ExtraD:
-        if (m_list->childCount())
-            open();
-        break;
-    default:
-        break;
+    QStringList l = list;
+    for (QStringList::Iterator it = l.begin(); it != l.end(); ++it) {
+        QString line = (*it).stripWhiteSpace();
+        int pos = line.find("<br>");
+        QString name = line.left(pos);
+        QString date = line.right(line.length() - pos - 4);
+        QString num = QString::number(fileNum(name));
+        int n = m_list->childCount();
+        if (n) {
+            QListViewItemIterator last(m_list);
+            last += n - 1;
+            new QListViewItem(m_list, last.current(), name, num, date);
+        } else
+            new QListViewItem(m_list, name, num, date);
     }
-}
-
-void DSTypeManager::OpenSomeType()
-{
-    if (m_list->currentItem())
-        open();
-}
-
-void DSTypeManager::keyPressEvent(QKeyEvent *e)
-{
-    switch (e->key()) {
-    case Key_Escape:
-        close();
-        break;
-    case Key_Return:
-        open();
-        break;
-    case Key_Enter:
-        open();
-        break;
-    default:
-        QDialog::keyPressEvent(e);
-        break;
-    }
-}
-
-QString DSTypeManager::GetButtonTip(WindowDecorationInterface::Button b)
-{
-    QString tip = "";
-    switch (b) {
-    case WindowDecorationInterface::ExtraA: tip = tr("重命名类别"); break;
-    case WindowDecorationInterface::ExtraB: tip = tr("删除类别"); break;
-    case WindowDecorationInterface::ExtraC: tip = tr("新建类别"); break;
-    case WindowDecorationInterface::ExtraD: tip = tr("打开类别"); break;
-    default: tip = NMTitleButtonsInterface::GetButtonTip(b); break;
-    }
-    return tip;
+    m_list->setCurrentItem(m_list->firstChild());
+    m_list->setSelected(m_list->firstChild(), TRUE);
 }
 
 // How many files of a type exist
@@ -348,39 +292,6 @@ int DSTypeManager::fileNum(QString &type)
     return n;
 }
 
-void DSTypeManager::readFileType()
-{
-    QStringList dirs;
-    dirs.clear();
-    if (NSLD_Search_judgeSD()) {
-        dirs.append(tr(DS_DIR_USRDISK));
-        dirs.append(tr(DS_DIR_SD));
-    } else
-        dirs.append(tr(DS_DIR_USRDISK));
-    QStringList types;
-    types.clear();
-    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
-        QFile file(*it + "type.dat");
-        if (!file.exists())
-            puts("typemanager not exists~");
-        else {
-            if (!file.open(IO_ReadOnly)) {
-                puts("read file first failed~");
-                return;
-            }
-            QTextStream ts(&file);
-            while (!ts.atEnd()) {
-                QString line = ts.readLine().stripWhiteSpace();
-                if (NSLD_Search_compare(types, line) == -1)
-                    types.append(line);
-            }
-            file.close();
-        }
-    }
-    m_list->clear();
-    showTypeList(types);
-}
-
 void DSTypeManager::closeEvent(QCloseEvent *e)
 {
     QStringList dirs;       // vendor: not used
@@ -397,4 +308,93 @@ void DSTypeManager::closeEvent(QCloseEvent *e)
         }
     }
     QDialog::closeEvent(e);
+}
+
+void DSTypeManager::createWidget()
+{
+    QVBoxLayout *lay = new QVBoxLayout(this, 0);
+    m_list = new DSListView(this, "typelistview");
+    if (!m_list) {
+        QMessageBox::warning(this, QTextCodec::codecForName("GBK")->toUnicode(tr("提示")),
+                             QTextCodec::codecForName("GBK")->toUnicode(tr("分配内存有误")),
+                             QTextCodec::codecForName("GBK")->toUnicode(tr("确定")));
+        return;
+    }
+    m_list->addColumn(QString("   ") + tr("类别名称"), 130);
+    m_list->addColumn(tr("包含文件数"), 90);
+    m_list->addColumn(tr("修建日期"), 80);
+    m_list->setAllColumnsShowFocus(TRUE);
+    m_list->header()->setMovingEnabled(FALSE);
+    m_list->header()->setResizeEnabled(FALSE);
+    m_list->setColumnWidthMode(0, QListView::Manual);
+    m_list->setColumnWidthMode(1, QListView::Manual);
+    m_list->setColumnWidthMode(2, QListView::Manual);
+    m_list->setSorting(0);
+    m_list->setSorting(1);
+    m_list->setSorting(2);
+    connect(m_list, SIGNAL(clickTwo()), this, SLOT(OpenSomeType()));
+    lay->addWidget(m_list);
+}
+
+DSTypeManager::~DSTypeManager()
+{
+}
+
+QImage DSTypeManager::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    bool pressed = (state & QWSButton::MouseOver) && (state & QWSButton::Clicked);
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        if (m_list->childCount()) {
+            if (pressed)
+                return QImage(DS_PICS + "rename_clk.png");
+            else
+                return QImage(DS_PICS + "rename.png");
+        }
+        return QImage(DS_PICS + "rename_gry.png");
+    case WindowDecorationInterface::ExtraB:
+        if (m_list->childCount()) {
+            if (pressed)
+                return QImage(DS_PICS + "delete_clk.png");
+            else
+                return QImage(DS_PICS + "delete.png");
+        }
+        return QImage(DS_PICS + "delete_gry.png");
+    case WindowDecorationInterface::ExtraC:
+        if (pressed)
+            return QImage(DS_PICS + "new_clk.png");
+        else
+            return QImage(DS_PICS + "new.png");
+    case WindowDecorationInterface::ExtraD:
+        if (m_list->childCount()) {
+            if (pressed)
+                return QImage(DS_PICS + "open_clk.png");
+            else
+                return QImage(DS_PICS + "open.png");
+        }
+        return QImage(DS_PICS + "open_gry.png");
+    default:
+        return QImage();
+    }
+}
+
+QString DSTypeManager::GetButtonTip(WindowDecorationInterface::Button b)
+{
+    QString tip = "";
+    switch (b) {
+    case WindowDecorationInterface::ExtraA: tip = tr("重命名类别"); break;
+    case WindowDecorationInterface::ExtraB: tip = tr("删除类别"); break;
+    case WindowDecorationInterface::ExtraC: tip = tr("新建类别"); break;
+    case WindowDecorationInterface::ExtraD: tip = tr("打开类别"); break;
+    default: tip = NMTitleButtonsInterface::GetButtonTip(b); break;
+    }
+    return tip;
+}
+
+void DSTypeManager::init()
+{
+    m_list = 0;
+    m_fileManager = 0;
+    m_newType = 0;
+    m_renameType = 0;
 }

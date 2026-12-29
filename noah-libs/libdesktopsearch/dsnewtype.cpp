@@ -201,12 +201,11 @@ void DSNewType::NewORRenameType()
                 os << *i << "\n";
             file.close();
             QDir dir(*it + m_name + ".dat");
-            if (!dir.exists(*it + m_name + ".dat")) {
+            if (dir.exists(*it + m_name + ".dat")) {
+                if (!dir.rename(*it + m_name + ".dat", *it + name + ".dat"))
+                    puts("rename failed~");
+            } else
                 puts("this file name is not exists~");
-                continue;
-            }
-            if (!dir.rename(*it + m_name + ".dat", *it + name + ".dat"))
-                puts("rename failed~");
         }
     }
     close();

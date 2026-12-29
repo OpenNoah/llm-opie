@@ -12,7 +12,9 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
             nk2spinbox mytoolbar dstypemanager dsfilemanager dsnewtype dschangetype dsdisplayinfo \
             dsdisplayprogress dssortscan listsometype dstip dslistview
 # NK2Window::titleBarPixmap() is the vendor's name of the function that the shared source calls backPixmap()
-OPT       = -O2 -fPIC -fno-exceptions -fno-rtti -DbackPixmap=titleBarPixmap
+# Without -fPIC, as the vendor built it (MIPS code is position independent anyway): with it GCC inlines small functions
+# into the large ones only in its second pass and allows them more
+OPT       = -O2 -fno-exceptions -fno-rtti -DbackPixmap=titleBarPixmap
 APPINC    = -I$(NK2MAIN) -I$(NK2SRC) -I../libnmui -I../libSearchEngine
 LIBS      = -lqpe -lSearchEngine -lqte -lstdc++ -lm -lgcc_s -lc
 include ../../noah-apps/app.mk
