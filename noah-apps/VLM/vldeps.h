@@ -247,7 +247,7 @@ void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
 class FileIconItem : public QListViewItem
 {
 public:
-    FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
+    inline FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
     VLNodeItem* nodeItem() const { return m_nodeItem; }
         /* the vendor reads [item+36] raw (procIconViewItemClicked
          * @0x4db6b4: QDomNode(item->[+36]) — the stored VLNodeItem*,
@@ -334,7 +334,7 @@ struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
 class tagRubric
 {
 public:
-    tagRubric();                     /* @0x4e4dcc (1148 B, out of line) */
+    inline tagRubric();                     /* @0x4e4dcc (1148 B, weak) */
     /* implicit dtor (no tagRubric::~tagRubric in the vendor; inlined
      * into ~VLInstructor) */
     QString       str1; /* @0  — the root <... ver> attribute (@0x4dd074) */
@@ -353,7 +353,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric);
      * PATH, UTF-8 CONTENT — the vendor asymmetry, literal), returns
      * 1 on success / 0 on fopen-setContent-bad-root-tag; C1 branches
      * on the return (nonzero = keep, zero = reset the rubric).
-     * Implementation in vldeps.cpp. */
+     * Implementation in vlinstructor.cpp. */
 
 
 QString converRichText(QString& rich);
@@ -361,7 +361,7 @@ QString converRichText(QString& rich);
      * (CALL-FLOW-LEVEL; the vendor tail 0x4e1a00-0x4e202c = exception
      * landing pads). Converts every <sub>x</sub> / <sup>y</sup> pair in
      * a copy of `rich` into an <img> tag via string2img(x, dir, 0/1).
-     * Implementation in vldeps.cpp. */
+     * Implementation in vlinstructor.cpp. */
 
 QString string2img(QString s, QString dir, int flag);
     /* vendor @0x4df210 (7384 B) — FULLY DECODED round 8ah
@@ -371,7 +371,7 @@ QString string2img(QString s, QString dir, int flag);
      * / sup = AlignTop|AlignHCenter over an fm.height()+4 pixmap) into
      * dir + "<datetime>-<rand>.png" (collision-retried), returns
      * <img src = "path" />. Called ONLY from converRichText
-     * (0x4e1054 sub / 0x4e1598 sup). Implementation in vldeps.cpp. */
+     * (0x4e1054 sub / 0x4e1598 sup). Implementation in vlinstructor.cpp. */
 
 /* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
  * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
@@ -396,8 +396,8 @@ QString string2img(QString s, QString dir, int flag);
 class PKGIconViewItem : public QIconViewItem
 {
 public:
-    PKGIconViewItem(VLPackage* pkg, QIconView* view);
-    ~PKGIconViewItem();   /* vendor D1 @0x4d0044 (208)/D0 @0x4cff60
+    inline PKGIconViewItem(VLPackage* pkg, QIconView* view);
+    inline ~PKGIconViewItem();   /* vendor D1 @0x4d0044 (208)/D0 @0x4cff60
                              (228) — [skeletons] */
     VLPackage* pkg() const { return m_pkg; }   /* vendor +112 */
 private:
@@ -457,8 +457,8 @@ class QListViewItem;
 class VLRecentListItem : public QListViewItem
 {
 public:
-    VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
-    ~VLRecentListItem();
+    inline VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
+    inline ~VLRecentListItem();
     QString m_str1;   /* +36: 试验文件 lab-file path (list field [i*3+2]
                          — loadRecent's QFile filter target; the ctor
                          derives the display name from it when m_str3

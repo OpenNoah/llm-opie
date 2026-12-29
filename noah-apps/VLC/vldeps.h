@@ -125,7 +125,7 @@ void loadDefaultTag();
 class FileIconItem : public QListViewItem
 {
 public:
-    FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
+    inline FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
     VLNodeItem* nodeItem() const { return m_nodeItem; }
 private:
     VLNodeItem* m_nodeItem;   /* vendor +36 */
@@ -146,7 +146,7 @@ struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
 class tagRubric
 {
 public:
-    tagRubric();
+    inline tagRubric();
     /* implicit dtor (no tagRubric::~tagRubric in the vendor; inlined
      * into ~VLInstructor) */
     QString       str1;
@@ -166,8 +166,8 @@ QString string2img(QString s, QString dir, int flag);
 class PKGIconViewItem : public QIconViewItem
 {
 public:
-    PKGIconViewItem(VLPackage* pkg, QIconView* view);
-    ~PKGIconViewItem();
+    inline PKGIconViewItem(VLPackage* pkg, QIconView* view);
+    inline ~PKGIconViewItem();
     VLPackage* pkg() const { return m_pkg; }   /* vendor +112 */
 private:
     VLPackage* m_pkg;
@@ -186,8 +186,8 @@ class QListViewItem;
 class VLRecentListItem : public QListViewItem
 {
 public:
-    VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
-    ~VLRecentListItem();
+    inline VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
+    inline ~VLRecentListItem();
     QString m_str1;   /* +36: 试验文件 lab-file path (list field [i*3+2]
                          — loadRecent's QFile filter target; the ctor
                          derives the display name from it when m_str3

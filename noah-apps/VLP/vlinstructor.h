@@ -7,6 +7,17 @@
 
 #include <qstring.h>
 
+inline tagRubric::tagRubric()
+{
+    str1 = "";
+    str2 = "";
+    str3 = "";
+    str4 = "";
+    str5 = "";
+    items.setAutoDelete(TRUE);
+    items.clear();
+}
+
 class VLInstructor : public NK2Dialog
 {
     Q_OBJECT

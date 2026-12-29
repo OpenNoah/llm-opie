@@ -69,6 +69,39 @@ class QIconViewItem;
 class QIconView;
 class QShowEvent;
 
+extern QString PACK_ICON_NAME;   /* vlfile.cpp, "icon.png" */
+void losetuploop();              /* vlfile.cpp */
+
+inline PKGIconViewItem::PKGIconViewItem(VLPackage* pkg, QIconView* view)
+    : QIconViewItem(view)
+{
+    m_pkg = pkg;                                  /* vendor +112 */
+    setText(pkg->m_tag.name);                     /* @0x4d0200 */
+    QString iconPath = m_pkg->m_strMountDir;      /* @0x4d020c — via this+112 */
+    iconPath += "/" + PACK_ICON_NAME;             /* Qt's inline fromLatin1 + += */
+    QPixmap pm(iconPath, 0, QPixmap::Auto);       /* @0x4d02c8 */
+    if (pm.isNull())                              /* the [pm+12]/[data+4] pair */
+        pm = vlmLoadPixmap(QString("folder"));    /* @0x4d0324 */
+    if (!pm.isNull())
+        setPixmap(pm);                            /* @0x4d0478 */
+    /* Ghidra + objdump (2026-12-18): the unmount runs on every path
+     * (setPixmap's block branches back to 0x4d03cc). Ours unmounted only
+     * when both pixmaps were null, leaving the ISO mounted otherwise. */
+    m_pkg->umountISO();                           /* @0x4d03d4 */
+    losetuploop();                                /* @0x4d03ec */
+}
+
+inline PKGIconViewItem::~PKGIconViewItem()
+{
+    /* D1 @0x4d0044 (2026-12-18; was empty): logs, then deletes the
+     * package (non-virtual ~VLPackage: umount, documents, tag list) */
+    qDebug("~PKGIconViewItem");
+    if (m_pkg) {
+        delete m_pkg;
+        m_pkg = 0;
+    }
+}
+
 class VLPkgBrowser : public NK2Dialog
 {
     Q_OBJECT

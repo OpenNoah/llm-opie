@@ -11,6 +11,41 @@ class QListView;
 class QListViewItem;
 class VLPkgBrowser;
 
+inline VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
+                                          QListView* view)
+    : QListViewItem(view)
+{
+    m_str1 = s1;
+    m_str2 = s2;
+    m_str3 = s3;
+
+    QString name;
+    if (m_str3 != "") {
+        name = m_str3;
+    } else {
+        name = m_str1;                /* vendor dead assignment */
+        name = m_str1.right(m_str1.length()
+                            - m_str1.findRev('/', -1, 1) - 1);
+        name = name.left(name.findRev('.', -1, 1));
+    }
+    QFontMetrics fm(view->font());       /* vendor: QFont(view+104); lives
+                                            to the end, as in the vendor */
+    if (fm.width(name, -1) >= 101) {
+        int dw = fm.width("...", -1);
+        QString res;
+        uint i = 0;
+        while (dw + fm.width(res, -1) < 101 && i < name.length()) {
+            res.append(name.at(i));
+            i++;
+        }
+        res += "...";
+        name = res;
+    }
+    setText(1, name);
+    setPixmap(0, vlcLoadPixmap("labsmall"));
+}
+inline VLRecentListItem::~VLRecentListItem() { }
+
 class VLMainWnd : public NK2Dialog
 {
     Q_OBJECT

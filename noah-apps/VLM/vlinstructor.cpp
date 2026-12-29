@@ -24,6 +24,192 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
 #include <qaccel.h>        /* QAccel — initUI's key accelerators */
 #include <qpushbutton.h>   /* the 进入实验 button */
 
+#include <qregexp.h>
+#include <qapplication.h>
+#include <qpainter.h>
+#include <qpixmap.h>
+#include <qfontmetrics.h>
+#include <qcolor.h>
+#include <qfileinfo.h>
+#include <qdatetime.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+extern QString VLM_TEMP_DIR;   /* vlfile.cpp, "/tmp/vlm/" */
+
+int parseRubric(QString& xmlPath, tagRubric& rubric)
+{
+    QDomDocument doc("rubric");           /* 0x4dcd80 */
+    QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
+                                         /* 0x4dcde0 */
+    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+                                         /* 0x4dce00/0x4dce20 — the GBK
+                                          * path is a temporary, freed
+                                          * after fopen (0x4dce44) */
+    if (!f)
+        return 0;                         /* 0x4dd6e8 */
+    fseek(f, 0, SEEK_END);                /* 0x4dce60 */
+    long size = ftell(f);                 /* 0x4dce78 */
+    fseek(f, 0, SEEK_SET);                /* 0x4dce90 */
+    char* buf = new char[size + 1];       /* 0x4dceac */
+    fread(buf, 1, size, f);               /* 0x4dcec8 */
+    buf[size] = 0;                        /* 0x4dcee4 */
+    fclose(f);                            /* 0x4dcee8 */
+    /* the UTF-8 content (0x4dcefc) is a temporary: the vendor frees it
+     * right after setContent, before delete[] buf (0x4dcf68) */
+    if (!doc.setContent(QString::fromUtf8(buf, size))) {   /* 0x4dcf1c */
+        delete[] buf;                     /* 0x4dd2c8 */
+        return 0;                         /* 0x4dd2dc */
+    }
+    delete[] buf;                         /* 0x4dcf80 */
+    QDomElement root = doc.documentElement();
+                                         /* 0x4dcfa0 */
+    if (!(root.tagName() == "root"))      /* 0x4dcfb8/0x4dcfd4 (operator==) */
+        return 0;                         /* 0x4dd02c */
+    rubric.str1 = root.attribute("ver", QString::null);
+                                         /* 0x4dd05c/0x4dd074 */
+    QDomNode node = root.firstChild();    /* 0x4dd120 */
+    while (!node.isNull()) {              /* 0x4dd138 */
+        QDomElement elem = node.toElement();
+                                         /* 0x4dd154 */
+        QString tag = elem.tagName();     /* 0x4dd16c */
+        if (tag == "row_id") {            /* 0x4dd188 */
+            rubric.str2 = elem.text();    /* 0x4dd1c8 */
+        } else if (tag == "dms_id") {     /* 0x4dd328 */
+            rubric.str3 = elem.text();    /* 0x4dd370 */
+        } else if (tag == "title") {      /* 0x4dd3b0 */
+            rubric.str4 = elem.text();    /* 0x4dd3f8 */
+        } else if (tag == "kp") {         /* 0x4dd638 */
+            rubric.str5 = elem.text();    /* 0x4dd65c */
+        } else {
+            if (g_nodeTagList.count() == 0)
+                loadDefaultTag();
+            for (uint i = 0; i < g_nodeTagList.count(); i++) {
+                if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
+                    tagDetail* ri = new tagDetail;
+                    ri->str = elem.text();
+                    ri->idx = i;
+                    rubric.items.append(ri);
+                    break;
+                }
+            }
+        }
+        node = node.nextSibling();        /* 0x4dd21c/0x4dd230 */
+    }
+    return 1;                             /* 0x4dd69c */
+}
+
+QString converRichText(QString& rich)
+{
+    QString s = rich;                 /* 0x4e0f24 — the return value (NRVO) */
+
+    int open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), 0);
+    while (open != -1) {
+        int close = s.find("</sub>", open + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open + QString("<sub>").length(),
+                                close - open - QString("<sub>").length());
+        QString img = string2img(content, VLM_TEMP_DIR, 0);
+        s.replace(open, (close - open) + QString("</sub>").length(), img);
+        open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), open + img.length());
+    }
+
+    int open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), 0);
+    while (open2 != -1) {
+        int close = s.find("</sup>", open2 + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open2 + QString("<sup>").length(),
+                                close - open2 - QString("<sup>").length());
+        QString img = string2img(content, VLM_TEMP_DIR, 1);
+        s.replace(open2, (close - open2) + QString("</sup>").length(), img);
+        open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), open2 + img.length());
+    }
+
+    return s;
+}
+
+/* The vendor binary reads QApplication's PRIVATE static active_window
+ * directly: the slot [0x6475c4] resolves at load to libqte's
+ * qApp->activeWindow() (0x543f8c — probe + symbol
+ * verified), dereferenced at 0x4df670/0x4df710 (the inlined
+ * activeWindow() pattern). Reference the same exported symbol by its
+ * mangled name — variable symbols are not re-mangled. */
+QString string2img(QString src, QString dir, int flag)
+{
+    QString s = src;             /* the vendor works on a local copy */
+    s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
+                                 /* 0x4df274 */
+    s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
+                                 /* 0x4df320 */
+    s.replace(QRegExp(";", TRUE, FALSE), QString::null);
+                                 /* 0x4df3dc — strips EVERY ';' */
+    /* Ghidra (2026-12-18): null OR "" (Qt 2 compares "" != null), so a
+     * whitespace-only text gives no image. Ours tested null only. */
+    if (s.stripWhiteSpace() == QString::null || s.stripWhiteSpace() == "")
+        return QString::null;    /* 0x4df48c/0x4df4b0/0x4df51c */
+
+    int h = QApplication::fontMetrics().height() + 4;
+                                 /* 0x4df5ac/0x4df5c8 — a temporary, like
+                                    the width's (Ghidra) */
+    int w = QApplication::fontMetrics().width(s, -1);
+                                 /* 0x4df614 — the second temp */
+
+    QPixmap pm(w, h, -1);        /* 0x4df650 */
+
+                                 /* 0x4df668 — the private static, direct */
+    if (qApp->activeWindow())
+        pm.fill(qApp->activeWindow()->colorGroup().background());
+                                 /* 0x4df680 — br[10].data->color */
+    else {
+         /* 0x4e0350: setRgb on the unconstructed temp */
+        pm.fill(QColor(240, 243, 248));
+    }
+    QPainter p(&pm);             /* 0x4df6b4 */
+    QFont f = p.font();          /* 0x4df6d0 — the painter's cfont */
+    f.setPointSize(12);          /* 0x4df6e8 */
+    p.setFont(f);                /* 0x4df700 */
+    if (qApp->activeWindow())
+        p.setPen(qApp->activeWindow()->colorGroup().foreground());
+                                 /* 0x4df720 — br[0].data->color */
+    else {
+               /* 0x4e03cc — black */
+        p.setPen(QColor(0, 0, 0));
+    }
+    if (flag == 0)
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignBottom | Qt::AlignHCenter, s);
+    else
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignTop | Qt::AlignHCenter, s);
+
+    QString path;                /* 0x4df7a4 — the hoisted default ctor */
+    /* The name is built once, before the loop, as one chained .arg()
+     * expression (Ghidra, 2026-12-18; ours rebuilt it per iteration). The
+     * seventh arg finds no %1 left; each call reads a fresh
+     * currentDateTime (vendor quirks). */
+    QString name = QString("%1%1%1%1%1%1")       /* 0x4df7d8 — 0x5cfe58 */
+        .arg((long)QDateTime::currentDateTime().date().year(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().month(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().day(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().hour(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().minute(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().second(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
+    do {
+        /* one expression; rand() * 1e9 is a signed multiply, its low 32
+         * bits reinterpreted unsigned (0x4dfc48) */
+        path = dir + name + "-"
+             + QString::number((unsigned long)(rand() * 1000000000), 10)
+             + ".png";
+    } while (QFile::exists(path) && QFileInfo(path).isFile());
+                                 /* 0x4dfea0/0x4dfebc — regen on collision */
+
+    pm.save(path, "PNG");        /* 0x4dffd4 — the result ignored */
+    QString r("<img src = \"");
+    r = r + path + "\" />";     /* 0x4dffec/0x4e005c */
+    return r;
+}
+
 VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
                            QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 1, true, 0)

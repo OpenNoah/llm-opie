@@ -57,6 +57,19 @@
 
 #include <qstring.h>
 
+/* tagRubric::tagRubric @0x4e4dcc (1148 B; added 2026-12-18): the five
+ * strings set to "", autoDelete on, the list cleared. */
+inline tagRubric::tagRubric()
+{
+    str1 = "";
+    str2 = "";
+    str3 = "";
+    str4 = "";
+    str5 = "";
+    items.setAutoDelete(TRUE);
+    items.clear();
+}
+
 class VLInstructor : public NK2Dialog
 {
     Q_OBJECT

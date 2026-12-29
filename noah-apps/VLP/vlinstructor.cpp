@@ -22,6 +22,157 @@ void showMainWindow(const char* path);
 #include <qaccel.h>        /* QAccel — initUI's key accelerators */
 #include <qpushbutton.h>   /* the 进入实验 button */
 
+#include <qregexp.h>
+#include <qapplication.h>
+#include <qpainter.h>
+#include <qpixmap.h>
+#include <qfontmetrics.h>
+#include <qcolor.h>
+#include <qfileinfo.h>
+#include <qdatetime.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+extern QString VLP_TEMP_DIR;   /* vlfile.cpp, "/tmp/vlp/" */
+
+int parseRubric(QString& xmlPath, tagRubric& rubric)
+{
+    QDomDocument doc("rubric");
+    QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
+    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    if (!f)
+        return 0;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char* buf = new char[size + 1];
+    fread(buf, 1, size, f);
+    buf[size] = 0;
+    fclose(f);
+    if (!doc.setContent(QString::fromUtf8(buf, size))) {
+        delete[] buf;
+        return 0;
+    }
+    delete[] buf;
+    QDomElement root = doc.documentElement();
+    if (!(root.tagName() == "root"))
+        return 0;
+    rubric.str1 = root.attribute("ver", QString::null);
+    QDomNode node = root.firstChild();
+    while (!node.isNull()) {
+        QDomElement elem = node.toElement();
+        QString tag = elem.tagName();
+        if (tag == "row_id") {
+            rubric.str2 = elem.text();
+        } else if (tag == "dms_id") {
+            rubric.str3 = elem.text();
+        } else if (tag == "title") {
+            rubric.str4 = elem.text();
+        } else if (tag == "kp") {
+            rubric.str5 = elem.text();
+        } else {
+            if (g_nodeTagList.count() == 0)
+                loadDefaultTag();
+            for (uint i = 0; i < g_nodeTagList.count(); i++) {
+                if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
+                    tagDetail* ri = new tagDetail;
+                    ri->str = elem.text();
+                    ri->idx = i;
+                    rubric.items.append(ri);
+                    break;
+                }
+            }
+        }
+        node = node.nextSibling();
+    }
+    return 1;
+}
+
+QString converRichText(QString& rich)
+{
+    QString s = rich;
+
+    int open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), 0);
+    while (open != -1) {
+        int close = s.find("</sub>", open + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open + QString("<sub>").length(),
+                                close - open - QString("<sub>").length());
+        QString img = string2img(content, VLP_TEMP_DIR, 0);
+        s.replace(open, (close - open) + QString("</sub>").length(), img);
+        open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), open + img.length());
+    }
+
+    int open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), 0);
+    while (open2 != -1) {
+        int close = s.find("</sup>", open2 + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open2 + QString("<sup>").length(),
+                                close - open2 - QString("<sup>").length());
+        QString img = string2img(content, VLP_TEMP_DIR, 1);
+        s.replace(open2, (close - open2) + QString("</sup>").length(), img);
+        open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), open2 + img.length());
+    }
+
+    return s;
+}
+
+QString string2img(QString src, QString dir, int flag)
+{
+    QString s = src;             /* the vendor works on a local copy */
+    s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
+    s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
+    s.replace(QRegExp(";", TRUE, FALSE), QString::null);
+    if (s.stripWhiteSpace() == QString::null || s.stripWhiteSpace() == "")
+        return QString::null;
+
+    int h = QApplication::fontMetrics().height() + 4;
+    int w = QApplication::fontMetrics().width(s, -1);
+
+    QPixmap pm(w, h, -1);
+
+    if (qApp->activeWindow())
+        pm.fill(qApp->activeWindow()->colorGroup().background());
+    else {
+        pm.fill(QColor(240, 243, 248));
+    }
+    QPainter p(&pm);
+    QFont f = p.font();
+    f.setPointSize(12);
+    p.setFont(f);
+    if (qApp->activeWindow())
+        p.setPen(qApp->activeWindow()->colorGroup().foreground());
+    else {
+        p.setPen(QColor(0, 0, 0));
+    }
+    if (flag == 0)
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignBottom | Qt::AlignHCenter, s);
+    else
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignTop | Qt::AlignHCenter, s);
+
+    QString path;
+    QString name = QString("%1%1%1%1%1%1")
+        .arg((long)QDateTime::currentDateTime().date().year(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().month(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().day(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().hour(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().minute(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().second(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
+    do {
+        path = dir + name + "-"
+             + QString::number((unsigned long)(rand() * 1000000000), 10)
+             + ".png";
+    } while (QFile::exists(path) && QFileInfo(path).isFile());
+
+    pm.save(path, "PNG");
+    QString r("<img src = \"");
+    r = r + path + "\" />";
+    return r;
+}
+
 VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
                            QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 1, true, 0)

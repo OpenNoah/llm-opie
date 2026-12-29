@@ -7,6 +7,34 @@ class QIconViewItem;
 class QIconView;
 class QShowEvent;
 
+extern QString PACK_ICON_NAME;   /* vlfile.cpp, "icon.png" */
+void losetuploop();              /* vlfile.cpp */
+
+inline PKGIconViewItem::PKGIconViewItem(VLPackage* pkg, QIconView* view)
+    : QIconViewItem(view)
+{
+    m_pkg = pkg;                                  /* vendor +112 */
+    setText(pkg->m_tag.name);
+    QString iconPath = m_pkg->m_strMountDir;
+    iconPath += "/" + PACK_ICON_NAME;             /* Qt's inline fromLatin1 + += */
+    QPixmap pm(iconPath, 0, QPixmap::Auto);
+    if (pm.isNull())                              /* the [pm+12]/[data+4] pair */
+        pm = vlpLoadPixmap(QString("folder"));
+    if (!pm.isNull())
+        setPixmap(pm);
+    m_pkg->umountISO();
+    losetuploop();
+}
+
+inline PKGIconViewItem::~PKGIconViewItem()
+{
+    qDebug("~PKGIconViewItem");
+    if (m_pkg) {
+        delete m_pkg;
+        m_pkg = 0;
+    }
+}
+
 class VLPkgBrowser : public NK2Dialog
 {
     Q_OBJECT

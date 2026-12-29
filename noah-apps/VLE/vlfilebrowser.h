@@ -69,6 +69,19 @@
 class QListViewItem;
 class QKeyEvent;
 
+inline FileIconItem::FileIconItem(VLNodeItem* node, QListView* view,
+                                  QListViewItem* after)
+    : QListViewItem(view, after)
+{
+    m_nodeItem = node;                    /* vendor +36 */
+    /* by-value getters, the tag through m_nodeItem (2026-12-18) */
+    setText(0, node->name());
+    if (m_nodeItem->tag() == "item")
+        setPixmap(0, vleLoadPixmap(QString("labsmall")));
+    else
+        setPixmap(0, vleLoadPixmap(QString("foldersmall")));
+}
+
 class VLFileBrowser : public NK2Dialog
 {
     Q_OBJECT
