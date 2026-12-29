@@ -19,6 +19,7 @@ KDENOX   Konqueror/Embedded, from KDE's Subversion server, revision 643500:
          The vendor had a state between the revisions 639513 and 644196 (the snapshot of 16 March 2007 lies there); the
          files used here are the same in all of them. An archive of this export, kdenox-r643500.tar.gz:
          sha256 f3d820ccea69865af98ded4ef9533bc66e1707155678a769d83c81e851a3072f
+         The same files are in the git repository "kdenox", tag r643500.
 
 KDELIBS  kdelibs 3.5.1: https://download.kde.org/Attic/3.5.1/src/kdelibs-3.5.1.tar.bz2
          md5    2a22193ae7c23f3759b02723dab02d30
