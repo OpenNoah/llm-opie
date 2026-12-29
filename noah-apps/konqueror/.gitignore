@@ -1,0 +1,9 @@
+/src/
+/obj/
+/konqueror
+/libkonqe.so.*
+/konqueror.*
+needed.*
+imports.*
+exports.*
+__pycache__/

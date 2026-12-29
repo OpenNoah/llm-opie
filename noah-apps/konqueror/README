@@ -1,0 +1,113 @@
+konqueror: the web browser, and its library libkonqe
+====================================================
+
+Konqueror/Embedded for Qt 2 (KDE; GNU LGPL and GPL, see the head of each file) with the vendor's changes. Only the files
+changed by the vendor are here, whole, in overlay/ with the paths of the public tree; all others are the public ones,
+unchanged. The changes were written again from the vendor's binaries. "vendor:" marks them; "for this compiler" marks
+the few places that GCC 4.1 does not accept otherwise.
+bin/konqueror and lib/libkonqe.so.0.0.0 come from the same tree, so there is one directory for both.
+
+The public sources
+------------------
+
+Three parts are needed. None of them is in this repository.
+
+KDENOX   Konqueror/Embedded, from KDE's Subversion server, revision 643500:
+
+           svn export -r 643500 svn://anonsvn.kde.org/home/kde/trunk/kdenox kdenox-r643500
+
+         The vendor had a state between the revisions 639513 and 644196 (the snapshot of 16 March 2007 lies there); the
+         files used here are the same in all of them. An archive of this export, kdenox-r643500.tar.gz:
+         sha256 f3d820ccea69865af98ded4ef9533bc66e1707155678a769d83c81e851a3072f
+
+KDELIBS  kdelibs 3.5.1: https://download.kde.org/Attic/3.5.1/src/kdelibs-3.5.1.tar.bz2
+         md5    2a22193ae7c23f3759b02723dab02d30
+         sha256 1798452314d36987898faa7de24cbebd6fed06487d45bbfac7146d87815ee981
+
+KJS      the JavaScript engine of kdelibs 3.5.8 (the same in 3.5.9 and 3.5.10):
+
+           svn export svn://anonsvn.kde.org/home/kde/tags/KDE/3.5.8/kdelibs/kjs kjs-3.5.8
+
+prepare.sh lays them over each other in src/, in this order:
+
+  1. KDENOX
+  2. KDE's own script konq-embed/prepare_kde_src: takes khtml, kio, kssl, kdecore, kparts and kjs out of KDELIBS and
+     applies the patches for Qt 2.3 that come with KDENOX
+  3. KJS over konq-embed/kdesrc/kjs, with patches/kjs_qt2.3.patch only (not kjs_dtoa_arm.patch). keywords.table stays the
+     one of 3.5.1: the vendor's program has that table
+  4. the headers that configure makes (overlay/config.h is the one for the device)
+  5. overlay/
+  6. the generated files: tables of kjs and khtml, the DCOP skeletons (dcopidl.py, in place of KDE's dcopidl and
+     dcopidl2cpp), and rules.mk (gen.py, in place of automake, am_edit and configure --enable-final: one merged file for
+     each directory and suffix). One file is separate, as in the vendor's library: libkio_la.all_cc.cc has only the moc
+     output of kdesrc/kio/slaveconfig.h. Its source is in dropin/kio, so am_edit makes a .moc file for it alone and puts it
+     into the merged file of the suffix it saw last, .cc because of ftp.cc
+
+Building
+--------
+
+  make KDENOX=<dir> KDELIBS=<dir> KJS=<dir>          both files
+  make KDENOX=... KDELIBS=... KJS=... check          compares them with the vendor's
+  make fd F=<symbol> [B=libkonqe.so.0.0.0]           shows the differences of one function
+  make clean
+
+Without the three directories make says which are missing and stops. Once src/ exists they are not needed again. The merged
+files of khtml are big: about 350 MB for each compiler. Perl and Python 3 are needed. The flags are the vendor's: GCC 4.1.2,
+-O2, no NDEBUG (the asserts are in the program), -fexceptions in khtml, khtml/dom and khtml/ecma.
+
+What the vendor changed
+-----------------------
+
+  src/                      windows, dialogs and preferences are those of libNMGui (NMQMainWindow, NMQDialog); Chinese texts;
+                            full screen with a timer; the menu to insert parts of an address; own keys; more options
+                            (--toolbar, --zoom-close, ...; --size and --frame do nothing); the home page is a page
+                            of the device
+  add-ons/ksimplesound      plays MP3 with libmadplayer, with a window of buttons
+  add-ons/kflashpart        plays .swf with the bought library libplayer (swfplayer.h) instead of KDE's flashlib
+  dropin/, kdesrc/kio, ...  the proxy is read from /tmp/ecard_net.conf; folders are listed as UTF-8; error texts and
+                            buttons in Chinese; one list of handlers for all types; more debug output
+  kdesrc/kdecore/kurl.cpp   addresses are decoded as GBK (or EUC-KR, on request)
+  kdesrc/kdecore/network    no threads: names are looked up at once; no IPv6
+  kdesrc/khtml              the font size of style sheets is ignored; zoom 50 makes the text 70; the font is always
+                            "unifont"; embedded parts have the size of their widget; no error page for a
+                            wrong address; menu and Esc leave an input field; window.screen is 160 wide and high
+  asserts                   about 25 (ftp.cc, dom_*impl.cpp, slaveinterface.cpp, dcopclient.cpp, date_object.cpp, decoder.cpp)
+                            became tests that leave the function
+
+The Chinese strings are GBK in the vendor's files and UTF-8 here; -fexec-charset turns them.
+
+Result
+------
+
+Same libraries and imported symbols. Identical functions: 11171 of 11502 in konqueror, 3722 of 3891 in libkonqe (the public
+sources alone, built the same way: 10743 of 11411 and 3593 of 3864). All constant tables and
+start-up functions are equal. The exports differ in
+copies of inline functions only: GCC stops inlining at a size of the whole merged file, and that point is not exactly the
+vendor's. The other functions differ in registers, order of blocks and such copies, and in line numbers of asserts.
+The paths of the vendor's build (default directories of KStandardDirs, qvaluelist.h in Q_ASSERT) are /usr here.
+
+Faults of the vendor
+--------------------
+
+Kept. Where memory would be overwritten or the program would crash, the vendor's form is only used on MIPS.
+
+  - an unknown character set (of a page, of XML, of a server's file names) crashes: codec->name() is called before the test for 0
+  - playFlash() copies any file name into 256 bytes, and uses the player before it tests whether there is one
+  - every decoded address adds one more codec to Qt's list, which is never freed
+  - only 31 characters of the line "http_proxy=..." are read, so an address of more than 20 is cut
+  - ftpSendCmd() without a connection says that an answer came
+  - deleting or moving a bookmark is only saved if another change follows
+  - home() on a local page loads this page first and then the home page
+  - "save" in the menu of a link does nothing; no message for a wrong address; page security and certificate windows are empty
+  - .swf files inside pages are only played from the device, not from the network
+  - --zoom-close together with --toolbar uses buttons that do not exist
+  - KFlashWidget::event() and readFilm() return no value
+  - OverlayLabelButton::setFont() loses the earlier font
+In the public version too: the footer of a listed folder goes into the buffer of the header (kio_file.cpp).
+
+libplayer is a library in the firmware without source: other systems have no Flash with this program.
+
+Notes for another system: OpenSSL must be of the time (0.9.x): kssl uses fields of its structures. New C++ compilers refuse
+"ftpResponse(-1) <= 0" in ftp.cc and dropin/qptrqueue.h. The files here have no type that depends on 32 bit; in the public
+files only hexdump() in css/cssparser.cpp, which nothing calls, has one. What the program sends and which files it writes:
+np1501/notes/65-konqueror.md of the main repository.
