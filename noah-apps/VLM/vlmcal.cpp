@@ -126,7 +126,7 @@ int stotree(int n)
      * Vendor quirks kept: the closing ')' is dropped by cutting the
      * last char, and an empty argument writes buf[-1]; geta has no
      * return, so it falls into the one-argument tail and adds its
-     * second argument a third time. */
+     * second argument once more, as a third node. */
     char s[500];
     char buf[500];
     int len, depth, i, j, k, cnt, start, op;
@@ -164,6 +164,10 @@ int stotree(int n)
             cnt++;
             for (j = start; j < i; j++)
                 buf[j - start] = s[j];
+#ifndef __mips__
+            if (myallcaltree.num >= 500)
+                return 0;
+#endif
             myallcaltree.num++;
             if (cnt == 1)
                 myallcaltree.level++;
@@ -179,6 +183,10 @@ int stotree(int n)
     if (cnt > 0) {
         for (j = start; j < i; j++)
             buf[j - start] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -201,6 +209,10 @@ int stotree(int n)
             cnt++;
             for (j = start; j < i; j++)
                 buf[j - start] = s[j];
+#ifndef __mips__
+            if (myallcaltree.num >= 500)
+                return 0;
+#endif
             myallcaltree.num++;
             if (cnt == 1)
                 myallcaltree.level++;
@@ -216,6 +228,10 @@ int stotree(int n)
     if (cnt > 0) {
         for (j = start; j < i; j++)
             buf[j - start] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -228,9 +244,17 @@ int stotree(int n)
     if (sheadhave(s, "clock")) {
         k = 6; op = 0xc9;
     } else if (sheadhave(s, "geta")) {
+#ifndef __mips__
+        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 5; s[j] != ',' && s[j] != 0; j++)
             buf[j - 5] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -240,6 +264,10 @@ int stotree(int n)
         k = j + 1;
         for (j = k; s[j] != 0; j++)
             buf[j - k] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -286,9 +314,17 @@ int stotree(int n)
     } else if (sheadhave(s, "sqrt")) {
         k = 5; op = 0x9c;
     } else if (sheadhave(s, "pow")) {
+#ifndef __mips__
+        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 4; s[j] != ',' && s[j] != 0; j++)
             buf[j - 4] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -298,6 +334,10 @@ int stotree(int n)
         k = j + 1;
         for (j = k; s[j] != 0; j++)
             buf[j - k] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -308,9 +348,17 @@ int stotree(int n)
     } else {
         return 0;
     }
+#ifndef __mips__
+    if (k >= (int)strlen(s))
+        return 0;
+#endif
     myallcaltree.level++;
     for (j = k; s[j] != 0; j++)
         buf[j - k] = s[j];
+#ifndef __mips__
+    if (myallcaltree.num >= 500)
+        return 0;
+#endif
     myallcaltree.num++;
     myallcaltree.node[myallcaltree.num - 1].parent = n;
     myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -328,7 +376,11 @@ int allstotree(char* s)
     int i;
     myallcaltree.num = 0;
     myallcaltree.level = 0;
+#ifdef __mips__
     strcpy(myallcaltree.node[0].text, s);
+#else
+    strncpy(myallcaltree.node[0].text, s, sizeof(myallcaltree.node[0].text) - 1);
+#endif
     myallcaltree.level = 1;
     myallcaltree.num++;
     for (i = 0; i < myallcaltree.num; i++)
@@ -354,7 +406,12 @@ int alltreecal(const char* str, double* result)
     int parent = 0;
     int i, j, k, lv, op;
 
+#ifdef __mips__
     strcpy(s, str);
+#else
+    strncpy(s, str, sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
     allstotree(s);
     i = myallcaltree.num - 1;
     while (i > 0) {
@@ -495,8 +552,17 @@ int pancal(const char* str, double* result)
     char s[1000];
     char rest[1000];
     int i, j, k;
+#ifdef __mips__
     strcpy(s, str);
+#else
+    strncpy(s, str, sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
+#ifdef __mips__
     for (i = 0; s[i] != 0; i++) {
+#else
+    for (i = 0; i < (int)strlen(s); i++) {
+#endif
         if (i > 0 && (s[i] == 'e' || s[i] == 'E') && (s[i - 1] >= '0' && s[i - 1] <= '9')
             && (s[i + 1] == '+' || s[i + 1] == '-'))
             i++;
@@ -530,7 +596,11 @@ int pancal(const char* str, double* result)
                 for (j = 0; s[i + j] != '>' && s[i + j] != '<' && s[i + j] != '='
                      && s[i + j] != ',' && s[i + j] != '+' && s[i + j] != '-'
                      && s[i + j] != '*' && s[i + j] != '/' && s[i + j] != '('
+#ifdef __mips__
                      && s[i + j] != ')' && s[i + j] != ' ' && s[i + j] != 0; j++)
+#else
+                     && s[i + j] != ')' && s[i + j] != ' ' && s[i + j] != 0 &&  j < 99; j++)
+#endif
                     nm[j] = s[i + j];
                 nm[j] = 0;
                 name = QTextCodec::codecForName("GBK")->toUnicode(nm);
@@ -571,7 +641,12 @@ int jdpd(char* str)
     double a, b;
     int len, depth, i, j, op, ra, rb;
 
+#ifdef __mips__
     strcpy(s, str);
+#else
+    strncpy(s, str, sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
     len = strlen(s) - 1;
     if (s[0] == '(' && s[len] == ')') {
         depth = 1;
@@ -658,7 +733,12 @@ int pd(const char* str)
     char s[100];
     char t[100];
     int len, depth, i, j, res, r, flag;
+#ifdef __mips__
     strcpy(s, str);
+#else
+    strncpy(s, str, sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
         depth = 1;
@@ -821,7 +901,13 @@ int runcx(int p)
                 do {
                     cond[k] = 0;
                     k--;
+#ifdef __mips__
                 } while (cond[k] != ')');
+#else
+                } while (k > 0 && cond[k] != ')');
+                if (k < 0)
+                    k = 0;
+#endif
                 r = pd(cond);
                 if (r == -1) {
                     errortype = 30;
@@ -857,7 +943,13 @@ int runcx(int p)
                 do {
                     cond[k] = 0;
                     k--;
+#ifdef __mips__
                 } while (cond[k] != ')');
+#else
+                } while (k > 0 && cond[k] != ')');
+                if (k < 0)
+                    k = 0;
+#endif
                 cond[k] = 0;
                 r = pd(cond);
                 if (r == -1) {

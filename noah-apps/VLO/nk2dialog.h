@@ -23,20 +23,10 @@
  *    secondary vtable). Dispatch behaviour is identical; the extra vendor
  *    slots are inert.
  *  - hide()/closeEvent()/resizeEvent()/resetCaption() chain to base
- *    implementations through ZERO DATA SLOTS ([0x646e10]/[0x647794]/
- *    [0x645e50]/[0x64509c] — zero in the file, no relocations, no stores
- *    anywhere: the vendor's loader presumably fills them, or the paths are
- *    dead-broken). All are past the integrity gate (never executed on the
- *    device). We chain to the named bases instead (intent-level fidelity).
- *    [AUDIT 2026-12-18 — SUPERSEDED: these are NOT dead slots. Every .got
- *    entry at index >= DT_MIPS_LOCAL_GOTNO (101) is a GLOBAL entry for
- *    dynsym[13 + idx - 101], bound by ld.so at load time with no
- *    relocation; a 0 file value just means "UND, no lazy stub". Resolved:
- *    [0x646e10]=QDialog::hide, [0x647794]=QDialog::closeEvent,
- *    [0x645e50]=QDialog::resizeEvent, [0x64509c]=QWidget::setCaption —
- *    exactly the bases called here (NMQDialog overrides none of them),
- *    so behaviour matches; hide()'s missing qApp->exit_loop() is fixed.
- *    See np1501/audit/README.md (2026-12-18 VLE audit).]
+ *    implementations through .got entries that are 0 in the file and bound
+ *    by ld.so: [0x646e10]=QDialog::hide, [0x647794]=QDialog::closeEvent,
+ *    [0x645e50]=QDialog::resizeEvent, [0x64509c]=QWidget::setCaption (NMQDialog
+ *    overrides none of them).
  *  - Member offsets in the vendor object: +156 exec-result (base-region,
  *    unmapped → m_execResult), +212 flags, +216 btnBase, +220 customBar,
  *    +224 central layout, +228 state, +232 caption. Our layout follows

@@ -15,7 +15,13 @@ hintWnd::hintWnd(QWidget *, const QString &text, int time, const QString &backgr
     m_icon = QImage(file);
     m_circle = FALSE;
     /* vendor: more than 63 characters are written past the end; not used */
+#ifdef __mips__
     strcpy(m_name, text.latin1());
+#else
+    m_name[0] = 0;
+    if (text.latin1())
+        strncat(m_name, text.latin1(), sizeof(m_name) - 1);
+#endif
     m_unused = 0;
     QPixmap bg;
     file = wnd->skinPath + background;

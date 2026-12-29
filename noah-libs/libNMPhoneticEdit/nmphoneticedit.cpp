@@ -101,8 +101,13 @@ QString NMPhoneticInput::getText()
     int len = text().length();
 
     /* Vendor bug: with 256 signs there is no room for the NUL. */
+#ifdef __mips__
     if (len > sizeof(buf))
         len = sizeof(buf);
+#else
+    if (len > (int)sizeof(buf) - 1)
+        len = sizeof(buf) - 1;
+#endif
     memset(buf, 0, sizeof(buf));
     for (int i = 0; i < len; i++) {
         /* Vendor bug: a character that is not in the table leaves a NUL, so

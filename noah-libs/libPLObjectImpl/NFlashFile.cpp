@@ -320,6 +320,9 @@ void NFlashFile::ReadFile(QString path, unsigned char **data, unsigned long *siz
         printf("ERROR: [%s] open for read error!\n", name);
         *data = 0;
         *size = 0;
+#ifndef __mips__
+        return;
+#endif
     }
     fseek(fp, 0, SEEK_END);
 
@@ -336,6 +339,9 @@ void NFlashFile::ReadFile(QString path, unsigned char **data, unsigned long *siz
         delete buf;
         *data = 0;
         *size = 0;
+#ifndef __mips__
+        return;
+#endif
     }
     fclose(fp);
     *data = buf;

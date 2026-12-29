@@ -11,7 +11,7 @@
 # define MP3_HIDDEN __attribute__((visibility("hidden")))
 
 /* The vendor's command byte is not volatile (its unit is built with -O0). */
-# if __GNUC__ > 4
+# if __GNUC__ > 4 || defined(__clang__)
 #  define MP3_VOLATILE volatile
 # else
 #  define MP3_VOLATILE

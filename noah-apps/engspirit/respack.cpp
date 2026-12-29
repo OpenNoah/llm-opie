@@ -736,7 +736,7 @@ int ResPack::home_listDecorate(_DECORATE_TYPE_ *rec)
     }
     /* Vendor quirk: obj leaks when the ID is not in the catalogue, and the
      * function ends without a return value. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return 0;       /* newer g++ emits no return at all here; the caller ignores it */
 #endif
 }
@@ -748,6 +748,9 @@ int ResPack::close_home()
     float version = HOME_VERSION;
     std::list<DecorateObject *>::iterator it;
     _DECORATE_TYPE_ rec;
+#ifndef __mips__
+    rec.room = 0;
+#endif
 
     if (home_list == NULL)
         return -1;
@@ -922,9 +925,14 @@ int ResPack::get_delete_decorate(DecorateObject *obj)
             cout << "删除物品的ID: " << (*it)->getID() << endl;
             cout << "删除物品的x坐标: " << (*it)->get_x_Coordinate() << endl;
             cout << "删除物品所在房间: " << (*it)->getRoom() << endl;
+#ifdef __mips__
             home_list->erase(it);
             /* Vendor quirk: it is no longer valid after erase() */
             delete *it;
+#else
+            delete *it;
+            home_list->erase(it);
+#endif
             break;
         }
     }
@@ -1136,10 +1144,18 @@ int ResPack::listOther(MISSION_TYPE *item, RessFileHeader hdr)
 /* The placed picture of a decoration (its Picture_ID). */
 QPixmap ResPack::getFurniturePixmap(int id)
 {
+#ifdef __mips__
     int kind;   /* Vendor quirk: stays uninitialised for an unknown kind */
+#else
+    int kind = -1;
+#endif
     int type = 0;
     std::list<DecorateObject *>::iterator di;
     RessFileHeader hdr;
+#ifndef __mips__
+    hdr.fd = -1;
+    hdr.pic_table = NULL;
+#endif
 
     type = id & 0xff0000;
     switch (type) {
@@ -1215,7 +1231,11 @@ QPixmap ResPack::getFurniturePixmap(int id)
 /* The item's picture, loaded from its .bin file and stored in the item. */
 QPixmap ResPack::getResPixmap(int id)
 {
+#ifdef __mips__
     int kind;   /* Vendor quirk: stays uninitialised for an unknown kind */
+#else
+    int kind = -1;
+#endif
     int type = 0;
     std::list<ConsumeObject *>::iterator ci;
     std::list<DecorateObject *>::iterator di;
@@ -1223,6 +1243,10 @@ QPixmap ResPack::getResPixmap(int id)
     std::list<PetPrimp *>::iterator pi;
     std::list<MissionRes *>::iterator mi;
     RessFileHeader hdr;
+#ifndef __mips__
+    hdr.fd = -1;
+    hdr.pic_table = NULL;
+#endif
 
     type = id & 0xff0000;
     switch (type) {
@@ -1344,7 +1368,11 @@ QPixmap ResPack::getResPixmap(int id)
  * the ID. */
 QString ResPack::getResName(int id)
 {
+#ifdef __mips__
     int kind;   /* Vendor quirk: stays uninitialised for an unknown kind */
+#else
+    int kind = -1;
+#endif
     int type = 0;
     std::list<ConsumeObject *>::iterator ci;
     std::list<DecorateObject *>::iterator di;

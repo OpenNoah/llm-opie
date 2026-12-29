@@ -70,7 +70,11 @@ int main(int argc, char **argv)
         /* Vendor bug: the static window is destroyed after main, when libqte's
            own statics are gone: ~QIconViewItem reads a null pointer, and the
            program ends with SIGSEGV each time. */
+#ifdef __mips__
         static CClassListWnd w(0, "Catalog", Qt::WType_TopLevel | Qt::WStyle_Dialog, TRUE);
+#else
+        CClassListWnd w(0, "Catalog", Qt::WType_TopLevel | Qt::WStyle_Dialog, TRUE);
+#endif
         a.exec();
     }
     DestroyMp3();

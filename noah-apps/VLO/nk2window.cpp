@@ -81,7 +81,7 @@ void NK2Window::initUI()
 
     m_inLoop = 0;                                /* +216 */
 
-    /* qApp — the vendor's slot is ZERO (§9c; nk2widget.h): */
+    /* qApp: a .got entry bound by ld.so (nk2widget.h) */
     m_btnBase = 0;                                /* +204 — stored in the
                                                      connect's delay slot */
 

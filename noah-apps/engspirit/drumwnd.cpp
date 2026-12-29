@@ -205,6 +205,10 @@ void DrumMainWnd::Start()
 
 void DrumMainWnd::RandomRollString(const QString &w)
 {
+#ifndef __mips__
+    if (music.Size() == 0)
+        return;
+#endif
     int n = rand() % music.Size();
     roll->SetRollString(w, music.list[n].ti, music.list[n].mp3);
 }

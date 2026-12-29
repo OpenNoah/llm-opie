@@ -801,6 +801,12 @@ static NM_LONG copyText(char *to, const char *data, NM_DWORD pos, NM_DWORD len)
             n = 0;
             break;
         }
+#ifndef __mips__
+        if (n >= 383) {         /* too long: the end of the texts */
+            n = 0;
+            break;
+        }
+#endif
         to[n] = c;
         n++;
     }

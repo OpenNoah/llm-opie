@@ -51,7 +51,11 @@ void QMyDatabase::Open()
      * (insert() ignores it). "%s = %s" allows no white space in keys or
      * values and can overflow key/value. */
     while (!feof(fp)) {
+#ifdef __mips__
         fscanf(fp, "%s = %s", key, value);
+#else
+        fscanf(fp, "%255s = %4095s", key, value);
+#endif
         if (key[0] != '\0' && value[0] != '\0')
             s_KeyValue.insert(std::pair<const std::string, std::string>(key, value));
     }

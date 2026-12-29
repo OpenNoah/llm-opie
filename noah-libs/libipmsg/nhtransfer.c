@@ -853,7 +853,11 @@ int nh_sendFile(struct sockaddr_in *peer, PackId qid, PackId file, char *path)
     len = strlen(path);
     printf("filePath is :\n");
     printfhexdump(len, path);
+#ifdef __mips__
     newlen = len * 2;
+#else
+    newlen = len * 2 + 1;
+#endif
     newpath = (char *)malloc(newlen);
     memset(newpath, 0, newlen);
     code_convert(g_localcodeset, g_transcodeset, path, strlen(path), newpath, newlen);
@@ -884,10 +888,20 @@ int nh_sendFile(struct sockaddr_in *peer, PackId qid, PackId file, char *path)
     cur->fp = NULL;
     cur->offset = 0;
     cur->next = NULL;
+#ifdef __mips__
     while (path[len] != '/')
         len--;
+#else
+    while (len >= 0 && path[len] != '/')
+        len--;
+#endif
     memcpy(&cur->file.id, &file, 8);
+#ifdef __mips__
     memcpy(cur->file.name, path + len + 1, strlen(path) - len);
+#else
+    memset(cur->file.name, 0, sizeof(cur->file.name));
+    strncpy(cur->file.name, path + len + 1, sizeof(cur->file.name) - 1);
+#endif
     cur->file.size = st.st_size;
     cur->file.mtime = st.st_mtime;
     cur->file.unused = 0;

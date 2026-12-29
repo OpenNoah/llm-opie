@@ -52,6 +52,10 @@ void ClickDlg::mousePressEvent(QMouseEvent *e)
 void ClickDlg::paintEvent(QPaintEvent *e)
 {
     QPainter p(this);
+#ifndef __mips__
+    if (m_point >= 11)
+        return;
+#endif
     p.drawEllipse(s_points[m_point].x - 10, s_points[m_point].y - 10, 20, 20);
     p.drawLine(s_points[m_point].x - 15, s_points[m_point].y, s_points[m_point].x + 15, s_points[m_point].y);
     p.drawLine(s_points[m_point].x, s_points[m_point].y - 15, s_points[m_point].x, s_points[m_point].y + 15);

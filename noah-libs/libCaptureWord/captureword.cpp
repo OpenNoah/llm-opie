@@ -306,6 +306,12 @@ CaptureWord::CaptureWord(const QString &word, const QRect &rect, const QPoint &p
     : NMQDialog(parent, name, modal, f), m_word(word), m_rect(rect), m_pos(pos), m_info(0)
 {
     m_info = new CaptureWordInfo;
+#ifndef __mips__
+    m_info->index = 0;
+    m_info->dict = 0;
+    m_info->hasVoice = FALSE;
+    m_info->mp3[0] = 0;
+#endif
     m_info->english = TRUE;
     m_word.truncate(32);
     setCaption(tr("CaptureWord"));

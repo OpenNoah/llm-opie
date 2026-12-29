@@ -445,6 +445,10 @@ void random_trigger_answer::get_question(QStringList &q)
     int pos;
     std::list<unsigned int>::iterator it;
     QString line;
+#ifndef __mips__
+    if (question_list.size() == 0)
+        return;
+#endif
     unsigned int index = rand() % question_list.size();
     printf("\n**PET**  question index = %d !\n", index);
     it = question_list.begin();
@@ -1107,6 +1111,9 @@ void random_trigger_fight::animation_frams_num_get(QPetFightAnswerData *fa, int 
         }
     }
     /* Vendor quirk: also reached with fp == NULL */
+#ifndef __mips__
+    if (fp != NULL)
+#endif
     fclose(fp);
 }
 

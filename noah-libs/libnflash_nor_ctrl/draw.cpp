@@ -444,6 +444,10 @@ NM_LONG NM_DrawDIB(unsigned char *para)
     env = NM_NOR_ENV();
     if (!para)                      /* vendor: meant env */
         return NOR_FAIL;
+#ifndef __mips__
+    if (!env)
+        return NOR_FAIL;
+#endif
     if (DecodeDIB(id, &dc, &bitmap) != 0)
         return NOR_BAD_DATA;
     env->draw.on = 1;
@@ -1057,7 +1061,11 @@ NM_LONG NM_Scroll_Text(unsigned char *para)
     }
     NM_SetTextColor(dc, textColor);
     /* vendor: 4 bytes for a row that needs 8, and more rows than fit are possible */
+#ifdef __mips__
     rows = (NM_DWORD *)NM_Malloc((bottom - y) / rowH * 4 + 32);
+#else
+    rows = (NM_DWORD *)NM_Malloc((len + 1) * 2 * sizeof(NM_DWORD));
+#endif
     if (!rows) {
         if (NM_TEXT_IS_ID(&para[pos]))
             NM_SAFE_FREE(text);
@@ -1070,6 +1078,10 @@ NM_LONG NM_Scroll_Text(unsigned char *para)
         rows[rowCount << 1] = done;
         rows[(rowCount << 1) + 1] = done;
         TX_TypeSet(dc, right - x, &text[done], len - done, &fit, &used, &count, widths, &symbols);
+#ifndef __mips__
+        if (fit < 1)            /* else it would never end */
+            fit = 1;
+#endif
         rows[(rowCount << 1) + 1] += fit;
         width += used;
         done += fit;
@@ -1311,6 +1323,10 @@ NM_LONG NM_Restore_Src(unsigned char *para)
     env = NM_NOR_ENV();
     if (!para)                      /* vendor: meant env */
         return NOR_FAIL;
+#ifndef __mips__
+    if (!env)
+        return NOR_FAIL;
+#endif
     if (n >= NOR_BACKUPS)
         return NOR_NO_DC;
     if (!env->backup)
@@ -1342,6 +1358,10 @@ NM_LONG NM_Restore_SrcEx(unsigned char *para)
         return NOR_FAIL;
     if (!env->backup)
         return NOR_FAIL;
+#ifndef __mips__
+    if (n >= NOR_BACKUPS)
+        return NOR_FAIL;
+#endif
     if (env->backup[n].dc)          /* vendor: n unchecked */
         status = PrivateRestoreSrc(&env->backup[n], left, top, right - left, bottom - top);
     env->draw.on = 1;

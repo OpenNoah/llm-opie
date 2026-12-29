@@ -352,7 +352,7 @@ static unsigned int LmceDecodeText(char *out, const unsigned char *data, unsigne
     buf = malloc(size);
     if (buf == 0) {
         puts("Out of space !!!");
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
         return 0;
 #else
         return;     /* Vendor quirk: no value */
@@ -1050,6 +1050,10 @@ void Lmce_ConvertString(char *dst, const char *src)
         } else {
             *dst = *src;
         }
+#ifndef __mips__
+        if (*src == 0)          /* a bracket that is not closed */
+            return;
+#endif
         dst++;
         src++;
         n++;

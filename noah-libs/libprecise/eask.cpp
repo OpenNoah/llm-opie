@@ -228,6 +228,10 @@ good:
             LONG32 base = data_offset;
             long first = -1, found = 0;
             f = fopen(file, "rb");
+#ifndef __mips__
+            if (!f)
+                *error = 10002;
+#endif
             if (f) {
                 first = FindIndex(f, index, body, type, count, base, true);
                 if (first >= 0) {
@@ -248,6 +252,10 @@ good:
                 sizes[i] = question[1];
             }
         }
+#ifndef __mips__
+        if (data_size == 0)
+            *error = 10002;
+#endif
         delete[] (char *)index;
         return n;
     } else {

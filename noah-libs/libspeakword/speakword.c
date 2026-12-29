@@ -283,6 +283,10 @@ static int ReadLongmanEntry(unsigned int index, char *out)
         }
         e->head[i++] = *p++;
     }
+#ifndef __mips__
+    if (len == 0xffff)
+        return 0;
+#endif
     i = 0;
     /* Vendor quirk: if the first loop runs out, len has wrapped to 0xffff and
        this loop runs until a newline (reading past buf, writing past out). */
@@ -546,7 +550,7 @@ int SpeakwordRepeatByHeadword(const char *word, int count)
         return SpeakwordRepeatByLongmanIndex(index, count);
     /* Vendor quirk: no return value when the word is not found (v0 still
        holds the index, -1) */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return index;
 #endif
 }
@@ -586,7 +590,7 @@ out:
     }
     /* Vendor quirk: no return value when SpeakwordByMp3Name fails (v0 still
        holds its false). */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return false;
 #endif
 }

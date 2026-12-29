@@ -1550,6 +1550,9 @@ again:
             break;
         text += fit;
         /* vendor: the last one is behind the end */
+#ifndef __mips__
+        if ( i + 1 < VP_ROWS )
+#endif
         if ( !chinese )
             rows[i + 1] = text;
         else
@@ -2009,6 +2012,10 @@ int ExtractRolefromText( T_VntPlay *vnt, T_TNTFileNode *node, char *text )
     char name[VP_NAME];
     memset( name, 0, sizeof( name ) );
     memset( name, 0, sizeof( name ) );
+#ifndef __mips__
+    if ( n >= (NM_LONG)sizeof( name ) )      /* vendor: length not checked */
+        n = sizeof( name ) - 1;
+#endif
     memmove( name, text, n );
     role = RoleAssigned( vnt, name );
     if ( !role ) {
@@ -2054,13 +2061,21 @@ void MakeTree( T_VntPlay *vnt, T_TNTFileNode *parent, T_TNTFileNode **node, NM_L
         return;
     if ( record.textLen > 0 ) {
         fseek( vnt->fp, record.text, SEEK_SET );
+#ifdef __mips__
         n = fread( text, 1, record.textLen, vnt->fp );  /* vendor: length not checked */
+#else
+        n = fread( text, 1, record.textLen < (NM_FILE_LONG)sizeof( text ) ? (int)record.textLen : (int)sizeof( text ) - 1, vnt->fp );
+#endif
         text[n] = 0;
         ReplaceStr( text, '\r', ' ' );
         ExtractRolefromText( vnt, *node, text );
     }
     if ( record.chineseLen > 0 ) {
         fseek( vnt->fp, record.text + record.textLen, SEEK_SET );
+#ifndef __mips__
+        if ( record.chineseLen >= (NM_FILE_LONG)sizeof( text ) )
+            record.chineseLen = sizeof( text ) - 1;
+#endif
         n = fread( text, 1, record.chineseLen, vnt->fp );
         text[n] = 0;
         ReplaceStr( text, '\r', ' ' );
@@ -2237,7 +2252,11 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
     }
     NM_LONG times[17];
     int n = 0;
+#ifdef __mips__
     while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec, &part ) == 3 ) {
+#else
+    while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec, &part ) == 3 && n < 17 ) {
+#endif
         /* vendor: part, hundredths, is taken for ms */
         times[n] = ( min * 60 + sec ) * 1000 + part;
         n++;
@@ -2249,7 +2268,11 @@ int makeOneLyric( T_VntPlay *vnt, const char *line )
 #else
 #define VP_PART , &part
 #endif
+#ifdef __mips__
     while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec VP_PART ) == 2 ) {
+#else
+    while ( sscanf( s.ascii(), "[%d:%d.%d]", &min, &sec VP_PART ) == 2 && n < 17 ) {
+#endif
         times[n] = ( min * 60 + sec ) * 1000;
         n++;
         s.remove( 0, s.find( ']' ) + 1 );
@@ -2504,7 +2527,11 @@ unsigned char NM_LoadFileVntPlay( T_VntPlay *vnt )
             }
         }
         T_LyricNode *node = lyric->first;
+#ifdef __mips__
         while ( node || n <= iNodeNum ) {   /* vendor: a file without texts crashes */
+#else
+        while ( node ) {
+#endif
             node->number = n;
             n++;
             node = node->next;
@@ -2690,9 +2717,15 @@ NM_BOOL NM_ACTextOutLen( QPainter *dc, NM_LONG x, NM_LONG y, const char *text, N
         size.cy = 0;
         unsigned long m = strlen( text ) < (unsigned long)len ? strlen( text ) : len;
         n = m;
+#ifdef __mips__
         if ( m > 255 )
             n = 255;
         strcpy( buf, text );            /* vendor: length not checked */
+#else
+        if ( m > 254 )
+            n = 254;
+        strncpy( buf, text, sizeof( buf ) - 1 );
+#endif
         for ( i = 0, k = 0; i < n; i++ ) {
             buf[k] = buf[i];
             if ( buf[k] == 2 ) {
@@ -2721,7 +2754,11 @@ NM_BOOL NM_ACTextOutLen( QPainter *dc, NM_LONG x, NM_LONG y, const char *text, N
                     VP_PART_OUT( s =, "eucKR", buf + marks[i], 2, x + w )
                 }
             }
+#ifdef __mips__
             n = marks[count - 1];
+#else
+            n = count ? marks[count - 1] : (NM_LONG)strlen( buf );
+#endif
             if ( n + 2 < strlen( buf ) - 1 )
                 VP_TEXT_OUT( x + w, QTextCodec::codecForName( "gbk" ), buf + n + 2, strlen( buf ) - n - 2 )
         } else

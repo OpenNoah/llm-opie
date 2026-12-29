@@ -320,7 +320,11 @@ int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
     entry->attr[9].off = 0;
     unsigned short state = 0;
     i = 0;
+#ifdef __mips__
     while (bitpos != n) {
+#else
+    while (bitpos < n) {
+#endif
         c = NecAddDecode(table, data, &bitpos);
         if (c == '\n') {
             entry->text[i] = 0;

@@ -337,7 +337,11 @@ mp_image_t *mpi=NULL;
 unsigned int t=GetTimer();
 unsigned int t2;
 double tt;
+#ifdef __mips__
 int ret;
+#else
+int ret = 0;
+#endif
 
  if (correct_pts) {
      int delay = get_current_video_decoder_lag(sh_video);

@@ -149,7 +149,12 @@ IniFile::IniFile(QString file_name, bool create)
     }
     section = NULL;
     while (!feof(fp)) {
+#ifdef __mips__
         fscanf(fp, "%s", buf);
+#else
+        if (fscanf(fp, "%259s", buf) != 1)
+            break;
+#endif
         if (strlen(buf) == 0)
             continue;
         if (buf[0] == '[') {

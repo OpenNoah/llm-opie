@@ -132,6 +132,9 @@ static int getFileNum(const char *path)
         for (int i = n - 1, j = 0; i >= 0; i--, j++)
             sum += num[j] * (int)pow(10, i);
     }
+#ifndef __mips__
+    if (fp)
+#endif
     fclose(fp);                 // vendor: also when fp is NULL
     remove(tmp);
     return sum;
@@ -668,6 +671,9 @@ int NSLD_Search_GetIndexFiles(unsigned short disk, std::vector<std::string> &fil
         printf("Unknown error\n");
         ret = -1;
     }
+#ifndef __mips__
+    if (reader)
+#endif
     reader->close();            // vendor: also when open() failed and reader is NULL
     _CLDELETE(reader);
     return ret;
@@ -855,6 +861,10 @@ static int getIndexFiles(const char *path, std::vector<iFNStruct> &list)
 // vendor: with an empty list the first turn reads list[-1]
 static int findName(std::string name, std::vector<std::string> list)
 {
+#ifndef __mips__
+    if (list.empty())
+        return -1;
+#endif
     int low = 0;
     int high = list.size() - 1;
     int mid = low + (high - low) / 2 + (high - low) % 2;

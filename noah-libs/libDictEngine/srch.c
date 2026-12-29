@@ -133,6 +133,11 @@ int SRCH_DoSearchByDirName(const char *dir, const char *ext, unsigned char dates
     if (s_srchStop) {
         printf("======== pcDirName is NULL !======\n");
     } else {
+#ifndef __mips__
+        if (strlen(ext) * 4 >= sizeof(pattern)
+            || strlen(dir) + strlen(ext) * 4 + strlen(s_srchList) + 20 > sizeof(cmd))
+            return 0;
+#endif
         /* Letters become [aA]. */
         memset(pattern, 0, sizeof(pattern));
         n = 0;
@@ -361,7 +366,12 @@ static int SrchCreateFile(const char *path)
     fwrite(&count, 4, 1, f);
     memset(&record, 0, sizeof(record));
     strcpy(record.path, path);
+#ifdef __mips__
     strcpy((char *)0 + record.date[0], SrchGetDate(path));
+#else
+    strcpy(record.date, SrchGetDate(path));
+    fwrite(&record, sizeof(record), 1, f);
+#endif
     fclose(f);
     SrchSync();
     return 1;
@@ -369,7 +379,7 @@ static int SrchCreateFile(const char *path)
 
 /* The vendor returns the address of its local buffer; the callers copy it at
    once, which works with the vendor's compiler. Newer ones return 0 instead. */
-#if __GNUC__ >= 5
+#if __GNUC__ >= 5 || defined(__clang__)
 #define DATE_STORAGE static
 #else
 #define DATE_STORAGE

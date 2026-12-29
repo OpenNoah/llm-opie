@@ -93,11 +93,17 @@ static NM_LONG onVBar(QEvent *e);
     Continue3GPMediaPlay();
 
 /* vendor: never ends if there is a byte 0c that does not begin the mark */
+#ifdef __mips__
 #define NOR_FIND(mark, n) \
     while (memcmp(p, mark, n)) { \
         while (*p != mark[0]) \
             p++; \
     }
+#else
+#define NOR_FIND(mark, n) \
+    while (memcmp(p, mark, n)) \
+        p++;
+#endif
 
 #define NOR_BAR(bar, x, y, w, h, dir) \
     bar = new QScrollBar(window); \
@@ -304,7 +310,11 @@ static void onTouch(unsigned short x, unsigned short y)
     barX = g_bbs->hbar->value() * NOR_HSTEP;
     i = 0;
     widest = 0;
+#ifdef __mips__
     while (g_bbs->rects[i].right > 0) {
+#else
+    while (i < 10 && g_bbs->rects[i].right > 0) {
+#endif
         if (g_bbs->rects[i].right - g_bbs->rects[i].left > widest)
             widest = g_bbs->rects[i].right - g_bbs->rects[i].left;
         i++;
@@ -553,6 +563,10 @@ static unsigned char showTitles(unsigned short top)
         NM_RichText_Textout(g_bbs->memDC, &rc, text, len, item->title, &w, &h);
         if (!h)
             break;
+#ifndef __mips__
+        if (i - top >= 10)
+            break;
+#endif
         NM_SetRect(&g_bbs->rects[i - top], left, y, left + w, y + h);
         g_bbs->shown++;
         widest = widest < w ? w : widest;

@@ -190,6 +190,9 @@ static void playbuffer(const unsigned char *buf, int len)
         if (len > 0) {
             memcpy(tmp, buf, chunk);
             buf += chunk;
+#ifndef __mips__
+            n = chunk;
+#endif
             out = (to_mono || to_8bit) ? convert(tmp, n, to_mono, to_8bit) : n;
             if (write(g_play_fd, (char *)tmp, out) != out) {
                 puts("++++++++-------- ");
@@ -885,8 +888,13 @@ int open_dsp(const char *dev, int flags)
 {
     struct stat st;
     int fd = -1;
+#ifdef __mips__
     ino_t ino;
     int i = -1;
+#else
+    ino_t ino = 0;
+    int i = -1;
+#endif
 
     if (dev == NULL)
         return -1;

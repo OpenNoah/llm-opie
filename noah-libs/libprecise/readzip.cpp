@@ -25,6 +25,9 @@ CReadZip::CReadZip(const char *file)
     m_info[1] = 0;
     m_info[2] = 0;
     m_info[3] = 0;              /* Vendor bug: the other four are not set */
+#ifndef __mips__
+    memset(m_info, 0, sizeof(m_info));
+#endif
     m_indexSize = 0;
     m_names = 0;
     m_index = 0;

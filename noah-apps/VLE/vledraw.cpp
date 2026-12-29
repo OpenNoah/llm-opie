@@ -349,7 +349,11 @@ void VLEDraw::Draw_wanyongbiao(int i)
     m_painter.lineTo(x3, y3);
     m_painter.moveTo(x2, y2);
     m_painter.lineTo(x3, y3);
+#ifdef __mips__
     float v;     /* vendor: left unset for range 6 and out-of-range knobs */
+#else
+    float v = 0;
+#endif
     switch ((int)(fact_two_obj[i].d256 + 0.5)) {
     case 0: v = fact_two_obj[i].d304 * 148.0 * 90.0; break;
     case 1: v = fact_two_obj[i].d304 * 14.8 * 90.0; break;

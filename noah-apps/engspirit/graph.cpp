@@ -581,6 +581,10 @@ void GraphPushButton::setStatusPixmap(NfbinFile &f, int flags, int normal, int d
             delete m_normal;
         /* Vendor quirk: a missing entry (NULL) is dereferenced by mask(). */
         m_normal = f.getIdContentPointer(normal);
+#ifndef __mips__
+        if (!m_normal)
+            m_normal = new QPixmap;
+#endif
         const QBitmap *m = m_normal->mask();
         if (m)
             setMask(*m);
@@ -855,6 +859,10 @@ GraphListViewColumn *GraphListViewItem::getColumn(int i) const
     /* Vendor quirk: i is not range checked. */
     if (m_columnNum == 0)
         return 0;
+#ifndef __mips__
+    if (i < 0 || i >= m_columnNum)
+        return 0;
+#endif
     return &m_columns[i];
 }
 

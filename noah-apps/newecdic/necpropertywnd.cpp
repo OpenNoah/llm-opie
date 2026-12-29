@@ -89,6 +89,9 @@ void NECPropertyWnd::magButtonClicked()
 {
     CDictSetup setup;
     E_DICTSETUP_FONTSIZE size;      /* not set for another m_fontSize (vendor) */
+#ifndef __mips__
+    size = FONTSIZE_SMALL;
+#endif
     if (m_fontSize == 12) {
         size = FONTSIZE_MEDIUM;
         m_fontSize = 16;
@@ -342,6 +345,10 @@ void NECPropertyWnd::procTtsPressed()
     int len = text.length();
     printf(" length = %d \n ", len * 2);
     int size = len * 2 - 1;
+#ifndef __mips__
+    if (len)
+        size += 2;      /* vendor: no room for the NUL */
+#endif
     char *buf = (char *)malloc(size);
     if (buf) {
         memset(buf, 0, size);

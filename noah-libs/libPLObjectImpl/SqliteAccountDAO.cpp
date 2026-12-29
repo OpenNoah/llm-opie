@@ -9,7 +9,11 @@ Account *SqliteAccountDAO::createAccount(QString name)
 {
     int rows;
     int cols;
+#ifdef __mips__
     char **result;
+#else
+    char **result = 0;
+#endif
     char *sql = sqlite3_mprintf("INSERT INTO %q(%q,%q) VALUES('%q',%d)", T_ACCOUNTS, C_ACCOUNTNAME, C_LEVEL,
                                 (const char *)name.utf8(), 0);
 

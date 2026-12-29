@@ -354,7 +354,11 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
     QString s("");
     QString head("");
     QString body("");
+#ifdef __mips__
     QChar chars[4];
+#else
+    QChar *chars = 0;
+#endif
     body = text;
     if (mode == 1) {
         s = m_pHead->visibleText();
@@ -373,6 +377,9 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
     int n = head.contains(tr("…"), TRUE);
     if (n != 0) {
         int count = 0;
+#ifndef __mips__
+        chars = new QChar[head.length() + 1];
+#endif
         for (int i = 0; i < (int)head.length(); i++) {
             if (tr("…").compare(QString(head.at(i))) != 0) {
                 chars[count] = head.at(i);
@@ -390,6 +397,9 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
             }
         }
         s += body;
+#ifndef __mips__
+        delete [] chars;
+#endif
     } else {
         s += body;
         s.replace(QRegExp(QString("~"), TRUE, FALSE), head);

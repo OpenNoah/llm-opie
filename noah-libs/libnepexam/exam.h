@@ -457,7 +457,7 @@ static const char EX_LETTERS[26][2] = {
         return CTRL_FAIL;
 
 /* vendor bug: the function ends without a value, nobody uses it */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
 #define EX_NO_RETURN return 0;
 #else
 #define EX_NO_RETURN

@@ -837,6 +837,10 @@ int NMD_WordCmp(const char *a, const char *b)
 /* Vendor quirk: crashes if the engine is not initialised. */
 unsigned char NMD_GetDictID(void)
 {
+#ifndef __mips__
+    if (s_nmdNote == 0)
+        return 0;
+#endif
     return s_nmdNote->id;
 }
 

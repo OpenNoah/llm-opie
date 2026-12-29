@@ -9,7 +9,12 @@ GroupImpl::GroupImpl(int id, QString name, int index, Category *category)
     m_category = category;
     m_id = id;
     memset(m_name, 0, sizeof(m_name));
+#ifdef __mips__
     strcpy(m_name, name.local8Bit());
+#else
+    if (name.length())
+        strncat(m_name, name.local8Bit(), sizeof(m_name) - 1);
+#endif
     m_name[sizeof(m_name) - 1] = 0;
 }
 

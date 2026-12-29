@@ -697,6 +697,10 @@ static int EECompare(unsigned int index, const char *word)
     memset(&entry, 0, sizeof(entry));
     EE_EXGetEntryByIndex(index, &entry, 1);
     XXPreprocHeadword(entry.head);
+#ifndef __mips__
+    if (word == 0)
+        word = "";
+#endif
     buf = malloc(strlen(word) + 1);
     memset(buf, 0, strlen(word) + 1);
     strcpy(buf, word);

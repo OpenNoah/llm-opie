@@ -30,6 +30,9 @@ MathMLParseTemplet::MathMLParseTemplet(const QString &name, const QStringList &t
     this->name = name;
     this->templet = templet;
     this->type = type;
+#ifndef __mips__
+    type = -1;
+#endif
     this->skip_tag = skip_tag;
     this->skip_start = skip_start;
     this->skip_end = skip_end;

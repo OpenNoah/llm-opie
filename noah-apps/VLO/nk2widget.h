@@ -47,8 +47,8 @@
  * eventFilter, setName, the QWidget setters, NMQWidget::event,
  * GetButtonImageSrc...) carry R_MIPS_REL32 relocations and are ZERO in the
  * file — the vendor's loader fills them at load time (the §9c mechanism).
- * The truly-zero §9c artifacts are the GOT DATA slots the code references
- * (below), not the vtables.
+ * The .got entries (below) are 0 in the file too, without a relocation: ld.so
+ * binds them by their place in the symbol table.
  *
  * Base calls (corrected 2026-12-19): hide()/closeEvent()/keyPressEvent()/
  *    resizeEvent() chain to QWidget::hide/closeEvent/keyPressEvent/

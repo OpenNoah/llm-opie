@@ -188,6 +188,10 @@ void MusicianMainWnd::PaintUI()
 void MusicianMainWnd::RefreshWord()
 {
     keys.clear();
+#ifndef __mips__
+    if (music.Size() == 0)
+        return;
+#endif
     music_idx = rand() % music.Size();
     TimeInfoChain ti(music.list[music_idx].ti.c_str());
     times = ti.list;
@@ -281,7 +285,11 @@ QWidget *exe_pianogame(WordQueue &q)
 void MusicianMainWnd::SetPianoKey()
 {
     int n = chain.GetCharNum(cur_pos);
+#ifdef __mips__
     if (cur_pos != -1) {
+#else
+    if (cur_pos != -1 && n >= 0 && n < (int)times.size()) {
+#endif
         piano->SetText(times[n].value - 1, chain.GetAChar(cur_pos));
         piano->repaint();
     } else {

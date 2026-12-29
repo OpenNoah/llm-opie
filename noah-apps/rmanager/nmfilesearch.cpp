@@ -97,12 +97,20 @@ void NMFileSearch::search( QString keyword )
     // +0xfc), m_pResult (+0xe0), insertItem and the per-line memset(line,0,0xff)
     // match the vendor.
     char line[0xff];
+#ifdef __mips__
     char all[102400];
     memset( all, 0, sizeof( all ) );
+#endif
     memset( line, 0, 0xff );
     FILE * fp = popen( QTextCodec::codecForName( "gbk", 0 )->fromUnicode( cmd ).data(), "r" );
+#ifndef __mips__
+    if ( !fp )
+        return;
+#endif
     while ( fgets( line, 0xff, fp ) != 0 ) {
+#ifdef __mips__
         strcat( all, line );
+#endif
         QString s = QTextCodec::codecForName( "gbk", 0 )->toUnicode( line );
         s = s.stripWhiteSpace();
         // The roots of the two storage areas are not results.

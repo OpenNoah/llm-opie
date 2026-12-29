@@ -138,6 +138,10 @@ int stotree(int n)
             cnt++;
             for (j = start; j < i; j++)
                 buf[j - start] = s[j];
+#ifndef __mips__
+            if (myallcaltree.num >= 500)
+                return 0;
+#endif
             myallcaltree.num++;
             if (cnt == 1)
                 myallcaltree.level++;
@@ -153,6 +157,10 @@ int stotree(int n)
     if (cnt > 0) {
         for (j = start; j < i; j++)
             buf[j - start] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         buf[j - start] = 0;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
@@ -175,6 +183,10 @@ int stotree(int n)
             cnt++;
             for (j = start; j < i; j++)
                 buf[j - start] = s[j];
+#ifndef __mips__
+            if (myallcaltree.num >= 500)
+                return 0;
+#endif
             myallcaltree.num++;
             if (cnt == 1)
                 myallcaltree.level++;
@@ -190,6 +202,10 @@ int stotree(int n)
     if (cnt > 0) {
         for (j = start; j < i; j++)
             buf[j - start] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -202,9 +218,17 @@ int stotree(int n)
     if (sheadhave(s, "clock")) {
         k = 6; op = 0xc9;
     } else if (sheadhave(s, "geta")) {
+#ifndef __mips__
+        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 5; s[j] != ',' && s[j] != 0; j++)
             buf[j - 5] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         buf[j - 5] = 0;
@@ -214,6 +238,10 @@ int stotree(int n)
         myallcaltree.node[myallcaltree.num - 1].op = 200;
         for (j = k; s[j] != 0; j++)
             buf[j - k] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         buf[j - k - 1] = 0;
@@ -260,9 +288,17 @@ int stotree(int n)
     } else if (sheadhave(s, "sqrt")) {
         k = 5; op = 0x9c;
     } else if (sheadhave(s, "pow")) {
+#ifndef __mips__
+        if (strchr(s, ',') == 0 || strchr(s, ',')[1] == 0)
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 4; s[j] != ',' && s[j] != 0; j++)
             buf[j - 4] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -272,6 +308,10 @@ int stotree(int n)
         k = j + 1;
         for (j = k; s[j] != 0; j++)
             buf[j - k] = s[j];
+#ifndef __mips__
+        if (myallcaltree.num >= 500)
+            return 0;
+#endif
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         buf[j - k - 1] = 0;
@@ -282,9 +322,17 @@ int stotree(int n)
     } else {
         return 0;
     }
+#ifndef __mips__
+    if (k >= (int)strlen(s))
+        return 0;
+#endif
     myallcaltree.level++;
     for (j = k; s[j] != 0; j++)
         buf[j - k] = s[j];
+#ifndef __mips__
+    if (myallcaltree.num >= 500)
+        return 0;
+#endif
     myallcaltree.num++;
     myallcaltree.node[myallcaltree.num - 1].parent = n;
     myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
@@ -300,7 +348,11 @@ int allstotree(char* s)
     int i;
     myallcaltree.num = 0;
     myallcaltree.level = 0;
+#ifdef __mips__
     strcpy(myallcaltree.node[0].text, s);
+#else
+    strncpy(myallcaltree.node[0].text, s, sizeof(myallcaltree.node[0].text) - 1);
+#endif
     myallcaltree.level = 1;
     myallcaltree.num++;
     for (i = 0; i < myallcaltree.num; i++)
@@ -349,7 +401,12 @@ int alltreecal(const char* str, double* result)
     int parent = 0;
 
     try {
+#ifdef __mips__
         strcpy(s, str);
+#else
+        strncpy(s, str, sizeof(s) - 1);
+        s[sizeof(s) - 1] = 0;
+#endif
         allstotree(s);
         i = myallcaltree.num - 1;
         while (i > 0) {
@@ -456,8 +513,17 @@ int pancal(const QString& st, double* result)
     char rest[1000];
     int i, j, k;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+#ifdef __mips__
     strcpy(s, cs.data());
+#else
+    strncpy(s, cs.data(), sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
+#ifdef __mips__
     for (i = 0; s[i] != 0; i++) {
+#else
+    for (i = 0; i < (int)strlen(s); i++) {
+#endif
         if (i > 0 && (s[i] == 'e' || s[i] == 'E') && (s[i - 1] >= '0' && s[i - 1] <= '9')
             && (s[i + 1] == '+' || s[i + 1] == '-'))
             continue;       /* the sign of an exponent */
@@ -491,7 +557,11 @@ int pancal(const QString& st, double* result)
                 for (j = 0; s[i + j] != '>' && s[i + j] != '<' && s[i + j] != '='
                      && s[i + j] != ',' && s[i + j] != '+' && s[i + j] != '-'
                      && s[i + j] != '*' && s[i + j] != '/' && s[i + j] != '('
+#ifdef __mips__
                      && s[i + j] != ')' && s[i + j] != ' ' && s[i + j] != 0; j++)
+#else
+                     && s[i + j] != ')' && s[i + j] != ' ' && s[i + j] != 0 &&  j < 99; j++)
+#endif
                     nm[j] = s[i + j];
                 nm[j] = 0;
                 name = QTextCodec::codecForName("GBK")->toUnicode(nm);
@@ -545,7 +615,12 @@ int jdpd(char* str)
     double a, b;
     int i, j, len, depth, op, ra, rb;
 
+#ifdef __mips__
     strcpy(s, str);
+#else
+    strncpy(s, str, sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
         depth = 1;
@@ -626,7 +701,12 @@ int pd(QString st)
     int i, r, j, depth, len, flag, res;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
     char t[100];
+#ifdef __mips__
     strcpy(s, cs.data());
+#else
+    strncpy(s, cs.data(), sizeof(s) - 1);
+    s[sizeof(s) - 1] = 0;
+#endif
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
         depth = 1;
@@ -732,19 +812,32 @@ int runcx(int p)
             st = myallcx.c[p].line[i];
             st.replace(QRegExp(" "), "");
             cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+#ifdef __mips__
             strcpy(s, cs.data());
+#else
+            strncpy(s, cs.data(), sizeof(s) - 1);
+            s[sizeof(s) - 1] = 0;
+#endif
             if (st.length() == 0) {
                 i++;
                 continue;
             }
             if (sheadhave(s, "\xc5\xd0\xb6\xcf")) {
+#ifdef __mips__
                 for (k = 0; s[k] != ':'; k++)
+#else
+                for (k = 0; s[k] != ':' && s[k] != 0; k++)
+#endif
                     lbl[k] = s[k];
                 lbl[k] = 0;
                 strcpy(tmp, lbl);
                 strcpy(lbl, "\xbd\xe1\xca\xf8");
                 strcat(lbl, tmp);
+#ifdef __mips__
                 while (s[k] != '(')
+#else
+                while (s[k] != '(' && s[k] != 0)
+#endif
                     k++;
                 strcpy(cond, s + k + 1);
                 for (k = 0; cond[k] != 0; k++)
@@ -752,7 +845,13 @@ int runcx(int p)
                 do {
                     cond[k] = 0;
                     k--;
+#ifdef __mips__
                 } while (cond[k] != ')');
+#else
+                } while (k > 0 && cond[k] != ')');
+                if (k < 0)
+                    k = 0;
+#endif
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {
@@ -774,13 +873,21 @@ int runcx(int p)
                     }
                 }
             } else if (sheadhave(s, "\xd1\xad\xbb\xb7")) {
+#ifdef __mips__
                 for (k = 0; s[k] != ':'; k++)
+#else
+                for (k = 0; s[k] != ':' && s[k] != 0; k++)
+#endif
                     lbl[k] = s[k];
                 lbl[k] = 0;
                 strcpy(tmp, lbl);
                 strcpy(lbl, "\xbd\xe1\xca\xf8");
                 strcat(lbl, tmp);
+#ifdef __mips__
                 while (s[k] != '(')
+#else
+                while (s[k] != '(' && s[k] != 0)
+#endif
                     k++;
                 strcpy(cond, s + k + 1);
                 for (k = 0; cond[k] != 0; k++)
@@ -788,7 +895,13 @@ int runcx(int p)
                 do {
                     cond[k] = 0;
                     k--;
+#ifdef __mips__
                 } while (cond[k] != ')');
+#else
+                } while (k > 0 && cond[k] != ')');
+                if (k < 0)
+                    k = 0;
+#endif
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {

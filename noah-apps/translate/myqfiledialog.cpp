@@ -113,6 +113,10 @@ int translatefileE2C(unsigned char *src, unsigned long len, unsigned char *dst, 
         memset(out, 0, sizeof(out));
         int n = 0;
         while (pos < len && tranState == 1) {
+#ifndef __mips__
+            if (n + 3 > (int)sizeof(in))
+                break;
+#endif
             if ((signed char)src[pos] < 0) {
                 if (n == 0) {
                     in[n] = src[pos++];
@@ -233,6 +237,11 @@ void *translatefile(void *)
     strRead = new unsigned char[readFileLeng + 1];
     memset(strRead, 0, readFileLeng);
     FILE *fp = fopen(readFile.latin1(), "rb");
+#ifndef __mips__
+    strRead[readFileLeng] = 0;
+    if (!fp)
+        return 0;
+#endif
     fread(strRead, readFileLeng, 1, fp);
     fclose(fp);
     unsigned int size = readFileLeng * 10 + 100;
@@ -244,7 +253,7 @@ void *translatefile(void *)
         else
             translatefileC2E(strRead, readFileLeng, strSave, size);
     }
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return 0;                   /* vendor: no return */
 #endif
 }

@@ -212,6 +212,10 @@ void CDictListWnd::SaveFileNameToStruct(char *file)
     memset(name, 0, sizeof(name));
     QString text;
     FILE *fp = fopen(file, "rb");
+#ifndef __mips__
+    if (!fp)
+        return;
+#endif
     fseek(fp, 0, SEEK_SET);
     fread(magic, 4, 1, fp);
     if (strcmp(magic, "dict") != 0)
@@ -313,10 +317,22 @@ void CDictListWnd::ShowDictList()
     char magic[5] = { 0 };
     QString name;
     FILE *fp = fopen(m_iniFile, "rb");
+#ifdef __mips__
     if (!fp) {
         OnBtnSearchClick();
         return;
     }
+#else
+    static bool s_searching;            /* the file cannot be written */
+    if (!fp) {
+        if (!s_searching) {
+            s_searching = TRUE;
+            OnBtnSearchClick();
+            s_searching = FALSE;
+        }
+        return;
+    }
+#endif
     count = m_pDicts->count();
     rewind(fp);
     fread(magic, 4, 1, fp);

@@ -7,6 +7,11 @@ CKinRubricWindow::CKinRubricWindow(CRubric *r, QWidget *parent, const char *name
     : CTrunkWindow(0, parent, name)
 {
     // RE: vendor: kin, list and current are not set here, initUI() reads kin
+#ifndef __mips__
+    kin = FALSE;
+    list = 0;
+    current = 0;
+#endif
     rubric = r;
     initUI();
 }
@@ -51,6 +56,10 @@ void CKinRubricWindow::load()
 {
     // RE: vendor: no test for NULL
     index = list->at(current);
+#ifndef __mips__
+    if (!index)
+        return;
+#endif
     loadRubric(index->file, index->offset, index->size, rubric, true);
     loadContent(rubric->text);
     showButtons();

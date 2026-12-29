@@ -176,7 +176,7 @@ int DictQueryClient::AddWordToNewWord(UINT16 lang, UINT32 index, E_NM_DICTNAME d
     w->initTitleList(lang == 1 ? WB_DICT_CHINESE : WB_DICT_ENGLISH, word);
     w->move(70, 60);
     w->show();
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return 0;       /* newer g++ emits no return at all here: the call would crash */
 #endif
 }

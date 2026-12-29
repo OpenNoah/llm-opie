@@ -443,7 +443,12 @@ void NMSaveFileView::generateDir( const QString & dir )
 
 	// No null check on the list (vendor quirk).
 	const QFileInfoList * list = d.entryInfoList();
+#ifdef __mips__
 	QFileInfoListIterator it( *list );
+#else
+	QFileInfoList none;
+	QFileInfoListIterator it( list ? *list : none );
+#endif
 	QFileInfo * fi;
 
 	clear();
@@ -988,6 +993,10 @@ void NMSaveFileView::itemDblClicked( QListViewItem * i )
 void NMSaveFileView::run()
 {
 	// No null check (vendor quirk).
+#ifndef __mips__
+	if ( !currentItem() )
+		return;
+#endif
 	( (NMSaveFileItem *) currentItem() )->launch();
 }
 
@@ -1026,6 +1035,10 @@ void NMSaveFileView::addToDocuments()
 	// No null check on currentItem() (vendor quirk). The link name is the column-0 text
 	// with everything from the first '.' removed.
 	NMSaveFileItem * item = (NMSaveFileItem *) currentItem();
+#ifndef __mips__
+	if ( !item )
+		return;
+#endif
 	DocLnk lnk;
 	QString name = item->text( 0 );
 	name.replace( QRegExp( "\\..*", TRUE, FALSE ), QString( "" ) );

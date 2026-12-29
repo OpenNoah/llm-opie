@@ -97,6 +97,10 @@ unsigned char KSGetDictInfo(unsigned short i)
 static unsigned char readConfig(unsigned short pos)
 {
     unsigned char c;
+#ifndef __mips__
+    if (s_config == 0)
+        return pos == 0 ? KS_MODE_DEFAULT : pos == CONFIG_KIND ? KS_WORD : 1;
+#endif
     fseek(s_config, pos, SEEK_SET);
     fread(&c, 1, 1, s_config);
     return c;
@@ -199,6 +203,9 @@ void KSUnInit()
 {
     unsigned char c = 0;
     c = g_KS_ptGlobalVar->mode;
+#ifndef __mips__
+    if (s_config) {
+#endif
     fseek(s_config, 0, SEEK_SET);
     fwrite(&c, 1, 1, s_config);
     for (int i = 0, pos = 1; i < KS_DICT_COUNT; i++, pos++) {
@@ -210,6 +217,9 @@ void KSUnInit()
         fwrite(&c, 1, 1, s_config);
     }
     fclose(s_config);
+#ifndef __mips__
+    }
+#endif
     Meta_DictFinal();
     Lmec_DictFinal();
     NEC_DictFinal();

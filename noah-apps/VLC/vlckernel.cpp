@@ -1104,8 +1104,16 @@ void runKeNiFcs(int rq, int n, double k)
             else if (myrq[rq]->yp[i]->wutai == 1)
                 v_gu += myrq[rq]->d1456[i];
         }
+#ifdef __mips__
         double c_s[10], i_s[10];    /* the concentrations and the exponents */
+#else
+        double c_s[10] = { 0 }, i_s[10] = { 0 };
+#endif
+#ifdef __mips__
         double c_t[10], i_t[10];
+#else
+        double c_t[10] = { 0 }, i_t[10] = { 0 };
+#endif
         for (int i = 0; i < myrq[rq]->fcs[n].source_count; i++) {
             i_s[i] = myrq[rq]->fcs[n].i_source[i];
             int j = ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_source[i]);

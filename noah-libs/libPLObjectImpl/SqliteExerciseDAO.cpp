@@ -145,6 +145,9 @@ bool SqliteExerciseDAO::saveRecored(ExerciseRecord *record)
         SqliteDBManager::createInstance()->close();
         return TRUE;
     }
+#ifndef __mips__
+    return FALSE;
+#endif
 }
 
 ExerciseStatus *SqliteExerciseDAO::getExerciseStatus(Account *account)
@@ -264,6 +267,9 @@ GroupExercise *SqliteExerciseDAO::getGroupExercise(Account *account, Group *grou
         sqlite3_free_table(result);
         return new GroupExerciseImpl(passed, once + twice, passed + once + untouched + twice, group, account);
     }
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 /* RE: vendor: without a return for an object of another class */
@@ -332,6 +338,9 @@ Division *SqliteExerciseDAO::getLastLearnedDivision(Account *account, Group *gro
         SqliteDBManager::createInstance()->close();
         return 0;
     }
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 /* RE: vendor: without a return for an object of another class */
@@ -394,6 +403,9 @@ List<Word> *SqliteExerciseDAO::getUnpassedWords(Division *division, Account *acc
         SqliteDBManager::createInstance()->close();
         return list;
     }
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 SqliteExerciseDAO::SqliteExerciseDAO()

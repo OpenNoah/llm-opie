@@ -296,7 +296,14 @@ void AlarmSetting::SettingAllControl()
             m_music->setText( toUnicode( "无音乐" ) );
         else
             // RE: past the end of the names if the file is missing
+#ifdef __mips__
             m_music->setText( toUnicode( musicName[SelectMusicDlg::getMusicNum( m_alarms[m_index].path )] ) );
+#else
+        {
+            int num = SelectMusicDlg::getMusicNum( m_alarms[m_index].path );
+            m_music->setText( num < MusicCount ? toUnicode( musicName[num] ) : QString( "" ) );
+        }
+#endif
     }
     m_musicGroup->setButton( m_alarms[m_index].type );
 }

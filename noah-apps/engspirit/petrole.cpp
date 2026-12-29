@@ -1121,13 +1121,25 @@ void T_smart_role::shutdown_time_deal()
         birth_minute = now.time().minute();
         birth_second = now.time().second();
     }
+#ifdef __mips__
     hunger -= (force + intelligence + charm) * grade * hours / force / 5;
+#else
+    hunger -= (force + intelligence + charm) * grade * hours / (force ? force : 1) / 5;
+#endif
     if (hunger < hunger_min)
         hunger = hunger_min;
+#ifdef __mips__
     cleanness -= (force + intelligence + charm) * grade * hours / charm / 5;
+#else
+    cleanness -= (force + intelligence + charm) * grade * hours / (charm ? charm : 1) / 5;
+#endif
     if (cleanness < cleanness_min)
         cleanness = cleanness_min;
+#ifdef __mips__
     temper -= (force + intelligence + charm) * grade * hours / intelligence / 5;
+#else
+    temper -= (force + intelligence + charm) * grade * hours / (intelligence ? intelligence : 1) / 5;
+#endif
     if (temper < temper_min)
         temper = temper_min;
     friendly -= hours / 5;

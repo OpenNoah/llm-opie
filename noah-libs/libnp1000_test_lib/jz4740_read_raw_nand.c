@@ -262,7 +262,11 @@ int jz4740_read_raw_nand_fornandboot(upgrade_para_t *para, unsigned long *checks
         (unsigned long)dataport, (unsigned long)cmdport);
 
     char buffer[NAND_PAGE] = { 0 };
+#ifdef __mips__
     char buffer1[2048] = { 0 };
+#else
+    char buffer1[NAND_PAGE] = { 0 };
+#endif
     char buffer2[2048] = { 0 };
     int i;
     for (i = 0; i < 128; i++) {
@@ -416,5 +420,9 @@ int jz4740_nandflash_write(upgrade_para_t *para)
 /* By its name for the NOR flash */
 int nor_write(upgrade_para_t *para)
 {
+#ifdef __mips__
     jz4740_nandflash_write(para);       /* Vendor bug: no return value */
+#else
+    return jz4740_nandflash_write(para);
+#endif
 }

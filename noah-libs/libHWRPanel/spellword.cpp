@@ -276,6 +276,9 @@ spellword::spellword(QWidget *parent, const char *name, WFlags f)
     m_length = 0;
     m_pos = 0;
     m_tips = 0;
+#ifndef __mips__
+    m_left = 0;
+#endif
     m_top = m_left;             /* Vendor bug: m_left is not set */
     m_right = m_left;
     m_bottom = m_left;

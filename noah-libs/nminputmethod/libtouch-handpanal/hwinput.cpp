@@ -246,6 +246,12 @@ void HWinput::initHanWang()
     FILE *fp = fopen( path.ascii(), "rb" );
     if ( !fp )
         printf( "--hanwang: cann't open %s!!\n", path.ascii() );
+#ifndef __mips__
+    if ( !fp ) {
+        m_pDic = new char[3];
+        memset( m_pDic, 0, 3 );
+    } else {
+#endif
     fseek( fp, 0, SEEK_END );
     int len = ftell( fp );
     fseek( fp, 0, SEEK_SET );
@@ -255,6 +261,9 @@ void HWinput::initHanWang()
     if ( len != n )
         printf( "--hanwang: read dic fail, length=%d!\n", len );
     fclose( fp );
+#ifndef __mips__
+    }
+#endif
     m_hw->attr->pRom = m_pDic;
     if ( !QFile::exists( "/Settings/lianXiang.mb" ) ) {
         QString cmd( "cp " );

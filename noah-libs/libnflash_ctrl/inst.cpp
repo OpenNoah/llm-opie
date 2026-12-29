@@ -152,7 +152,11 @@ CTRL_INST(RPCPlaySound, RPC_RpcPlaySound(para))
 /* coordinates of one byte become two, high byte first */
 NM_LONG NM_InstRPCPlayMedia(unsigned char *para)
 {
+#ifdef __mips__
     unsigned char buf[14] = { 0 };
+#else
+    unsigned char buf[16] = { 0 };
+#endif
 
     memcpy(buf, para, 4);
     buf[5] = para[4];
@@ -161,6 +165,9 @@ NM_LONG NM_InstRPCPlayMedia(unsigned char *para)
     buf[11] = para[7];
     memcpy(buf + 12, para + 8, 4);      /* vendor: 2 bytes too many */
     NM_PlayMediaForRPC(buf);
+#ifndef __mips__
+    return CTRL_SUCCESS;
+#endif
 }
 
 CTRL_INST_CHECK(PopMenu, PM_PopMenu(para, (unsigned char *)"V0.99"))
@@ -169,6 +176,9 @@ CTRL_INST_CHECK(PopMenu100, PM_PopMenu(para, (unsigned char *)"V1.00"))
 NM_LONG NM_InstRPCPlayMedia100(unsigned char *para)
 {
     NM_PlayMediaForRPC(para);
+#ifndef __mips__
+    return CTRL_SUCCESS;
+#endif
 }
 
 CTRL_INST(VNTPlay, VP_PlayVnt(para, NM_FALSE))

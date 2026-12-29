@@ -548,9 +548,15 @@ static int IdiomCompareWord(const char *a, const char *b)
             p++;
             continue;
         }
+#ifdef __mips__
         s1[i] = *p;
         i++;
         p++;
+#else
+        if (i < IDIOM_WORD_SIZE - 1)
+            s1[i++] = *p;
+        p++;
+#endif
     }
     i = 0;
     p = b;

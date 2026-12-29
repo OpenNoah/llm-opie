@@ -23,6 +23,10 @@ static void MarkPrivateChars(char *s)
     memset(src, 0, 1200);
     memset(out, 0, 1200);
     /* Vendor quirk: strlen runs before the null test. */
+#ifndef __mips__
+    if (s == 0 || strlen(s) >= sizeof(src))
+        return;
+#endif
     short len = strlen(s);
     if (s == 0 || *s == 0 || len == 0)
         return;

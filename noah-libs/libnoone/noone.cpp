@@ -114,6 +114,10 @@ void tasteExam(const unsigned char *id)
         }
     }
     if (index == -1) {
+#ifndef __mips__
+        if ((info.count + 3) * 32 > DATA_SIZE)
+            return 0;
+#endif
         info.count++;
         index = info.count - 1;
         memcpy(gs_FileData + DATA_INFO, &info, sizeof(info));
@@ -152,6 +156,10 @@ int saveResult(const unsigned char *id, bool passed)
         }
     }
     if (index == -1) {
+#ifndef __mips__
+        if ((info.count + 3) * 32 > DATA_SIZE)
+            return 0;
+#endif
         info.count++;
         index = info.count - 1;
         memcpy(gs_FileData + DATA_INFO, &info, sizeof(info));

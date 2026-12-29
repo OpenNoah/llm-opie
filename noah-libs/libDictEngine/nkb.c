@@ -615,6 +615,10 @@ static unsigned int NkbSearch(const char *word, int nearest)
 
     lo = 0;
     count = Nkb_GetEntryCount();
+#ifndef __mips__
+    if (count == 0)
+        return nearest == 1 ? 0 : -1;
+#endif
     hi = count - 1;
     while (lo <= hi) {
         mid = (hi + lo) >> 1;

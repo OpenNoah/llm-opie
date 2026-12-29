@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifndef __mips__
+#include <string.h>
+#endif
 #include <sys/vfs.h>
 #include <sqlite3.h>
 #include "nk2pimdo.h"
@@ -25,7 +28,13 @@ bool PimDiskIsFull()
 int NK2PimDelRecInRam( const char *db, const char *table, int oid )
 {
     char *tmp = tmpnam( 0 );
+#ifdef __mips__
     char cmd[128];
+#else
+    char cmd[8192];
+    if ( strlen( db ) + strlen( tmp ) + 16 > sizeof( cmd ) )
+        return 1;
+#endif
     sprintf( cmd, "cp %s %s", db, tmp );
     system( cmd );
 

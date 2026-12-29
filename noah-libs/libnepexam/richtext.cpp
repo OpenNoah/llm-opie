@@ -236,11 +236,19 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 i += 3;
                 nodeId++;
                 answer = p;
+#ifdef __mips__
                 while (p[0] != 11) {
                     p++;
                     i++;
                 }
                 len = p - answer;
+#else
+                while (i < size && p[0] != 11) {
+                    p++;
+                    i++;
+                }
+                len = p - answer;
+#endif
                 memcpy(text + to, start, len + 4);
                 to = len + to + 4;
                 node->answer = (unsigned char *)NM_Malloc(len + 1);
@@ -255,7 +263,11 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 node->next = (_T_RichTextExamNode *)NM_Malloc(sizeof(_T_RichTextExamNode));
                 if (!node->next)
                     return 1;
+#ifdef __mips__
                 memset(node->next, 0, 4);
+#else
+                memset(node->next, 0, sizeof(_T_RichTextExamNode));
+#endif
                 node->next->next = 0;
                 exam->node = node;
                 node = node->next;
@@ -266,7 +278,11 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 unsigned char *end = 0;
                 NM_LONG len = 0;
                 end = p + 3;
+#ifdef __mips__
                 while (end[0] != 11) {
+#else
+                while (end < src + size && end[0] != 11) {
+#endif
                     end++;
                 }
                 len = end - p - 3;
@@ -282,7 +298,11 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 unsigned char *end = 0;
                 NM_LONG len = 0;
                 end = p + 3;
+#ifdef __mips__
                 while (end[0] != 11) {
+#else
+                while (end < src + size && end[0] != 11) {
+#endif
                     end++;
                 }
                 len = end - p - 3;
@@ -304,11 +324,19 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
             if (p[1] == 22) {
                 p++;
                 i++;
+#ifdef __mips__
                 while (p[0] != 11) {
                     p++;
                     i++;
                 }
                 i++;
+#else
+                while (i < size && p[0] != 11) {
+                    p++;
+                    i++;
+                }
+                i++;
+#endif
                 continue;
             }
             if (p[1] == 23 && p[2] == 11) {
@@ -316,6 +344,9 @@ NM_LONG RTE_Create(unsigned char *para, _T_RichTextExam *exam)
                 continue;
             }
             puts("hello world");
+#ifndef __mips__
+            i++;
+#endif
             continue;           /* at the same place, for ever */
         }
         memcpy(text + to, src + i, 1);

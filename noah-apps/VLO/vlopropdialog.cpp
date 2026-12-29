@@ -537,8 +537,13 @@ void vloPropDialog::drawOther()
         m_mleText->setWrapPolicy(QMultiLineEdit::Anywhere);
         /* Vendor bug: m_mleAngle (the lamp's angle list, never built
          * for a note, so an uninitialised pointer) instead of m_mleText. */
+#ifdef __mips__
         m_mleAngle->setDefInputMethods(29, 16);
         QPEApplication::setInputMethodHint(m_mleText, QPEApplication::AlwaysOn);
+#else
+        m_mleText->setDefInputMethods(29, 16);
+        QPEApplication::setInputMethodHint(m_mleText, QPEApplication::AlwaysOn);
+#endif
         break;
 
     default:
@@ -584,6 +589,9 @@ void vloPropDialog::createZhuanDongDongHua(QWidget* parent)
     m_lblJiaoJu = new QLabel(tr("\xcb\xd9\xb6\xc8:" /* GBK "速度:" */), parent);
     m_lblJiaoJu->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 2, m_iFontH);
     /* Vendor bug: starts at the move speed, not m_iRotateSpeed. */
+#ifndef __mips__
+    m_iMoveSpeed = 0;
+#endif
     m_sliderRotate = new QSlider(0, 10, 1, m_iMoveSpeed, QSlider::Horizontal, parent);
     m_sliderRotate->setGeometry(m_lblJiaoJu->x() + m_lblJiaoJu->width(), m_lblJiaoJu->y(),
                                 m_iFontW * 11, m_iFontH + m_iFontH / 2);
@@ -620,6 +628,9 @@ void vloPropDialog::createYiDongDongHua(QWidget* parent)
         m_cbMoveWay->insertItem(tr(comboboxItem_YiDongDongHua[i]));
     m_lblZheSheLv = new QLabel(tr("\xcb\xd9\xb6\xc8:" /* GBK "速度:" */), parent);
     m_lblZheSheLv->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 2, m_iFontH);
+#ifndef __mips__
+    m_iMoveSpeed = 0;
+#endif
     m_sliderMove = new QSlider(0, 10, 1, m_iMoveSpeed, QSlider::Horizontal, parent);
     m_sliderMove->setGeometry(m_lblZheSheLv->x() + m_lblZheSheLv->width(), m_lblZheSheLv->y(),
                               m_iFontW * 11, m_iFontH + m_iFontH / 2);

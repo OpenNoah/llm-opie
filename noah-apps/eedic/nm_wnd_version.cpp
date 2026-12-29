@@ -275,6 +275,9 @@ void NM_WND_Version::procFontSizeChanged()
     m_pView->verticalScrollBar()->setLineStep(m_fontSize + 4);
     CDictSetup setup;
     E_DICTSETUP_FONTSIZE size;          /* not set for another m_fontSize (vendor) */
+#ifndef __mips__
+    size = FONTSIZE_SMALL;
+#endif
     if (m_fontSize == 12)
         size = FONTSIZE_SMALL;
     else if (m_fontSize == 16)

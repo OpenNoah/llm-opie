@@ -561,6 +561,9 @@ struct allbl {
     }
 
     int num;
+#ifndef __mips__
+    bl  none;       /* b[-1], for the name of a variable that is not there */
+#endif
     bl  b[10000];
 };
 struct cx {                    /* 2016 B */
@@ -582,7 +585,7 @@ struct allcx {
     cx  c[110];
 };
 
-#if !defined(__LP64__) && !defined(_LP64) && !defined(_WIN64)
+#if defined(__mips__)
 typedef char vlm_rec_size_check[
     (sizeof(S_OBJ) == 488 && sizeof(DING_ZI) == 32 && sizeof(HUA_LUN) == 40 &&
      sizeof(DU_LIANG) == 88 && sizeof(ZHU_SHI_S) == 56 && sizeof(GU_DING_DIAN) == 112 &&

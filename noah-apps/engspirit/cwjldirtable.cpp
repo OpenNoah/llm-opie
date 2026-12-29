@@ -116,7 +116,12 @@ char *CWJLGetDictRootName()
     std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
     _CWJLDictDirNodeItem &root = nodes->at(0);
     char *name = (char *)malloc(0x100);
+#ifdef __mips__
     strcpy(name, root.name.c_str());
+#else
+    strncpy(name, root.name.c_str(), 0xff);
+    name[0xff] = 0;
+#endif
     return name;
 }
 

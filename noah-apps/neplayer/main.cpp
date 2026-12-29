@@ -22,6 +22,10 @@ int main(int argc, char **argv)
 {
     /* vendor: a name of 256 bytes or more is written past the end */
     memset(aucFileName, 0, 256);
+#ifndef __mips__
+    if (argc > 1 && strlen(argv[1]) >= 256)
+        return 0;
+#endif
     if (argc < 5) {
         if (argv[1])
             memcpy(aucFileName, argv[1], strlen(argv[1]));

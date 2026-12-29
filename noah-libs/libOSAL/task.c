@@ -60,8 +60,13 @@ NM_U32 NM_Task_Create(NM_TASK *task, const char *name, NM_TASKPROC proc, void *a
     t->attr = attr;
     t->start = start;
     if (flags == 0) {
+#ifdef __mips__
         pthread_create(&t->thread, attr, task_main, t);
         t->running = 1;     /* vendor: after a short thread this writes to freed memory */
+#else
+        t->running = 1;
+        pthread_create(&t->thread, attr, task_main, t);
+#endif
         *task = t;
     } else if (flags == NM_TASK_SUSPENDED) {
         t->running = 0;

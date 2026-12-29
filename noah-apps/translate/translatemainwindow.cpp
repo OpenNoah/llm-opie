@@ -120,6 +120,10 @@ void TranslateMainWindow::closeEvent(QCloseEvent *e)
 void TranslateMainWindow::changeEndSingle(unsigned char *text)
 {
     int last = strlen((char *)text) - 1;
+#ifndef __mips__
+    if (last < 0)
+        return;
+#endif
     if (text[last] > 0x7f) {
         if (text[last - 1] == 0xa1 && text[last] == 0xa3) {              /* 。 */
             text[last - 1] = '.';

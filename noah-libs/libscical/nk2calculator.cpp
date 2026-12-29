@@ -113,6 +113,9 @@ void NK2Calculator::closeEvent( QCloseEvent *e )
     // Vendor defect reproduced (0xfb9c): no null check. On the scientific page deleteAP()
     // has already cleared pSimplePage, so this stores iMp3Stop through a null pointer
     // (address 1580) when the window closes there.
+#ifndef __mips__
+    if ( pSimplePage )
+#endif
     pSimplePage->calcStopMp3();
     QMainWindow::closeEvent( e );
 }

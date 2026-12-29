@@ -44,8 +44,7 @@ char cKeyBoard3[3][49][2] = {
     NM_PutMessage(msg); \
     window->show();
 
-/* The text goes to the movie, the window closes.
- * vendor: the string text points to is deleted before it is used. */
+/* The text goes to the movie, the window closes. text stays: the line edit holds the same string. */
 #define NOR_ACCEPT \
     int len = edit->text().length(); \
     int reserved; \

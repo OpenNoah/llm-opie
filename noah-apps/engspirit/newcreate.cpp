@@ -18,7 +18,8 @@
  * - pet_info_list_create() leaks the index buffer (and the half-built node)
  *   on its skip_null_flag() error returns, and the first one also skips
  *   list_free().
- * - draw_text_init() divides by font_height + line_space without a check.
+ * - draw_text_init() divides by font_height + line_space without a check
+ *   (line_space is 3, so this is never 0).
  * - info_index_file_load() divides by its lines_per_pet argument.
  * - btn_nickname_edit() takes a nickname whose latin1() text is empty as
  *   unicode and copies it as is; otherwise it converts the latin1() bytes
@@ -1076,7 +1077,11 @@ void nickname_load(T_smart_role *role)
                 char name[64];
                 fseek(fp, 0, SEEK_SET);
                 /* Vendor quirk: 64 stays 64, so name[64] = 0 overflows */
+#ifdef __mips__
                 if (len > sizeof(name))
+#else
+                if (len >= (int)sizeof(name))
+#endif
                     len = sizeof(name) - 1;
                 fread(name, 1, len, fp);
                 name[len] = 0;

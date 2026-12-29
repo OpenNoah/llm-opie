@@ -91,7 +91,11 @@ void HYDCDMainWnd::inputChanged(const QString &text)
        (setMaxLength), so input of 11 or more overruns the stack array. */
     QChar buf[10] = { 0 };
     printf("input====");
+#ifdef __mips__
     for (int i = 0; s.at(i) != '\0'; i++) {
+#else
+    for (int i = 0; i < 10 && s.at(i) != '\0'; i++) {
+#endif
         buf[i] = s.at(i);
         printf("  %02x", buf[i].unicode());
     }

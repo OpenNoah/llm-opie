@@ -348,6 +348,10 @@ void LsrFile::incPracticeNum(int id, bool review)
 {
     IdTimeInfo *info = getIdInfo(id);
 
+#ifndef __mips__
+    if (info == NULL)
+        return;
+#endif
     if (info->practice_num == 0) {
         info->year = QDate::currentDate().year();
         info->month = QDate::currentDate().month();
@@ -388,6 +392,12 @@ void LibReviewInfo::removeLessonReviewInfo(int i)
 
 LsrFile::LsrFile(const char *lib)
 {
+#ifndef __mips__
+    fp = NULL;
+    ids = NULL;
+    groups = NULL;
+    modified = false;
+#endif
     if (lib != NULL) {
         if (!check_lsr_file_format(lib))
             return;

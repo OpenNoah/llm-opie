@@ -61,6 +61,9 @@ void NECSXDetailWnd::magButtonClicked()
 {
     CDictSetup setup;
     E_DICTSETUP_FONTSIZE size;      /* not set for another m_fontSize (vendor) */
+#ifndef __mips__
+    size = FONTSIZE_SMALL;
+#endif
     if (m_fontSize == 12) {
         size = FONTSIZE_MEDIUM;
         m_fontSize = 16;
@@ -288,6 +291,10 @@ void NECSXDetailWnd::procTtsPressed()
     int len = text.length();
     printf(" length = %d \n ", len * 2);
     int size = len * 2 - 1;
+#ifndef __mips__
+    if (len)
+        size += 2;      /* vendor: no room for the NUL */
+#endif
     char *buf = (char *)malloc(size);
     /* frees the NULL it just got (vendor) */
     if (!buf) {
@@ -392,7 +399,15 @@ void NECSXDetailWnd::initTextView()
             examples += QString(s_buf) + "<br>";
         }
         memset(s_buf, 0, m_count * 800);
+#ifdef __mips__
         strcpy(s_buf, examples.latin1());
+#else
+        if (examples.length() >= m_count * 800) {
+            free(s_buf);
+            s_buf = (char *)malloc(examples.length() + 1);
+        }
+        strcpy(s_buf, examples.latin1());
+#endif
     }
     if (iFlag == 7) {
         memset(s_buf, 0, m_count * 800);

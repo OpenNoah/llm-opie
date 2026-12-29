@@ -84,11 +84,7 @@ int AVT_Init(const char *fileName)
         s_lastError = AVT_E_NEWER;
         return s_lastError;
     }
-#ifdef __mips__
     if (ver < -0.01) {                  /* Vendor bug: meant is ver - 0.1, so no package is too old */
-#else
-    if (ver - 0.1 < -0.01) {
-#endif
         s_lastError = AVT_E_OLDER;
         return s_lastError;
     }

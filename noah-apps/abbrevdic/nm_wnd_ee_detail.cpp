@@ -616,6 +616,9 @@ void NM_WND_EE_Detail::procFontSizeChanged(bool save)
     if (save) {
         CDictSetup setup;
         E_DICTSETUP_FONTSIZE size;      /* not set for another fontSize (vendor) */
+#ifndef __mips__
+        size = FONTSIZE_SMALL;
+#endif
         if (d->fontSize == 12)
             size = FONTSIZE_SMALL;
         else if (d->fontSize == 16)

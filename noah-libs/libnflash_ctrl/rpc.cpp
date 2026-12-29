@@ -642,7 +642,11 @@ NM_LONG RPC_DrawScreen(T_Rpc *rpc)
 {
     T_SubCtrlEnv *env = 0;
     QPainter *dc = 0;
+#ifdef __mips__
     QPainter *window = rpc->dc;         /* vendor: before the check of rpc */
+#else
+    QPainter *window = rpc ? rpc->dc : 0;
+#endif
     unsigned char status = 0;
 
     RPC_CHECK

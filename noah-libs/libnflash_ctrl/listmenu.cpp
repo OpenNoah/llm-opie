@@ -474,7 +474,11 @@ static NM_LONG openListMenu(unsigned short id)
         p += 3;
     }
     for (i = 0; i < g_listMenu->count; i++) {
+#ifdef __mips__
         strcpy((char *)g_listMenu->items[i]->title, (char *)p);        /* vendor: 31 bytes, not checked */
+#else
+        strncat((char *)g_listMenu->items[i]->title, (char *)p, sizeof(g_listMenu->items[i]->title) - 1);
+#endif
         p += strlen((char *)p) + 1;
     }
     fontH = NM_GetFontHeight(g_listMenu->memDC);

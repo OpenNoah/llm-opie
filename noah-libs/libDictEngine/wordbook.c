@@ -357,6 +357,12 @@ int WBCreateNewGroup(int dict, const char *name)
     if (book->count != 0) {
         last = book->first;
         memset(used, 0, sizeof(used));
+#ifndef __mips__
+        if (last >= WB_GROUPS) {
+            ret = WB_NEW_GROUP_ERROR;
+            goto out;
+        }
+#endif
         used[last] = 1;
         pos = book->groupsPos + last * sizeof(struct WBGroup);
         for (;;) {
@@ -374,6 +380,12 @@ int WBCreateNewGroup(int dict, const char *name)
             if (group.next == WB_NONE)
                 break;
             last = group.next;
+#ifndef __mips__
+            if (last >= WB_GROUPS || used[last]) {
+                ret = WB_NEW_GROUP_ERROR;
+                goto out;
+            }
+#endif
             used[last] = 1;
             pos = book->groupsPos + last * sizeof(struct WBGroup);
         }
@@ -428,7 +440,11 @@ static int WBWriteNewGroup(int dict, struct WBBook *book, const char *name, unsi
     group->first = WB_NONE;
     group->count = 0;
     memset(group->name, 0, sizeof(group->name));
+#ifdef __mips__
     strcpy(group->name, name);
+#else
+    strncpy(group->name, name, sizeof(group->name) - 1);
+#endif
     fseek(s_wbFile, pos, SEEK_SET);
     n = fwrite(group, 1, sizeof(*group), s_wbFile);
     if (n != sizeof(*group)) {
@@ -709,6 +725,10 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
     } else {
         cur = group.first;
         memset(used, 0, sizeof(used));
+#ifndef __mips__
+        if (cur >= WB_WORDS)
+            return WB_ADD_ERROR;
+#endif
         used[cur] = 1;
         pos = group.wordsPos + cur * sizeof(struct WBEntry);
         for (;;) {
@@ -724,6 +744,10 @@ int WBAddWordToGroup(int dict, const char *name, const struct WBWord *word)
             cur = entry.next;
             if (cur == WB_NONE)
                 break;
+#ifndef __mips__
+            if (cur >= WB_WORDS || used[cur])
+                return WB_ADD_ERROR;
+#endif
             pos = group.wordsPos + cur * sizeof(struct WBEntry);
         }
         for (i = 0; i < WB_WORDS; i++) {
@@ -929,6 +953,9 @@ int WBGetWordByIndex(int dict, unsigned short index, struct WBWord *word)
     short n;
 
     memset(&book, 0, sizeof(book));
+#ifndef __mips__
+    memset(&entry, 0, sizeof(entry));
+#endif
     if (WBReadBook(dict, &book) != WB_OK)
         return WB_NUM_ERROR;
     total = 0;

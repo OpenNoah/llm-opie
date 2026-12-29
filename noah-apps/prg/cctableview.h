@@ -12,6 +12,7 @@
 
 // The table of prg: two rows for each question (even row: the question, editable; odd row: the answer), a picture in
 // column 0 and the text in column 1.
+class QMultiLineEdit;
 class CCTableView : public CCQTable
 {
     Q_OBJECT
@@ -29,7 +30,7 @@ public:
     QString procQAText(const QString &s);
     void saveEditText();
     QString editText(int row, int col);     // the vendor calls neither of the two
-    int getCurrentLineCursor();
+    QMultiLineEdit *getCurrentLineCursor();
 
 public slots:
     void setCurrentCell(int row, int col);

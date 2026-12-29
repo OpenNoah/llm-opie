@@ -45,7 +45,7 @@ MazePos0 GetFrontElem(queue *q)
     if (q != NULL)
         return q->front->pos;
     /* Vendor quirk: no return value when q is NULL. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return MazePos0();  /* newer g++ emits no return at all here */
 #endif
 }
@@ -83,8 +83,15 @@ static void InitMaze(maze0 (*maze)[80], void *map)
     for (i = 1; i < s_rows; i++)
         maze[i][0].pass = 0;
     /* Vendor quirk: the last row is rows - 1, not cols - 1. */
+#ifdef __mips__
     for (j = 1; j < s_cols; j++)
         maze[s_cols - 1][j].pass = 0;
+#else
+    for (j = 1; j < s_cols && s_cols <= 60; j++)
+        maze[s_cols - 1][j].pass = 0;
+    for (j = 1; j < s_cols; j++)
+        maze[s_rows - 1][j].pass = 0;
+#endif
     for (i = 1; i < s_rows - 1; i++)
         maze[i][s_cols - 1].pass = 0;
     p = (int **)map;

@@ -1049,6 +1049,9 @@ short VP_SelectName(unsigned char *text, T_VntPlay *vnt)
         return -1;
     for (i = 0; i < VP_ACTORS; i++) {
         if (strlen((char *)vnt->actors[i]) == 0) {
+#ifndef __mips__
+            name[VP_ACTOR_NAME - 1] = 0;
+#endif
             strcpy((char *)vnt->actors[i], name);       /* vendor: a name of 15 bytes is too long */
             return i;
         }
@@ -1970,7 +1973,11 @@ NM_LONG VP_OnKeyDownPrompt(T_VntPlay *vnt)
 NM_LONG VP_DrawScreen(T_VntPlay *vnt)
 {
     QPainter *dc = 0;
+#ifdef __mips__
     QPainter *window = vnt->dc;         /* vendor: before the check of vnt */
+#else
+    QPainter *window = vnt ? vnt->dc : 0;
+#endif
     char text[50];
 
     VP_CHECK

@@ -167,7 +167,11 @@ void LmddContentDlg::initialize()
             int num = 1;
             int pos = 0;
             while (1) {
+#ifdef __mips__
                 pos = text.find(QRegExp(QString("<br>"), pos));
+#else
+                pos = text.find(QRegExp(QString("<br>")), pos);
+#endif
                 if (pos < 0) break;
                 num++;
                 pos += 4;

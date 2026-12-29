@@ -745,7 +745,11 @@ int FuzzySearchInit(const char *word, struct FuzzySearchContext *ctx)
        the buffer exactly ("*" -> ".*"), as does "" (malloc(0)), and
        pcre_compile reads past it into whatever the heap holds: the result
        varies from run to run, for the vendor library too. */
+#ifdef __mips__
     pattern = malloc(len << 1);
+#else
+    pattern = calloc(len + 1, 2);
+#endif
     if (pattern != NULL)
         memset(pattern, 0, len << 1);
     else

@@ -258,6 +258,9 @@ T_help::T_help(char *title)
     } else {
         puts("\n**pet**  help file open error !");
     }
+#ifndef __mips__
+    if (fp != NULL)
+#endif
     fclose(fp);
 
     text_x = 19;

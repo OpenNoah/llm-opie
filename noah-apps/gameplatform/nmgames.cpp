@@ -190,7 +190,7 @@ void NMGames::endOpenFile()
                 name = info.fileName();
                 if (name.left(2) == ".." || name.left(1) == ".")
                     continue;
-                // vendor bug: other files than games and games already in the list are taken too
+                // vendor bug: games already in the list are taken again
                 iKey++;
                 list->insertItem(iKey, name);
                 files->insert(iKey, QString((*it).local8Bit()));

@@ -43,6 +43,9 @@ NMPopupMenu::NMPopupMenu( QWidget *parent, const char *name, bool flag )
 {
     m_data = new NMPopupMenuData;
     m_data->flag = flag;
+#ifndef __mips__
+    m_data->left = m_data->top = 0;
+#endif
 
     setImage( "", "" );
     connect( this, SIGNAL( aboutToShow() ), this, SLOT( procAboutToShow() ) );

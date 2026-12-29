@@ -15,6 +15,9 @@
 
 /* One reagent (药品), 80 B. */
 struct YAOPIN {
+#ifndef __mips__
+    YAOPIN() : index(0), fenziliang(0), huahejia(0), wutai(0), color(0), midu(0), rongdian(0), feidian(0), rongjiedu(0) {}
+#endif
     int     index;           /* +0 */
     QString name;            /* +4 */
     QString symbol;          /* +8 */
@@ -31,6 +34,13 @@ struct YAOPIN {
 
 /* One reaction equation (方程式), 240 B. */
 struct FANGCHENGSHI {
+#ifndef __mips__
+    FANGCHENGSHI() : index(0), source_count(0), target_count(0), fanyingre(0), d_mol(0), balance(0), i_type(0), w232(0)
+    {
+        for (int i = 0; i < 10; i++)
+            i_source[i] = i_target[i] = 0;
+    }
+#endif
     int     index;           /* +0 */
     QString name;            /* +4 */
     int     source_count;    /* +8 */

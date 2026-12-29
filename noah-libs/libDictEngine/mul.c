@@ -1179,9 +1179,17 @@ static void MulStripWord4D(char *word)
     int in;
     char c;
     char prev;
+#ifdef __mips__
     char buf[100];
+#else
+    char buf[200];
+#endif
 
     len = ((struct MulWord *)word)->len * 2;
+#ifndef __mips__
+    if (len < 0 || len > 200)           /* the size of text */
+        len = 200;
+#endif
     prev = -1;
     for (i = 0, n = 0; i < len; i++, n++) {
         c = word[i];
@@ -1325,6 +1333,10 @@ static void MulStripWordAsian(char *word)
             }
         }
     }
+#ifndef __mips__
+    if (n > len)                        /* half a character at the end */
+        n = len;
+#endif
     word[n] = 0;
     len = n;
     num = 0;
@@ -1455,6 +1467,10 @@ static void MulStripWord4F(char *word)
 /* Vendor quirk: crashes if the engine is not initialised. */
 unsigned char Mul_GetDictID(void)
 {
+#ifndef __mips__
+    if (s_mulNote == 0)
+        return 0;
+#endif
     return s_mulNote->id;
 }
 

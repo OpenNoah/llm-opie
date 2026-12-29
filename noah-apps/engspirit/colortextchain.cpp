@@ -329,6 +329,10 @@ void MusicianColorTextChain::ReCalculLayout()
     for (i = 0; i < (int)chars.size(); i++) {
         int right = chars[i].pos.x() + fm.width(chars[i].ch);
         /* Vendor quirk: chars[i + 1] is past the end for the last one. */
+#ifndef __mips__
+        if (i + 1 == (int)chars.size())
+            break;
+#endif
         if (chars[i + 1].pos.x() < right)
             chars[i + 1].pos.setX(right);
     }

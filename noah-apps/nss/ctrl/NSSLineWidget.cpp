@@ -294,7 +294,8 @@ void NSSLineWidget::clearAllList()
     m_lines.clear();
 }
 
-// Vendor bug: an answer that is right in part counts as if the points were whole ones.
+// Vendor bug: the points times the full score are cut to 8 bits before they are divided by the number of
+// answers, so more than 255 comes out too small (type 0 does not cut).
 unsigned char NSSLineWidget::getScore( unsigned char fullScore )
 {
     if ( m_type == 0 ) {

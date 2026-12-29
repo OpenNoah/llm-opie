@@ -106,45 +106,45 @@ FUN_GRAPH fun_graph[10];                 /* 0x753e98 */
 ZHU_SHI zhu_shi[100];                    /* 0x754b68 */
 int zhu_shi_no;                          /* 0x756148 */
 ZZ_ROW ZZ[20];                           /* 0x756150 */
-QString ZZ_name[20];                     /* 0x7565b0 */
+QString ZZ_name[VLM_NAMES];                     /* 0x7565b0 */
 int zz_no;                               /* 0x756600 */
 MMM_ROW MMM[20];                         /* 0x756608 */
-QString MMM_name[20];                    /* 0x7567e8 */
+QString MMM_name[VLM_NAMES];                    /* 0x7567e8 */
 int MMM_no;                              /* 0x756838 */
 EE_ROW EE[20];                           /* 0x756840 */
-QString EE_name[20];                     /* 0x756a20 */
+QString EE_name[VLM_NAMES];                     /* 0x756a20 */
 int ee_no;                               /* 0x756a70 */
 EA_ROW EA[20];                           /* 0x756a78 */
-QString EA_name[20];                     /* 0x756e38 */
+QString EA_name[VLM_NAMES];                     /* 0x756e38 */
 int ea_no;                               /* 0x756e88 */
 BA_ROW BA[20];                           /* 0x756e90 */
-QString BA_name[20];                     /* 0x757250 */
+QString BA_name[VLM_NAMES];                     /* 0x757250 */
 int ba_no;                               /* 0x7572a0 */
 TH_ROW TH[20];                           /* 0x7572a8 */
-QString TH_name[20];                     /* 0x757668 */
+QString TH_name[VLM_NAMES];                     /* 0x757668 */
 int th_no;                               /* 0x7576b8 */
 E_TH_ROW E_TH[20];                       /* 0x7576c0 */
-QString E_TH_name[20];                   /* 0x7579e0 */
+QString E_TH_name[VLM_NAMES];                   /* 0x7579e0 */
 int e_th_no;                             /* 0x757a30 */
 TB_ROW TB[20];                           /* 0x757a38 */
-QString TB_name[20];                     /* 0x758118 */
+QString TB_name[VLM_NAMES];                     /* 0x758118 */
 int tb_no;                               /* 0x758168 */
 CT_ROW CT[20];                           /* 0x758170 */
-QString CT_name[20];                     /* 0x7585d0 */
+QString CT_name[VLM_NAMES];                     /* 0x7585d0 */
 int ct_no;                               /* 0x758620 */
 SH_ROW SH[20];                           /* 0x758628 */
-QString SH_name[20];                     /* 0x7589e8 */
+QString SH_name[VLM_NAMES];                     /* 0x7589e8 */
 int sh_no;                               /* 0x758a38 */
 SH_DING sh_ding[20];                     /* 0x758a40 */
 E_SH_ROW E_SH[20];                       /* 0x761be0 */
-QString E_SH_name[20];                   /* 0x761f00 */
+QString E_SH_name[VLM_NAMES];                   /* 0x761f00 */
 int e_sh_no;                             /* 0x761f50 */
 E_SH_HUA_LUN e_sh_hua_lun[20];           /* 0x761f58 */
 GAN_ROW GAN[20];                         /* 0x7628b8 */
-QString GAN_name[20];                    /* 0x762c78 */
+QString GAN_name[VLM_NAMES];                    /* 0x762c78 */
 int gan_no;                              /* 0x762cc8 */
 E_GAN_ROW E_GAN[20];                     /* 0x762cd0 */
-QString E_GAN_name[20];                  /* 0x762ff0 */
+QString E_GAN_name[VLM_NAMES];                  /* 0x762ff0 */
 int e_gan_no;                            /* 0x763040 */
 char FORCE_Z;                            /* 0x763044 */
 char EARTH_G;                            /* 0x763045 */
@@ -2051,7 +2051,11 @@ void deal_e_gan_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; E_GAN_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && E_GAN_name[i] != ""; i++) {
+#endif
         if (E_GAN[i][0] >= n)
             E_GAN[i][0] = E_GAN[i][0] - 1;
         if (E_GAN[i][1] >= n)
@@ -2078,7 +2082,11 @@ void deal_gan_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; GAN_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && GAN_name[i] != ""; i++) {
+#endif
         if (GAN[i][5] >= n)
             GAN[i][5] = GAN[i][5] - 1;
     }
@@ -2103,7 +2111,11 @@ void deal_e_sh_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; E_SH_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && E_SH_name[i] != ""; i++) {
+#endif
         if (E_SH[i][0] >= n)
             E_SH[i][0] = E_SH[i][0] - 1;
         if (E_SH[i][1] >= n)
@@ -2131,7 +2143,11 @@ void deal_sh_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; SH_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && SH_name[i] != ""; i++) {
+#endif
         if (SH[i][5] >= n)
             SH[i][5] = SH[i][5] - 1;
     }
@@ -2155,7 +2171,11 @@ void deal_e_th_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; E_TH_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && E_TH_name[i] != ""; i++) {
+#endif
         if (E_TH[i][0] >= n)
             E_TH[i][0] = E_TH[i][0] - 1;
         if (E_TH[i][1] >= n)
@@ -2182,7 +2202,11 @@ void deal_th_data()
     n = 0;
     for (i = 0; s_obj[i].i0 != 0; i++)
         n++;
+#ifdef __mips__
     for (i = 0; TH_name[i] != ""; i++) {
+#else
+    for (i = 0; i < 20 && TH_name[i] != ""; i++) {
+#endif
         if (TH[i][5] >= n)
             TH[i][5] = TH[i][5] - 1;
     }

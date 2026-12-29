@@ -275,7 +275,11 @@ void *nhipmsgSndMsg(void *arg)
         sem_wait(&g_sndMsgSem);
         printf("have a msg send\n");
         /* vendor: unlock where a lock is meant; g_pSndProMsgList is changed below without the mutex */
+#ifdef __mips__
         pthread_mutex_unlock(&g_sndProcMsgMutex);
+#else
+        pthread_mutex_lock(&g_sndProcMsgMutex);
+#endif
         pthread_mutex_lock(&g_sndMMutex);
         node = g_pSndMsgList;
         if (node != NULL) {
@@ -329,7 +333,12 @@ void *nhipmsgProcMsg(void *arg)
         printf("have a msg process\n");
         pthread_mutex_lock(&g_recMMutex);
         msgnode = g_pRecMsgList;
+#ifdef __mips__
         g_pRecMsgList = msgnode->next;
+#else
+        if (msgnode != NULL)
+            g_pRecMsgList = msgnode->next;
+#endif
         pthread_mutex_unlock(&g_recMMutex);
         if (msgnode == NULL) {
             printf("error g_pRecMsgList is nULL\n");
@@ -660,7 +669,14 @@ void *nhipmsgReceiveMsg(void *arg)
     int len;
 
     while (1) {
+#ifndef __mips__
+        addrlen = sizeof(peer);
+#endif
         len = recvfrom(g_msgSock, buf, sizeof(buf), 0, (struct sockaddr *)&peer, &addrlen);
+#ifndef __mips__
+        if (len < 0)
+            continue;
+#endif
         if (peer.sin_port != htons(NH_PORT) || peer.sin_family != AF_INET || peer.sin_addr.s_addr == g_hostaddr) {
             printf("receive a no effect packet\n");
             continue;

@@ -211,12 +211,7 @@ void Input::get_char(int x, int y)
         key = (x - 40) / 20 + 27;
         if (key > 37) {
             if (edit->text().length() >= 0) {
-#ifdef __mips__
-                const char *text = edit->text().latin1();        // Vendor bug: the string is gone
-#else
-                QString string = edit->text();
-                const char *text = string.latin1();
-#endif
+                const char *text = edit->text().latin1();        // stays: the line edit holds the same string
                 if (g_ui->swf) {
                     if (!swf_set_focus_text(g_ui->swf, text))
                         puts("swf_set_focus_text fail");
@@ -318,12 +313,7 @@ void Input::keyPressEvent(QKeyEvent *e)
     switch (e->key()) {
     case Key_Enter:
         if (edit->text().length() >= 0) {
-#ifdef __mips__
-            const char *text = edit->text().latin1();        // Vendor bug: the string is gone
-#else
-            QString string = edit->text();
-            const char *text = string.latin1();
-#endif
+            const char *text = edit->text().latin1();        // stays: the line edit holds the same string
             if (g_ui->swf) {
                 if (!swf_set_focus_text(g_ui->swf, text))
                     puts("swf_set_focus_text fail");

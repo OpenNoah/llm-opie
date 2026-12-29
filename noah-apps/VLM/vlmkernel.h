@@ -90,45 +90,52 @@ extern FUN_GRAPH fun_graph[10];
 extern ZHU_SHI zhu_shi[100];
 extern int zhu_shi_no;
 extern ZZ_ROW ZZ[20];
-extern QString ZZ_name[20];
+/* 20 names. Loops that end at an empty name only read one more when all are used: off MIPS there is one. */
+#ifdef __mips__
+#define VLM_NAMES 20
+#else
+#define VLM_NAMES 21
+#endif
+
+extern QString ZZ_name[VLM_NAMES];
 extern int zz_no;
 extern MMM_ROW MMM[20];
-extern QString MMM_name[20];
+extern QString MMM_name[VLM_NAMES];
 extern int MMM_no;
 extern EE_ROW EE[20];
-extern QString EE_name[20];
+extern QString EE_name[VLM_NAMES];
 extern int ee_no;
 extern EA_ROW EA[20];
-extern QString EA_name[20];
+extern QString EA_name[VLM_NAMES];
 extern int ea_no;
 extern BA_ROW BA[20];
-extern QString BA_name[20];
+extern QString BA_name[VLM_NAMES];
 extern int ba_no;
 extern TH_ROW TH[20];
-extern QString TH_name[20];
+extern QString TH_name[VLM_NAMES];
 extern int th_no;
 extern E_TH_ROW E_TH[20];
-extern QString E_TH_name[20];
+extern QString E_TH_name[VLM_NAMES];
 extern int e_th_no;
 extern TB_ROW TB[20];
-extern QString TB_name[20];
+extern QString TB_name[VLM_NAMES];
 extern int tb_no;
 extern CT_ROW CT[20];
-extern QString CT_name[20];
+extern QString CT_name[VLM_NAMES];
 extern int ct_no;
 extern SH_ROW SH[20];
-extern QString SH_name[20];
+extern QString SH_name[VLM_NAMES];
 extern int sh_no;
 extern SH_DING sh_ding[20];
 extern E_SH_ROW E_SH[20];
-extern QString E_SH_name[20];
+extern QString E_SH_name[VLM_NAMES];
 extern int e_sh_no;
 extern E_SH_HUA_LUN e_sh_hua_lun[20];
 extern GAN_ROW GAN[20];
-extern QString GAN_name[20];
+extern QString GAN_name[VLM_NAMES];
 extern int gan_no;
 extern E_GAN_ROW E_GAN[20];
-extern QString E_GAN_name[20];
+extern QString E_GAN_name[VLM_NAMES];
 extern int e_gan_no;
 extern char FORCE_Z;
 extern char EARTH_G;

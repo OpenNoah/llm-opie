@@ -51,7 +51,11 @@ public:
     // @0xE8, m_widget=0). VENDOR QUIRK: m_pid (@0xEC) is NOT initialized
     // — it is only assigned by splash(); the dtor kills/waits on it
     // regardless.
+#ifdef __mips__
     SplashScreen( ) : QLabel( 0 ), m_widget( 0 ) { }
+#else
+    SplashScreen( ) : QLabel( 0 ), m_widget( 0 ), m_pid( 0 ) { }
+#endif
 
     // Vendor D1 @0x457ab8 (vtable slot 0): kill(m_pid, 15), waitpid(m_pid,
     // 0, 0), then the member/base destruction (m_image @0xE8, ~QLabel).
@@ -59,6 +63,10 @@ public:
     // `delete this` in timerEvent.
     virtual ~SplashScreen( )
     {
+#ifndef __mips__
+        if ( m_pid <= 0 )       // no child: 0 and -1 are groups of processes
+            return;
+#endif
         ::kill( m_pid, SIGTERM );
         ::waitpid( m_pid, 0, 0 );
     }

@@ -160,7 +160,15 @@ void VProcessButton::startTimer(QString text, int msPerChar)
     d->total = (width() - 11) / 3;
     convertToAlpha(text);
     // vendor: an empty text gives an interval of 0 and a division by it
+#ifndef __mips__
+    if (d->total < 1)
+        d->total = 1;
+#endif
     d->interval = d->textLen * msPerChar / d->total;
+#ifndef __mips__
+    if (d->interval < 1)
+        d->interval = 1;
+#endif
     d->extra = msPerChar / d->interval;
     m_timer->start(d->interval);
 }

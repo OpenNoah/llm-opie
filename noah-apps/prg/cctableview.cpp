@@ -450,14 +450,14 @@ void CCTableView::endEdit(int row, int col, bool accept, bool replace)
     CCQTable::endEdit(row, col, accept, replace);
 }
 
-// Unfinished: it looks for the editor and does nothing with it
-int CCTableView::getCurrentLineCursor()
+// Not called. As in cas and libcas, where the caller uses the editor it finds in the register of the result
+QMultiLineEdit *CCTableView::getCurrentLineCursor()
 {
     QMultiLineEdit *edit = (QMultiLineEdit *)cellWidget(editRow, editCol);
     if (!edit)
         return 0;
 #ifndef __mips__
-    return 0;               // vendor: no value
+    return edit;            // vendor: no return
 #endif
 }
 

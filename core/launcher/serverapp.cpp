@@ -726,6 +726,9 @@ static bool     s_np1000SuspendFlag = false;
 static bool udcInserted()
 {
     char buf[32];
+#ifndef __mips__
+    buf[0] = 0;
+#endif
     FILE *f = fopen( "/proc/jz/udc", "r" );
     if ( f ) {
         fscanf( f, "%s", buf );
@@ -735,8 +738,8 @@ static bool udcInserted()
 }
 
 // np1000 vendor (add53): deviceMounted @0x469010 — see the section header
-// (the left(11) truncation bug is reproduced; the vendor's hit-path mount-
-// table leak is fixed here).
+// (the left(11) truncation bug and the mount table that a hit leaves open
+// are reproduced).
 static bool deviceMounted( const char *dev )
 {
     FILE *f = setmntent( "/proc/mounts", "r" );
@@ -862,6 +865,9 @@ void ServerApplication::usbChange( const QString &msg )
         bool mmcblk0 = deviceMounted( "/dev/mmcblk0" );
 
         char udcBuf[34];              // vendor acStack_5a
+#ifndef __mips__
+        udcBuf[0] = 0;                // vendor: not set if fopen() fails
+#endif
         FILE *f = fopen( "/proc/jz/mmc", "r" );
         if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
 
@@ -949,6 +955,9 @@ void ServerApplication::usbChange( const QString &msg )
             ChargeWidget::instance()->reject();
 
             char udcBuf[30];              // vendor acStack_78
+#ifndef __mips__
+            udcBuf[0] = 0;                // vendor: not set if fopen() fails
+#endif
             FILE *f = fopen( "/proc/jz/mmc", "r" );
             if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
 

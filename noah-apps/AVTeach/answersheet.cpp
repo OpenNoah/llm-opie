@@ -286,7 +286,7 @@ void AnswerSheet::procResultClicked()
     else if (m_question.explain.isEmpty())
             m_view->setText(tr("【答案】 %1").arg(m_question.answer));
     else
-            // Vendor bug: the second should be %2, the explanation is lost if the answer has a "%1"
+            // %1 twice: arg() fills in the first. Vendor bug: an answer that has a "%1" or "%0" takes the explanation
             m_view->setText(tr("【答案】 %1<br/> 【解析】%1").arg(m_question.answer).arg(m_question.explain));
 }
 

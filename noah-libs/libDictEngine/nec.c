@@ -288,6 +288,12 @@ int NEC_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
         printf("NEC_GetHeadwordByIndex: fread returns %d, should be %d\n", n, size);
         return 0;
     }
+#ifndef __mips__
+    if (size == 0)
+        return 0;
+    if (memchr(buf, 0, size) == 0)
+        buf[size - 1] = 0;
+#endif
     return strlen(buf);
 }
 
@@ -827,10 +833,17 @@ int NEC_GetWordBuildingAttr(unsigned int offset, unsigned int size, char *buf, u
    any case.) */
 static unsigned int NecGetDuplicatedCount(void)
 {
+#ifdef __mips__
     int first;
     int end;
 
     if (!NecIsInited())
+#else
+    int first = 0;
+    int end = 0;
+
+    if (!NecIsInited())
+#endif
         return 0;
     memcpy(&first, s_nec->part[1], 3);
     memcpy(&end, s_nec->part[2], 3);

@@ -33,6 +33,9 @@ bool NK2Driver::openKuFile()
     path += "formula.bin";
     if (!QFile::exists(path)) {
         qWarning("Formula ku file is no exists!!!!");
+#ifndef __mips__
+        m_file = new QFile(path);       // not open: nothing is read from it
+#endif
         return false;
     }
     m_file = new QFile(path);

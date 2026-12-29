@@ -302,7 +302,11 @@ int WiFiDlg::readInfo(int *found, int mode)
     }
     int i = 0;
     int number = 0;
+#ifdef __mips__
     while (!feof(fp)) {
+#else
+    while (i < 30 && !feof(fp)) {
+#endif
         fgets(line, 127, fp);
         if (strstr(line, "ESSID:\"")) {
             char *start = strchr(line, '"') + 1;

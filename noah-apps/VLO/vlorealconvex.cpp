@@ -82,6 +82,10 @@ VLORealConvex::VLORealConvex()
 void VLORealConvex::redraw()
 {
     int d = (int)(m_dRadius * 2);
+#ifndef __mips__
+    if (d < 1)
+        d = 1;
+#endif
     QRect r(0, 0, d, d);
     QPixmap pix(d, d);
     QPainter p(&pix);

@@ -77,8 +77,13 @@ static short countCodes(const char *s, const char *codes)
 {
     char buf[100];
     memset(buf, 0, sizeof(buf));
+#ifdef __mips__
     short len = strlen(s);
     memcpy(buf, s, strlen(s));
+#else
+    short len = strlen(s) < sizeof(buf) ? strlen(s) : sizeof(buf);
+    memcpy(buf, s, len);
+#endif
     short n = 0;
     for (short i = 0; i < len; i++)
         if (buf[i] >= 14 && buf[i] <= 18)

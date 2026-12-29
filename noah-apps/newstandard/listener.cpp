@@ -10,7 +10,11 @@
 
 /* Declared int here though it is one byte (vendor): the load reads the three
    bytes after it too. They are zero: nothing else is in .data. */
+#ifdef __mips__
 extern int g_bInitEngine;
+#else
+extern bool g_bInitEngine;
+#endif
 
 /* Never called: the connection below names the slot without "()" (vendor),
    so connect() fails. */

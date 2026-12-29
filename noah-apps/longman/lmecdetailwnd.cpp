@@ -562,6 +562,9 @@ void LmecDetailWnd::magButtonClicked()
     Lmec_GetEntryByIndex(m_index, m_pEntry);
     CDictSetup setup;
     E_DICTSETUP_FONTSIZE size;      /* not set for another m_fontSize (vendor) */
+#ifndef __mips__
+    size = FONTSIZE_SMALL;
+#endif
     if (m_fontSize == 12) {
         size = FONTSIZE_MEDIUM;
         m_fontSize = 16;
@@ -819,6 +822,10 @@ QString LmecDetailWnd::markEllipsis(QString text, QFont font)
         int lines = 0;
         while (width * (lines + 1) - (lines + 1) * 10 - w < s_headMargins[m_fontIndex])
             lines++;
+#ifndef __mips__
+        if (lines > 2)
+            lines = 2;
+#endif
         m_headHeight = s_headHeights[lines][m_fontIndex];
     }
     return result;

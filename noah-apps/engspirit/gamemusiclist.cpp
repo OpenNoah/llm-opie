@@ -60,6 +60,10 @@ void GameMusicList::CheckAndAddList(const char *file)
     if (len > 3) {
         const char *ext = &file[len - 3];
         if (strcmp(ext, ".ti") == 0) {
+#ifndef __mips__
+            if (len + 2 > (int)sizeof(mp3))
+                return;
+#endif
             strcpy(mp3, file);      /* Vendor quirk: no length check */
             char *p = &mp3[len - 3];
             strcpy(p, ".mp3");

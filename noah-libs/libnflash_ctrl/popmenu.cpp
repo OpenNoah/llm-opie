@@ -351,7 +351,11 @@ NM_LONG PM_OnMsg(QWidget *, NM_LONG message, NM_WPARAM wParam, NM_LPARAM)
 NM_LONG PM_DrawScreen(T_PopMenu *menu)
 {
     QPainter *dc = 0;
+#ifdef __mips__
     QPainter *window = menu->dc;        /* vendor: before the check of menu */
+#else
+    QPainter *window = menu ? menu->dc : 0;
+#endif
 
     PM_CHECK
     if (menu->memDC)

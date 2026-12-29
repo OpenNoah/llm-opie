@@ -46,9 +46,17 @@ public:
     // one kind of topic; mode 1: contents. Returns the number of results; if that is 0,
     // *status is 10001: cannot open the file, 10005: nothing found, 10006: bad arguments.
     // The pointer is kept.
+#ifdef __mips__
     virtual ResultCount Search(char *file, wchar_t *text, int mode, int type, int *status) {}
+#else
+    virtual ResultCount Search(char *file, wchar_t *text, int mode, int type, int *status) { return 0; }
+#endif
     // The next result; 0: no more.
+#ifdef __mips__
     virtual int NextResult(int *offset, int *size) {}
+#else
+    virtual int NextResult(int *offset, int *size) { return 0; }
+#endif
     virtual ~SearchQuestion() {}
 };
 

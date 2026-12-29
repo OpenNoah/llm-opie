@@ -269,6 +269,9 @@ int GRADE_GetHeadwordByIndex(unsigned int grade, unsigned int index, unsigned in
             break;
         }
     }
+#ifndef __mips__
+    word[size - 1] = 0;
+#endif
     if (i < size || word[i] == 0) {
         strcpy(buf, word);
         if (word)

@@ -504,7 +504,7 @@ int eraser_bas_view::right_word()
     } else if (count > strlen(word)) {
         return 1;
     }
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return 0;       /* newer g++ emits no return at all here; neither 2 nor 4 */
 #endif
 }

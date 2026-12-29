@@ -70,6 +70,9 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     lbl = new QLabel(tr("\xcb\xd9\xb6\xc8:  \xc2\xfd" /* GBK "速度:  慢" */), this);
     lbl->setGeometry(10, y, w * 3, h);
     /* starts at the uninitialised m_iSuDu; setValue below (vendor code) */
+#ifndef __mips__
+    m_iSuDu = 0;
+#endif
     m_slider = new QSlider(0, 10, 1, m_iSuDu, QSlider::Horizontal, this);
     m_slider->setGeometry(lbl->x() + lbl->width(), y, w * 10, h + 4);
     connect(m_slider, SIGNAL(valueChanged(int)), this, SLOT(createSuDu(int)));

@@ -616,6 +616,10 @@ void BaseGameWindow::mousePressEvent(QMouseEvent *e)
                             /* Vendor quirk: the picture is chosen by the gap
                              * under the press x (n), not by the aimed gap;
                              * n = -1 reads before ball_direct. */
+#ifndef __mips__
+                            if (n < 0)
+                                n = 0;
+#endif
                             QPixmap ball((QString(ball_direct[n])));
                             painter->drawPixmap(paint_rect.left(), paint_rect.top(),
                                                 *pixmap_buf);

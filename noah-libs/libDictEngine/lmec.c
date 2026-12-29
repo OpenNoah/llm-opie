@@ -130,7 +130,11 @@ static int LmecDecodeText(const char *data, short endch, char *out, unsigned sho
     int c;
 
     table = s_table1;
+#ifdef __mips__
     while (pos != bits) {
+#else
+    while (pos < bits) {
+#endif
         c = LmecDecode(table, data, &pos);
         if ((short)c == endch) {
             *out = 0;
@@ -145,6 +149,10 @@ static int LmecDecodeText(const char *data, short endch, char *out, unsigned sho
             *out++ = c;
         }
     }
+#ifndef __mips__
+    if (pos >= bits)
+        *out = 0;
+#endif
     return 1;
 }
 
@@ -221,6 +229,10 @@ int Lmec_DictInit(const char *file)
         fread(&s_head.moreType, 1, 2, s_fp);
         fseek(s_fp, s_head.moreOff + 6, SEEK_SET);
         fread(&s_head.moreCount, 1, 2, s_fp);
+#ifndef __mips__
+        if (s_head.moreCount > sizeof(s_head.partOff) / sizeof(s_head.partOff[0]) - 8)
+            s_head.moreCount = sizeof(s_head.partOff) / sizeof(s_head.partOff[0]) - 8;
+#endif
         for (k = 0; k < s_head.moreCount; k++) {
             fseek(s_fp, s_head.moreOff + 8 + k * 4, SEEK_SET);
             fread(&s_head.partOff[8 + k], 1, 4, s_fp);

@@ -111,7 +111,11 @@ int StopMp3()
  * that one was used before, this is a call through a null pointer */
 int PauseMp3Play()
 {
+#ifdef __mips__
     LOAD(stopMp3, pauseMp3, int (*)(), mp3Lib, LIB_MP3, "PauseMp3Play", 0)
+#else
+    LOAD(pauseMp3, pauseMp3, int (*)(), mp3Lib, LIB_MP3, "PauseMp3Play", 0)
+#endif
     return pauseMp3();
 }
 
@@ -155,7 +159,11 @@ int PlayMp3File(const char *file, unsigned int start, unsigned int end, unsigned
  * that one was used before, this is a call through a null pointer */
 int getCurTime()
 {
+#ifdef __mips__
     LOAD(playMp3File, curTime, int (*)(), mp3Lib, LIB_MP3, "getCurTime", 0)
+#else
+    LOAD(curTime, curTime, int (*)(), mp3Lib, LIB_MP3, "getCurTime", 0)
+#endif
     return curTime();
 }
 

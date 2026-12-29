@@ -407,6 +407,9 @@ int NM_WND_EE_Detail::InitConstructData()
 {
     setFixedSize(320, 214);
     d = new DetailPrivate;
+#ifndef __mips__
+    d->canSpeak = FALSE;
+#endif
     d->autoScreen = new AutoScreen;
     d->timer = new QTimer(this);
     connect(d->timer, SIGNAL(timeout()), this, SLOT(autoSound()));
@@ -700,6 +703,9 @@ void NM_WND_EE_Detail::procFontSizeChanged(bool save)
     if (save) {
         CDictSetup setup;
         E_DICTSETUP_FONTSIZE size;      /* not set for another fontSize (vendor) */
+#ifndef __mips__
+        size = FONTSIZE_SMALL;
+#endif
         if (d->fontSize == 12)
             size = FONTSIZE_SMALL;
         else if (d->fontSize == 16)

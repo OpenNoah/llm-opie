@@ -137,8 +137,8 @@ private:
  * functions @0x468860/0x468980 (NK2Dialog base ctor + vtable + a QColor
  * copy from a global GOT entry (0 in the file, bound at load; not NULL) + a
  * stack-dialog ctor/dtor) are UNREACHABLE
- * dead artifacts (no slot, no baked reference, no caller — crash-if-run
- * anyway) — documented, not reconstructed.
+ * dead code (no slot, no baked reference, no caller) — documented, not
+ * reconstructed.
  */
 class vlColorDialog : public NK2Dialog
 {

@@ -842,7 +842,11 @@ int noah_decrypt_secend_edition(NOAH_READ read, void *arg, unsigned int total, u
             NOAH_FAIL
         for (k = 0; k < got; k++)
             p[k] ^= key;
+#ifdef __mips__
         for (; next <= play->dwPlaces; next++)          /* vendor: one too many */
+#else
+        for (; next < play->dwPlaces; next++)
+#endif
             if (play->adwPlace[next] >= cur && play->adwPlace[next] < cur + m)
                 p[play->adwPlace[next] - cur] ^= key;
         if (!setStrToStr_secend_decrypt(p, keys, keyPlaces, cur, 0, got, got, buf, &n, len, play))
@@ -1015,7 +1019,7 @@ int deryptDvdResource(NOAH_READ read, void *arg, unsigned int total, char *key1,
     if (total < 4096)
         return 0;
     if (pos < 4096 && (pos & 7)) {
-        /* vendor: % for /, so this reads the wrong bytes */
+        /* vendor: % for /, so this reads the wrong bytes, and the length below is negative for pos > 64 */
         cur = pos % 8 * 8;
         if (!read(cur, str, 8, &got, arg))
             return 0;
@@ -1025,7 +1029,7 @@ int deryptDvdResource(NOAH_READ read, void *arg, unsigned int total, char *key1,
         *done = got + cur - pos;
         cur = cur + got;
     }
-    /* vendor: cur is not advanced, so this ends only if len is reached at once */
+    /* vendor: neither cur nor *done is advanced for the bytes that are not encrypted, so this does not end */
     while (cur < total && *done < len) {
         if (cur & 0x7ffff)
             m = 0x80000 - (cur & 0x7ffff);

@@ -91,6 +91,9 @@ static void gupin_search( int key, char *spell, char *cands )
     low = 0;
     high = count - 1;
     state = 0;
+#ifndef __mips__
+    mid = 0;
+#endif
     while ( low + 1 != high ) {
         mid = ( low + high ) / 2;
         entry = table + mid * ENTRY_SIZE;

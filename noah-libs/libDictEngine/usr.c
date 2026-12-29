@@ -197,7 +197,7 @@ int Usr_AddWord(const struct UsrWord *word, unsigned short *index)
             memset(names.version, 0, sizeof(names.version));
             zero = 0;
             strcpy(names.name, "Noah");
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
             memcpy(names.type, "USRDIC", 6);
 #else
             memcpy(names.type, "USRDIC", 7);    /* Vendor quirk: the 0 goes behind the struct (phonetics, not set yet) */
@@ -241,9 +241,15 @@ int Usr_AddWord(const struct UsrWord *word, unsigned short *index)
     memset(head, 0, sizeof(head));
     memset(phonetics, 0, sizeof(phonetics));
     memset(text, 0, sizeof(text));
+#ifdef __mips__
     strcpy(head, word->word);
     strcpy(phonetics, word->phonetics);
     strcpy(text, word->text);
+#else
+    strncpy(head, word->word, sizeof(head) - 1);
+    strncpy(phonetics, word->phonetics, sizeof(phonetics) - 1);
+    strncpy(text, word->text, sizeof(text) - 1);
+#endif
     entryLen = wordLen + 5;
     recordLen = wordLen + phoneticsLen + (textLen + 5);
     found = UsrFind(head, &pos);
@@ -714,7 +720,11 @@ static int UsrFind(const char *word, int *index)
 
     *index = -1;
     memset(key, 0, sizeof(key));
+#ifdef __mips__
     strcpy(key, word);
+#else
+    strncpy(key, word, sizeof(key) - 1);
+#endif
     f = fopen(s_usrFile, "rb");
     if (f == 0)
         return USR_NO_FILE;

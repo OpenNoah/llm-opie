@@ -1189,7 +1189,7 @@ void MyQTextView::setCanDoSelection( bool on )
 	clearSelection();
 }
 
-// vendor: not called; the lines to fill in ("____") of a text. Vendor bug: "last" is the old one for a single "_"; no end for 12 and more
+// Only for getMaxLine(), which nothing calls: the lines to fill in ("____") of a text. Vendor bug: "last" is the old one for a single "_"; no end for 12 and more
 int MyQTextView::computeMaxLine( QString text )
 {
     QString str = text;
@@ -1199,6 +1199,9 @@ int MyQTextView::computeMaxLine( QString text )
 	int pos = str.find( "_" );
 	if ( str[pos + 1] == '_' )
 	    pos++;
+#ifndef __mips__
+	uint before = str.length();
+#endif
 	for ( int i = 1; i < 11; i++ ) {
 	    if ( str[pos + i] == '_' ) {
 		last = pos + i;
@@ -1208,6 +1211,10 @@ int MyQTextView::computeMaxLine( QString text )
 	    str = str.right( str.length() - last - 1 );
 	    break;
 	}
+#ifndef __mips__
+	if ( str.length() == before )
+	    break;
+#endif
     }
     return n;
 }

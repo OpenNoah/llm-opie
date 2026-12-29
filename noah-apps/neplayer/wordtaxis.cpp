@@ -195,6 +195,11 @@ bool wordTaxis::setString(QString &s)
     while ((i = m_string.find(' ', i + 1)) != -1)
         m_count++;
     m_count++;
+#ifndef __mips__
+    if (m_count >= WT_WORDS)            /* the loops stop at an empty place */
+        m_count = WT_WORDS - 1;
+    int placed = 0;
+#endif
     QPainter p(this);
     QFontMetrics fm(p.font());
     fm.width(m_string);
@@ -202,6 +207,10 @@ bool wordTaxis::setString(QString &s)
     int from = 1;
     int end;
     while ((end = m_string.find(' ', from))) {
+#ifndef __mips__
+        if (++placed == m_count)        /* the last place takes the rest */
+            end = -1;
+#endif
         word = m_string.mid(start, end == -1 ? m_string.length() - start : end - start);
         /* a free place at random */
         int n;

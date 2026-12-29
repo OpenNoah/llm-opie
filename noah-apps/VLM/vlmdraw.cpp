@@ -917,7 +917,7 @@ void d_line(int x, int y, double a, double b, int color, int kind)
  * has the colour frameColor and the style frame, the lines color and
  * style; dens gives their distance. A line is one of three cases, by the
  * two sides it crosses; the counters run on from one loop to the next.
- * (vendor: the 13th argument, a colour, is unused; the distance is 0 for
+ * (vendor: the 9th argument, a colour, is unused; the distance is 0 for
  * dens -3, and the loops then do not end.) */
 void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color,
              int arrowColor, int, int frame, int style, int arrow, int dens)
@@ -2153,7 +2153,7 @@ void Draw_SH(int)
 
 /* The springs between two objects. A spring is a zigzag of 4n+4 points
  * (n = i20), a pair at right angles to the axis at each of 2n+2 steps,
- * i24+1 to either side. adjust_key 13. (vendor: more than 98 coils
+ * i24+1 to either side. adjust_key 13. (vendor: more than 99 coils
  * overrun the point arrays.) */
 struct VlmPoint {
     int x, y;
@@ -2373,8 +2373,16 @@ void Draw_BA()
                     pen.setWidth(2);
                 }
                 s_painter->setPen(pen);
+#ifdef __mips__
                 for (x = SX(BA[i][0]) + 5.0; x < SX(BA[i][2]) - 10.0; x += 2 * sub_struct[k]->i24) {
+#else
+                for (x = SX(BA[i][0]) + 5.0; x < SX(BA[i][2]) - 10.0; x += 2 * (sub_struct[k]->i24 > 0 ? sub_struct[k]->i24 : 1)) {
+#endif
+#ifdef __mips__
                     for (y = SY(BA[i][3]) + 10.0; y < SY(BA[i][1]) - 10.0; y += 2 * sub_struct[k]->i24) {
+#else
+                    for (y = SY(BA[i][3]) + 10.0; y < SY(BA[i][1]) - 10.0; y += 2 * (sub_struct[k]->i24 > 0 ? sub_struct[k]->i24 : 1)) {
+#endif
                         if (BA[i][4] * BA[i][5] < 0.0) {
                             s_painter->moveTo((int)x, (int)y);
                             s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.7 + 0.5),
@@ -2432,8 +2440,16 @@ void Draw_BA()
                     pen.setWidth(2);
                 }
                 s_painter->setPen(pen);
+#ifdef __mips__
                 for (x = SX(BA[i][0]); x < SX(BA[i][2]); x += 2 * sub_struct[k]->i24) {
+#else
+                for (x = SX(BA[i][0]); x < SX(BA[i][2]); x += 2 * (sub_struct[k]->i24 > 0 ? sub_struct[k]->i24 : 1)) {
+#endif
+#ifdef __mips__
                     for (y = SY(BA[i][3]); y < SY(BA[i][1]); y += 2 * sub_struct[k]->i24) {
+#else
+                    for (y = SY(BA[i][3]); y < SY(BA[i][1]); y += 2 * (sub_struct[k]->i24 > 0 ? sub_struct[k]->i24 : 1)) {
+#endif
                         if (sqrt(vlpow(x - (CENTRX + SX(BA[i][0]) + BA[i][2] / ENLARGE) / 2.0, 2)
                                  + vlpow(y - (CENTRY + SY(BA[i][1]) - BA[i][3] / ENLARGE) / 2.0, 2))
                             < (BA[i][2] - BA[i][0]) / 2.0 / ENLARGE - 5.0) {
@@ -2680,8 +2696,8 @@ void Draw_M()
 }
 
 /* The resisting media (ZZ: the box [0],[1] to [2],[3]), optionally
- * sprinkled with dots at random places. adjust_key 7. (vendor: a box
- * without width, or 1 pixel high, divides by zero there.) */
+ * sprinkled with dots at random places. adjust_key 7. (vendor: with
+ * dots, a box less than 1 pixel wide or from 1 to 2 high divides by zero.) */
 void Draw_Z()
 {
     s_painter->begin(s_staticPixmap);
@@ -2717,8 +2733,15 @@ void Draw_Z()
                           / 1000.0 / 20.0 * sub_struct[k]->i24 * 2.0);
             srand(time(0));
             for (int j = 0; j < n; j++) {
+#ifdef __mips__
                 int rx = rand() % abs((int)(ZZ[i][0] / ENLARGE - ZZ[i][2] / ENLARGE));
                 int ry = rand() % (abs((int)(ZZ[i][1] / ENLARGE - ZZ[i][3] / ENLARGE)) - 1);
+#else
+                int rx = abs((int)(ZZ[i][0] / ENLARGE - ZZ[i][2] / ENLARGE));
+                int ry = abs((int)(ZZ[i][1] / ENLARGE - ZZ[i][3] / ENLARGE)) - 1;
+                rx = rand() % (rx > 0 ? rx : 1);
+                ry = rand() % (ry > 0 ? ry : 1);
+#endif
                 s_painter->Rectangle((int)(SX(ZZ[i][0]) + rx), (int)(SY(ZZ[i][3]) + ry),
                                      (int)(SX(ZZ[i][0]) + rx + 1.0 + rand() % 2),
                                      (int)(SY(ZZ[i][3]) + ry + 1.0 + rand() % 2));

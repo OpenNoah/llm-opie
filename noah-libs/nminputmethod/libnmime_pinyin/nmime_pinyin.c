@@ -283,8 +283,7 @@ void NMIME_UpdateLianXiangLib( int index )
 
 #endif
 
-/* Binary search of the character `ch` in lianXiang.mb (nmime_search's shape). `mid` is not set
- * when the table has two entries or fewer.
+/* Binary search of the character `ch` in lianXiang.mb (nmime_search's shape).
  * Residual: the test of `state` for 2 and 3 at the end (the vendor compares with 0 and 4, here
  * it becomes state - 1 < 3); a switch gives the vendor's test but another place for its block.
  */
@@ -311,6 +310,9 @@ void NMIME_LianXiangImeApp( unsigned short ch, char *key, char *cands )
     s_input[1] = ch >> 8;
     high = count - 1;
     low = 0;
+#if !defined(NMIME_OLD_ENGINE) || !defined(__mips__)
+    mid = 0;                    /* the old engine leaves it unset */
+#endif
     while ( low + 1 != high ) {
         mid = ( low + high ) / 2;
         READ_LX_INDEX( mid );
@@ -364,7 +366,11 @@ void NMIME_LianXiangImeApp( unsigned short ch, char *key, char *cands )
             int pos = 0x43 + mid * 5;
             memcpy( s_entry, s_lxData + pos, 2 );
             memcpy( off, s_lxData + pos + 2, 3 );
+#ifdef __mips__
             s_off = off[0] + ( off[1] << 8 ) + ( off[1] << 16 );
+#else
+            s_off = off[0] + ( off[1] << 8 ) + ( off[2] << 16 );
+#endif
         }
         r = nmime_compare();
         switch ( r ) {

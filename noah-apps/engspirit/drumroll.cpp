@@ -114,6 +114,10 @@ int QDrumRoll::ClickDrum(QChar &c)
 bool QDrumRoll::IsEnd()
 {
     /* Vendor quirk: no check for an empty strip. */
+#ifndef __mips__
+    if (rolls.size() == 0)
+        return true;
+#endif
     if (rolls[rolls.size() - 1].time - cur_time < -669)
         return true;
     return false;

@@ -36,6 +36,10 @@ unsigned char *GetFrameBuffer(char unused)
         printf("Error reading fixed information.\n");
         exit(2);
     }
+#ifndef __mips__
+    if (vinfo.xres * vinfo.yres * 3 > sizeof(image_buffer))
+        exit(2);
+#endif
     screensize = vinfo.xres * vinfo.yres * vinfo.bits_per_pixel / 8;
     printf("------------------filesize: %d \n", screensize);
     fb_width = vinfo.xres;

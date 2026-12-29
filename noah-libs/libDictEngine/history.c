@@ -67,8 +67,16 @@ int HR_Init(const char *path);
    HR_UnInit closes the closed FILE once more (glibc aborts: double free). */
 int HRDeleteAll(const char *path)
 {
+#ifdef __mips__
     fclose(s_hrFile);
     remove(path);
+#else
+    if (s_hrFile)
+        fclose(s_hrFile);
+    s_hrFile = 0;
+    s_hrOpen = 0;
+    remove(path);
+#endif
     return HR_Init(path);
 }
 
@@ -434,6 +442,7 @@ int HRGetWordList(unsigned short index, unsigned short num, struct HRWord *buf, 
     n = fread(list, sizeof(*list), 1, s_hrFile);
     if (n != 1)
         printf("file operation(r/w) returns %d, while %d expected\n", n, 1);
+#ifdef __mips__
     cur = list->first;
     while (list->slots[cur].next != HR_NONE)
         cur = list->slots[cur].next;
@@ -443,6 +452,17 @@ int HRGetWordList(unsigned short index, unsigned short num, struct HRWord *buf, 
     }
     count = 0;
     while (cur != HR_NONE && count != num) {
+#else
+    cur = list->first;
+    for (n = 0; n < HR_SLOTS && cur < HR_SLOTS && list->slots[cur].next != HR_NONE; n++)
+        cur = list->slots[cur].next;
+    while (index != 0 && cur < HR_SLOTS) {
+        cur = list->slots[cur].prev;
+        index--;
+    }
+    count = 0;
+    while (cur < HR_SLOTS && count != num) {
+#endif
         memset(w, 0, sizeof(*w));
         if (fseek(s_hrFile, list->slots[cur].pos, SEEK_SET) != 0) {
             perror("HRGetWordList");

@@ -27,6 +27,9 @@ struct InputMethod
     QWidget *widget;
     QString libName;
     bool newIM;                         // never set by the vendor's code
+#ifndef __mips__
+    InputMethod() : newIM( FALSE ) {}
+#endif
     union {
 	InputMethodInterface *interface;
 	ExtInputMethodInterface *extInterface;

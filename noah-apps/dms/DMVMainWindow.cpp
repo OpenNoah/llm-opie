@@ -130,7 +130,11 @@ void DMVMainWindow::NK2_NEPlayer(const char *fileName)
     } else {
         char cmd[500];
         memset(cmd, 0, 500);
+#ifdef __mips__
         sprintf(cmd, "neplayer######%s", fileName);     // vendor: no length check
+#else
+        sprintf(cmd, "neplayer######%.480s", fileName);
+#endif
         Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode(cmd));
     }
 }

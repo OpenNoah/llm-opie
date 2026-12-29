@@ -479,9 +479,13 @@ void ListenWidget::mouseReleaseEvent( QMouseEvent *e )
             } else {
                 // RE: vendor bug: no 0 behind the text
                 char text[1000];
+#ifdef __mips__
                 int n = strlen( lyric->cur->text );
                 memcpy( text, lyric->cur->text, n );
                 memcpy( text + n, lyric->cur->chinese, strlen( lyric->cur->chinese ) );
+#else
+                snprintf( text, sizeof( text ), "%s%s", lyric->cur->text, lyric->cur->chinese );
+#endif
                 get_words_from_screen( text, m_tVntPlay.memDC, &r, m_tVntPlay.rowH, x, y, word, 100 );
             }
             break;

@@ -505,6 +505,9 @@ int write_hls()
     int i, j;
     int n1, n2;     /* the vendor leaves these uninitialised, too: a wire end
                        without a branch terminal keeps the previous value */
+#ifndef __mips__
+    n1 = n2 = 0;
+#endif
     J = 0;
     I = 0;
     for (i = 0; i < 500; i++) {

@@ -220,7 +220,11 @@ void vlcEquationEdit::deleted()
         return;
     int row = m_table->currentRow();
     int no = m_table->text(row, 1).toInt();
+#ifdef __mips__
     if (!m_table->deleteRow(i))      /* i is not set yet (the vendor's bug); setTableData below fills the table again */
+#else
+    if (!m_table->deleteRow(row))
+#endif
         return;
     if (all_fcs[no]) {
         delete all_fcs[no];

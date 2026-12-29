@@ -342,6 +342,10 @@ void NMFileView::run()
 {
     // Vendor 0x423670: no null check -- launch() on a null item if nothing is
     // current (vendor quirk, reproduced).
+#ifndef __mips__
+    if ( !currentItem() )
+        return;
+#endif
     ( (NMFileItem *) currentItem() )->launch();
 }
 
@@ -1676,6 +1680,10 @@ void NMFileView::addToDocuments()
     // we had -- and the QRegExp is a temporary of its own statement.
     NMFileItem * item = (NMFileItem *) currentItem();
     DocLnk lnk;
+#ifndef __mips__
+    if ( !item )
+        return;
+#endif
     QString name = item->text( 0 );
     name.replace( QRegExp( "\\..*", TRUE, FALSE ), QString( "" ) );
     lnk.setName( name );
@@ -1739,6 +1747,12 @@ void NMFileView::generateDir( const QString & dir )
     const QFileInfoList * list = d.entryInfoList();
     // vendor 0x4170cc: the iterator is built right here, with NO null check
     // on the list (vendor quirk, reproduced; ours tested list != 0).
+#ifndef __mips__
+    if ( !list ) {
+        clear();
+        return;
+    }
+#endif
     QFileInfoListIterator it( *list );
 
     // RE vendor 0x4170ec: clear() via vtable slot 139, after the listing was

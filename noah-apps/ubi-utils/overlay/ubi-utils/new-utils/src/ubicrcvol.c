@@ -76,7 +76,11 @@ static int parse_opt(int argc, char * const argv[])
 		int key;
 
 		/* Vendor bug: no ':' behind the s, so -s has no optarg and ends in a null pointer; --size=<bytes> works */
+#ifdef __mips__
 		key = getopt_long(argc, argv, "n:sh?Vd:", long_options, NULL);
+#else
+		key = getopt_long(argc, argv, "n:s:h?Vd:", long_options, NULL);
+#endif
 		if (key == -1)
 			break;
 

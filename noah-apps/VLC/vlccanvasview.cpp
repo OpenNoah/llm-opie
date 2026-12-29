@@ -1051,8 +1051,13 @@ void VLCCanvasView::set_rq_bitmap()
             *myrq_bitmap[i] = myrq_bitmap_white[i]->copy();
             break;
         case 108:
+#ifdef __mips__
             if (myrq[i]->w12 == 100) {
                 myrq_bitmap_white[i]->load(bitmap_path + "uxg.bmp");
+#else
+            if (myrq[i]->w12 == 100 || myrq[i]->w12 == 50) {
+                myrq_bitmap_white[i]->load(bitmap_path + "uxg.bmp");
+#endif
                 myrq_bitmap_black[i]->load(bitmap_path + "_uxg.bmp");
             }
             *myrq_bitmap[i] = myrq_bitmap_white[i]->copy();

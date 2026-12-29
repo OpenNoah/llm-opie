@@ -100,6 +100,9 @@ static int getWifiStatus()
                          .stripWhiteSpace().toInt();
         }
     }
+#ifndef __mips__
+    if ( f )
+#endif
     pclose( f );   // vendor bug: NULL on the failure path — reproduced
     return result;
 }
@@ -137,6 +140,11 @@ Launcher::Launcher()
     // m_taskDict initialized in the init list: QDict(17) -> base
     // QGDict(17, StringKey, caseSensitive=TRUE, copyKeys=FALSE) — the
     // vendor ctor's C2 call args are exactly (17, 0, 1, 0) (np1501 add45).
+#ifndef __mips__
+    m_batteryMeter = 0;
+    m_runningAppBar = 0;
+    m_wifiTimer = 0;
+#endif
     Config cfg( "Launcher" );
     cfg.setGroup( "DocTab" );
     m_docTabEnabled = cfg.readBoolEntry( "Enable", true );
@@ -254,6 +262,9 @@ bool Launcher::eventFilter( QObject *, QEvent *ev )
     if ( ev->type() == QEvent::WindowActivate ) {
         // vendor 0x443d24: NO null check on activeWindow() (reproduced,
         // 2026-12-18 -- a null active window would crash here).
+#ifndef __mips__
+        if ( qApp->activeWindow() )
+#endif
         if ( !qApp->activeWindow()->inherits( "QDialog" ) )
             QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
         QCopEnvelope( "QPE/IME", "hideInputMethod()" );
@@ -326,6 +337,10 @@ void Launcher::createIMEGUI()
             return;
         }
     }
+#ifndef __mips__
+    else if ( !( entry = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" ) ) )
+        return;
+#endif
     entry( this );
 }
 
@@ -496,6 +511,10 @@ NMDesktopBase *Launcher::newDesktop( QWidget *parent )
             return 0;
         }
     }
+#ifndef __mips__
+    else if ( !( entry = (NMDesktopBase * (*)(QWidget*)) dlsym( g_desktopLib, "createNMDesktop" ) ) )
+        return 0;
+#endif
     return entry( parent );
 }
 
@@ -571,7 +590,9 @@ void Launcher::resetWifiStatus()
     FILE *f = popen( "/sbin/noah_net_power_manager.sh noah_net_valid", "r" );
     if ( !f ) {
         qDebug( "Could not execute :%s\n", "/sbin/noah_net_power_manager.sh noah_net_valid" );
+#ifdef __mips__
         pclose( f );    // vendor bug: NULL — reproduced
+#endif
     } else {
         char buf[128];
         while ( fgets( buf, sizeof(buf), f ) ) {

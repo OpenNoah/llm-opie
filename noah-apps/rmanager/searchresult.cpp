@@ -881,6 +881,10 @@ void NMResultView::viewAsText()
 {
     // Vendor 0x42f7fc: no null check on currentItem() (vendor quirk, reproduced).
     NMResultItem * ri = (NMResultItem *) currentItem();
+#ifndef __mips__
+    if ( !ri )
+        return;
+#endif
     QCopEnvelope env( QCString( "QPE/Application/textedit" ), QCString( "setDocument(QString)" ) );
     env << ri->getFilePath();
 }
@@ -910,6 +914,10 @@ void NMResultView::addToDocuments()
     // we had -- and the QRegExp is a temporary of its own statement.
     NMResultItem * item = (NMResultItem *) currentItem();
     DocLnk lnk;
+#ifndef __mips__
+    if ( !item )
+        return;
+#endif
     QString name = item->text( 0 );
     name.replace( QRegExp( "\\..*", TRUE, FALSE ), QString( "" ) );
     lnk.setName( name );

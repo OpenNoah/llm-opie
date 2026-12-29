@@ -589,6 +589,10 @@ void WordQueue::record()
 
 int WordQueue::getGold(int i)
 {
+#ifndef __mips__
+    if (i < 0 || i >= word_num || get_nsrhandle()->GetActiveLsrInfo() == NULL)
+        return 0;
+#endif
     NsrFile *nsr = get_nsrhandle();
     LsrFile *lsr = nsr->GetActiveLsrInfo();
     IdTimeInfo *info = lsr->getIdInfo(words[i].id);
@@ -597,6 +601,10 @@ int WordQueue::getGold(int i)
 
 int WordQueue::getExp(int i)
 {
+#ifndef __mips__
+    if (i < 0 || i >= word_num || get_nsrhandle()->GetActiveLsrInfo() == NULL)
+        return 0;
+#endif
     NsrFile *nsr = get_nsrhandle();
     LsrFile *lsr = nsr->GetActiveLsrInfo();
     IdTimeInfo *info = lsr->getIdInfo(words[i].id);

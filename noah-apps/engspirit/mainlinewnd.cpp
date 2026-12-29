@@ -100,7 +100,11 @@ void MainLineWindow::main_word_show(list<char *> *letters)
 {
     list<char *>::iterator it;
     int i = 0;
+#ifdef __mips__
     char buf[25] = "";
+#else
+    char buf[26] = "";
+#endif
     char *str = buf;
     for (it = letters->begin(); it != letters->end(); it++) {
         if (i >= 25)

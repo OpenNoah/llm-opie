@@ -184,6 +184,10 @@ bool CClassListWnd::event(QEvent *e)
                 m_first -= PAGE_FOLDERS;
             else
                 m_first = m_nameNum - PAGE_FOLDERS;
+#ifndef __mips__
+            if (m_nameNum < PAGE_FOLDERS)
+                m_first = 0;
+#endif
             m_pScroll->setValue(m_first);
             break;
         case Key_PageUp:

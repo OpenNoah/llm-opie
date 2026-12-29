@@ -339,6 +339,9 @@ static void setFontSize(QPainter *dc, unsigned char size)
 {
     QFont font = NM_GetCurFont(dc);
     int aSize[] = { 12, 16, 24, 32, 6, 8, 20, 12 };
+#ifndef __mips__
+    size &= 7;
+#endif
     NM_SetFontSize(&font, aSize[size]);
     NM_SelectFont(dc, &font);
 }
@@ -850,6 +853,10 @@ NM_LONG NM_DrawCustomChar(QPainter *dc, NM_LONG x, NM_LONG y, NM_LONG ch, NM_LON
     unsigned char dots = 0, mask = 0;
     QRgb color = 0;
     type -= 6;
+#ifndef __mips__
+    if (type < 0 || type >= 3)
+        return NM_FAIL;
+#endif
     ch -= RULE[type].nFirst;
     if (type < 0 || type >= 3)
         return NM_FAIL;
@@ -1294,6 +1301,10 @@ NM_LONG NM_RichText_Typeset(QPainter *dc, NM_LONG width, const unsigned char *te
             }
             if (p->textH + ch + spacing > p->picH)
                 break;
+#ifndef __mips__
+            if (p->sub[0] >= 15)        /* vendor: not checked */
+                break;
+#endif
             p->sub[0] = p->sub[0] + 1;
             *(p->sub + p->sub[0]) = ((unsigned char)n << 8) | (ch + spacing);
             p->textH = p->textH + (ch + spacing);

@@ -58,6 +58,10 @@ void KSAttributeWnd::ShowSentenceData()
 {
     QString text;
     char word[128];
+#ifndef __mips__
+    memset(word, 0, sizeof(word));
+    qstrncpy(word, g_KS_ptGlobalVar->word.ascii(), sizeof(word));
+#endif
     int opt = GetSortHeadWordOption();
     if (KSFindSelected(DICT_LMDD)) {
         memset(word, 0, sizeof(word));
@@ -137,7 +141,11 @@ QString KSAttributeWnd::GetExampleDataFrmNewNEC(unsigned int, unsigned int addr)
 {
     QString result;
     int count = NEC_GetExampleCount(addr);
+#ifdef __mips__
     char *buf = (char *)malloc(count * NEC_EXAMPLE_SIZE);
+#else
+    char *buf = (char *)calloc(count + 1, NEC_EXAMPLE_SIZE + 4);
+#endif
     memset(buf, 0, count * NEC_EXAMPLE_SIZE);
     QString text;
     for (int i = 0; i < count; i++) {
@@ -146,11 +154,20 @@ QString KSAttributeWnd::GetExampleDataFrmNewNEC(unsigned int, unsigned int addr)
         text += QString(buf) + "<br>";
     }
     memset(buf, 0, count * NEC_EXAMPLE_SIZE);
+#ifdef __mips__
     strcpy(buf, text.latin1());
     NECEntryParser parser(QString::null, 16);
     result += parser.NecParseAttribute(buf);
     free(buf);
     return result;
+#else
+    if (text.length() != 0)
+        strcpy(buf, text.latin1());
+    NECEntryParser parser(QString::null, 16);
+    result += parser.NecParseAttribute(buf);
+    free(buf);
+    return result;
+#endif
 }
 
 void KSAttributeWnd::ShowSameData(unsigned int index)

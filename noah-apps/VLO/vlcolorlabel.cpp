@@ -88,32 +88,9 @@ QColor vlColorLabel::getColor()
 
 void vlColorLabel::paintEvent(QPaintEvent* e)
 {
-    /* @0x4664b8 (308 B): the vendor: §9c call (this, event) via the
-     * permanently-zero slot 0x6448A4 (intent: the base QWidget::paintEvent
-     * extend-call — the only (this, QPaintEvent*) candidate — NOT
-     * reproduced, it would jump to 0) → QPainter p(sp+32) →
-     * p.begin((QPaintDevice*)(this+36)) [the implicit QPaintDevice*
-     * conversion — the QPD sub-object ✓] → §9c: setPen's colour =
-     * *[0x646F10] (a permanently-zero DATA import — a QColor* from
-     * somewhere unresolvable; the machine double-derefs → NULL deref if
-     * run) → the rect math: w = [this+84]-[this+76]+1, h = [this+88]-
-     * [this+80]+1 = **crect's** x2-x1+1 / y2-y1+1 (the inlined rect()
-     * accessor — crect@76 ✓) → drawRect(0, 0, w, h) → p.end() + ~QPainter.
-     *
-     * Reconstruction: the setPen colour semantically = the label's colour
-     * → m_color (the class's own member — kept in sync by the ctor +
-     * drawNewColor; setBackgroundColor(m_color) in drawNewColor makes
-     * bg_col == m_color anyway. — SUPERSEDED (round 8eQ): the §9c setPen
-     * target RESOLVED = **Qt::black** (slot 0x646F10 → dynsym[2480] =
-     * Qt::black — a 4-B OBJECT: the `QT_STATIC_CONST QColor& black`
-     * static member of class Qt (qnamespace.h:54) — reference storage =
-     * the QColor* — the machine's double deref [slot] → &black → the
-     * stored pointer → setPen(QColor const&) ✓ — the SAME pattern as
-     * qApp). The border is drawn in BLACK, not m_color — reproduced
-     * literally. The §9c base-call RESOLVED = **QFrame::paintEvent**
-     * (slot 0x6448A4 → dynsym[21] — the qualified protected call from
-     * the derived class COMPILES — the machine's FIRST action: (this,
-     * event) pass-through @0x4664d8). */
+    /* @0x4664b8 (308 B). The two .got entries (0x6448A4, 0x646F10) are 0 in
+     * the file and bound by ld.so: QFrame::paintEvent and Qt::black. The
+     * rect is crect, so drawRect(0, 0, width(), height()). */
     QFrame::paintEvent(e);    /* §9c-resolved — the base extend-call FIRST */
     QPainter p;
     p.begin(this);
@@ -145,11 +122,8 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
      *   grid's selected → drawNewColor updates the swatch + re-emits
      *   retrnColor) → the dlg dtor on scope exit (the vendor: the normal
      *   path @0x467170 + the exception path).
-     * §9c: the vendor's trailing permanently-zero GOT-slot call (0x64651C
-     * — THE SAME slot as vlColorDialog::mouseReleaseEvent's — the
-     * family's shared broken import; the intent = the base
-     * QLabel/QWidget::mouseReleaseEvent pass-down) — NOT reproduced (it
-     * would jump to 0); documented (§38ds precedent). */
+     * The last call goes through 0x64651C, a .got entry bound by ld.so
+     * (see below). */
     vlColorDialog dlg(backgroundColor(), this, 0);   /* one copy, into the by-value parameter */
     connect(&dlg, SIGNAL(selected (const QColor &)), this, SLOT(drawNewColor(const QColor &)));
     dlg.exec();

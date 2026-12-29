@@ -255,6 +255,10 @@ MyCaptureWord::MyCaptureWord(const QString &word, const QRect &rect, const QPoin
     : NMQDialog(parent, name, modal, f), m_word(word), m_rect(rect), m_pos(pos), m_info(0)
 {
     m_info = new MyCaptureWordInfo;
+#ifndef __mips__
+    m_info->index = 0;
+    m_info->dict = 0;
+#endif
     m_info->english = TRUE;
     m_word.truncate(32);
     setCaption(tr("\xc6\xc1\xc4\xbb\xc8\xa1\xb4\xca"));   /* 屏幕取词 (screen word capture) */

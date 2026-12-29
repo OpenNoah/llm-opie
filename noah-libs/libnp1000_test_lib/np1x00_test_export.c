@@ -161,7 +161,9 @@ static int check_yaffs2_partition(upgrade_para_t *para, int oobflag, unsigned lo
     unsigned long sum = 0;
     char cmd[1024];
 
+#ifdef __mips__
     system(cmd);                /* Vendor bug: runs what lies on the stack; memset() was meant to come first */
+#endif
     memset(cmd, 0, 1024);
     sprintf(cmd, "/usr/sbin/ubicrcvol %s", para->dev);
     system(cmd);
@@ -227,7 +229,12 @@ int readVoltageStatus(void)
     char s[30];
 
     if (f) {
+#ifdef __mips__
         fscanf(f, "%s", s);     /* Vendor bug: no limit; s is not set if the file is empty */
+#else
+        s[0] = 0;
+        fscanf(f, "%29s", s);
+#endif
         fclose(f);
         if (strstr(s, "INSERT"))
             r = 1;
@@ -280,7 +287,12 @@ int readSdcState(void)
     char s[30];
 
     if (f) {
+#ifdef __mips__
         fscanf(f, "%s", s);     /* Vendor bug: as in readVoltageStatus() */
+#else
+        s[0] = 0;
+        fscanf(f, "%29s", s);
+#endif
         fclose(f);
         if (strstr(s, "INSERT"))
             r = 1;
@@ -295,8 +307,13 @@ static int getImageLengthFromConfile(FILE *f, char *devicename, unsigned long *l
 {
     static char line[LINE_SIZE];
     char temp[LINE_SIZE];
+#ifdef __mips__
     char s1[10];
     char s2[10];
+#else
+    char s1[LINE_SIZE] = "";
+    char s2[LINE_SIZE] = "";
+#endif
     char *p, *q;
 
     if (devicename == NULL)
@@ -426,4 +443,8 @@ int getNandFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum)
 int getNorFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum)
 {
     /* Vendor bug: does nothing, and returns no value */
+#ifndef __mips__
+    *oldsum = *nowsum = 0;
+    return -1;
+#endif
 }

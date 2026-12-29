@@ -28,7 +28,11 @@ class CRubric : public CRubricIndex
 {
 public:
     // RE: vendor: cueType, parseType, detailType and answerType stay unset
+#ifdef __mips__
     CRubric() {}
+#else
+    CRubric() : cueType(0), parseType(0), detailType(0), answerType(0) {}
+#endif
     ~CRubric() {}
 
     QString id;                 // 12

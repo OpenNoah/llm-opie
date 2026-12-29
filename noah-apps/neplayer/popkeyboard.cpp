@@ -366,7 +366,11 @@ void popKeyboard::setKeyboard(KEY_TYPE type)
 
     /* vendor: another type reads past the end of pic */
     m_type = type < 4 ? type : KEY_NORMAL;
+#ifdef __mips__
     m_pixmap.load(picPath + pic[type]);
+#else
+    m_pixmap.load(picPath + pic[m_type]);
+#endif
     setBackgroundPixmap(m_pixmap);
     if (m_type == KEY_VIDEO) {
         if (!isHidden()) {

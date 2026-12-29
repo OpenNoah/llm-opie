@@ -4,6 +4,13 @@
 #include <ctype.h>
 #include "exam.h"
 
+/* Off MIPS the tables have a row for each byte of the text. */
+#ifdef __mips__
+#define TABLE_SIZE(text) 300
+#else
+#define TABLE_SIZE(text) ((strlen((char *)(text)) + 1) * sizeof(NM_LONG))
+#endif
+
 /* A text at (x, y), from the row topic on; what is before the first choice, "[A]", in red, the
  * rest in blue. Vendor bug: the three tables have 300 bytes, 75 rows, and a longer text writes
  * behind them. */
@@ -37,21 +44,21 @@ NM_LONG EX_ExamTextOut(QPainter *dc, NM_LONG x, NM_LONG y, NM_LONG w, NM_LONG h,
     pageRows = h / rowH;
     if (topic < 0)
         return 1;
-    starts = (NM_LONG *)NM_Malloc(300);
+    starts = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
     if (!starts) {
         ret = 1;
     } else {
-        memset(starts, 0, 300);
-        lens = (NM_LONG *)NM_Malloc(300);
+        memset(starts, 0, TABLE_SIZE(text));
+        lens = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
         if (!lens) {
             ret = 1;
         } else {
-            memset(lens, 0, 300);
-            customs = (NM_LONG *)NM_Malloc(300);
+            memset(lens, 0, TABLE_SIZE(text));
+            customs = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
             if (!customs) {
                 ret = 1;
             } else {
-                memset(customs, 0, 300);
+                memset(customs, 0, TABLE_SIZE(text));
                 len = strlen((char *)text);
                 pos = 0;
                 while (pos < len) {
@@ -120,21 +127,21 @@ NM_LONG EX_ExamTextOutEx(QPainter *dc, NM_LONG x, NM_LONG y, NM_LONG w, NM_LONG 
     pageRows = h / rowH;
     if (topic < 0)
         return 1;
-    starts = (NM_LONG *)NM_Malloc(300);
+    starts = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
     if (!starts) {
         ret = 1;
     } else {
-        memset(starts, 0, 300);
-        lens = (NM_LONG *)NM_Malloc(300);
+        memset(starts, 0, TABLE_SIZE(text));
+        lens = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
         if (!lens) {
             ret = 1;
         } else {
-            memset(lens, 0, 300);
-            customs = (NM_LONG *)NM_Malloc(300);
+            memset(lens, 0, TABLE_SIZE(text));
+            customs = (NM_LONG *)NM_Malloc(TABLE_SIZE(text));
             if (!customs) {
                 ret = 1;
             } else {
-                memset(customs, 0, 300);
+                memset(customs, 0, TABLE_SIZE(text));
                 len = strlen((char *)text);
                 pos = 0;
                 while (pos < len) {

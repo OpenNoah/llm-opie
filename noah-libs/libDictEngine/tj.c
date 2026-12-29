@@ -288,6 +288,10 @@ int TJ_GetPicData(unsigned char classId, unsigned char id, char *buf, int *len)
 
     if (!s_tjInited || classId > s_tj->classNum || len == 0 || buf == 0)
         return 0;
+#ifndef __mips__
+    if (classId == 0)
+        return 0;
+#endif
     g = s_tj->groups + *(int *)(s_tj->classes + (classId - 1) * TJ_CLASS_SIZE + 0x0f);
     if (id > *(unsigned char *)g || id == 0)
         return 0;

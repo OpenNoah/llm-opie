@@ -226,7 +226,9 @@ int fn(const char *path, const struct stat *, int flag)
         return 0;
     FILE *f = fopen(path, "rb");
     if (f == 0) {
+#ifdef __mips__
         fclose(f);                      /* Vendor bug: crashes */
+#endif
         return 0;
     }
     fseek(f, 0, SEEK_SET);

@@ -376,6 +376,10 @@ QString HRMainWindow::getWordFromDicts(unsigned short row) const
     memcpy(&word, m_words + row, size);
     Meta_GetHeadwordByIndex(word.dict, 0, word.index, sizeof(buf), buf);
     parser = ParseFactory::Produce((E_NM_DICTNAME)word.dict);
+#ifndef __mips__
+    if (!parser)
+        return s;
+#endif
     s = parser->ParseHeadword(buf);
     return s;
 }
@@ -407,6 +411,12 @@ void HRMainWindow::getContentFromDicts(unsigned short row)
         memcpy(word, m_words + row, size);
         entry = Meta_GetEntryByIndex(word->dict, 0, word->index);
         parser = ParseFactory::Produce((E_NM_DICTNAME)word->dict);
+#ifndef __mips__
+        if (!parser || !entry) {
+            free(word);
+            return;
+        }
+#endif
         m_view->setText(parser->Parse((unsigned char *)entry));
         Meta_FreeEntry(word->dict, entry);
         free(word);

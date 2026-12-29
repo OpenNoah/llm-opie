@@ -40,7 +40,13 @@
 
 /* The instructions with a text at the end, from byte old of the old form and byte new_ of
  * the new one. vendor: strlen() comes before the check of para */
+#ifdef __mips__
+#define NOR_CHECK_PARA
+#else
+#define NOR_CHECK_PARA if (!para) return NOR_FAIL;
+#endif
 #define NOR_TEXT_BUFFER(old, new_) \
+    NOR_CHECK_PARA \
     buf = (unsigned char *)NM_Malloc(strlen((char *)para + (old)) + (new_) + 2); \
     memset(buf, 0, strlen((char *)para + (old)) + (new_) + 2); \
     if (!para) \

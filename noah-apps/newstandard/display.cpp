@@ -405,7 +405,11 @@ void NKBDisplay::procBottomBarClick(int id)
     /* Not initialized (vendor): an entry without the attribute would read and
        delete[] a stray pointer below. The buttons of missing attributes are
        disabled. */
+#ifdef __mips__
     tagNkbAttr *list;
+#else
+    tagNkbAttr *list = 0;
+#endif
     if (id == 5) {
         SpeakwordStop();
         TTS_PlayStop();

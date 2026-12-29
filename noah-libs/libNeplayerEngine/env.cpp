@@ -99,8 +99,18 @@ NM_LONG NM_FindCmdAddr(unsigned short wCmd, NM_DWORD *addr)
     dwAddr = g_tNeplayerEngine.ptEngine->dwCmdAddr;
     do {
         dwAddr += wLen;
+#ifndef __mips__
+        if (dwAddr + 4 > g_tNeplayerEngine.ptEngine->dwInstLen) {
+            dwCmd = 0xffffffff;
+            break;
+        }
+#endif
         dwCmd = NM_GETWORD(g_tNeplayerEngine.ptEngine->pInstBuf + dwAddr);
         wLen = NM_GETWORD(g_tNeplayerEngine.ptEngine->pInstBuf + dwAddr + 2);
+#ifndef __mips__
+        if (!wLen)
+            break;
+#endif
     } while (dwCmd != wCmd && dwAddr < g_tNeplayerEngine.ptEngine->dwInstLen);
     if (dwCmd == wCmd) {
         *addr = dwAddr;

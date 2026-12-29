@@ -68,8 +68,13 @@ int noah_net_scan_site(int device, net_site *sites)
     if (f) {
         while (fgets(line, sizeof(line), f)) {
             /* Vendor bug: the texts are not limited to their fields */
+#ifdef __mips__
             sscanf(line, "%d %d %d %s %s %s %s %s", &sites[i].quality, &sites[i].channel, &number, sites[i].essid,
                    sites[i].mac, sites[i].enc, sites[i].auth, sites[i].type);
+#else
+            sscanf(line, "%d %d %d %49s %30s %79s %24s %9s", &sites[i].quality, &sites[i].channel, &number, sites[i].essid,
+                   sites[i].mac, sites[i].enc, sites[i].auth, sites[i].type);
+#endif
             i++;
             if (i >= 50)
                 break;

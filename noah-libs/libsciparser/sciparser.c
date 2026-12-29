@@ -83,6 +83,9 @@ CalcItem pop_front(CalcStack *s)
         it = n->d;
         if (n == s->tail) {
             s->head->next = NULL;
+#ifndef __mips__
+            s->tail = s->head;
+#endif
         } else {
             s->head->next = n->next;
             s->head->next->prev = s->head;
@@ -1153,6 +1156,10 @@ double CalcStr2Double(const char *s)
                 v = v + d;
             } else if (state == 4) {
                 ex = ex * 10 + (c - 48u);
+#ifndef __mips__
+                if (ex > 65535)         /* the counter below has 16 bits */
+                    ex = 65535;
+#endif
             } else if (state == 1) {
                 v = v * 10.0 + (c - '0');
             }
@@ -1248,6 +1255,12 @@ int strtoop(unsigned char *s, unsigned char **consumed)
     }
     for (i = 0; s[i]; ) {
         i++;
+#ifndef __mips__
+        if (i > 99) {           /* no name is so long; vendor: writes past the end */
+            (*consumed)++;
+            continue;
+        }
+#endif
         strncpy(buf, s, i);
         (*consumed)++;
         if (!strcmp(buf, "-")) return 4;

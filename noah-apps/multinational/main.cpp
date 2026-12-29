@@ -46,6 +46,10 @@ static void ShowFile(char *file)
     memset(magic, 0, sizeof(magic));
     memset(name, 0, sizeof(name));
     FILE *fp = fopen(file, "rb");
+#ifndef __mips__
+    if (!fp)
+        return;
+#endif
     fseek(fp, 0, SEEK_SET);
     fread(magic, 4, 1, fp);
     if (strcmp(magic, "dict") == 0) {

@@ -43,6 +43,10 @@ void NsrFile::increaseDayRecord(int a, int b, int c)
 
 int NsrFile::cal_best_score(int right, int total)
 {
+#ifndef __mips__
+    if (total == 0)
+        return 5;
+#endif
     int percent = right * 100 / total;
     if (total < 6) {
         if (percent >= 60)

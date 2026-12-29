@@ -114,7 +114,11 @@ int main(int argc, char **argv)
     a.installTranslator(&tOxford);
 
     printf("DictPath========%s\n", argv[1]);
+#ifdef __mips__
     int ret;
+#else
+    int ret = 0;
+#endif
     if (argc == 2 && strcmp(argv[1], "-EXT") == 0) {
     } else {
         if (OX_Init(QString(argv[1])) == 0)

@@ -73,6 +73,9 @@ AskEdit::~AskEdit()
         delete channel;
         channel = 0;
     }
+#ifndef __mips__
+    if (root)
+#endif
     root->clear();      // RE: vendor: before the test for 0
     if (root) {
         delete root;

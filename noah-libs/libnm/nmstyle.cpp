@@ -526,7 +526,11 @@ void NMStyle::drawPushButtonMask( QPushButton *btn, QPainter *p )
             pts.setPoint( 4, w, h - 1 );
             pts.setPoint( 5, w - 1, h );
         }
+#ifdef __mips__
         p->drawPoints( pts, 0, -1 );
+#else
+        p->drawPoints( pts, 0, shape == 3 ? 4 : 6 );
+#endif
     } else {
         drawButtonMask( p, 0, 0, w + 1, h + 1 );
     }

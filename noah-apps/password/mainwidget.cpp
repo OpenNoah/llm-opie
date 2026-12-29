@@ -362,12 +362,20 @@ void MainWidget::codePassword( QString &password )
     const char *s = password.latin1();
     // RE: vendor bug: one byte with the value length + 1, not length + 1 bytes: writes behind the
     // block (works for the 6 characters that are allowed)
+#ifdef __mips__
     char *d = new char( password.length() + 1 );
+#else
+    char *d = new char[password.length() + 1];
+#endif
     for ( int i = 0; s[i]; i++ )
         d[i] = 0xaa - s[i];
     d[password.length()] = 0;
     password = d;
+#ifdef __mips__
     delete d;
+#else
+    delete [] d;
+#endif
 }
 
 void MainWidget::decodePassword( QString &password )
@@ -375,10 +383,18 @@ void MainWidget::decodePassword( QString &password )
     const char *s = password.latin1();
     // RE: vendor bug: one byte with the value length + 1, not length + 1 bytes: writes behind the
     // block (works for the 6 characters that are allowed)
+#ifdef __mips__
     char *d = new char( password.length() + 1 );
+#else
+    char *d = new char[password.length() + 1];
+#endif
     for ( int i = 0; s[i]; i++ )
         d[i] = 0xaa - s[i];
     d[password.length()] = 0;
     password = d;
+#ifdef __mips__
     delete d;
+#else
+    delete [] d;
+#endif
 }

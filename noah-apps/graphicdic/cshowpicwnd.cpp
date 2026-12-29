@@ -30,6 +30,9 @@ void CShowPicWnd::paintEvent(QPaintEvent *)
 CShowPicWnd::CShowPicWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar)
 {
+#ifndef __mips__
+    m_bTTS = FALSE;
+#endif
     m_bottom = 240;
     SetTitleVisible(FALSE);
     setBackgroundColor(QColor(Qt::white));
@@ -290,7 +293,11 @@ void CShowPicWnd::PlaySoundByTimer()
    picture (int) and the picture (PNG). Vendor bugs: with more than 15 objects
    the picture stays the one before (a null pointer the first time); the length
    is not used, so a damaged record is read beyond its end. */
+#ifdef __mips__
 void CShowPicWnd::SetParam(unsigned char *data, unsigned int)
+#else
+void CShowPicWnd::SetParam(unsigned char *data, unsigned int length)
+#endif
 {
     int num = 0;
     int size = 0;
@@ -314,6 +321,11 @@ void CShowPicWnd::SetParam(unsigned char *data, unsigned int)
     m_pParam->num = num;
     if (num > PIC_OBJECTS) {
         printf("图片中物体数量不能大于15个！");
+#ifndef __mips__
+        m_pParam->num = 0;
+        if (!m_pParam->pixmap)
+            m_pParam->pixmap = new QPixmap;
+#endif
         return;
     }
     p++;
@@ -330,6 +342,10 @@ void CShowPicWnd::SetParam(unsigned char *data, unsigned int)
         p += 74;
     }
     memcpy(&size, data + 601 + num * 74, 4);
+#ifndef __mips__
+    if (605 + num * 74 > (int)length || size < 0 || size > (int)length - 605 - num * 74)
+        size = 0;
+#endif
     unsigned char *buf = (unsigned char *)malloc(size + 1);
     memset(buf, 0, size + 1);
     memcpy(buf, data + 605 + num * 74, size);

@@ -174,6 +174,10 @@ static int ZnbdcSetTime(struct ZnbdcTeam *team)
         return 0;
     }
     count = 0;
+#ifndef __mips__
+    if (team->grade > 31)
+        return 0;
+#endif
     addr = team->grade * 4 + 0x11;
     fseek(fp, addr, SEEK_SET);
     addr = 0;
@@ -716,6 +720,14 @@ int GetHistory(struct ZnbdcItem *items, unsigned short count)
             return 0;
         }
         if (team->grade != 0 && team->team != 0) {
+#ifndef __mips__
+            if (n >= count) {
+                puts("ERR:传入的个数与实际不符!");
+                free(team);
+                free(time);
+                return 0;
+            }
+#endif
             p->team = *team;
             memset(time, 0, 4);      /* vendor: sizeof(time), a pointer, not the 5 bytes of *time */
             if (ZnbdcGetTime(team, time) == 0) {
@@ -776,6 +788,10 @@ static int ZnbdcIsDue(struct ZnbdcTeam *team)
         return 0;
     }
     count = 0;
+#ifndef __mips__
+    if (team->grade > 31)
+        return 0;
+#endif
     addr = team->grade * 4 + 0x11;
     fseek(fp, addr, SEEK_SET);
     addr = 0;
@@ -924,6 +940,10 @@ static int ZnbdcClearTime(struct ZnbdcTeam *team)
         return 0;
     }
     count = 0;
+#ifndef __mips__
+    if (team->grade > 31)
+        return 0;
+#endif
     addr = team->grade * 4 + 0x11;
     fseek(fp, addr, SEEK_SET);
     addr = 0;
@@ -1250,6 +1270,14 @@ int GetReview(struct ZnbdcItem *items, unsigned short count)
         }
         addr = ftell(fp);
         if (team->grade != 0 && team->team != 0) {
+#ifndef __mips__
+            if (n >= count) {
+                puts("ERR:传入的个数与实际不符!");
+                free(team);
+                free(time);
+                return 0;
+            }
+#endif
             p->team = *team;
             memset(time, 0, 4);      /* vendor: sizeof(time), a pointer, not the 5 bytes of *time */
             if (ZnbdcGetTime(team, time) == 0) {
@@ -1297,6 +1325,10 @@ static int ZnbdcGetTime(struct ZnbdcTeam *team, struct ZnbdcTime *time)
         return 0;
     }
     count = 0;
+#ifndef __mips__
+    if (team->grade > 31)
+        return 0;
+#endif
     addr = team->grade * 4 + 0x11;
     fseek(fp, addr, SEEK_SET);
     addr = 0;

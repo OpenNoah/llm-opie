@@ -64,6 +64,7 @@ static const THWRect s_keyRects[][3] = {
 
 /* Vendor quirk kept: with no key pressed (m_key is -1) the rectangle is read from before the
  * table; what is there gives a place off the screen. */
+#ifdef __mips__
 #define DRAW_KEY(from, k, dy) \
     QPixmap pm(QSize(10, 10)); \
     pm.resize(KEYRECT(k, m_style).right - KEYRECT(k, m_style).left + 1, \
@@ -74,6 +75,20 @@ static const THWRect s_keyRects[][3] = {
     QPainter p(this); \
     p.drawPixmap(KEYRECT(k, m_style).left + 1, \
                  KEYRECT(k, m_style).top + height() - m_pm->height(), pm);
+#else
+#define DRAW_KEY(from, k, dy) \
+    if ((int)(k) >= 0) { \
+    QPixmap pm(QSize(10, 10)); \
+    pm.resize(KEYRECT(k, m_style).right - KEYRECT(k, m_style).left + 1, \
+              KEYRECT(k, m_style).bottom - KEYRECT(k, m_style).top + 1); \
+    bitBlt(&pm, 0, 0, from, KEYRECT(k, m_style).left, KEYRECT(k, m_style).top + dy, \
+           KEYRECT(k, m_style).right - KEYRECT(k, m_style).left + 1, \
+           KEYRECT(k, m_style).bottom - KEYRECT(k, m_style).top + 1); \
+    QPainter p(this); \
+    p.drawPixmap(KEYRECT(k, m_style).left + 1, \
+                 KEYRECT(k, m_style).top + height() - m_pm->height(), pm); \
+    }
+#endif
 
 #define FIRST_X 85      /* the first candidate, and the last character sent */
 #define CHAR_X  35

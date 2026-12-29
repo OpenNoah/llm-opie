@@ -520,9 +520,13 @@ void MainWindowRoad::initMainToolbar( )
 
     if ( m_noToolBar )
     {
-        // Vendor bug: with --zoom-close and --toolbar together there are no zoom buttons
-        m_zoomIn->hide();
-        m_zoomOut->hide();
+#ifndef __mips__
+        if ( m_zoom )                   // Vendor bug: with --zoom-close these are null pointers
+#endif
+        {
+            m_zoomIn->hide();
+            m_zoomOut->hide();
+        }
         m_fullscreenOff->hide();
         m_bookmarkButton->hide();
     }
@@ -1075,6 +1079,10 @@ bool MainWindowRoad::canZoomTo( int newZoom ) const
 
 void MainWindowRoad::validateZoomButtons( int zoomFactor )
 {
+#ifndef __mips__
+    if ( !m_zoomIn )                    // Vendor bug: null pointers with --zoom-close
+        return;
+#endif
     m_zoomIn->setEnabled( canZoomTo( zoomFactor + ZOOM_STEP ) );
     m_zoomOut->setEnabled( canZoomTo( zoomFactor - ZOOM_STEP ) );
 }

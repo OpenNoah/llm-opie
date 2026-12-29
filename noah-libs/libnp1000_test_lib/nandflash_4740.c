@@ -586,6 +586,11 @@ int nand_program_4740(struct upgrade_para *para, void *context, int spage, int p
     }
 
     /* Vendor bugs: cur_page is not set, so this reads from an arbitrary page; and boot_buf has 900 KB. */
+#ifndef __mips__
+    if (pages * pagesize > sizeof(boot_buf) || para->len > sizeof(boot_buf))
+        return -1;
+    cur_page = spage;
+#endif
     nand_read_4740(boot_buf, 0, pages, NO_OOB, &cur_page);
     dist_sum = crc32(val, boot_buf, para->len);
     printf("dist_sum = 0x%x\n", dist_sum);

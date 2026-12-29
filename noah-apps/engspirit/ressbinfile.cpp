@@ -26,7 +26,7 @@ int getConsumeItemFromBinFile(RessFileHeader *hdr, int index, CONSUME_TYPE *item
     int offset = hdr->item_offset + index * sizeof(CONSUME_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
 /* Newer g++ emits no return at all without the statement. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(CONSUME_TYPE));
 #else
     read(hdr->fd, item, sizeof(CONSUME_TYPE));
@@ -41,7 +41,7 @@ int getDecorateItemFromBinFile(RessFileHeader *hdr, int index, DECORATE_TYPE *it
     int offset = hdr->item_offset + index * sizeof(DECORATE_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
 /* Newer g++ emits no return at all without the statement. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(DECORATE_TYPE));
 #else
     read(hdr->fd, item, sizeof(DECORATE_TYPE));
@@ -56,7 +56,7 @@ int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *
     int offset = hdr->item_offset + index * sizeof(EQUIPMENT_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
 /* Newer g++ emits no return at all without the statement. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
 #else
     read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
@@ -71,7 +71,7 @@ int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
     int offset = hdr->item_offset + index * sizeof(PRIMP_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
 /* Newer g++ emits no return at all without the statement. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(PRIMP_TYPE));
 #else
     read(hdr->fd, item, sizeof(PRIMP_TYPE));
@@ -171,7 +171,15 @@ bool loadRessBinFile(const char *file, RessFileHeader *hdr)
     puts("Bin File Info:");
     printf("Id Count:%d\n", hdr->item_count);
     printf("PIC Id Count:%d\n", hdr->pic_count);
+#ifdef __mips__
     hdr->pic_table = (_RESS_PIC_ENTRY_ *)malloc(0x1800);
+#else
+    if (hdr->pic_count < 0)
+        hdr->pic_count = 0;
+    hdr->pic_table = (_RESS_PIC_ENTRY_ *)calloc(hdr->pic_count + 1, sizeof(_RESS_PIC_ENTRY_));
+    if (hdr->pic_table == NULL)
+        hdr->pic_count = 0;
+#endif
     int offset = hdr->pic_table_offset;
     lseek(hdr->fd, offset, SEEK_SET);
     read(hdr->fd, hdr->pic_table, hdr->pic_count * sizeof(_RESS_PIC_ENTRY_));
@@ -205,7 +213,7 @@ int getOtherItemFromBinFile(RessFileHeader *hdr, int index, MISSION_TYPE *item)
     int offset = hdr->item_offset + index * sizeof(MISSION_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
 /* Newer g++ emits no return at all without the statement. */
-#if __GNUC__ > 4
+#if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(MISSION_TYPE));
 #else
     read(hdr->fd, item, sizeof(MISSION_TYPE));

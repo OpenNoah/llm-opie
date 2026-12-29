@@ -141,7 +141,14 @@ void UDAdd::closeEvent(QCloseEvent *e)
                     strcpy(m_pUsrWord->word, QTextCodec::codecForName("gbk")->fromUnicode(m_pWord->text()).data());
                     strcpy(m_pUsrWord->phonetics,
                            QTextCodec::codecForName("gbk")->fromUnicode(m_pPhonetic->getText()).data());
+#ifdef __mips__
                     strcpy(m_pUsrWord->text, QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text()).data());
+#else
+                    QCString text = QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text());
+                    if (text.length() >= sizeof(m_pUsrWord->text))
+                        text = QTextCodec::codecForName("gbk")->fromUnicode(m_pText->text().left(127));
+                    strcpy(m_pUsrWord->text, text.data());
+#endif
                     unsigned short index;
                     if (m_edit == 0) {
                         switch (Usr_AddWord(m_pUsrWord, &index)) {

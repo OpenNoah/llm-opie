@@ -161,8 +161,8 @@ void StorageInfo::update()
         {
             QString fs = me->mnt_fsname;
             /* np1501 vendor filter (decoded): hd + mtd kept; sd/mmcd/
-               mmc-part1/tmpfs/mmcblk/root dropped; ssfdc (left(10) — the
-               vendor's own off-by-one, never matches) and a single
+               mmc-part1/tmpfs/mmcblk/root dropped; ssfdc (left(10), the
+               whole "/dev/ssfdc", so ssfdc1 matches) and a single
                startsWith("/dev/mmc") (covers mmcd/mmcblk/mmc-part1) added. */
             if ( fs.left(7)=="/dev/hd" || fs.left(8)=="/dev/mtd"
                     || fs.left(10)=="/dev/ssfdc" || fs.startsWith("/dev/mmc") )
@@ -202,8 +202,8 @@ void StorageInfo::update()
             bool removable = FALSE;
             /* np1501 vendor chain (decoded): isCF/mmcd/mmc-part1/sd/
                mtdblock6/root/tmpfs branches dropped; the vanilla
-               survivors keep their relative order; ssfdc (left(10) —
-               vendor off-by-one, never matches) → "UsrDisk" and
+               survivors keep their relative order; ssfdc (left(10),
+               so ssfdc1 matches) → "UsrDisk" and
                startsWith("/dev/mmc") → "SD Card" (removable) added. */
             if ( disk == "/dev/hda1" )
             {

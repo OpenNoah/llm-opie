@@ -524,8 +524,13 @@ bool BalanceWnd::event(QEvent *e)
             int h;
             /* Vendor quirk: cw and ch stay uninitialised when x is outside
              * the selected tile. */
+#ifdef __mips__
             int cw;
             int ch;
+#else
+            int cw = 0;
+            int ch = 0;
+#endif
             eraser_x = x - 10;
             eraser_y = y - 10;
             /* Vendor quirk: item is never used. */

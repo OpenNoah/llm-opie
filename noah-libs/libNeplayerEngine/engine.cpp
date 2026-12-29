@@ -611,7 +611,11 @@ NM_LONG NM_InitNeplayer()
         p = (unsigned char *)NM_Malloc(g_tNeplayerEngine.ptEngine->ucFieldCount * 4);
         if (!p)
             return NM_NO_MEMORY;
+#ifdef __mips__
         memset(p, 0, g_tNeplayerEngine.ptEngine->ucFieldCount * 4 + 1);     /* vendor: one byte too many */
+#else
+        memset(p, 0, g_tNeplayerEngine.ptEngine->ucFieldCount * 4);
+#endif
         NM_FileSeek(fp, g_tNeplayerEngine.dwOffset + 65, SEEK_SET);
         NM_FileRead(p, 1, g_tNeplayerEngine.ptEngine->ucFieldCount * 4, fp);
         g_tNeplayerEngine.ptEngine->tFieldIndex.dwFieldTag = NM_Get4ByteToDWord(p);
@@ -700,6 +704,10 @@ NM_DWORD NM_GetPreTag()
 {
     NM_READ_TAGS()
     p = pTagBuf + dwTagBufLen;
+#ifndef __mips__
+    if (dwTagBufLen >= 3)
+        p -= 3;
+#endif
     dwAddr = 0;
     while (p >= pTagBuf + 3) {
         dwAddr = NM_Get3ByteToDWord(p);
@@ -725,6 +733,10 @@ NM_DWORD NM_GetCurTag()
 {
     NM_READ_TAGS()
     p = pTagBuf + dwTagBufLen;
+#ifndef __mips__
+    if (dwTagBufLen >= 3)
+        p -= 3;
+#endif
     dwAddr = 0;
     while (p >= pTagBuf + 3) {
         dwAddr = NM_Get3ByteToDWord(p);

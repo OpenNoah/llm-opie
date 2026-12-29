@@ -72,6 +72,10 @@ void NK2Dir::addNextDirMarker(int marker)
 
 int NK2Dir::getNextDirMarker()
 {
+#ifndef __mips__
+    if (m_index < 0 || m_index >= (int)m_markers.size())    // no data file
+        return -1;
+#endif
     return m_markers.at(m_index);
 }
 
@@ -82,5 +86,9 @@ void NK2Dir::addNextDirAddr(int addr)
 
 int NK2Dir::getNextDirAddr()
 {
+#ifndef __mips__
+    if (m_index < 0 || m_index >= (int)m_addrs.size())
+        return 0;
+#endif
     return m_addrs.at(m_index);
 }

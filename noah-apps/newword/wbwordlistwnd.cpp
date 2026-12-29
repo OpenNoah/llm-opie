@@ -277,6 +277,10 @@ QString WBWordListWnd::getWordFromDicts(unsigned short index) const
     memset(buf, 0, sizeof(buf));
     word = m_words[index];
     Meta_GetHeadwordByIndex(word.wDict, 0, word.dwIndex, sizeof(buf), buf);
+#ifndef __mips__
+    if (!ParseFactory::Produce((E_NM_DICTNAME)word.wDict))
+        return s;
+#endif
     s = ParseFactory::Produce((E_NM_DICTNAME)word.wDict)->ParseHeadword(buf);
     return s;
 }

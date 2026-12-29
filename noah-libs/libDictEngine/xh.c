@@ -1085,6 +1085,10 @@ static void XHNormalizeWord(char *word)
         } else if ((unsigned char)pair[0] >= 0x80) {
             if (pair[0] != '\xa3' || pair[1] != '\xac')
                 strcat(out, pair);
+#ifndef __mips__
+            if (pair[1] == 0)
+                break;
+#endif
             i += 2;
         } else {
             break;
@@ -1520,6 +1524,9 @@ int XH_EngineInit(const char *file, int mode)
         XH_FREE(s_xhIndex);
         XH_FREE(s_xhHeader);
         XH_FREE(s_xhInfo);
+#ifndef __mips__
+        return 5;
+#endif
     }
     memset(s_xhText, 0, sizeof(*s_xhText));
     s_xhText->data = 0;

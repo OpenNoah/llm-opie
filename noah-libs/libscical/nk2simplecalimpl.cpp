@@ -247,8 +247,16 @@ void NK2SimpleCalImpl::playResultSound()
     QString text = display->text();
     int len = text.length();
     char buf[25];
+#ifdef __mips__
     strcpy( buf, display->text().latin1() );
     buf[len] = '\0';
+#else
+    if ( len > 24 )
+        len = 24;
+    memset( buf, 0, sizeof( buf ) );
+    if ( len )
+        strncpy( buf, text.latin1(), len );
+#endif
     char chars[15] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '-', 'X', 'e', 'E' };
     int snd;
     int hasE = 0;
@@ -710,6 +718,9 @@ void NK2SimpleCalImpl::saveCalcSpeakerSet()
 {
     if ( !QFile::exists( QString( "/Settings/calcSpeakerBin.conf" ) ) ) {
         FILE *t = fopen( "/Settings/calcSpeakerBin.conf", "ab" );
+#ifndef __mips__
+        if ( t )
+#endif
         fclose( t );        // vendor: no NULL check (crashes when /Settings cannot be written)
     }
     FILE *fp = fopen( "/Settings/calcSpeakerBin.conf", "r+b" );

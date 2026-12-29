@@ -32,6 +32,10 @@ void MyButton::drawButton(QPainter *p)
     else
         p->fillRect(0, 0, w, h, QBrush(QColor(61, 180, 243)));
 
+#ifndef __mips__
+    if (!pixmap())
+        return;
+#endif
     QPixmap picture(*pixmap());         // vendor: used before the test
     if (!pixmap())
         return;

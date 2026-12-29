@@ -408,6 +408,10 @@ int FJXX_GetHeadwordByIndex(unsigned int grade, unsigned int index, unsigned int
             break;
         }
     }
+#ifndef __mips__
+    word[size - 1] = 0;
+    strcpy(buf, word);          /* before word is freed */
+#endif
     if (i >= size && word[i] != 0) {
         printf("FJXX_GetHeadwordByIndex:buffer insufficient.");
         return 0;
@@ -420,7 +424,9 @@ int FJXX_GetHeadwordByIndex(unsigned int grade, unsigned int index, unsigned int
         free(data);
         data = 0;
     }
+#ifdef __mips__
     strcpy(buf, word);
+#endif
     return strlen(buf);
 }
 

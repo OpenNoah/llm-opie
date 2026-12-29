@@ -83,6 +83,10 @@ int procSubPacket(MsgNode **node, MsgNode **whole)
     MsgNode *p, *prenode, *next;
     int total, length;
 
+#ifndef __mips__
+    if (*node == NULL)
+        return 1;
+#endif
     (*node)->next = NULL;
     if (*node == NULL)
         return 1;

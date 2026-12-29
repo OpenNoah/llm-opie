@@ -616,7 +616,11 @@ NM_LONG RT_ReadBuf(T_TextRead *read, NM_LONG pos)
 NM_LONG RT_DrawScreen(T_TextRead *read)
 {
     QPainter *dc = 0;
+#ifdef __mips__
     QPainter *window = read->dc;        /* vendor: before the check of read */
+#else
+    QPainter *window = read ? read->dc : 0;
+#endif
 
     RT_CHECK
     if (read->memDC)

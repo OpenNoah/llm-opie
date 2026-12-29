@@ -69,6 +69,9 @@ CRubricIndex CSearchResult::getItem(int i)
                         append(g_slPackage[g_currentPkgIndex], offset, size);
                     } else {
                         // RE: vendor: after the last pack the outer loop goes on for ever if there are fewer questions than counted
+#ifndef __mips__
+                        bool more = false;
+#endif
                         while ((int)g_psrList.count() - 1 > (int)g_currentPkgIndex) {
                             g_currentPkgIndex++;
                             CPackageResult *p = g_psrList.at(g_currentPkgIndex);
@@ -90,9 +93,16 @@ CRubricIndex CSearchResult::getItem(int i)
                                 g_sqSearch->Search(file, (wchar_t *)key, g_nOption, g_nLevel, &status);
                                 delete[] file;
                                 delete[] key;
+#ifndef __mips__
+                                more = true;
+#endif
                                 break;
                             }
                         }
+#ifndef __mips__
+                        if (!more)
+                            break;
+#endif
                     }
                 }
                 if (g_rlResult.count() > 0)

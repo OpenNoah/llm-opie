@@ -200,6 +200,11 @@ ReadAfter::ReadAfter(QWidget *parent, const char *name, bool modal, WFlags f)
     /* Vendor quirk: m_time, m_index and m_cancelled are left uninitialized;
        m_time is first set once the word has been spoken. */
 {
+#ifndef __mips__
+    m_time = 0;
+    m_index = 0;
+    m_cancelled = 0;
+#endif
     clearWFlags(WStyle_ContextHelp);
     setFixedSize(200, 123);
     setCaption(tr("Follow Me"));

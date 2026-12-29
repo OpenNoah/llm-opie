@@ -210,6 +210,10 @@ void DMPlayWnd::PlayAudio()
         }
         return;
     }
+#ifndef __mips__
+    if (!m_pSound)
+        return;
+#endif
     if (IsMp3OnIdle())
         PlayMP3_Buf(m_pSound->data, m_pSound->len, 0, 9999, 0);
 }

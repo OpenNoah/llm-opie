@@ -80,7 +80,11 @@ void FileTransferItem::setFileProperty(FileTransferNode *node)
     QString size = tr("大小:") + FileSizeToStr(node->size);
     QString done = tr("已传输:") + FileSizeToStr(node->done);
     // vendor: with an empty file this divides by 0
+#ifdef __mips__
     int percent = (int)((double)node->done / (double)node->size * 100.0);
+#else
+    int percent = node->size ? (int)((double)node->done / (double)node->size * 100.0) : 100;
+#endif
     if (percent != m_progress->progress())
         m_progress->setProgress(percent);
     if (m_fid.host == 0 && m_fid.no == 0) {

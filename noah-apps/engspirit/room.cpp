@@ -482,13 +482,29 @@ void T_room::decoration_list_create()
         }
     }
     layer_2_list.sort(compFunction);
+#ifdef __mips__
     printf("\n**PET**  list decoration layer 1 = 0x%x\n", (unsigned int)&layer_1_list);
+#else
+    printf("\n**PET**  list decoration layer 1 = %p\n", (void *)&layer_1_list);
+#endif
     printf("\n**PET**  list decoration layer 1 ammount = %d\n", layer_1_list.size());
+#ifdef __mips__
     printf("\n**PET**  list decoration layer 2 = 0x%x\n", (unsigned int)&layer_2_list);
+#else
+    printf("\n**PET**  list decoration layer 2 = %p\n", (void *)&layer_2_list);
+#endif
     printf("\n**PET**  list decoration layer 2 ammount = %d\n", layer_2_list.size());
+#ifdef __mips__
     printf("\n**PET**  list decoration layer 3 = 0x%x\n", (unsigned int)&layer_3_list);
+#else
+    printf("\n**PET**  list decoration layer 3 = %p\n", (void *)&layer_3_list);
+#endif
     printf("\n**PET**  list decoration layer 3 ammount = %d\n", layer_3_list.size());
+#ifdef __mips__
     printf("\n**PET**  list decoration layer 4 = 0x%x\n", (unsigned int)&layer_4_list);
+#else
+    printf("\n**PET**  list decoration layer 4 = %p\n", (void *)&layer_4_list);
+#endif
     printf("\n**PET**  list decoration layer 4 ammount = %d\n", layer_4_list.size());
 }
 
@@ -889,6 +905,9 @@ void T_room::erase_decoraton_pixmap(DecorateObject *obj)
 {
     QPixmap *pix;
 
+#ifndef __mips__
+    pix = NULL;
+#endif
     /* Vendor quirk: pix stays uninitialised when cur_list is none of the
      * four layer lists */
     if (cur_list == &layer_4_list)
@@ -1197,8 +1216,11 @@ void T_room::decoration_add(Back_DepositArea *area, DecorateObject *obj)
         printf("\n**PET**  decoration_new->putHeight = %d \n", obj->put_width);
         type = obj->getID() & 0xff0000;
         if (type == 0 || type == 0x10000) {
-            /* Vendor quirk: if no piece of the same kind is found, `old` is
-             * passed to ress_use_error() uninitialised */
+            /* Vendor quirk: if no piece of the same kind is found, `old` is the
+             * last one of the other kind, and not set if the list is empty */
+#ifndef __mips__
+            old = NULL;
+#endif
             if (type == 0) {
                 std::list<void *>::iterator it;
                 for (it = layer_1_list.begin(); it != layer_1_list.end(); it++) {

@@ -344,8 +344,8 @@ VLMainWnd::~VLMainWnd()
  *    (@0x4c8668 = 0x4c26b8, 140 B — the loop-mount teardown).
  *
  * VENDOR QUIRKS reproduced: the isValidPkg error path skips
- * loadRecent; VLPKG_ERROR_MSG[err] is indexed WITHOUT bounds check
- * (sll err*4 — err > 3 reads past the 5-entry table); the tr() calls
+ * loadRecent; VLPKG_ERROR_MSG[err] is indexed without a bounds check
+ * (isValidPkg gives only 0, 1 or 2, so this stays in the table); the tr() calls
  * go through the vendor's own VLMainWnd::tr symbol (@0x5c05d4, 92 B —
  * the same QObject::tr machinery our inherited static uses); message's
  * third arg = the shared-null QString slot [0x6451bc]. */
