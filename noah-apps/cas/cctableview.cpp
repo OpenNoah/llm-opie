@@ -10,6 +10,7 @@
 #include <qmessagebox.h>
 #include <qregexp.h>
 #include <qevent.h>
+#include <qfile.h>
 #include <qfontmetrics.h>
 #include <pthread.h>
 #include <string.h>
@@ -20,8 +21,12 @@ extern "C" char *CreateGifFromEq(char *expression);     // libmimetex: the name 
 
 extern int columnwidth;
 
+#ifdef __mips__
 giac::context giac_context;
 const giac::context *contextptr = &giac_context;
+#else                           // one context, which also has the settings
+#define contextptr DEVICE_CONTEXT
+#endif
 
 #include "casfunctionnames.h"
 #include <qfile.h>               // not needed; with it the compiler makes the same code as the vendor's
@@ -125,7 +130,11 @@ void CCTableView::clear()
     QLineEdit *edit = (QLineEdit *)cellWidget(0, 1);
     if (edit)
         edit->setText("");
+#ifdef NOAH_HOST_RESIZE
+    columnwidth = QMAX(width() - 40, 100);
+#else
     columnwidth = 280;
+#endif
     setColumnWidth(1, columnwidth);
     horizontalScrollBar()->setValue(0);
 }
@@ -226,14 +235,24 @@ void CCTableView::procEnterPressed()
             for (int i = 0; i < 8; i++)
                 result1 = question.replace(QRegExp(casNames[i]), giacNames[i]);
             question = result1;
+#ifdef __mips__
             giac::gen g(std::string(question.latin1()), contextptr);
             giac::gen result;
+#else
+            giac::gen g, result;        // read below, where errors are caught
+#endif
             int readingFile;
             std::string fileName;
             readingFile = 0;
             NK2WaitDialog *wait = new NK2WaitDialog(tr("正在计算,请稍候..."), this, "WaitDlg");
             wait->start();
             qApp->processEvents();
+#ifndef __mips__
+            // Vendor: gives the settings to Giac as questions, so that ans() is one of them.
+            const std::string text = hostCalculate(question.latin1(), g, result);
+            wait->stop();
+            delete wait;
+#else
             if (CASConfigDlg::configCheck) {
                 QString s("");
                 if (CASConfigDlg::radianMode)
@@ -253,15 +272,39 @@ void CCTableView::procEnterPressed()
             }
             xcas::icas_eval(g, result, readingFile, fileName, (giac::context *)contextptr);
             wait->stop();
+#endif
             giac::history_in(contextptr).push_back(g);
             giac::history_out(contextptr).push_back(result);
             QString answer("");
+#ifndef __mips__
+            if (text == "NULL") {
+#else
             if (strcmp(result.print(contextptr).c_str(), "NULL") == 0) {
+#endif
                 QString s("Too \\quad few \\quad arguments");
                 answer = CreateGifFromEq((char *)s.ascii());
             } else
+#ifdef __mips__
                 answer = CreateGifFromEq((char *)giac::gen2tex(result, contextptr).c_str());
+#else
+            {
+                std::string tex;
+                try {
+                    tex = giac::gen2tex(result, contextptr);
+                } catch (std::exception &e) {
+                    tex = "\\text{" + std::string(e.what()) + "}";
+                }
+                for (size_t i = 0; (i = tex.find("\\texttt{", i)) != std::string::npos; )
+                    tex.replace(i, 7, "\\text");       // nor this
+                for (size_t i = 0; (i = tex.find("\\_", i)) != std::string::npos; )
+                    tex.replace(i, 2, "\\underline{\\ }");     // mimeTeX has no \_
+                answer = CreateGifFromEq((char *)tex.c_str());
+            }
+#endif
             appendQA(shown, answer, row);
+#ifdef NOAH_HOST_PORT           // vendor: leaves the pictures in /tmp
+            QFile::remove(answer);
+#endif
             setCurrentCell(row + 2, 1);
         }
     }
@@ -452,6 +495,17 @@ void CCTableView::setCurrentCell(int row, int col)
 void CCTableView::resizeEvent(QResizeEvent *e)
 {
     CCQTable::resizeEvent(e);
+#ifdef NOAH_HOST_RESIZE
+    int column = QMAX(e->size().width() - 40, 100);
+    for (int row = 1; row < numRows(); row += 2)
+        column = QMAX(column, pixmap(row, 1).width());
+    if (column != columnwidth) {
+        columnwidth = column;
+        setColumnWidth(1, columnwidth);
+        for (int row = 0; row < numRows(); row += 2)    // the line ends are others
+            resetRowHeight(row);
+    }
+#endif
     setColumnWidth(1, columnwidth);
 }
 

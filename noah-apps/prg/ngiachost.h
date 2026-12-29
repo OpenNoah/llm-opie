@@ -4,6 +4,7 @@
 // The names of ngiac.h on top of a current Giac (2.1.0). Results are those of 2.1.0, which are not in every case
 // written like those of the device's 0.8.1. Not here: the vendor's drawing commands and Chinese command names.
 
+#include <ctype.h>
 #include <signal.h>
 #include <stdio.h>
 #include <sys/types.h>
@@ -95,6 +96,42 @@ private:
     std::thread             m_thread;       // the last: it uses the others
 };
 
+// "2f(3)" is 2*f(3) for the device's Giac, and the vendor's examples have it. 2.1.0 calls "2f" as a function. Not after
+// "/" and "^", where the sign would change more than that, and not inside of texts.
+inline std::string hostQuestion(const std::string &s)
+{
+    std::string result;
+    char before = 0;                            // the last one that is no blank
+    bool text = false;
+    for (size_t i = 0; i < s.size(); ) {
+        const unsigned char c = s[i];
+        if (c == '"')
+            text = !text;
+        const bool word = isalnum(c) || c == '_' || c == '.' || c >= 0x80;
+        if (text || !word) {
+            if (c != ' ')
+                before = c;
+            result += s[i++];
+            continue;
+        }
+        size_t end = i;                         // of the number and of the name behind it
+        while (end < s.size() && (isdigit((unsigned char)s[end]) || s[end] == '.'))
+            end++;
+        const size_t number = end - i;
+        while (end < s.size() && (isalnum((unsigned char)s[end]) || s[end] == '_' || (s[end] & 0x80)))
+            end++;
+        result += s.substr(i, number);
+        if (number && end > i + number && end < s.size() && s[end] == '(' && before != '/' && before != '^')
+            result += '*';
+        result += s.substr(i + number, end - i - number);
+        before = 'a';
+        if (end == i)
+            end++;
+        i = end;
+    }
+    return result;
+}
+
 // The question to its result, both for the history, and the result as text. Whatever Giac throws, also while it reads or
 // writes, becomes the text. The vendor's wait dialog means to end after three minutes, but its timer does not run
 // during the calculation.
@@ -110,7 +147,7 @@ inline std::string hostCalculate(const char *question, giac::gen &g, giac::gen &
     try {
         int reading;
         std::string file;
-        g = giac::gen(std::string(question ? question : ""), DEVICE_CONTEXT);
+        g = giac::gen(hostQuestion(question ? question : ""), DEVICE_CONTEXT);
         xcas::icas_eval(g, result, reading, file, DEVICE_CONTEXT);
         shown = result.print(DEVICE_CONTEXT);
     } catch (std::exception &e) {

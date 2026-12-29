@@ -179,7 +179,11 @@ void SeniorCASFunctionChn::initUI()
     m_sequence->setFixedSize(105, 27);
     m_sequence->setEditable(FALSE);
     for (i = 0; i < 3; i++)
+#ifdef NOAH_HOST_PORT
+        m_sequence->insertItem(tr(sequenceName[i].latin1()), i);
+#else                                   // vendor: the wrong list
         m_sequence->insertItem(tr(sequenceInput[i].latin1()), i);
+#endif
     m_sequence->setCurrentItem(0);
     m_sequence->setMaxCount(2);
 

@@ -1,0 +1,15 @@
+--- a/mimetex.c
++++ b/mimetex.c
+@@ -14235,6 +14235,12 @@
+   if ( !isss )				/*bytemap raster in sp for supersamp*/
+    if ( bytemap_raster != NULL ) free(bytemap_raster);/*free bytemap_raster*/
+   if (colormap_raster != NULL )free(colormap_raster); /*and colormap_raster*/
++#ifndef __mips__
++  /* Port: main() runs once in upstream, here for each formula. One that gives no picture came here
++     with the pointers of the one before. */
++  bytemap_raster = NULL;
++  colormap_raster = NULL;
++#endif
+   if ( 0 && gif_buffer != NULL ) free(gif_buffer); /* free malloced buffer */
+   if ( 1 && sp != NULL ) delete_subraster(sp);	/* and free expression */
+   if ( msgfp != NULL			/* have message/log file open */

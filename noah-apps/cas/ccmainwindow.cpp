@@ -28,6 +28,10 @@
 #include "nk2config.h"
 #include "nk2skinbutton.h"
 #include "nk2waitdialog.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 int columnwidth = 280;
 
@@ -50,7 +54,12 @@ CCMainWindow::CCMainWindow(QString &file, QWidget *parent, const char *name)
     : NK2Window(parent, "mainwindow", 1)
 {
     giac::child_id = 1;
+#ifdef NOAH_HOST_PORT
+    giac::secure_run = true;            // a question from elsewhere shall not write files
+    giac::MAX_RECURSION_LEVEL = 1000;
+#else
     giac::secure_run = false;
+#endif
     giac::read_env(DEVICE_CONTEXT, false);
     giac::withsqrt(true, DEVICE_CONTEXT);
     giac::set_decimal_digits(6, DEVICE_CONTEXT);
@@ -334,7 +343,12 @@ void CCMainWindow::procSave(QString name)
                 strcat(command, ".cas");
                 system(command);
 #else
+#ifdef NOAH_HOST_PORT
+                const QCString from(NOAH_PATH_C(newPath.local8Bit()));
+                rename(from, NOAH_PATH_C(path.local8Bit()));
+#else
                 rename(newPath.local8Bit(), path.local8Bit());
+#endif
 #endif
             }
             if (QFile::exists(path)) {
@@ -461,6 +475,11 @@ void CCMainWindow::procSetting()
     if (dlg->exec(false) == QDialog::Accepted) {
         QString s(dlg->m_digits);
         int n = s.toInt();
+#ifndef __mips__
+        if (n < 1)                      // vendor: takes 0 and an empty field
+            n = giac::decimal_digits(DEVICE_CONTEXT);
+        CASConfigDlg::digitsGIAC = QString::number(n);
+#endif
         giac::set_decimal_digits(n, DEVICE_CONTEXT);
         radian = dlg->GetRadian();
         complex = dlg->GetComplex();
@@ -561,11 +580,20 @@ void CCMainWindow::keyPressEvent(QKeyEvent *e)
 
 int CCMainWindow::GetDiskFreeSize(const char *path)
 {
+#ifdef NOAH_HOST_PORT
+    struct statfs s;
+    noahMakeDirs(casDir);               // the firmware has it
+    if (statfs(NOAH_PATH_C(path), &s))
+        return 0;
+    const unsigned long long size = (unsigned long long)s.f_bsize * s.f_bavail;
+    return size > 0x7fffffff ? 0x7fffffff : size;
+#else
     struct statfs s;
     sync();
     if (statfs(path, &s))
         return 0;
     return s.f_bsize * s.f_bfree;
+#endif
 }
 
 bool CCMainWindow::IsCharDigit(char c)

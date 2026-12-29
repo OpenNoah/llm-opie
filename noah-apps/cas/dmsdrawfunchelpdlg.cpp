@@ -23,7 +23,11 @@ DMSDrawFuncHelpDlg::DMSDrawFuncHelpDlg(QString &target, char *function, QWidget 
     QFont f(font());
     f.setPointSize(15);
     setFont(f);
+#ifdef NOAH_HOST_PORT
+    resize(320, 214);
+#else
     setFixedSize(320, 240);
+#endif
     setCaption(tr("帮助"));
     m_example1 = new QPushButton(tr("复制例 1"), this, "exp1");
     m_example1->setGeometry(65, 183, 70, 28);
@@ -42,7 +46,9 @@ DMSDrawFuncHelpDlg::DMSDrawFuncHelpDlg(QString &target, char *function, QWidget 
         text[0] = 0;
         strcat(text, all_help);
     } else {
+#ifndef NOAH_HOST_PORT
         setFixedSize(320, 240);
+#endif
         m_browser->setGeometry(0, 0, 320, 180);
         int begin, end;
         if (n != 0) {
