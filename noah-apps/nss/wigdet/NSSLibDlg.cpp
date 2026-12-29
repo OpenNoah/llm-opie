@@ -586,7 +586,7 @@ void NSSLibDlg::sectionBtnHandle( int index, NSSSectionBtn *button )
             if ( m_pDriver->m_iMark == 1 )
                 interOtherUI( m_pDriver->m_pDir->getDirContentSign( 0 ), 0 );
             else
-                interOtherUI( m_pDriver->m_iSign, section );
+                interOtherUI( m_pDriver->m_iSign, chapter );
         }
         NSSMedalDom medals;
         NSSMedal medal = medals.getMedalItem( m_bookId, m_pDriver->getIndexPwd() );

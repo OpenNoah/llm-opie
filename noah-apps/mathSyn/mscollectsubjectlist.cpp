@@ -163,7 +163,7 @@ void MSCollectSubjectList::setViewContent(int page)
             m_pPage->update();
             m_pPage->setFixedSize(MSGlobal::ScreenWidth, y);
             view->resizeContents(m_pPage->width(), m_pPage->height());
-            view->show();
+            m_pPage->show();
             index++;
         }
     }

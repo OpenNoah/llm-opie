@@ -117,7 +117,7 @@ bool VLMFlashData::save(const char* name)
     if (fp == 0)
         return false;
     QCString s = QTextCodec::codecForName("GBK")->fromUnicode(m_pMemo->text());
-    fwrite(s.data(), strlen(s), 1, fp);
+    fwrite(s.data(), 1, strlen(s), fp);
     fclose(fp);
     return true;
 }

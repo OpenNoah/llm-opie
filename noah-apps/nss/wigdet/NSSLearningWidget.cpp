@@ -359,8 +359,10 @@ void NSSLearningWidget::loadProject()
             return;
         }
         QString file = getTempFileName( NSS_MULT );
-        if ( file.isEmpty() )
+        if ( file.isEmpty() ) {
             m_runap = false;
+            return;
+        }
         FILE *f = fopen( file.latin1(), "w+" );
         if ( f ) {
             fwrite( head, 1, 0x10000, f );

@@ -19,7 +19,7 @@ public:
 
     double scale();
     void initUI();
-    bool IsNumeric(QString& s);
+    static bool IsNumeric(QString& s);
 
 private slots:
     void checkInput();

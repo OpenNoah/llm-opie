@@ -438,7 +438,10 @@ const char* VLMMainWindow::MENU_TEXTS[4][9] = {
 void read_qstringlist_from_file(FILE* f, QStringList& list)
 {
     list.clear();
-    int n = 0;
+    int n;                                  // vendor: not set when the file ends here
+#ifndef __mips__
+    n = 0;
+#endif
     QString s;
     fread(&n, 4, 1, f);
     for (int i = 0; i < n; i++) {

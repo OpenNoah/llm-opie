@@ -382,8 +382,10 @@ bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
             delete[] buf;
         QDomElement root = m_pContentDoc->documentElement();
         if (root.tagName() != "root") {
-            delete m_pContentDoc;
-            m_pContentDoc = 0;
+            if (m_pContentDoc) {
+                delete m_pContentDoc;
+                m_pContentDoc = 0;
+            }
             return FALSE;
         }
         node.setNode(root);
