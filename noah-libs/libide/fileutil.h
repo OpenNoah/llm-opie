@@ -2,6 +2,7 @@
 #define FILEUTIL_H
 
 #include <fstream>
+#include <qpe/noahrootfs.h>
 
 class FileUtil
 {
@@ -10,7 +11,7 @@ public:
     {
         int size = 0;
         char c = 0;
-        std::ifstream in( file, std::ios::in | std::ios::binary );
+        std::ifstream in( NOAH_PATH_C(file), std::ios::in | std::ios::binary );
         if ( in.fail() )
             return size;
         for ( int i = 0; !in.eof(); i++ ) {
@@ -29,14 +30,14 @@ public:
         char *data = new char[n];
         if ( !data )
             return false;
-        in.open( from, std::ios::in | std::ios::binary );
+        in.open( NOAH_PATH_C(from), std::ios::in | std::ios::binary );
         if ( in.fail() ) {
             delete[] data;
             return false;
         }
         in.read( data, n );
         in.close();
-        out.open( to, std::ios::out | std::ios::binary );
+        out.open( NOAH_PATH_C(to), std::ios::out | std::ios::binary );
         if ( out.fail() ) {
             delete[] data;
             return false;

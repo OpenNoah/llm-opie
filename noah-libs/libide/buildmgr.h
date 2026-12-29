@@ -16,6 +16,9 @@ class BuildMgr : public QObject
     Q_OBJECT
 public:
     BuildMgr( QMultiLineEdit *output );
+#ifdef NOAH_HOST_PORT
+    ~BuildMgr();
+#endif
 
     int biuld( QString file, QString dir, QString opt, uint type );
     int compile( QString file, QString dir, QString opt, uint type );
@@ -39,6 +42,11 @@ public slots:
 
 private:
     int forken( int kind );
+#ifdef NOAH_HOST_PORT
+    int start( const QString &dir, const QStringList &args );
+    void stop();
+    void print( const QString &text );
+#endif
 
     class BuildMgrData : public QObject
     {
@@ -51,6 +59,9 @@ private:
         int m_pid;
         QMultiLineEdit *m_output;
         QTimer *m_timer;
+#ifdef NOAH_HOST_PORT
+        QCString m_rest;    // the begin of a line
+#endif
     };
 
     QString m_command;

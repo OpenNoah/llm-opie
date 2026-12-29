@@ -1,5 +1,6 @@
 #include <string.h>
 #include <fstream>
+#include <qpe/noahrootfs.h>
 #include <qfileinfo.h>
 #include "fileutil.h"
 #include "ideglobal.h"
@@ -40,7 +41,7 @@ int SyntaxMgr::load()
 {
     char line[2056];
     QString file = g_ide_cfg_path + "conf" + "/" + "lang.kdf";
-    fstream in( file.latin1(), ios::in | ios::out );
+    fstream in( NOAH_PATH_C(file.latin1()), ios::in | ios::out );
     if ( in.fail() )
         return 0;
     while ( true ) {

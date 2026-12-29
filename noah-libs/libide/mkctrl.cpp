@@ -1,4 +1,5 @@
 #include <fstream>
+#include <qpe/noahrootfs.h>
 #include "ideglobal.h"
 #include "mkctrl.h"
 // RE: the vendor's package text names a member of its staff with a mail address. It is not in this source;
@@ -10,7 +11,7 @@ using namespace std;
 QString MkCtrl::getCtrlFile( IdeProj proj )
 {
     QString file = proj.getPath() + "/control";
-    ofstream out( GBK->fromUnicode( file ) );
+    ofstream out( NOAH_PATH_C(GBK->fromUnicode( file )) );
     if ( out.fail() )
         return QString::null;
     out << "Package: " << GBK->fromUnicode( proj.getName() ) << "\n";

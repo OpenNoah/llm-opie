@@ -3,6 +3,9 @@
 #include <qfileinfo.h>
 #include "ideglobal.h"
 #include "srcgen.h"
+#ifdef NOAH_HOST_PORT
+#include "hostide.h"
+#endif
 
 using namespace std;
 
@@ -77,6 +80,10 @@ QString JavaGen::body( const char *proj )
 
 int SrcGen::create( const char *file, const char *text )
 {
+#ifdef NOAH_HOST_PORT
+    QFile::remove( GBK->toUnicode( file ) );        // a new one, in UTF-8
+    return ideWrite( GBK->toUnicode( file ), GBK->toUnicode( text ) );
+#endif
     ofstream out( file );
     if ( out.fail() )
         return 0;
@@ -92,6 +99,9 @@ SrcGen::SrcGen( const char *file )
 
 int SrcGen::create( const char *file )
 {
+#ifdef NOAH_HOST_PORT
+    return create( file, "" );
+#endif
     ofstream out( file );
     if ( out.fail() )
         return 0;

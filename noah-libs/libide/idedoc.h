@@ -5,6 +5,9 @@
 #include <qstring.h>
 #include <qstringlist.h>
 #include <qvaluelist.h>
+#ifdef NOAH_HOST_PORT
+#include "hostide.h"
+#endif
 
 class IdeDoc
 {
@@ -41,6 +44,9 @@ public:
     {
         if ( m_path.compare( "" ) == 0 )
             return true;
+#ifdef NOAH_HOST_PORT
+        return ideReadOnly( m_path );
+#endif
         QFileInfo info;
         info.setFile( m_path );
         return info.permission( QFileInfo::WriteUser | QFileInfo::ReadGroup ) == false;

@@ -150,6 +150,7 @@ static void hostEnvironment()
   static const char *const drop[] = { "LD_LIBRARY_PATH", "LD_PRELOAD", "QTDIR", "OPIEDIR",
       "QPEDIR", "QWS_DISPLAY", "PULSE_COOKIE", 0 };
   for (int i = 0; drop[i]; i++) unsetenv(drop[i]);
+  const QCString start = getenv("NOAH_START_DIR");     // from Noah-IDE
   extern char **environ;
   for (char **e = environ; e && *e; )
       if (!strncmp(*e, "NOAH_", 5)) {
@@ -163,7 +164,7 @@ static void hostEnvironment()
       setenv("HOME", pw->pw_dir, 1);
       setenv("USER", pw->pw_name, 1);
       setenv("LOGNAME", pw->pw_name, 1);
-      if (chdir(pw->pw_dir) != 0 && chdir("/") != 0) {}
+      if ((start.isEmpty() || chdir(start) != 0) && chdir(pw->pw_dir) != 0 && chdir("/") != 0) {}
   }
   setenv("PATH", "/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games", 1);
   setenv("LANG", "C.UTF-8", 1);

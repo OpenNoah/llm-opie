@@ -14,6 +14,9 @@
 #include "ideproj.h"
 #include "nmdialogs.h"
 #include "ideglobal.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 class MainWidget : public NMQDialog
 {
@@ -152,10 +155,14 @@ private:
         }
         bool makeSureWorkDir()
         {
+#ifdef NOAH_HOST_PORT
+            return noahMakeDirs( g_ide_work_path ) != 0 || noahMakeDirs( g_ide_cfg_path + "conf/" ) != 0;
+#else
             QDir dir = QDir::root();
             if ( system( GBK->fromUnicode( "mkdir -p " + g_ide_work_path ) ) != 0 )
                 system( GBK->fromUnicode( "mkdir -p " + g_ide_work_path + "tmp/" ) );
             return system( GBK->fromUnicode( "mkdir -p " + g_ide_cfg_path + "conf" + "/" ) ) != 0;
+#endif
         }
 
         QPopupMenu *m_fileMenu;

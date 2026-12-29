@@ -1,13 +1,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <fstream>
+#include <qpe/noahrootfs.h>
 #include "confmgr.h"
 
 using namespace std;
 
 bool GlobalConfMgr::save()
 {
-    ofstream out( m_file.latin1() );
+    ofstream out( NOAH_PATH_C(m_file.latin1()) );
     if ( out.fail() )
         return false;
     out << "OPENLASTPROJ=" << m_openLastProj << "\n";
@@ -20,7 +21,7 @@ bool GlobalConfMgr::save()
 bool EditorConfMgr::load()
 {
     char line[1024];
-    ifstream in( m_file.latin1() );
+    ifstream in( NOAH_PATH_C(m_file.latin1()) );
     if ( in.fail() )
         return false;
     in.getline( line, sizeof line );
@@ -40,7 +41,7 @@ bool EditorConfMgr::load()
 bool GlobalConfMgr::load()
 {
     char line[1024];
-    ifstream in( m_file.latin1() );
+    ifstream in( NOAH_PATH_C(m_file.latin1()) );
     if ( in.fail() )
         return false;
     in.getline( line, sizeof line );
@@ -69,7 +70,7 @@ bool GlobalConfMgr::load()
 
 bool EditorConfMgr::save()
 {
-    ofstream out( m_file.latin1() );
+    ofstream out( NOAH_PATH_C(m_file.latin1()) );
     if ( out.fail() )
         return false;
     out << "FONTSIZE=" << m_fontSize.latin1() << "\n";

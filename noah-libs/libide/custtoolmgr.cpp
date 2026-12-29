@@ -1,5 +1,6 @@
 #include <string.h>
 #include <fstream>
+#include <qpe/noahrootfs.h>
 #include "custtoolmgr.h"
 #include "ideglobal.h"
 
@@ -26,7 +27,7 @@ void CustToolMgr::add( QString tool, QString alias )
 bool CustToolMgr::load( QString file )
 {
     char line[2056];
-    ifstream in( file.latin1() );
+    ifstream in( NOAH_PATH_C(file.latin1()) );
     if ( in.fail() )
         return false;
     m_tools.clear();
@@ -48,7 +49,7 @@ bool CustToolMgr::load( QString file )
 
 bool CustToolMgr::save( QString file )
 {
-    ofstream out( file.latin1() );
+    ofstream out( NOAH_PATH_C(file.latin1()) );
     if ( out.fail() )
         return false;
     for ( uint i = 0; i < m_tools.count(); i++ ) {

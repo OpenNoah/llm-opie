@@ -1,3 +1,4 @@
+#ifndef NOAH_HOST_PORT          // hostide.cpp
 #include <fcntl.h>
 #include <pty.h>
 #include <signal.h>
@@ -294,3 +295,4 @@ void BuildMgr::retCmdDone()
 {
     emit cmdDone();
 }
+#endif

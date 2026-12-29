@@ -198,6 +198,9 @@ void NMSaveFileDialog::init( const QString & dir )
 	okButton->setFixedHeight( 26 );
 	okButton->setText( tr( "Save" ) );
 	connect( okButton, SIGNAL( clicked() ), this, SLOT( accept() ) );
+#ifdef NOAH_HOST_PORT
+	connect( fileNameEdit, SIGNAL( returnPressed() ), this, SLOT( accept() ) );
+#endif
 
 	zoneCLayout = new QGridLayout( zoneC, 1, 3, 0, -1, 0 );
 	zoneCLayout->addWidget( fileNameLabel, 0, 0 );

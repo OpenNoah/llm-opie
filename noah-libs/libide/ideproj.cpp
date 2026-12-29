@@ -5,13 +5,23 @@
 #include "ideglobal.h"
 #include "ideproj.h"
 #include "vconfig.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include "hostide.h"
+#endif
 
 // The shell gets the path without quotes: a space in it makes "rm -rf" work on other places
 int IdeProj::saveAs( QString path )
 {
+#ifdef NOAH_HOST_PORT
+    // Only into a new folder: nothing is deleted
+    if ( QFile::exists( path ) || noahMakeDirs( path ) != 0 )
+        return 0;
+#else
     QString command = "rm -rf " + path + ";mkdir -p " + path;
     if ( system( GBK->fromUnicode( command ) ) == -1 )
         return 0;
+#endif
     QStringList dirs;
     QDir dir;
     dir.setPath( m_path );
@@ -57,8 +67,23 @@ int IdeProj::saveAs( QString path )
             rest.remove( 0, base.length() );
             to = path + rest;
             toDir = to.left( to.findRev( '/' ) + 1 );
+#ifdef NOAH_HOST_PORT
+            // As new files: those of an example may be read-only
+            QFile in( from );
+            QFile out( to );
+            bool copied = false;
+            if ( noahMakeDirs( toDir ) == 0 && in.open( IO_ReadOnly ) && out.open( IO_WriteOnly | IO_Truncate ) ) {
+                const QByteArray data = in.readAll();
+                copied = data.size() == in.size() && out.writeBlock( data.data(), data.size() ) == (int)data.size();
+                out.close();
+                copied = copied && QFileInfo( to ).size() == data.size();
+            }
+            if ( !copied )
+                ideCannotSave( 0, to );
+#else
             copy = "mkdir -p " + toDir + " && cp -rf " + from + " " + toDir + " && chmod 744 " + to;
             system( GBK->fromUnicode( copy ) );
+#endif
             conf->writeEntry( "File" + QString::number( i ), "." + rest );
         }
     }
@@ -72,6 +97,9 @@ int IdeProj::create( QString name, QString path, QString lang )
 {
     QFileInfo info;
     QDir dir;
+#ifdef NOAH_HOST_PORT           // else the project before this one is looked for
+    m_name = name;
+#endif
     QString file = path + "/" + m_name + "/" + m_name + ".bdp";
     info.setFile( file );
     if ( info.exists() ) {
@@ -202,6 +230,9 @@ QString IdeProj::getAbsPath( QString file )
 int IdeProj::isReadOnly()
 {
     QString file = m_path + "/" + m_name + ".bdp";
+#ifdef NOAH_HOST_PORT           // without a project a single file is built
+    return m_path != "" && ideReadOnly( file );
+#endif
     QFileInfo info;
     info.setFile( file );
     return info.permission( QFileInfo::WriteUser | QFileInfo::ReadGroup ) == 0;

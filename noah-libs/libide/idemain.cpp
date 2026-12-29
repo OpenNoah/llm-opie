@@ -59,6 +59,9 @@ void IdeMain::setBuildOutput( QString text, bool clear )
     else
         m_build->append( text );
     m_build->append( "\n" );
+#ifdef NOAH_HOST_PORT
+    m_build->setCursorPosition( m_build->numLines() - 1, 0 );       // in view
+#endif
 }
 
 void IdeMain::addDoc( IdeDoc &doc )
@@ -67,11 +70,19 @@ void IdeMain::addDoc( IdeDoc &doc )
     item->setPixmap( 0, QPixmap( (const char **)file_xpm ) );
     item->setText( 1, doc.getName() );
     item->setText( 6, doc.getPath() );
+#ifdef NOAH_HOST_PORT           // the list shows which file is in the editor
+    m_docs->setSelected( item, true );
+#endif
 }
 
 void IdeMain::setContent( IdeDoc &doc )
 {
     m_editor->render( doc );
+#ifdef NOAH_HOST_PORT
+    for ( QListViewItem *item = m_docs->firstChild(); item; item = item->nextSibling() )
+        if ( item->text( 6 ) == doc.getPath() && !item->isSelected() )
+            m_docs->setSelected( item, true );
+#endif
 }
 
 QString IdeMain::getContent()

@@ -23,6 +23,9 @@
 #include "projconfdlg.h"
 #include "removefiledlg.h"
 #include "srcgen.h"
+#ifdef NOAH_HOST_PORT
+#include "hostide.h"
+#endif
 
 using namespace std;
 
@@ -31,6 +34,18 @@ static const int s_buttonInterval[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 static const int s_buttonWidth[10] = { 20, 20, 20, 20, 20, 31, 31, 31, 31, 31 };
 static const char *const s_buttonTip[10] = { "Message Window", "Compile", "redo",    "undo", "Save",
                                              "Settings",       "Run",     "Edit",    "Project", "File" };
+
+// Below its button: the title buttons keep their distance to the right edge
+#ifdef NOAH_HOST_PORT
+// A new file of a project goes into its folder
+#define IDE_NEW_DIR ( m_projOpen ? m_proj.getPath() : g_ide_work_path )
+#define IDE_OPTIONS_TITLE GBK->toUnicode( "编译参数" )
+#define IDE_MENU_POS( x ) mapToGlobal( QPoint( width() - 320 + ( x ), 0 ) )
+#else
+#define IDE_NEW_DIR g_ide_work_path
+#define IDE_OPTIONS_TITLE "Compiler Options"
+#define IDE_MENU_POS( x ) QPoint( x, 26 )
+#endif
 
 MainWidget::MainWidget( QWidget *parent, const char *name )
     : NMQDialog( parent, name, true, 0, true )
@@ -115,19 +130,19 @@ void MainWidget::ButtonClicked( WindowDecorationInterface::Button b )
         fileSaveAll();
         break;
     case 9:
-        m_data->m_setMenu->exec( QPoint( 128, 26 ) );
+        m_data->m_setMenu->exec( IDE_MENU_POS( 128 ) );
         break;
     case 10:
-        m_data->m_cppMenu->exec( QPoint( 96, 26 ) );
+        m_data->m_cppMenu->exec( IDE_MENU_POS( 96 ) );
         break;
     case 11:
-        m_data->m_editMenu->exec( QPoint( 64, 26 ) );
+        m_data->m_editMenu->exec( IDE_MENU_POS( 64 ) );
         break;
     case 12:
-        m_data->m_projMenu->exec( QPoint( 32, 26 ) );
+        m_data->m_projMenu->exec( IDE_MENU_POS( 32 ) );
         break;
     case 13:
-        m_data->m_fileMenu->exec( QPoint( 0, 26 ) );
+        m_data->m_fileMenu->exec( IDE_MENU_POS( 0 ) );
         break;
     default:
         NMTitleButtonsInterface::ButtonClicked( b );
@@ -161,6 +176,11 @@ void MainWidget::oneKeyRun()
             m_main->setBuildOutput( tr( "Unable to locate a makefile." ), false );
             return;
         }
+#ifdef NOAH_HOST_PORT
+        if ( !ideTerminal( m_proj.getPath(), "make clean && make && " + ideQuote( "./" + m_proj.getName() ) + " " + args ) )
+            QMessageBox::warning( this, "Noah-IDE", tr( "Unable to create command thread." ) );
+        return;
+#endif
         command = "cd " + m_proj.getPath() + "; embeddedkonsole \"make clean && make &&./" + m_proj.getName() + " " +
                   args + "\"";
     } else {
@@ -176,6 +196,15 @@ void MainWidget::oneKeyRun()
             QMessageBox::warning( this, "Noah-IDE", m_doc.getName() + tr( " is not compilable C or C++." ) );
             return;
         }
+#ifdef NOAH_HOST_PORT
+        // The compiler puts its result in the place of the old one. -lm: many of the examples calculate.
+        const QString prog = ideQuote( "./" + info.baseName() );
+        compiler += ideIsGbk( m_doc.getPath() ) ? " -finput-charset=GBK " : " ";
+        if ( !ideTerminal( info.dirPath( true ), compiler + ideQuote( "./" + info.fileName() ) + " -o " + prog +
+                                                     " -lm && " + prog + " " + args ) )
+            QMessageBox::warning( this, "Noah-IDE", tr( "Unable to create command thread." ) );
+        return;
+#endif
         command = "cd " + info.dirPath( true ) + "; embeddedkonsole \"rm -rf " + info.baseName() + ";" + compiler + " " +
                   m_doc.getPath() + " -o " + info.baseName() + ";./" + info.baseName() + " " + args + "\"";
     }
@@ -291,7 +320,7 @@ void MainWidget::cppCompile()
     QString ext( "" );
     if ( m_docOpen ) {
         QString options( "" );
-        InputCompileOptDlg dlg( "Compiler Options", this, "ideinputcompileopt" );
+        InputCompileOptDlg dlg( IDE_OPTIONS_TITLE, this, "ideinputcompileopt" );
         if ( dlg.exec() != QDialog::Accepted )
             return;
         uint type;
@@ -362,6 +391,15 @@ void MainWidget::run()
         InputCompileOptDlg dlg( tr( "Run parameters" ), this, "ideinputcompileopt" );
         if ( dlg.exec() == QDialog::Accepted ) {
             args = dlg.getOptions();
+#ifdef NOAH_HOST_PORT
+            QFileInfo source( m_doc.getPath() );
+            const QString prog = m_projOpen ? m_proj.getPath() + "/" + m_proj.getName()
+                                            : source.dirPath( true ) + "/" + source.baseName();
+            if ( !QFileInfo( prog ).isFile() || !QFileInfo( prog ).isExecutable() ) {
+                ideWarn( this, GBK->toUnicode( "程序还没有编译。" ) );
+                return;
+            }
+#endif
             m_main->setBuildOutput( tr( "running " ) + m_proj.getName() + "...", false );
             if ( m_projOpen )
                 m_builder->run( m_proj.getPath(), m_proj.getName(), args, IDE_C );
@@ -423,7 +461,7 @@ void MainWidget::cppBiuld()
     QString ext( "" );
     if ( m_docOpen ) {
         QString options( "" );
-        InputCompileOptDlg dlg( "Compiler Options", this, "ideinputcompileopt" );
+        InputCompileOptDlg dlg( IDE_OPTIONS_TITLE, this, "ideinputcompileopt" );
         if ( dlg.exec() == QDialog::Accepted ) {
             uint type;
             options = dlg.getOptions();
@@ -516,6 +554,9 @@ void MainWidget::showLastProj()
         conf.m_openLastProj = false;
         conf.save();
     }
+#ifdef NOAH_HOST_PORT           // kept in GBK
+    conf.m_lastProj = GBK->toUnicode( conf.m_lastProj.latin1() );
+#endif
     if ( conf.m_openLastProj ) {
         if ( QFile::exists( conf.getLastProj() ) )
             openProject( conf.getLastProj() );
@@ -536,7 +577,15 @@ int MainWidget::openProject( const QString &name )
     QString file = name;
     QFileInfo info;
     info.setFile( file );
+#ifdef NOAH_HOST_PORT
+    if ( !info.exists() ) {
+        ideWarn( this, GBK->toUnicode( "找不到工程文件：" ) + "\n" + info.fileName() );
+        return 0;
+    }
+    if ( ideReadOnly( file ) ) {
+#else
     if ( !info.permission( QFileInfo::WriteUser | QFileInfo::ReadGroup ) ) {
+#endif
         switch ( QMessageBox::information( this, tr( "Noah-IDE" ),
                                            tr( "The project is readonly.\nDoes another store?" ), tr( "&Yes" ),
                                            tr( "&No" ), 0, 1 ) ) {
@@ -593,7 +642,16 @@ void MainWidget::projNew( QString lang )
                 projClose();
             QString name = m_data->m_file.mid( m_data->m_file.findRev( '/' ) + 1 );
             QString path = m_data->m_file.left( m_data->m_file.findRev( '/' ) );
+#ifdef NOAH_HOST_PORT
+            if ( !m_proj.create( name, path, lang ) ) {
+                m_proj.reset();
+                ideWarn( this, GBK->toUnicode( "工程已经存在：" ) + name );
+                return;
+            }
+            m_projOpen = true;
+#else
             m_proj.create( name, path, lang );
+#endif
             m_proj.setAutoMake( true );
             m_proj.save();
             if ( !g_bEmptyPrj ) {
@@ -630,8 +688,16 @@ void MainWidget::projClose()
 
 void MainWidget::fileCloseAll()
 {
+#ifdef NOAH_HOST_PORT           // one that cannot be saved stays open
+    for ( uint left = m_docs->count(); m_docOpen; left = m_docs->count() ) {
+        fileClose();
+        if ( m_docOpen && m_docs->count() == left )
+            return;
+    }
+#else
     while ( m_docOpen )
         fileClose();
+#endif
 }
 
 void MainWidget::fileClose()
@@ -644,6 +710,10 @@ void MainWidget::fileClose()
              QMessageBox::Yes ) {
             m_doc.setContent( m_main->getContent() );
             fileSave( m_doc.getPath() );
+#ifdef NOAH_HOST_PORT
+            if ( m_doc.isModified() )
+                return;
+#endif
             m_doc.setModified( false );
         }
     }
@@ -699,7 +769,7 @@ void MainWidget::newFile( QString ext )
         m_data->m_save = 0;
     }
     m_data->m_save = new NMSaveFileDialog( this, "filenewdlg", true );
-    m_data->m_save->setDir( g_ide_work_path );
+    m_data->m_save->setDir( IDE_NEW_DIR );
     m_data->m_save->changeCaption( tr( "New file dialog" ) );
     m_data->m_save->setNameFilter( "*." + ext );
     if ( m_data->m_save->exec( true ) != QDialog::Accepted )
@@ -809,6 +879,13 @@ void MainWidget::fileOpen( const QString &name )
     getAbsPath( file );
     QString text( "" );
     QFileInfo info;
+#ifdef NOAH_HOST_PORT
+    info.setFile( file );
+    if ( !ideRead( file, text ) ) {
+        ideWarn( this, GBK->toUnicode( "不能作为文本打开：" ) + "\n" + info.fileName() );
+        return;
+    }
+#else
     ifstream in( GBK->fromUnicode( file ) );
     if ( in.fail() )
         return;
@@ -824,6 +901,7 @@ void MainWidget::fileOpen( const QString &name )
         delete[] data;
     }
     in.close();
+#endif
     IdeDoc old = m_doc;
     if ( m_docOpen ) {
         m_doc.setContent( m_main->getContent() );
@@ -865,6 +943,10 @@ void MainWidget::getAbsPath( QString &file )
 void MainWidget::srcSelChanged( QListViewItem *item )
 {
     if ( item ) {
+#ifdef NOAH_HOST_PORT           // a click on the list: on with the editor
+        if ( item->text( 6 ) == m_doc.getPath() )
+            m_main->m_editor->setFocus();
+#endif
         if ( item->text( 6 ) == m_doc.getPath() )
             return;
         m_doc.setContent( m_main->getContent() );
@@ -886,6 +968,10 @@ void MainWidget::showDoc()
     QFileInfo info;
     m_main->setContent( m_doc );
     m_doc.setModified( modified );
+#ifdef NOAH_HOST_PORT           // showing it has marked it as changed in the list
+    m_docs->update( m_doc );
+    m_main->m_editor->setFocus();
+#endif
     line.setNum( m_main->getCurLineNum() );
     line = QString( "Line: " ) + line;
     if ( m_tool != "" )
@@ -928,9 +1014,24 @@ void MainWidget::cppClean()
             return;
         }
         m_tool = "make clean";
+#ifdef NOAH_HOST_PORT
+        showBuildWnd( true );
+        m_builder->make( dir, "clean", 0 );
+        m_tool = "";
+        return;
+#endif
     } else {
         info.setFile( m_doc.getPath() );
         dir = info.dirPath( true );
+#ifdef NOAH_HOST_PORT           // the program made of it, never a folder or the source itself
+        const QString prog = dir + "/" + info.baseName();
+        showBuildWnd( true );
+        if ( info.fileName() != info.baseName() && QFileInfo( prog ).isFile() && QFile::remove( prog ) )
+            m_main->setBuildOutput( GBK->toUnicode( "已删除 " ) + info.baseName(), false );
+        else
+            m_main->setBuildOutput( GBK->toUnicode( "没有可清除的文件。" ), false );
+        return;
+#endif
         m_tool = "rm " + info.baseName();
     }
     command = "cd " + dir + "; " + m_tool;
@@ -955,7 +1056,14 @@ QString MainWidget::projSaveAs( QString &file )
     m_data->m_save->setFileName( proj.getName() );
     if ( m_data->m_save->exec( true ) == QDialog::Accepted ) {
         QString path = m_data->m_save->GetSaveFileName();
+#ifdef NOAH_HOST_PORT
+        if ( path.isEmpty() || !proj.saveAs( path ) ) {
+            ideCannotSave( this, path );
+            return "";
+        }
+#else
         proj.saveAs( path );
+#endif
         return path + "/" + proj.getName() + ".bdp";
     }
     return "";
@@ -1055,7 +1163,13 @@ void MainWidget::createPopupMenu()
     m_data->m_fileMenu->insertItem( tr( "&Close" ), this, SLOT( fileClose() ), 0, 6 );
     m_data->m_fileMenu->insertItem( tr( "Close All" ), this, SLOT( fileCloseAll() ), 0, 7 );
     m_data->m_fileMenu->insertSeparator();
-    m_data->m_fileMenu->insertItem( tr( "Quit" ), qApp, SLOT( quit() ), 0, 8 );
+    m_data->m_fileMenu->insertItem( tr( "Quit" ),
+#ifdef NOAH_HOST_PORT           // back to the program it was started from, and with the files saved
+                                    this, SLOT( close() ),
+#else
+                                    qApp, SLOT( quit() ),
+#endif
+                                    0, 8 );
 
     m_data->m_projMenu = new QPopupMenu( this, "menu_project" );
     m_data->m_projMenu->setFont( f );
@@ -1120,7 +1234,7 @@ void MainWidget::fileNewDlg()
     }
     m_data->m_save = new NMSaveFileDialog( this, "filenewdlg", true );
     connect( m_data->m_save, SIGNAL( lostFocus() ), this, SLOT( fileNew() ) );
-    m_data->m_save->setDir( g_ide_work_path );
+    m_data->m_save->setDir( IDE_NEW_DIR );
     m_data->m_save->changeCaption( tr( "New file dialog" ) );
     m_data->m_save->setNameFilter( "*.*" );
     m_data->m_save->showMaximized();
@@ -1178,8 +1292,13 @@ void MainWidget::fileSaveAs()
         m_main->removeDoc( m_doc );
         m_doc.set( info.filePath(), info.fileName(), content );
         m_doc.setModified( true );
+#ifdef NOAH_HOST_PORT           // under its new name first
+        m_docs->add( m_doc );
+        fileSave( m_doc.getPath() );
+#else
         fileSave( m_doc.getPath() );
         m_docs->add( m_doc );
+#endif
         m_main->addDoc( m_doc );
         m_main->setContent( m_doc );
         m_docOpen = true;
@@ -1270,7 +1389,7 @@ void MainWidget::projAddFileDlg()
     }
     m_data->m_open = new NMFileBrowser( this, "addfile", true );
     connect( m_data->m_open, SIGNAL( lostFocus() ), this, SLOT( projAddFile() ) );
-    m_data->m_open->setDir( g_ide_work_path );
+    m_data->m_open->setDir( IDE_NEW_DIR );
     m_data->m_open->changeCaption( tr( "add file to project dialog" ) );
     m_data->m_open->setNameFilter( "*.*" );
     m_data->m_open->showMaximized();
@@ -1328,6 +1447,18 @@ void MainWidget::fileSave( const QString &file )
     ofstream out;
     if ( !m_doc.isModified() )
         return;
+#ifdef NOAH_HOST_PORT
+    m_doc.setContent( m_main->getContent() );
+    m_docs->update( m_doc );
+    if ( !ideWrite( file, m_doc.getContent() ) ) {
+        ideCannotSave( this, file );
+        return;
+    }
+    m_doc.setModified( false );
+    m_docs->update( m_doc );
+    setTitle( m_doc.getName() );
+    return;
+#endif
     out.open( GBK->fromUnicode( file ) );
     if ( out.fail() )
         return;
@@ -1426,6 +1557,16 @@ int MainWidget::initCustTools()
 void MainWidget::closeEvent( QCloseEvent *e )
 {
     fileSaveAll();
+#ifdef NOAH_HOST_PORT
+    bool saved = true;
+    for ( uint i = 0; i < m_docs->count(); i++ )
+        saved = saved && !m_docs->getByPath( m_docs->pathAt( i ) ).isModified();
+    if ( !saved && QMessageBox::warning( this, "Noah-IDE", GBK->toUnicode( "有文件没有保存。仍然退出吗？" ), QMessageBox::Yes,
+                                         QMessageBox::No, 0 ) != QMessageBox::Yes ) {
+        e->ignore();
+        return;
+    }
+#endif
     QDialog::closeEvent( e );
 }
 
@@ -1443,6 +1584,16 @@ void MainWidget::fileSaveAll()
     files = m_docs->m_paths;
     for ( uint i = 0; i < files.count(); i++ ) {
         doc = m_docs->getByPath( files[i] );
+#ifdef NOAH_HOST_PORT
+        if ( doc.isModified() ) {
+            if ( ideWrite( doc.getPath(), doc.getContent() ) ) {
+                doc.setModified( false );
+                m_docs->update( doc );
+            } else
+                ideCannotSave( this, doc.getPath() );
+        }
+        continue;
+#endif
         if ( doc.isModified() ) {
             out.open( GBK->fromUnicode( doc.getPath() ) );
             if ( out ) {
@@ -1454,7 +1605,11 @@ void MainWidget::fileSaveAll()
         }
     }
     setTitle( m_doc.getName() );
+#ifdef NOAH_HOST_PORT
+    m_doc.setModified( m_docs->getByPath( m_doc.getPath() ).isModified() );
+#else
     m_doc.setModified( false );
+#endif
 }
 
 void MainWidget::compileDone()

@@ -715,8 +715,12 @@ void VConfig::write( const QString &fn )
 
     f.close();
     // now rename the file...
+#ifdef NOAH_HOST_PORT
+    if ( rename( QFile::encodeName( strNewFile ), QFile::encodeName( filename ) ) < 0 ) {
+#else
     if ( rename( QTextCodec::codecForLocale()->fromUnicode( strNewFile ),
 		 QTextCodec::codecForLocale()->fromUnicode( filename ) ) < 0 ) {
+#endif
 	printf( "problem renaming the file %s to %s\n",
 		(const char *)QTextCodec::codecForLocale()->fromUnicode( strNewFile ),
 		(const char *)QTextCodec::codecForLocale()->fromUnicode( filename ) );
