@@ -1,0 +1,12 @@
+*.o
+*.d
+np1kill
+np1kill.old
+mmc_fat_check
+flushcache
+extfun
+catchscreen
+needed.*
+imports.*
+exports.*
+.paths-*

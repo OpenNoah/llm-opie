@@ -1,0 +1,8 @@
+*.o
+*.d
+4k/
+2k/
+needed.*
+imports.*
+exports.*
+.paths-*

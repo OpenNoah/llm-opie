@@ -43,7 +43,7 @@ static int writeData(const unsigned char *data, int where)
     for (int i = DATA_INFO; i < DATA_SIZE; i++)
         buf[i] ^= buf[DATA_INFO - 1];
     if (where == 0 || where == 1) {
-        /* RE: the firmware has no such library. */
+        /* noah-libs/libregisternum; it writes the flash */
         void *lib = dlopen("libregisternum.so", RTLD_LAZY);
         if (lib) {
             int (*set)(char *) = (int (*)(char *))dlsym(lib, "setregisternum");
