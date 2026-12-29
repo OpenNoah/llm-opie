@@ -113,9 +113,14 @@ void NK2SpinBox::keyPressEvent(QKeyEvent *e)
     QSpinBox::keyPressEvent(e);
 }
 
-void NK2SpinBox::textChanged()
+// vendor: empty, left from the other versions of the class
+void NK2SpinBox::initUI()
 {
-    updateDisplay();
+}
+
+void NK2SpinBox::enableFocus()
+{
+    setFocus();
 }
 
 void NK2SpinBox::focusOutEvent(QFocusEvent *)
@@ -123,7 +128,7 @@ void NK2SpinBox::focusOutEvent(QFocusEvent *)
     updateDisplay();
 }
 
-void NK2SpinBox::enableFocus()
+void NK2SpinBox::textChanged()
 {
-    setFocus();
+    updateDisplay();
 }

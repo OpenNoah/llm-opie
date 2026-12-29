@@ -15,6 +15,8 @@ public:
                const char *name = 0);
     ~NK2SpinBox();
 
+    void initUI();
+
 protected slots:
     void enableFocus();
     void textChanged();
