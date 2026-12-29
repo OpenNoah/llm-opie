@@ -247,5 +247,3 @@ void NMTapButton::drawButton( QPainter *p )
         p->drawText( r, AlignCenter, text() );
     }
 }
-
-#include "nmtapbutton.moc"

@@ -32,6 +32,7 @@
  *  - +0xd4 (pAccel) is the Escape QAccel made in the ctor (vendor 0x105dc stores it); the
  *    destructor deletes it.
  */
+#include <iostream>
 #include "nk2calculator.h"
 
 #include <qpe/qpeapplication.h>
@@ -274,5 +275,3 @@ void NK2Calculator::NK2CalculatorToSimpleCal()
         pSciPage = 0;
     }
 }
-
-#include "nk2calculator.moc"

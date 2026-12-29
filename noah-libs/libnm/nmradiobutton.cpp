@@ -236,5 +236,3 @@ void NMRadioButton::setChecked( bool on )
 {
     setState( on ? On : Off );
 }
-
-#include "nmradiobutton.moc"

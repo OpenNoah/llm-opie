@@ -257,5 +257,3 @@ void NMPushButton::drawButton( QPainter *p )
     p->setPen( white );
     p->drawText( 0, 0, width(), height(), AlignCenter, text() );
 }
-
-#include "nmpushbutton.moc"

@@ -147,5 +147,3 @@ void NMImageSets::paintContent( QPainter &p )
     QPixmap frame = Resource::loadPixmap( "/np1000/systemsettings/image_frame.png" );
     p.drawPixmap( m_preview->x() - 7, m_preview->y() - 6, frame, 0, 0, -1, -1 );
 }
-
-#include "nmimagesets.moc"

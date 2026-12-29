@@ -54,5 +54,3 @@ void NMRadiosView::initRadios( QList<QString> names )
         m_radios.append( rb );
     }
 }
-
-#include "nmradiosview.moc"

@@ -5,7 +5,7 @@
 #                   library (VENDOR=<path>)
 #
 # Sources are split by class group: one <group>.h/<group>.cpp pair per group. Groups whose
-# header declares Q_OBJECT get a moc file (host moc from the Qt 2.3.10 tree).
+# header declares Q_OBJECT get a moc file of its own (host moc from the Qt 2.3.10 tree).
 
 TC       ?= mipsel-linux-
 OPIEDIR  ?= ../..
@@ -21,23 +21,27 @@ VENDORQT   = /home/log/gui/np1500/source/qt-2.3.10
 VENDOROPIE = /home/log/gui/np1500/source/opie-1.2.0
 RPATH     ?= $(VENDORQT)/lib:$(VENDOROPIE)/lib
 
-GROUPS = nmmsgbutton rcbbutton nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog nmpopupinputdialog nmstyle ringconfirmbox
+# In the vendor's link order. The moc unit nmmessagedialog has two
+# classes: NMMessageDialog and NMInputDialog.
+GROUPS = nmmessagedialog nmdialog nmlineedit nmpopupmenu nmstyle nmlabel nmpushbutton nmanimationdialog nmpopupdialog ringconfirmbox nmcheckbox nmradiobutton nmtapbutton nmradiosview nmimagesets nmslider nmfontsetting
 
-SRCS = $(addsuffix .cpp,$(GROUPS))
-OBJS = $(addsuffix .o,$(GROUPS))
-# Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog ringconfirmbox
-MOCS = $(addsuffix .moc,$(MOCGROUPS))
+MOCGROUPS = nmmessagedialog nmdialog nmlineedit nmpopupmenu nmlabel nmpushbutton nmanimationdialog nmpopupdialog ringconfirmbox nmcheckbox nmradiobutton nmtapbutton nmradiosview nmimagesets nmslider nmfontsetting
+MOCOBJS = $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
+OBJS = $(addsuffix .o,$(GROUPS)) $(MOCOBJS)
 
 all: libnm.so.1
 
-%.moc: %.h
+moc_%.cpp: %.h
 	$(MOC) $< -o $@
 
-%.o: %.cpp %.h
+moc_nmmessagedialog.cpp: nmmessagedialog.h nminputdialog.h
+	{ $(MOC) nmmessagedialog.h && $(MOC) nminputdialog.h; } > $@
+
+$(MOCOBJS): %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
+%.o: %.cpp
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 # Every object depends on every header: a changed class declaration changes the vtables.
 $(OBJS): $(wildcard *.h)
@@ -60,6 +64,6 @@ check: libnm.so.1
 	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
-	rm -f $(OBJS) $(MOCS) libnm.so.1 dynamic.* needed.* exports.* imports.*
+	rm -f $(OBJS) $(MOCOBJS:.o=.cpp) libnm.so.1 dynamic.* needed.* exports.* imports.*
 
 .PHONY: all check clean

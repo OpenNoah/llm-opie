@@ -1,6 +1,7 @@
 /*
  * NMLineEdit -- see nmlineedit.h.
  */
+#include <qapplication.h>
 #include "nmlineedit.h"
 
 #include <qevent.h>
@@ -78,5 +79,3 @@ void NMLineEdit::focusOutEvent( QFocusEvent *e )
     }
     QLineEdit::focusOutEvent( e );
 }
-
-#include "nmlineedit.moc"

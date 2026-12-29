@@ -5,3 +5,4 @@ libscical.so
 needed.*
 exports.*
 imports.*
+moc_*.cpp

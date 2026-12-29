@@ -164,5 +164,3 @@ void NMFontSetting::keyPressEvent( QKeyEvent *e )
         break;
     }
 }
-
-#include "nmfontsetting.moc"

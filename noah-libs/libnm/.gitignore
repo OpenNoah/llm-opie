@@ -5,3 +5,4 @@ needed.*
 exports.*
 dynamic.*
 imports.*
+moc_*.cpp

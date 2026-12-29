@@ -74,5 +74,3 @@ void NMLabel::paintEvent( QPaintEvent *e )
     }
     QLabel::paintEvent( e );
 }
-
-#include "nmlabel.moc"

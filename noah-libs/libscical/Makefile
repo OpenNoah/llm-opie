@@ -20,28 +20,28 @@ MADDIR   ?= ../libmadplayer
 VENDORLIB ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 VENDOR   ?= $(VENDORLIB)/libscical.so
 
-GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit \
-	nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl nk2calculator
+# In the vendor's link order.
+GROUPS = nk2calculator myselfnewline
+GROUPS2 = nk2scical nk2scicalimpl nk2multilineedit nk2simplecal nk2simplecalimpl
+MOCGROUPS = nk2calculator nk2scical nk2scicalimpl nk2multilineedit nk2simplecal nk2simplecalimpl
 
 # C-level SciCal code (no class headers): scical_calc.c (pure logic, plain C), scical_conv.cpp
 # (C++-linkage window entry points) and scical_keys.cpp (Qt side: ScicalProgram, key entry).
-CGROUPS = scical_conv scical_keys scical_calc
+CGROUPS = scical_conv scical_calc scical_keys
 
-SRCS = $(addsuffix .cpp,$(GROUPS))
-OBJS = $(addsuffix .o,$(GROUPS)) $(addsuffix .o,$(CGROUPS))
-# Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl nk2calculator
-MOCS = $(addsuffix .moc,$(MOCGROUPS))
+MOCOBJS = $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
+OBJS = $(addsuffix .o,$(GROUPS) $(CGROUPS) $(GROUPS2)) $(MOCOBJS)
 
 all: libscical.so
 
-%.moc: %.h
+moc_%.cpp: %.h
 	$(MOC) $< -o $@
+
+$(MOCOBJS): %.o: %.cpp
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 %.o: %.cpp %.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
-
-$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 scical_conv.o scical_keys.o: %.o: %.cpp scical_c.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
@@ -81,6 +81,6 @@ check: libscical.so
 	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
-	rm -f $(OBJS) $(MOCS) libscical.so needed.* exports.* imports.*
+	rm -f $(OBJS) $(MOCOBJS:.o=.cpp) libscical.so needed.* exports.* imports.*
 
 .PHONY: all check clean

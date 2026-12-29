@@ -22,7 +22,7 @@
 #include "nmqwidget.h"
 #include <qlabel.h>
 #include <qstring.h>
-#include "nmtagbutton.h"
+#include "nk2simplecal.h"
 #include "nk2multilineedit.h"
 
 // C-level helpers of libscical (declared with C linkage in the vendor).

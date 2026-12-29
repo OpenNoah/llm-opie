@@ -15,6 +15,7 @@
  *  - timerEvent: the vendor synchronously sends a QCloseEvent to the dialog
  *    (QApplication::sendEvent, audit 2026-12-15 F2); the event is leaked, as the vendor's is.
  */
+#include <iostream>
 #include "nk2scicalimpl.h"
 
 #include <qpe/qpeapplication.h>
@@ -404,5 +405,3 @@ void NK2ScicalImpl::dealConvBtnGrp( int id )
     }
     scical_display_pCalDspBuf();
 }
-
-#include "nk2scicalimpl.moc"

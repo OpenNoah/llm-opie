@@ -242,5 +242,3 @@ void NMCheckBox::drawButtonLabel( QPainter *p )
     p->drawText( labelRect(), m_data->align, text() );
     p->restore();
 }
-
-#include "nmcheckbox.moc"

@@ -121,5 +121,3 @@ void NMSlider::paintContent( QPainter &p )
     p.drawText( 0, 0, width(), 20, AlignLeft | AlignVCenter, m_label );
     p.drawText( 0, 0, width(), 20, AlignRight | AlignVCenter, QString( "%1" ).arg( m_value ) );
 }
-
-#include "nmslider.moc"

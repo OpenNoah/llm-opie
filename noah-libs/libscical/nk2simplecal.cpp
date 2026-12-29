@@ -5,6 +5,7 @@
  * 0x4a9a0, speakerBtnProcess 0x49200). Geometry and picture names are read from the vendor
  * call sequence; see the RE: notes below and np1501/notes/14-scical-libs.md.
  */
+#include <iostream>
 #include "nk2simplecal.h"
 
 #include <qpe/qpeapplication.h>
@@ -12,6 +13,125 @@
 #include <qpalette.h>
 #include <qcolor.h>
 #include <qpixmap.h>
+#include <qpainter.h>
+#include <qevent.h>
+
+MyPushButton::MyPushButton( const QString &text, QWidget *parent, const char *name )
+    : QPushButton( text, parent, name )
+{
+    // RE: fixed size 30x23 (setFixedSize(0x1e, 0x17) in both constructor copies).
+    setFixedSize( 30, 23 );
+}
+
+NMTagButton::NMTagButton( const QIconSet &icon, const QPixmap &pixmap, const QPixmap &clkPixmap,
+                          const QString &text, QWidget *parent, const char *name )
+    : QPushButton( icon, text, parent, name )
+{
+    setFocusPolicy( NoFocus );
+    this->pixmap = pixmap;
+    this->clkPixmap = clkPixmap;
+    tag = 0;
+}
+
+NMTagButton::NMTagButton( const QIconSet &icon, const QString &text, QWidget *parent,
+                          const char *name )
+    : QPushButton( icon, text, parent, name )
+{
+    setFocusPolicy( NoFocus );
+    tag = 0;
+}
+
+NMTagButton::NMTagButton( const QString &text, QWidget *parent, const char *name )
+    : QPushButton( text, parent, name )
+{
+    setFocusPolicy( NoFocus );
+    tag = 0;
+}
+
+NMTagButton::NMTagButton( QWidget *parent, const char *name )
+    : QPushButton( parent, name )
+{
+    setFocusPolicy( NoFocus );
+    tag = 0;
+}
+
+NMTagButton::~NMTagButton()
+{
+}
+
+int NMTagButton::getTag() const
+{
+    return tag;
+}
+
+void NMTagButton::setTag( int t )
+{
+    tag = t;
+}
+
+void NMTagButton::setPixmapData( const QPixmap &p )
+{
+    pixmap = p;
+}
+
+void NMTagButton::setPixmapPath( const QString &path )
+{
+    pixmap.load( path, 0, QPixmap::Auto );   // vendor: the ColorMode overload
+}
+
+void NMTagButton::setClkPixmapData( const QPixmap &p )
+{
+    clkPixmap = p;
+}
+
+void NMTagButton::setClkPixmapPath( const QString &path )
+{
+    clkPixmap.load( path, 0, QPixmap::Auto );   // vendor: the ColorMode overload
+}
+
+void NMTagButton::drawButtonPixmap()
+{
+    QPainter p;
+    p.begin( this );
+    if ( !pixmap.isNull() ) {
+        if ( tag == 0 ) {
+            p.drawPixmap( 0, 0, pixmap, 0, 0, -1, -1 );
+        } else if ( tag == 1 ) {
+            // The clicked picture at (1,1); the normal picture stands in when it is empty.
+            if ( clkPixmap.isNull() )
+                p.drawPixmap( 1, 1, pixmap, 0, 0, -1, -1 );
+            else
+                p.drawPixmap( 1, 1, clkPixmap, 0, 0, -1, -1 );
+        }
+    }
+    p.end();
+}
+
+void NMTagButton::mousePressEvent( QMouseEvent *e )
+{
+    qDebug( "mousePressEvent" );
+    // RE: the vendor tests the button word of the event (offset 0x1c), not the state.
+    if ( !( e->button() & Qt::LeftButton ) )
+        return;
+    tag = 1;
+    drawButtonPixmap();
+    QButton::mousePressEvent( e );
+}
+
+void NMTagButton::mouseReleaseEvent( QMouseEvent *e )
+{
+    qDebug( "mouseReleaseEvent" );
+    if ( !( e->button() & Qt::LeftButton ) )
+        return;
+    tag = 0;
+    drawButtonPixmap();
+    QButton::mouseReleaseEvent( e );
+}
+
+void NMTagButton::paintEvent( QPaintEvent * )
+{
+    drawButtonPixmap();
+}
 
 // createAllPushButton (vendor 0x4a9a0, 28044 B) writes every button out:
 // btn[i] is this+0xd8+4*i. Creation order 2, 3, 0, 1, 4..26: new (btn[2]
@@ -196,5 +316,3 @@ void NK2SimpleCal::speakerBtnProcess()
         iSpeakerOn = 1;
     calcSpeakerChange( iSpeakerOn );
 }
-
-#include "nk2simplecal.moc"

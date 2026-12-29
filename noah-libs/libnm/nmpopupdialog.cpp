@@ -100,5 +100,3 @@ QRect NMPopupDialog::bodyRect()
     r.moveTopLeft( QPoint( 0, 0 ) );
     return r;
 }
-
-#include "nmpopupdialog.moc"

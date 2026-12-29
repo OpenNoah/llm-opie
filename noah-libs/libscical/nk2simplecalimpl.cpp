@@ -41,7 +41,7 @@ extern "C" {
     int PlayMp3File( const char *file, unsigned int offset, unsigned int size, unsigned char key );
 }
 
-// Defined in nk2lineedit.cpp (vendor mouseInputFlag).
+// Defined in nk2multilineedit.cpp (vendor mouseInputFlag).
 extern int mouseInputFlag;
 // SciCal global (set by the entry point; defined with the C-level code).
 extern QString g_CJGS_Opie_Path;
@@ -833,5 +833,3 @@ void NK2SimpleCalImpl::keyPressEvent( QKeyEvent *e )
     else if ( e->key() == 0x1007 )
         dealCommandBtnGrp( 0 );
 }
-
-#include "nk2simplecalimpl.moc"

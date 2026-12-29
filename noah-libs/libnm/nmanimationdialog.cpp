@@ -266,5 +266,3 @@ bool NMAnimationDialog::eventFilter( QObject *o, QEvent *e )
     }
     return QObject::eventFilter( o, e );
 }
-
-#include "nmanimationdialog.moc"

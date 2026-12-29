@@ -12,6 +12,7 @@
  *  - Picture tables: per mode, the normal and the clicked picture of each button (vendor
  *    pixmap calls in the order normal loop, update loop, clicked loop).
  */
+#include <iostream>
 #include "nk2scical.h"
 
 #include <qpe/qpeapplication.h>
@@ -1057,5 +1058,3 @@ void NK2Scical::setBinButtonPicDisplay()
     btn[42]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ces.png" ) );
     btn[43]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equs.png" ) );
 }
-
-#include "nk2scical.moc"

@@ -264,5 +264,3 @@ void NMPopupMenu::drawContents( QPainter *p )
     }
     QPopupMenu::drawContents( p );
 }
-
-#include "nmpopupmenu.moc"

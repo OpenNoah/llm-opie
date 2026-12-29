@@ -124,5 +124,3 @@ void NMDialog::keyReleaseEvent( QKeyEvent *e )
     e->ignore();
     QDialog::keyReleaseEvent( e );
 }
-
-#include "nmdialog.moc"
