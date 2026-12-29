@@ -10,10 +10,10 @@
 #include <stdlib.h>
 #include "nk2common.h"
 
-static QString GDK_SETTINGS_PATH("/mnt/Settings/GDK/");
-static QString GDK_DATA_FILE("gdkdata.conf");
-static QString GDK_FAVORITE_FILE("gdkfavorite.conf");
-static QString GDK_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/GDK/";
+static const QString GDK_SETTINGS_PATH("/mnt/Settings/GDK/");
+static const QString GDK_DATA_FILE("gdkdata.conf");
+static const QString GDK_FAVORITE_FILE("gdkfavorite.conf");
+static const QString GDK_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/GDK/";
 
 class GDKMainWindow;
 extern GDKMainWindow *g_pMainWindow;

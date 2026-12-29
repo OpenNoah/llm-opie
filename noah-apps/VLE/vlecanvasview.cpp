@@ -1477,10 +1477,7 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         /* a. THE HHZ RECTANGLE PREVIEW: */
         m_back = m_screen;
         VLPainter painter(&m_screen);
-        {
-            QPen pen(Qt::black, 1, Qt::DashLine);
-            painter.setPen(pen);
-        }                                   /* ~pen */
+        painter.setPen(QPen(Qt::black, 1, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
         old_x = m_x;
         old_y = m_y;
@@ -1521,10 +1518,7 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         m_back = m_screen;
         VLPainter painter(&m_screen);
         QColor c(150, 150, 250);
-        {
-            QPen pen(c, 2, Qt::SolidLine);
-            painter.setPen(pen);
-        }                                   /* ~pen */
+        painter.setPen(QPen(c, 2, Qt::SolidLine));
         painter.drawLine(dot_x, dot_y,
                          m_x,
                          m_y);

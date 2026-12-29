@@ -447,7 +447,11 @@ void MS_StudyGuidancePlayer(QString name)
         return;
     }
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
-    if (!lnk.isValid()) {
+    if (lnk.isValid()) {
+        Global::terminate(&lnk);
+        QString cmd = QString("%1######%2").arg(lnk.exec()).arg(QTextCodec::codecForName("GBK")->toUnicode(name.latin1()));
+        Global::xxExecute(cmd, QString::null);
+    } else {
         char cmd[500];
         memset(cmd, 0, sizeof(cmd));
 #ifdef __mips__
@@ -457,11 +461,7 @@ void MS_StudyGuidancePlayer(QString name)
         snprintf(cmd, sizeof(cmd), "neplayer %s", name.latin1());
 #endif
         system(cmd);
-        return;
     }
-    Global::terminate(&lnk);
-    QString cmd = QString("%1######%2").arg(lnk.exec()).arg(QTextCodec::codecForName("GBK")->toUnicode(name.latin1()));
-    Global::xxExecute(cmd, QString::null);
 }
 
 QPixmap getLocalImg(QString name, QString type)

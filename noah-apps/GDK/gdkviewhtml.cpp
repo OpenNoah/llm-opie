@@ -46,7 +46,7 @@ static const QString s_kinds[24] = {
 };
 static const QString s_lineKinds[3] = { "直线 ", "射线 ", "线段 " };
 static const QString s_dropped[12] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "(", ")" };
-static QString s_help = QTextCodec::codecForName("GBK")->toUnicode("<b>☆ 请按 [ 输入 ] 键开始查看解答和图片演示过程 ,<br/>☆ 请按 [ ↓ ] 键正向查看 , 请按 [ ↑ ] 反向查看 ,<br>"
+static const QString s_help = QTextCodec::codecForName("GBK")->toUnicode("<b>☆ 请按 [ 输入 ] 键开始查看解答和图片演示过程 ,<br/>☆ 请按 [ ↓ ] 键正向查看 , 请按 [ ↑ ] 反向查看 ,<br>"
     "☆ 请按 [ ← ] 查看上题 , 请按 [ → ] 查看下题 ,<br></b>");
 
 GDKViewHtml *GDKViewHtml::s_pWindow = 0;

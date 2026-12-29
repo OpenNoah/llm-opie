@@ -238,7 +238,8 @@ void InverseCountDay::initProperty()
     m_today = QDate::currentDate();
     QFile file(s_settingPath + "inversecountday.ini");
     if (!file.exists()) {
-        m_date.setYMD(QDate::currentDate().year() + 1, 1, 1);
+        QDate today = QDate::currentDate();
+        m_date.setYMD(today.year() + 1, 1, 1);
         m_name = tr("新年");
     } else {
         if (file.open(IO_ReadOnly)) {
@@ -248,7 +249,8 @@ void InverseCountDay::initProperty()
             file.close();
             return;
         }
-        m_date.setYMD(QDate::currentDate().year() + 1, 1, 1);
+        QDate today = QDate::currentDate();
+        m_date.setYMD(today.year() + 1, 1, 1);
         m_name = tr("新年");
         qDebug("open file fail");
     }

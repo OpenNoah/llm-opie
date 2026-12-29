@@ -1,4 +1,3 @@
-#include <iostream>
 #include <stdlib.h>
 #include <qbuttongroup.h>
 #include <qimage.h>
@@ -7,6 +6,7 @@
 #include <qradiobutton.h>
 #include <qpe/qpeapplication.h>
 #include "NK2Card.h"
+#include <iostream>
 #include "NK2CardSetup.h"
 void NK2CardSetup::leftSetFocus(int id)
 {

@@ -236,6 +236,14 @@ void NMTurnonDisplay::showText( const QString &text )
 
 
 // Not identical: stack slots of the string temporaries, and registers.
+// The name is ours; the vendor has the texts of the message built in place, as temporaries.
+static inline QString gbk( const char *str )
+{
+    QString s( str );
+    s = QTextCodec::codecForName( "GBK", 0 )->toUnicode( str );
+    return s;
+}
+
 void NMTurnonDisplay::gotoPlayCarton()
 {
     m_stop->stop();
@@ -272,13 +280,8 @@ void NMTurnonDisplay::gotoPlayCarton()
 	QTimer::singleShot( 3500, this, SLOT(stopAll()) );
     } else {
 	stopAll();
-	QString caption( "\314\341\312\276\320\305\317\242" );
-	caption = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\314\341\312\276\320\305\317\242" );
-	QString text( "\261\276\265\330\264\305\305\314\326\320\303\273\323\320\"\271\246\304\334\321\335\312\276\"\266\257\273\255\243\254\012\307\353\265\275www.noahedu.com\317\302\324\330." );
-	text = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\261\276\265\330\264\305\305\314\326\320\303\273\323\320\"\271\246\304\334\321\335\312\276\"\266\257\273\255\243\254\012\307\353\265\275www.noahedu.com\317\302\324\330." );
-	QString ok( "\310\267\266\250" );
-	ok = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\310\267\266\250" );
-	QMessageBox::warning( 0, caption, text, ok, QString::null, QString::null, 0, -1 );
+	QMessageBox::warning( 0, gbk( "\314\341\312\276\320\305\317\242" ), gbk( "\261\276\265\330\264\305\305\314\326\320\303\273\323\320\"\271\246\304\334\321\335\312\276\"\266\257\273\255\243\254\012\307\353\265\275www.noahedu.com\317\302\324\330." ),
+			      gbk( "\310\267\266\250" ), QString::null, QString::null, 0, -1 );
     }
 }
 

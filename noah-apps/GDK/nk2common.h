@@ -9,7 +9,7 @@
 #include <stdlib.h>
 
 // The NK2 pictures directory; a file static in every object that includes this.
-static QString NK2_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+static const QString NK2_PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 inline QPixmap nk2Pixmap(const QString &name)
 {

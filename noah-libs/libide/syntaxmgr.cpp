@@ -12,13 +12,11 @@ class Syntax
 public:
     void addExt( QString ext )
     {
-        QString s = ext;
-        m_exts.append( s );
+        m_exts.append( QString( ext ) );
     }
     void addKeyword( QString word )
     {
-        QString s = word;
-        m_keywords.append( s );
+        m_keywords.append( QString( word ) );
     }
 
     QStringList m_exts;
