@@ -840,6 +840,18 @@ void NK2SimpleCalImpl::keyPressEvent( QKeyEvent *e )
         dealDigitBtnGrp( 9 );
     else if ( e->key() == '.' )
         dealDigitBtnGrp( 10 );
+#ifdef NOAH_HOST_PORT
+    else if ( e->ascii() == '+' )
+        dealStdBtnGrp( 0 );
+    else if ( e->ascii() == '-' )
+        dealStdBtnGrp( 1 );
+    else if ( e->ascii() == '*' )
+        dealStdBtnGrp( 2 );
+    else if ( e->ascii() == '/' )
+        dealStdBtnGrp( 3 );
+    else if ( e->ascii() == '=' )
+        dealStdBtnGrp( 4 );
+#endif
     else if ( e->key() == 0x1003 )
         dealCommandBtnGrp( 0 );
     else if ( e->key() == 0x1007 )
