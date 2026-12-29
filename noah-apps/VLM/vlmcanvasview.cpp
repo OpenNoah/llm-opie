@@ -3592,7 +3592,11 @@ void VLMCanvasView::drawMovingObject()
     case 102:
     case 103:
     case 104: {
+#ifdef __mips__
+        char buf[20];           // 14 digits and more (dialog: 10 at most) write behind the end
+#else
         char buf[100];
+#endif
         QFont f;
         f.setPointSize(12);
         QFontMetrics fm(f);

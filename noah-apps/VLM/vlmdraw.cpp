@@ -1861,11 +1861,10 @@ void Draw_CT()
             brush.setStyle(Qt::NoBrush);
             s_painter->setPen(pen);
             s_painter->setBrush(brush);
-            QRect r(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
+            s_painter->drawArc(QRect(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
                            (int)(SY(CT[i][1]) - CT[i][4] / ENLARGE)),
                     QPoint((int)(CENTRX + 2 + CT[i][0] / ENLARGE + CT[i][4] / ENLARGE),
-                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE)));
-            s_painter->drawArc(r, (int)(CT[i][2] * 57.29577951308232 * 16.0),
+                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE))), (int)(CT[i][2] * 57.29577951308232 * 16.0),
                                (int)((CT[i][3] - CT[i][2]) * 57.29577951308232 * 16.0));
         }
         if (adjust_key == 15 && i == PHY_NO) {
@@ -1873,11 +1872,10 @@ void Draw_CT()
             pen.setStyle(Qt::SolidLine);
             pen.setColor(QColor(gn_FocusColor, 0xffffffff));
             s_painter->setPen(pen);
-            QRect r(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
+            s_painter->drawArc(QRect(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
                            (int)(SY(CT[i][1]) - CT[i][4] / ENLARGE)),
                     QPoint((int)(CENTRX + 2 + CT[i][0] / ENLARGE + CT[i][4] / ENLARGE),
-                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE)));
-            s_painter->drawArc(r, (int)(CT[i][2] * 57.29577951308232 * 16.0),
+                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE))), (int)(CT[i][2] * 57.29577951308232 * 16.0),
                                (int)((CT[i][3] - CT[i][2]) * 57.29577951308232 * 16.0));
         }
     }
