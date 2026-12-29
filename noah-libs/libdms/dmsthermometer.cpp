@@ -1,6 +1,7 @@
 // A thermometer on the drawing: a column that shows a value.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 

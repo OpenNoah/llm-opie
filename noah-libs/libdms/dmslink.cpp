@@ -1,5 +1,9 @@
 // Keeps the image of an object at its place when the object, the center or the axis moves.
 
+#include "dmsnames.h"
+#include "dmscolortable.h"
+#include <iostream>     // vendor: not used
+
 #include <math.h>
 
 #include "dmsglobals.h"

@@ -1,6 +1,8 @@
 // Dialog: the length of a segment.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qlabel.h>
 #include <qlayout.h>

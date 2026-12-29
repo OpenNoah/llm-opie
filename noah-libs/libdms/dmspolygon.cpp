@@ -1,14 +1,19 @@
 // A polygon: the filled area, and one DMSLine for each edge.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
 #include "dmspolygon.h"
 #include "dmsglobals.h"
 #include "dmsline.h"
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmshostinit.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include "dmscolors.h"
+#include <iostream>     // vendor: not used
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::black);
 
 DMSPolygon::DMSPolygon(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)

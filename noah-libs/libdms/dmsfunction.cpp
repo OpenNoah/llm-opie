@@ -1,5 +1,9 @@
 // The graph of a function: y = f(x), or a polar curve. Straight lines, parabolas and other conics are recognised (m_468).
 
+#include "dmsnames.h"
+#include "dmscolortable.h"
+#include <iostream>     // vendor: not used
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +20,6 @@
 #include "dmsgiacfunction.h"
 #include "dmsglobals.h"
 #include "dmspoint.h"
-#include "dmspublic.h"
-#include "dmscolors2.h"
 #include "dmstext.h"
 #include "dmstracepixmap.h"
 #include "dmsvariables.h"
@@ -25,6 +27,10 @@
 
 #include "dmshostinit.h"
 #include <qpushbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::black);
 
 int DMSFunction::getFunctionStruct()
 {

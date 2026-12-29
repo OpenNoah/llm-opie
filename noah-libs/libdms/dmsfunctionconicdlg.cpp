@@ -1,6 +1,8 @@
 // Dialog: a conic by its equation.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <qapplication.h>
 #include <qcombobox.h>

@@ -1,6 +1,7 @@
 // A circular segment: the arc from the first to the second point through the third one, and its chord.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdlib.h>

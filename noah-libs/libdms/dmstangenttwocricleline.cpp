@@ -1,8 +1,8 @@
 // The two inner or the two outer common tangents of two circles.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmstangenttwocricleline.h"
 #include "dmscircle.h"
 #include "dmsgeometry.h"

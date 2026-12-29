@@ -1,5 +1,8 @@
 // The perpendicular to a line through a point.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <stdlib.h>
 

@@ -1,8 +1,8 @@
 // The ray from one point through a second one, up to the border of the screen.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmsgeometry.h"
 #include "dmspoint.h"
 #include "dmsray.h"

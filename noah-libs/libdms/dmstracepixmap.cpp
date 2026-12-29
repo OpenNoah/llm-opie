@@ -1,11 +1,10 @@
 // The trace of moving objects: an invisible canvas item that hands out the pixmap to draw
 // on and the next colour of a table running from blue to orange and back.
 
-#include <iostream>
-#include <algorithm>
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
 
-#define DMSPUBLIC_NO_COLORS
-#include "dmspublic.h"
+#include <algorithm>
 
 #include <stdlib.h>
 

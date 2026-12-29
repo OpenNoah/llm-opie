@@ -1,8 +1,6 @@
 // A rhombus on two points, with the angle m_472.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmsdiamond.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

@@ -1,6 +1,7 @@
 // Dialog: look for a value in the table.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qhbox.h>
 #include <qlabel.h>

@@ -1,5 +1,8 @@
 // Dialog: the controls of one moving object.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <qlabel.h>
 #include <qlayout.h>
 #include <qlineedit.h>

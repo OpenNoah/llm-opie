@@ -1,7 +1,8 @@
 // The picture of a formula on the canvas, with the name of its object in front. libmitex
 // writes the picture into a file.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 

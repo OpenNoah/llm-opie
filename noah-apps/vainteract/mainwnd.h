@@ -73,10 +73,10 @@ public:
     void OutputMsg(const QRect &r, const QPixmap &background, const QString &s, int align, const QColor &color,
                    int size);
 
+    int GetButtonIntervalWidth(WindowDecorationInterface::Button);
     QImage GetButtonImage(WindowDecorationInterface::Button, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button);
     QString GetButtonTip(WindowDecorationInterface::Button);
-    int GetButtonIntervalWidth(WindowDecorationInterface::Button);
 
     void playFile(const char *name)
     {

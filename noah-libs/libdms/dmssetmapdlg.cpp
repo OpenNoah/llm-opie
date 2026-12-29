@@ -1,6 +1,8 @@
 // Dialog: the pairs of points of an iteration.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
 
 #include <qlabel.h>
 #include <qlistbox.h>

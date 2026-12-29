@@ -1,6 +1,7 @@
 // Dialog: one line of text.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcombobox.h>
 #include <qlabel.h>

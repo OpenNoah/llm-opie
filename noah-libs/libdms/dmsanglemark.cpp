@@ -1,7 +1,9 @@
 // The mark of an angle: arc, double arc or right angle at three points.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 

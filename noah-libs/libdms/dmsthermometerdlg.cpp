@@ -1,6 +1,7 @@
 // Dialog: range and value of a thermometer.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcombobox.h>
 #include <qlabel.h>

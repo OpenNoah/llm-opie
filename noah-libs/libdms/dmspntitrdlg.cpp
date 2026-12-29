@@ -1,6 +1,7 @@
 // Dialog: a sequence of points by its rule.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcheckbox.h>
 #include <qlabel.h>

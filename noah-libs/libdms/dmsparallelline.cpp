@@ -1,8 +1,9 @@
 // The parallel to a line through a point.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
+#include <iostream>     // vendor: not used
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmsparallelline.h"

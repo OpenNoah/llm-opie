@@ -1,5 +1,8 @@
 // A value measured at one object (coordinate, slope, length, radius, angle, perimeter, area), shown as a variable.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <qobject.h>
 #include <qtextcodec.h>
 

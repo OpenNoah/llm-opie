@@ -1,7 +1,9 @@
 // The segment between two points, and the base of all other straight objects.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <math.h>
 #include <stdio.h>

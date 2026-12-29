@@ -1,7 +1,7 @@
 // Hyperbolas: base class, by foci and difference of the distances, by foci and a point.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

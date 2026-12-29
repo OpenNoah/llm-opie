@@ -1,6 +1,7 @@
 // Dialog with one line of input.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qlineedit.h>
 #include <qpushbutton.h>

@@ -1,7 +1,7 @@
 // The ruler: a line that shows the distance of two points.
 
-#include "dmspublic.h"
-
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmsmeasurementline.h"

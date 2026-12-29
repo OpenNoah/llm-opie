@@ -1,6 +1,7 @@
 // Dialog: please wait.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qapplication.h>
 #include <qframe.h>

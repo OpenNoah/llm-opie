@@ -1,5 +1,8 @@
 // Keeps a text or a picture at a point.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 #include "dmsglobals.h"
 #include "dmsimage.h"
 #include "dmsobjectlist.h"

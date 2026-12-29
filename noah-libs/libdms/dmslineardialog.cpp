@@ -1,6 +1,7 @@
 // Dialog: the constraints and the target of a linear program.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <qevent.h>

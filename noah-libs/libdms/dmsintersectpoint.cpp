@@ -1,5 +1,8 @@
 // The points in which two objects meet. The object itself is not seen, its points are DMSPoint objects.
 
+#include "dmsnames.h"
+#include "dmscolortable.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>

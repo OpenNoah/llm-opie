@@ -1,6 +1,9 @@
 // The integral of f(x) between two numbers, by the upper or lower sum of rectangles or by Giac. Shows the graph and the
 // rectangles.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,13 +20,15 @@
 #include "dmsgiacfunction.h"
 #include "dmsglobals.h"
 #include "dmspoint.h"
-#include "dmspublic.h"
-#include "dmscolors2.h"
 #include "dmstext.h"
 #include "dmstracepixmap.h"
 #include "dmsvariables.h"
 
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::black);
 
 // Vendor: a second function without a value keeps the text of the one before.
 #ifdef __mips__

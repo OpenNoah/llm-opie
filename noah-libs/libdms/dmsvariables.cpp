@@ -1,5 +1,9 @@
 // A named value or expression with its text on the drawing. An expression may use other variables.
 
+#include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include <qapplication.h>

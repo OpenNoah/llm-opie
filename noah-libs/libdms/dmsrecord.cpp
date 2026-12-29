@@ -1,6 +1,8 @@
 // Recorder: plays the recorded steps again, with speech; the steps and their file.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <stdio.h>

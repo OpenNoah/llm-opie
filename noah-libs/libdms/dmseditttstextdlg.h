@@ -3,6 +3,7 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <iostream>     // vendor: not used
 #include "nmqdialog.h"
 #include <qaction.h>
 #include <qlist.h>

@@ -1,8 +1,9 @@
 // Paints a diagram: bars, pie, lines.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
-#include <iostream>
 #include <math.h>
 #include <qpointarray.h>
 #include <stdlib.h>

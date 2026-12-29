@@ -1,7 +1,9 @@
 // Ellipses: base class, by foci and sum of the distances, by foci and a point.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

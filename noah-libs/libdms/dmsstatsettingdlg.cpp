@@ -1,6 +1,7 @@
 // Dialog: which variables the table for statistics collects.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qbutton.h>
 #include <qcheckbox.h>

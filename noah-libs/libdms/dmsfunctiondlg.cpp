@@ -1,6 +1,8 @@
 // Dialog: a function y=f(x), x=f(y), ρ=f(θ) or θ=f(ρ), with buttons for the signs.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <string.h>
 

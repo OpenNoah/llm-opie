@@ -1,7 +1,9 @@
 // Binds a free point to a line, circle, arc, conic or function graph, so that it moves on it. Much of
 // this is a copy of dmsonpoint.cpp in the vendor's code.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdlib.h>

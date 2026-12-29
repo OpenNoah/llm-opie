@@ -1,6 +1,7 @@
 // Dialog: the inequalities for DMSInequalArea.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <qevent.h>

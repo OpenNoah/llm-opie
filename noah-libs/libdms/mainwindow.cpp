@@ -1,6 +1,8 @@
 // The main window: menus, tool buttons, files, and the 技术知识 document.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <qdatastream.h>

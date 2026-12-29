@@ -1,7 +1,8 @@
 // The point that divides the segment between two points in a ratio; the ratio is a number or a
 // formula with variables.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <stdlib.h>

@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <iostream>     // vendor: not used
+
 #include <qlist.h>
 #include <qarray.h>
 #include <qmap.h>

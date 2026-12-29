@@ -1,5 +1,9 @@
 // The way of a point while another one runs along its line.
 
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
+#include "dmscolortable.h"
+
 #include <qpainter.h>
 
 #include "dmscanvas.h"

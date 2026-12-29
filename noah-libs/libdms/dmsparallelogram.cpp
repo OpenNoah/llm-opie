@@ -1,8 +1,6 @@
 // A parallelogram on three points.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmsparallelogram.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

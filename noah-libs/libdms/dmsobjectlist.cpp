@@ -1,7 +1,8 @@
 // The objects of a drawing in the order of the file. Reads and writes them.
 
 #include <iostream>     // vendor: not used
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qdatastream.h>
 

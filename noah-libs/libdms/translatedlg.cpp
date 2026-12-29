@@ -1,6 +1,7 @@
 // Dialog for moving, turning, scaling and mirroring an object.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcheckbox.h>
 #include <qlineedit.h>

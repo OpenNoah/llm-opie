@@ -1,7 +1,8 @@
 // The property dialog: a list of the chosen objects and one page for each kind of object.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <stdio.h>
 

@@ -5,7 +5,9 @@
 // 0 the arc, 1 from its end to the centre, 2 from the centre to its start), m_592 the place on the side
 // in parts of its length, m_584 the angle on a circle or arc.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdlib.h>

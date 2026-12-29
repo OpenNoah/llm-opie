@@ -45,8 +45,8 @@ public:
 
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
-    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
+    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual void    ButtonClicked(WindowDecorationInterface::Button);
 
 private slots:

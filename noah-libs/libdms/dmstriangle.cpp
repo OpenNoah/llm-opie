@@ -1,8 +1,10 @@
 // A triangle on two points; the third follows from the kind of triangle (m_472: 0x703 equilateral, 0x704 isosceles,
 // 0x705 right-angled, 0x706 right-angled and isosceles).
 
-#include "dmspublic.h"
-#include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+
 #include <math.h>
 #include <stdlib.h>
 
@@ -14,6 +16,10 @@
 #include "dmsobjectlist.h"
 #include "dmspoint.h"
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::darkMagenta);
 
 DMSTriangle::DMSTriangle(QCanvas *canvas)
     : DMSPolygon(canvas)

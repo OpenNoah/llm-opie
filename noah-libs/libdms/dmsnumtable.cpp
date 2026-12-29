@@ -1,6 +1,7 @@
 // The table widget of the statistics: what each cell computes, and its editor.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qiconset.h>
 #include <qlineedit.h>

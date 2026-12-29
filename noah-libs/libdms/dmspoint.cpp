@@ -1,8 +1,9 @@
 // The point: base of all points of a drawing, and the ends of lines and corners of polygons.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
-#include "dmscolors2.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -19,6 +20,7 @@
 #include "dmshostinit.h"
 #include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
+static QColor s_colorSelected(Qt::blue);    // not used
 QColor DISSELECTEDCOLOR(Qt::black);
 std::vector<PointeAttribute *> *DMSPoint::m_pPointList;
 

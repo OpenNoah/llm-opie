@@ -1,6 +1,9 @@
 // The root of f(x) = 0 between two numbers: bisection (m_468 is 0) or the method of Newton (1). Shows the graph, the steps
 // and the root.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +19,6 @@
 #include "dmsgiacfunction.h"
 #include "dmsglobals.h"
 #include "dmspoint.h"
-#include "dmspublic.h"
-#include "dmscolors2.h"
 #include "dmssolvefunctionroot.h"
 #include "dmstext.h"
 #include "dmstracepixmap.h"
@@ -26,6 +27,10 @@
 
 #include "dmshostinit.h"
 #include <qlayout.h>  // not needed; with it the compiler makes the same code as the vendor's
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::black);
 
 DMSSolveFunctionRoot::DMSSolveFunctionRoot(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)

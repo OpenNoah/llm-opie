@@ -1,6 +1,7 @@
 // Dialog: a colour for each range of a value.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qheader.h>
 #include <qlabel.h>

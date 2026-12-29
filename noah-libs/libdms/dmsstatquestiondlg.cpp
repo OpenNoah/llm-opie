@@ -1,6 +1,7 @@
 // Dialog: a question with a text above it.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 

@@ -1,10 +1,8 @@
-# libdms (数学画板, dynamic geometry, V1.00) reconstruction, IN PROGRESS: only the objects
-# listed here exist (np1501/notes/55-dms.md).
+# libdms (数学画板, dynamic geometry, V1.00), reconstruction. The units are in units-a.mk and units-b.mk (np1501/notes/55-dms.md).
 #
 #   make            compile the objects and link them into dms-part.so for comparing
 #   make libdms.so  the complete library: with the NK2 framework (NKPUBLIC, NK2OLD) and the vendor's NEEDED
 #   make check      compare NEEDED, RPATH, exports and imports of libdms.so
-#   make part-a.so  only the units of units-a.mk (part-b.so: units-b.mk)
 #   make cmp        compare it with the vendor library function by function
 #   make layoutcheck  check class sizes, member offsets and virtual tables against the
 #                     vendor library (32-bit MIPS layout only)
@@ -31,31 +29,28 @@ NCMP     ?= ../../../np1501/scripts/ncmp.py
 INCPATH   = -I. -I$(NKPUBLIC) -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
 DEPFLAGS  = -MMD -MP
 
-# The hand-written units, in the vendor's link order, are listed in two files so that two
-# people can add units without touching the same lines (np1501/notes/55-dms.md, "Split").
+# All in the vendor's link order. The desktop build reads these three lists too.
 include units-a.mk
 include units-b.mk
 GROUPS    = $(UNITS_A) $(UNITS_B)
-MOCGROUPS = autoinfomationdlg buffonthrowingpin cdinputdialog cmathparser dmathview dms \
-            dmsaction dmsbaseattribute dmsbinarysolvefunctiondlg dmscanvas dmscartoondlg \
-            dmsconfigdlg dmsconicbase dmsctrlbutton dmsdialog dmsdrawfunchelpdlg \
-            dmsdrawfunctiondlg dmseditttstextdlg dmsfiveconic dmsfunctionconic \
-            dmsfunctionconicdlg dmsfunctiondlg dmsfuntabledlg dmsgiacfunction dmsgraphic \
-            dmsgraphicwidget dmsgraphicwizard dmsgroup dmsguganfrm dmshidenamedlg \
-            dmsimagedialog dmsinequalarea dmsinequaldialog dmsinput dmsintegraldlg \
-            dmslineardialog dmslinearplanning dmslink dmsmessagebox dmsmovebtndlg \
-            dmsmovecontroldlg dmsmovedlg dmsmovenamedlg dmsmuldocdialog dmsnameposdlg \
-            dmsnewtonsolvefunctiondlg dmsnumberlineedit dmsparameterpoint dmspntiterate \
-            dmspntitrdlg dmspoint dmspointlink dmspopupmenu dmspropertydlg dmsrecord \
-            dmssetmapdlg dmssetnpdlg dmssetratiodlg dmssetrootndlg dmssetsegmentlengthdlg \
-            dmsshowwidget dmssimulatedlg dmsskinbutton dmsstatcalculatordlg dmsstatemess \
-            dmsstatfinddatasettingdlg dmsstathelpdlg dmsstatpalettedlg \
-            dmsstatparametersetdlg dmsstatplotdlg dmsstatputinsettingdlg dmsstatquestiondlg \
-            dmsstatresultdlg dmsstatsettingdlg dmsstatspinbox dmsstattable \
-            dmsstattablesetdlg dmstangram dmstangramdlg dmsthermometerdlg \
-            dmsvariablecolordlg dmswaitingdlg mainwindow mylabel mynumberlineedit myqheader \
-            myqtable mytoolbar nk2colordialog nk2savefiledlg presslabel translatedlg
-OBJS      = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
+MOCGROUPS = dms mainwindow dmathview dmspoint dmssetratiodlg dmssetsegmentlengthdlg dmsfiveconic dmscartoondlg \
+            dmsbaseattribute dmsfunctiondlg dmsdrawfunctiondlg dmsdrawfunchelpdlg dmspropertydlg dmspopupmenu \
+            translatedlg nk2colordialog dmssetnpdlg dmsinput dmscanvas dmslink dmsmovedlg presslabel dmsconfigdlg \
+            dmsdialog dmsmovenamedlg dmsparameterpoint dmssetrootndlg dmsguganfrm dmsgroup dmstangram dmstangramdlg \
+            dmsconicbase dmssetmapdlg dmssimulatedlg dmshidenamedlg dmslinearplanning mylabel dmslineardialog \
+            dmsimagedialog dmsnameposdlg dmsiteratenet dmsfunctionconic dmsfunctionconicdlg \
+            dmsbinarysolvefunctiondlg dmsnewtonsolvefunctiondlg dmsintegraldlg dmspntitrdlg dmspntiterate \
+            dmsstatsettingdlg dmsnumberlineedit dmspointlink dmsstattable dmsstatputinsettingdlg \
+            dmsstatfinddatasettingdlg dmsgraphic dmsgraphicwizard dmsgraphicwidget dmsstattablesetdlg \
+            dmsstatparametersetdlg dmsstatresultdlg dmsstatquestiondlg dmsstatplotdlg dmsstatspinbox \
+            dmsstatpalettedlg dmsstatcalculatordlg dmsstathelpdlg dmswaitingdlg dmsmovecontroldlg dmsshowwidget \
+            dmsthermometerdlg dmsmessagebox dmsrecord dmsaction dmseditttstextdlg dmsfuntabledlg dmsinequalarea \
+            dmsinequaldialog dmsctrlbutton dmsstatemess dmsmuldocdialog dmsvariablecolordlg dmsmovebtndlg \
+            cmathparser autoinfomationdlg mynumberlineedit nk2savefiledlg cdinputdialog dmsskinbutton \
+            buffonthrowingpin myqtable myqheader mytoolbar
+UNITOBJS  = $(addsuffix .o,$(GROUPS))
+MOCOBJS   = $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
+OBJS      = $(UNITOBJS) $(MOCOBJS)
 
 all: dms-part.so
 
@@ -101,7 +96,7 @@ nk2/%.o: $(NK2OLD)/%.cpp
 	$(TC)g++ $(CXXFLAGS) $(NK2INC) -c $< -o $@
 
 libdms.so: $(OBJS) $(NK2OBJS)
-	$(TC)g++ -shared -nodefaultlibs -o $@ $(filter-out moc_mytoolbar.o,$(OBJS)) $(NK2OBJS) -Wl,--no-as-needed -Wl,-rpath,$(RPATH) \
+	$(TC)g++ -shared -nodefaultlibs -o $@ $(UNITOBJS) $(addprefix nk2/,$(addsuffix .o,$(NK2GROUPS))) $(filter-out moc_mytoolbar.o,$(MOCOBJS)) $(addprefix nk2/moc_,$(addsuffix .o,$(NK2MOC))) -Wl,--no-as-needed -Wl,-rpath,$(RPATH) \
 		-Wl,-rpath-link,$(LIBDIR):$(SYSLIB) -L$(QTDIR)/lib -L$(LIBDIR) -L$(SYSLIB) -lqpe -lnmui -lpthread -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: libdms.so
@@ -112,12 +107,6 @@ check: libdms.so
 	  $(TC)nm -D -u $$l | awk '{print $$NF}' | sort -u > imports.$$n; done
 	@for w in needed exports imports; do diff $$w.vendor $$w.ours > $$w.diff && echo "$$w: identical" || { echo "$$w: different"; cat $$w.diff; }; done
 
-# only the units of one part: "make part-a.so"
-part-a.so: $(addsuffix .o,$(UNITS_A))
-	$(TC)g++ -shared -o $@ $^
-part-b.so: $(addsuffix .o,$(UNITS_B))
-	$(TC)g++ -shared -o $@ $^
-
 cmp: dms-part.so
 	-python3 $(NCMP) $(VENDOR) dms-part.so
 
@@ -126,7 +115,7 @@ layoutcheck: layoutcheck.o
 	python3 layoutcheck.py layoutcheck.o $(VENDOR)
 
 clean:
-	rm -f *.o *.d moc_*.cpp *.ours *.vendor *.diff dms-part.so libdms.so part-a.so part-b.so
+	rm -f *.o *.d moc_*.cpp *.ours *.vendor *.diff dms-part.so libdms.so
 	rm -rf nk2
 
 .PRECIOUS: moc_%.cpp

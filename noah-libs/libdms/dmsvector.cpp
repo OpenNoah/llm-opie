@@ -1,8 +1,8 @@
 // The vector between two points, with an arrow head at its end.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmshandle.h"

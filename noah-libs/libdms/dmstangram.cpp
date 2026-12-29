@@ -1,5 +1,9 @@
 // Tangram: silhouettes to lay with the pieces, and turning or mirroring of the chosen piece.
 
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
+#include "dmscolortable.h"
+
 #include <qmessagebox.h>
 
 #include "dmsgeometry.h"

@@ -1,5 +1,8 @@
 // A text on the drawing, alone or bound to a point.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <qpainter.h>
 
 #include "dmsglobals.h"

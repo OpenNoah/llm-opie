@@ -1,6 +1,8 @@
 // Paints the results of the statistics: points with their curve, distributions, box plots.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <string.h>

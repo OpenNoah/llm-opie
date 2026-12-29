@@ -1,6 +1,7 @@
 // Dialog: the number of corners of a regular polygon.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <qlineedit.h>
 #include <qmessagebox.h>

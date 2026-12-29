@@ -1,6 +1,8 @@
 // Dialog: root of a function by Newton's method.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <qapplication.h>
 #include <qcombobox.h>

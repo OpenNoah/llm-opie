@@ -1,8 +1,7 @@
 // Dialog: the state line and explanations of the tools.
 
-#define DMSPUBLIC_NO_COLORS
-#include "dmspublic.h"
-
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
 #include "dmsstatemess.h"
 #include "mainwindow.h"
 #include "nmqdialog.h"

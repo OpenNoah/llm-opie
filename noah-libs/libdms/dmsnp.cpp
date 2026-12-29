@@ -1,8 +1,9 @@
 // A regular polygon with m_508 corners, given by the centre (m_528) and the first corner. The other corners and the edges
 // belong to it.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
+
 #include <stdlib.h>
 #include <qmessagebox.h>
 
@@ -13,7 +14,6 @@
 #include "dmsobjectlist.h"
 #include "dmsunmovepoint.h"
 #include "dmshostinit.h"
-#include <qapplication.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 DMSNP::DMSNP(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)

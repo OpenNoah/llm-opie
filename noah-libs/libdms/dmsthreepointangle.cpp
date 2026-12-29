@@ -1,6 +1,8 @@
 // Angles: base class, angle at three points, its bisectors, angles of a given size at two points and at a line.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <math.h>

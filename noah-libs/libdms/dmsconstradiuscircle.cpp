@@ -1,6 +1,7 @@
 // A circle given by its centre and a radius: a number or an expression with variables.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qregexp.h>
 

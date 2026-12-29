@@ -22,9 +22,9 @@ class CListViewOpen : public NMQDialog
 public:
     CListViewOpen(char *keyword, CListView *list, QWidget *parent = 0, const char *name = 0);
     ~CListViewOpen();
-    QString GetButtonTip(WindowDecorationInterface::Button button);
     QImage GetButtonImage(WindowDecorationInterface::Button button, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button button);
+    QString GetButtonTip(WindowDecorationInterface::Button button);
     void stopTTSthread();
     void TTSSentence(const char *text);
 

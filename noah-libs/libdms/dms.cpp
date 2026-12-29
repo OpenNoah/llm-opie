@@ -1,6 +1,7 @@
 // The plugin of the desktop: makes the main window and hands files and pictures to it.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,7 +1,8 @@
 // Base of all objects of a drawing: attributes, name, value text, saving and loading; and the function that creates an
 // object from its type number in a .dms file.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <stdio.h>

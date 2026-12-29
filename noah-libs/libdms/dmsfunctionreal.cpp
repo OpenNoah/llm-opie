@@ -1,6 +1,7 @@
 // A curve fitted to points: a polynomial, a logarithm, an exponential function or the Lagrange polynomial.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <math.h>
 #include <stdio.h>

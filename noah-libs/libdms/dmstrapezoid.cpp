@@ -1,8 +1,6 @@
 // A trapezoid on three points; the side from the third to the fourth corner is m_472 times the first one.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmstrapezoid.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

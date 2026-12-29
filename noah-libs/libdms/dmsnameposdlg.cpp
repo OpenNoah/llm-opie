@@ -1,6 +1,7 @@
 // Dialog: where the name of an object stands.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcanvas.h>
 #include <qglist.h>

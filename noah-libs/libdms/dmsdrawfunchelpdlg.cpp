@@ -1,6 +1,8 @@
 // Help for the templates of DMSDrawFunctionDlg.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qfile.h>
 #include <qimage.h>

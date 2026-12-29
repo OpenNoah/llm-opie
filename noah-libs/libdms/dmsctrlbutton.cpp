@@ -1,5 +1,8 @@
 // A button in the drawing that shows and hides objects or moves points.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <vector>
 

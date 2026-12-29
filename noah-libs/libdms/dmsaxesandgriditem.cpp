@@ -1,7 +1,8 @@
 // Coordinate axes, grid and polar grid behind the drawing, painted into a pixmap.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

@@ -1,6 +1,8 @@
 // A label that reports press and release.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qframe.h>
 #include <qlabel.h>

@@ -1,6 +1,7 @@
 // The sum or the difference of two vectors, with the second vector moved to the end of the first.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <qpainter.h>
@@ -13,6 +14,10 @@
 #include "dmsvectoraddminus.h"
 
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::red);
 
 DMSVectorAddMinus::DMSVectorAddMinus(QCanvas *canvas)
     : DMSVector(canvas)

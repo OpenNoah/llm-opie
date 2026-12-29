@@ -1,6 +1,8 @@
 // Dialog: move the name of an object by some pixels.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 

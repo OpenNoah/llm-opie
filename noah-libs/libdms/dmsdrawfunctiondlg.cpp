@@ -1,7 +1,5 @@
 // Dialog: a function put together from templates (points, distances, areas ...).
 
-#include "dmspublic.h"
-
 #include <string.h>
 
 #include <qcanvas.h>
@@ -20,6 +18,9 @@
 #include "dmspolygon.h"
 #include "dmshostinit.h"
 #include <qmap.h>  // not needed; with it the compiler makes the same code as the vendor's
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 static QString pointNames[14] = {
     QObject::tr("点及向量"), "Point", "Ratiopoint", "Center", "Focus", "Vertex", "Centroid",

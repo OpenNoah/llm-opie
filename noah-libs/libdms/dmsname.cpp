@@ -1,8 +1,11 @@
 // Names of new objects: a letter or word per kind, with a number once the letters are used up, and the list of all names in use.
 
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <qdatastream.h>
 
-#include "dmspublic.h"
 #include "dmsglobals.h"
 #include "dmshandle.h"
 

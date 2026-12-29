@@ -1,6 +1,7 @@
 // The half circle over the line between two points.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 

@@ -1,6 +1,7 @@
 // The straight line through two points, up to the border of the screen. One of the two sides can be filled.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <math.h>

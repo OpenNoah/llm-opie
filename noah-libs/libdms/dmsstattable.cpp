@@ -1,5 +1,9 @@
 // The table for statistics: input, files, sums over rows and columns, sorting, diagrams.
 
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <qdom.h>
 #include <qtextstream.h>
@@ -32,7 +36,6 @@
 
 #include "../libnmui/nmfilebrowser.h"
 #include "../libnmui/nmsavefiledialog.h"
-#include "dmspublic.h"
 #include "dmsgeometry.h"
 #include "dmsgiacfunction.h"
 #include "dmsglobals.h"

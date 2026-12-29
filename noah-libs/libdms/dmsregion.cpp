@@ -1,7 +1,10 @@
 // A filled area with any number of corners, all points of others.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+
 #include <math.h>
 #include <stdlib.h>
 
@@ -12,6 +15,10 @@
 #include "dmspoint.h"
 #include "dmspolygon.h"
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::red);
 
 DMSRegion::DMSRegion(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)

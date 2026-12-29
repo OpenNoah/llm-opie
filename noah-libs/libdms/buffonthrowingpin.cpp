@@ -1,5 +1,9 @@
 // Buffon's experiment: pins thrown on parallel lines give an approximation of pi.
 
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +17,6 @@
 #include <qtextcodec.h>
 
 #include "buffonthrowingpin.h"
-#include "dmspublic.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "global.h"

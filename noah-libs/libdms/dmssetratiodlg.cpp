@@ -1,6 +1,8 @@
 // Dialog: a ratio, as number, by two lines or by an expression.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qlabel.h>
 #include <qlayout.h>

@@ -1,6 +1,8 @@
 // Dialogs for the computations of the statistics: one page for each method and the texts with the results.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

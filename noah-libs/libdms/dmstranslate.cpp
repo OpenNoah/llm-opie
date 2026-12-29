@@ -3,7 +3,8 @@
 // The functions with a pointer to the image at the end write it (with FixItem()), the others return the new
 // coordinates. "from" is the object, "to" its image.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include "dmstranslate.h"

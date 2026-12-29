@@ -1,9 +1,10 @@
 // Calculation with one or two vectors that start at the origin, read as complex numbers.
 
-#include <math.h>
-
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
+
+#include <math.h>
 
 #include <qpainter.h>
 
@@ -15,6 +16,10 @@
 #include "dmsvectorop.h"
 
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::red);
 
 DMSVectorOP::DMSVectorOP(QCanvas *canvas)
     : DMSVector(canvas)

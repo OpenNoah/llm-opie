@@ -1,8 +1,9 @@
 // The n-th roots of the complex number that a point stands for: a vector from the origin to each root.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-#include "dmscolors2.h"
+#include <iostream>     // vendor: not used
 
 #include <stdlib.h>
 
@@ -15,6 +16,10 @@
 #include "dmsvector.h"
 
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::black);
 
 DMSPluralNRoot::DMSPluralNRoot(QCanvas *canvas)
     : QCanvasPolygon(canvas), DMSBaseAttribute(canvas)

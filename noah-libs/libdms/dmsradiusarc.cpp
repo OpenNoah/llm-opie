@@ -1,6 +1,7 @@
 // An arc given by its centre and two points; the radius is the distance to one of them.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

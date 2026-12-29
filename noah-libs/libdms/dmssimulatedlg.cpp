@@ -1,6 +1,8 @@
 // Dialog: Buffon's needle and the other simulations.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <qcanvas.h>
 #include <qcombobox.h>

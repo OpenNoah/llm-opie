@@ -1,9 +1,7 @@
 // A right-angled trapezoid on three points: the fourth corner lies on the perpendicular at the first one. The vendor
 // does not free the points of IntersectLines(), nor the count when the lines do not meet.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmstrapezoidra.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

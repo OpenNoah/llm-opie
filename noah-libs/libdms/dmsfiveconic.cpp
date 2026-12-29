@@ -1,7 +1,9 @@
 // The conic through five points. Its kind follows from the points: ellipse, circle, hyperbola, parabola or lines.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdio.h>

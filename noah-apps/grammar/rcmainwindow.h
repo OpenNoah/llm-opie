@@ -17,8 +17,8 @@ public:
     ~RCMainWindow();
 
     virtual QImage GetButtonImage(WindowDecorationInterface::Button b, int state) const;
-    virtual int GetButtonWidth(WindowDecorationInterface::Button b);
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
+    virtual int GetButtonWidth(WindowDecorationInterface::Button b);
 
 public slots:
     void clickJieTiJiQiao();

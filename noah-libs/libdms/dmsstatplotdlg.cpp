@@ -1,7 +1,6 @@
 // Dialog: a picture that can be zoomed.
 
-#define DMSPUBLIC_NO_COLORS
-#include "dmspublic.h"
+#include "dmsnames.h"
 
 #include <math.h>
 

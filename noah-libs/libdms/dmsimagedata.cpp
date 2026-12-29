@@ -1,5 +1,9 @@
 // Points and lines painted into the picture of the traces.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+
 #include <qpainter.h>
 
 #include "dmsglobals.h"

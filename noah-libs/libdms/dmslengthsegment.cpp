@@ -1,7 +1,9 @@
 // A segment of a given length from one point; the length is a number or an expression.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
+#include <iostream>     // vendor: not used
 
 #include <math.h>
 #include <qregexp.h>

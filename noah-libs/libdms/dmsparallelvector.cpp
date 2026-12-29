@@ -1,8 +1,8 @@
 // The vector equal to another one, from a given point.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmsobjectlist.h"

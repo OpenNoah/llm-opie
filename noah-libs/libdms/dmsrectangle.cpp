@@ -1,8 +1,6 @@
 // A rectangle on two points; the second side is m_472 times the first.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmsrectangle.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

@@ -1,6 +1,7 @@
 // An arc from the first to the second point through a third one.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <stdlib.h>

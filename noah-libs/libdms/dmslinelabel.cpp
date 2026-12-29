@@ -1,5 +1,8 @@
 // A mark of two strokes across a line.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include "dmslinelabel.h"

@@ -1,6 +1,8 @@
 // Dialog: move an object along another one.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcheckbox.h>
 #include <qgroupbox.h>

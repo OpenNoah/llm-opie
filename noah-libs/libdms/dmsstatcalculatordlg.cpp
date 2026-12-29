@@ -1,6 +1,8 @@
 // The pocket calculator of the statistics.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <string.h>
 

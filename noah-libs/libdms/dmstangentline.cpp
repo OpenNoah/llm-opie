@@ -1,8 +1,8 @@
 // The tangents from a point to a circle, a conic or the graph of a function.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 #include "dmscolors.h"
-
 #include "dmstangentline.h"
 #include "dmscircle.h"
 #include "dmsellipse.h"

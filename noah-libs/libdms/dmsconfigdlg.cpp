@@ -1,6 +1,8 @@
 // Dialog: grid, axes, polar or rectangular coordinates.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qcheckbox.h>
 #include <qcombobox.h>

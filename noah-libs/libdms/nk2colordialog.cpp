@@ -1,6 +1,7 @@
 // Dialog: one of the fixed colours, from a small grid.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qbrush.h>
 #include <qdialog.h>

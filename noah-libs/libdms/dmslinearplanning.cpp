@@ -1,7 +1,9 @@
 // Linear programming: the constraints as lines, the region between them and the best corner.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <math.h>
 #include <stdio.h>

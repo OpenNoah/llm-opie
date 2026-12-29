@@ -1,7 +1,9 @@
 // Dialog: show or hide objects or their names.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <qcanvas.h>
 #include <qcheckbox.h>

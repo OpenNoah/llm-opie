@@ -61,6 +61,7 @@
 #include "dmsinequalarea.h"
 #include "dmsinequaldialog.h"
 #include "dmsinput.h"
+#include "dmsiteratenet.h"
 #include "dmsintegraldlg.h"
 #include "dmsintersectpoint.h"
 #include "dmslengthsegment.h"

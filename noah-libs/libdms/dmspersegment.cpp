@@ -1,8 +1,8 @@
 // The perpendicular from a point to a line, ending at its foot.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmsobjectlist.h"

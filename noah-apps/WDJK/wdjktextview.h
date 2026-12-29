@@ -22,9 +22,9 @@ class WDJKTextView : public NMQDialog
 public:
     WDJKTextView(const char *keyword, QWidget *parent = 0, const char *name = 0);
     ~WDJKTextView();
-    QString GetButtonTip(WindowDecorationInterface::Button button);
     QImage GetButtonImage(WindowDecorationInterface::Button button, int state) const;
     void ButtonClicked(WindowDecorationInterface::Button button);
+    QString GetButtonTip(WindowDecorationInterface::Button button);
     void setKeyWord(const char *keyword);
     void getShowText();
     void getFreshHeight();

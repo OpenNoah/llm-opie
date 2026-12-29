@@ -1,6 +1,8 @@
 // Dialog: choose a picture. Reads the sizes of PNG, BMP and JPEG files from their headers.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <fstream>
 #include <pthread.h>

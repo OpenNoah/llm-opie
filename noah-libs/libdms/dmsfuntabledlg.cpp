@@ -1,6 +1,7 @@
 // Dialog: a table of values of a function.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <qcheckbox.h>
 #include <qgroupbox.h>

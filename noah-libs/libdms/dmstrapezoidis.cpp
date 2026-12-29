@@ -1,9 +1,7 @@
 // An isosceles trapezoid on three points: the fourth corner is the mirror image of the third. The vendor
 // does not free the points of IntersectLines(), nor the count when the lines do not meet.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmstrapezoidis.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

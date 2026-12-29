@@ -1,5 +1,8 @@
 // A mark across a line (equal lengths): one or more short strokes.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include "dmsgeometry.h"

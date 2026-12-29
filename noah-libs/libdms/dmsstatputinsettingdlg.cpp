@@ -1,6 +1,7 @@
 // Dialog: fill a part of the table with one value; the table item that goes with it.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qbrush.h>
 #include <qhbox.h>

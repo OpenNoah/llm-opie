@@ -1,7 +1,7 @@
 // A circle given by its centre and a point on it.
 
-#include "dmspublic.h"
-
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmsradiuscircle.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

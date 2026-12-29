@@ -1,5 +1,7 @@
 // A point that cannot be moved.
 
+#include <iostream>     // vendor: not used
+
 #include <qpen.h>
 
 #include "dmsunmovepoint.h"

@@ -1,5 +1,9 @@
 // Iterated figures: a group of points and rules that map the points of one picture to the next one.
 
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+
 #include <math.h>
 
 #include <qpixmap.h>

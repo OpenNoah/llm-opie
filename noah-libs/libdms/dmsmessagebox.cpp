@@ -1,7 +1,6 @@
 // Message box with one, two or three buttons.
 
-#define DMSPUBLIC_NO_COLORS
-#include "dmspublic.h"
+#include "dmsnames.h"
 
 #include <qlayout.h>
 #include <qtextview.h>

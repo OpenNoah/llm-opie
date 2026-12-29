@@ -1,6 +1,7 @@
 // Parabolas: base class, by focus and directrix, by focus and two points of the directrix.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <math.h>

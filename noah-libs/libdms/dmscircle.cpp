@@ -1,7 +1,9 @@
 // A circle: base of all circles, fans and circle-like shapes.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
+#include <iostream>     // vendor: not used
 
 #include <math.h>
 #include <qpainter.h>

@@ -1,7 +1,9 @@
 // Base of the conics: the coefficients, the Bezier curve through four points, and a smoothed polyline.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
 #include "dmscolors.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <math.h>
 #include <stdio.h>

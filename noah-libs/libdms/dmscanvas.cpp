@@ -1,7 +1,8 @@
 // The canvas of a drawing: computes and draws all objects into a pixmap and shows it.
 
 #include <iostream>     // vendor: not used
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <semaphore.h>
 

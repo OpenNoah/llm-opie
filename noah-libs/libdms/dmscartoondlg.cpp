@@ -1,6 +1,8 @@
 // Dialog that plays the animations: which objects move, how fast, forwards or backwards.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <semaphore.h>
 #include <stdio.h>

@@ -1,6 +1,8 @@
 // Dialog: the spoken text of the recorded steps; actions and widgets that belong to it.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qaction.h>
 #include <qcombobox.h>

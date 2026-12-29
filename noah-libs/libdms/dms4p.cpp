@@ -1,8 +1,10 @@
 // A quadrilateral: base of the parallelogram, trapezoids, rhombus, rectangle and square. The first two or three corners are
 // points of the user, the others (from GetOutsidePoints() on) and the edges belong to it.
 
-#include "dmspublic.h"
+#include "dmsnames.h"
+#include "dmscolortable.h"
 #include "dmscolors.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <qmessagebox.h>

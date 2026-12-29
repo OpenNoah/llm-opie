@@ -1,8 +1,6 @@
 // One of the two tangents of a DMSTangentLine.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmstangent1cline.h"
 #include "dmscircle.h"
 #include "dmsellipse.h"

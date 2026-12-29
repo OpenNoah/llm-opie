@@ -1,5 +1,9 @@
 // A point whose coordinates are two expressions, with a text for each of them.
 
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include <qpainter.h>
@@ -9,7 +13,6 @@
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
 #include "dmsparameterpoint.h"
-#include "dmspublic.h"
 #include "dmstext.h"
 #include "dmsvariables.h"
 

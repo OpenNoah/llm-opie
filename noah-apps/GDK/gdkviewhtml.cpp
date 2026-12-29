@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#define DMSNAMES_H      // vendor: GDK was built with an older dmslink.h, without the names
 #include "dms.h"
 #include "dmathview.h"
 #include "dmspoint.h"

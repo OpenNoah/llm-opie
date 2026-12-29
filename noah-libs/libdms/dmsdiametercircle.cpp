@@ -1,7 +1,7 @@
 // A circle given by the two ends of a diameter.
 
-#include "dmspublic.h"
-
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmsdiametercircle.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

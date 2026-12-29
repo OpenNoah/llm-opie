@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmstypes.h"
 #include "nmqdialog.h"
 #include <qstring.h>

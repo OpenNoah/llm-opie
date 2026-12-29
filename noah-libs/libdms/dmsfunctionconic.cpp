@@ -1,7 +1,9 @@
 // The conic of an equation in x and y. libdmsgiac finds the coefficients of the text.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
 
 #include <math.h>
 #include <stdio.h>

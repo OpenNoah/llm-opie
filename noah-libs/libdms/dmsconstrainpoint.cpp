@@ -1,6 +1,8 @@
 // A point that stays on another object, and its automatic movement along the object.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <math.h>

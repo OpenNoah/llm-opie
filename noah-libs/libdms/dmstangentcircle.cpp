@@ -1,8 +1,8 @@
 // The circles around a point that touch another circle: this one (inside) and a second one (outside).
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
 #include "dmstangentcircle.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

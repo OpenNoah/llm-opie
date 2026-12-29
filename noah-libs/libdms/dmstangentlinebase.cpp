@@ -1,8 +1,8 @@
 // Base of the tangents: a straight line with two points of its own.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
-
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmstangentlinebase.h"
 #include "dmsglobals.h"
 #include "dmspoint.h"

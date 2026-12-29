@@ -1,7 +1,7 @@
 // Triangle with one of its centres or circles.
 
-#include "dmspublic.h"
-#include "dmscolors2.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdlib.h>
 
@@ -15,6 +15,10 @@
 #include "dmspoint.h"
 #include "dmstrianglewithcenter.h"
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::darkMagenta);
 
 DMSTriangleWithCenter::DMSTriangleWithCenter(QCanvas *canvas)
     : DMSPolygon(canvas)

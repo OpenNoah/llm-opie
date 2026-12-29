@@ -1,8 +1,9 @@
 // A sector: base of all sectors.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
-
+#include <iostream>     // vendor: not used
 #include "dmsfan.h"
 #include "dmsglobals.h"
 #include "dmspoint.h"

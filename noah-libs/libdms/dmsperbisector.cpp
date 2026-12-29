@@ -1,6 +1,7 @@
 // The perpendicular bisector of two points or of a segment.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <math.h>

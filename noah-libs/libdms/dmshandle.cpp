@@ -1,4 +1,8 @@
-#include <iostream>
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
+#include "dmscolors.h"
+#include "dmscolortable.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,9 +45,6 @@
 #include <qvaluelist.h>
 #include <qwidgetstack.h>
 
-#define DMSPUBLIC_NO_COLORS     // the table of colours is behind those of dmscolors.h here
-#include "dmspublic.h"
-
 #include "buffonthrowingpin.h"
 #include "cdinputdialog.h"
 #include "cmathparser.h"
@@ -60,7 +61,6 @@
 #include "dmscartoondlg.h"
 #include "dmscircle.h"
 #include "dmscirclegugan.h"
-#include "dmscolors.h"
 #include "dmsconfigdlg.h"
 #include "dmsconstradiuscircle.h"
 #include "dmsconstrainpoint.h"
@@ -94,6 +94,7 @@
 #include "dmsinequalarea.h"
 #include "dmsinequaldialog.h"
 #include "dmsinput.h"
+#include "dmsiteratenet.h"
 #include "dmsintegraldlg.h"
 #include "dmsintersectpoint.h"
 #include "dmslengthsegment.h"
@@ -196,10 +197,6 @@
 #include <qtoolbutton.h>  // not needed; with it the compiler makes the same code as the vendor's
 
 // colours of the regions, one after the other
-static QColor s_regionColors[10] = {
-    Qt::blue, Qt::red, Qt::green, Qt::cyan, Qt::darkYellow, Qt::darkMagenta, Qt::darkGray, Qt::darkGreen, Qt::darkBlue, Qt::yellow
-};
-
 QRect SelectedRect;     // a few pixels round the point where the pen went down
 int animatetime;
 int intervaltime;
@@ -4460,7 +4457,7 @@ void DMSHandle::addregion(QPoint pt)
     if (m_40 == 0) {
         if (onpoint(pt)) {
             m_456 = new DMSRegion(m_52);
-            m_456->setDmsFillColor(s_regionColors[m_72 % 10]);
+            m_456->setDmsFillColor(s_dmsColors[m_72 % 10]);
             m_72++;
             m_456->addPoint((DMSPoint *)onpoint(pt));
             m_56 = pt.x();
@@ -6102,7 +6099,7 @@ void DMSHandle::setDMSshape(int shape)
             else
                 segment = 4;
             DMSFunction *function = new DMSFunction(m_52);
-            function->setDmsColor(s_regionColors[m_76 % 10]);
+            function->setDmsColor(s_dmsColors[m_76 % 10]);
             m_76++;
             if (dialog->m_400) {
                 function->m_456 = 1;
@@ -6948,7 +6945,7 @@ void DMSHandle::TranslateItem(int kind, bool link, QString a, QString b)
         if (link) {
             DMSFunction *function = (DMSFunction *)m_432;
             DMSFunction *copy = new DMSFunction(m_52);
-            copy->setDmsColor(s_regionColors[m_76 % 10]);
+            copy->setDmsColor(s_dmsColors[m_76 % 10]);
             m_76++;
             copy->setExpress(function->GetExpress());
             copy->setVisible(true);

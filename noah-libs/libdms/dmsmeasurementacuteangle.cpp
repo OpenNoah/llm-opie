@@ -1,5 +1,8 @@
 // Measured angles: DMSMeasureMentAngle from 0 to 360 degrees, DMSMeasureMentAcuteAngle up to 180 degrees.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 
 #include <qcolor.h>

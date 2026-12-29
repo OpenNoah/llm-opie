@@ -1,6 +1,8 @@
 // A point bound to a line, circle, arc, conic or function graph.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
+#include "dmscolortable.h"
 
 #include <math.h>
 #include <stdlib.h>

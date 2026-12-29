@@ -1,7 +1,9 @@
 // The view on the canvas: passes the pen on to DMSHandle, saves the drawing and its records.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmsnames.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
 
 #include <time.h>
 

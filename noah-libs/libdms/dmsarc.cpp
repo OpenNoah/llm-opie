@@ -1,6 +1,7 @@
 // An arc: base of all arcs.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 #include "dmscolors.h"
 
 #include <qpainter.h>

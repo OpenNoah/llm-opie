@@ -1,5 +1,9 @@
 // A value measured between two objects (distance, ratio of lengths, angle), shown as a variable.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include "dmscolors.h"
+
 #include <math.h>
 
 #include <qfont.h>

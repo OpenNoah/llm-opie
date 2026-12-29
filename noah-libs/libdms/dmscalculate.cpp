@@ -1,5 +1,8 @@
 // The value an object is made with (ratio, radius, length, angle), shown as a variable.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include "dmscolors.h"
 #include "dmscalculate.h"
 #include "dmsconstradiuscircle.h"
 #include "dmsellipse.h"

@@ -1,5 +1,7 @@
 // Dialog: save a file under a name.
 
+#include <iostream>     // vendor: not used
+
 #include <qcombobox.h>
 #include <qdir.h>
 #include <qimage.h>

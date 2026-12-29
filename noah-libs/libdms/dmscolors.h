@@ -1,7 +1,7 @@
 #ifndef DMSCOLORS_H
 #define DMSCOLORS_H
 
-/* Default colours of the objects, and the directory of the pictures. As in dmspublic.h the vendor's header defines them as
+/* Default colours of the objects, and the directory of the pictures. As in dmsnames.h the vendor's header defines them as
  * statics, each source has its own copy. The names are ours, after the class whose constructor uses the colour. */
 
 #include <qcolor.h>

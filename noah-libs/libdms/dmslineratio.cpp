@@ -1,6 +1,7 @@
 // The ratio of two parts of a line, as a variable.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <math.h>
 #include <qtextcodec.h>

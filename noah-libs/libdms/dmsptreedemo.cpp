@@ -1,5 +1,9 @@
 // The window showing the growing and moving tree of Pythagoras.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
+
 #include <qbrush.h>
 #include <qcanvas.h>
 #include <qpushbutton.h>

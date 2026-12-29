@@ -1,6 +1,8 @@
 // The general input dialog: a value or an expression with a pad of buttons, and what its callers show of it.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <qapplication.h>
 #include <qcombobox.h>

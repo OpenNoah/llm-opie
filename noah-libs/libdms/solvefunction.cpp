@@ -1,5 +1,8 @@
 // Values, zeros and point lists of functions of x given as text, on top of the formula parser.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>

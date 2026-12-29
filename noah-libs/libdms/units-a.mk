@@ -1,11 +1,17 @@
-# Units of part A: geometry, parser, drawing objects, DMSHandle.
+# First half of the units, in the vendor's link order (read from the addresses of their functions).
 UNITS_A = \
-          dmspoint dmsmpoint dmsonpoint dmsline dmszline dmsray dmsvector dmstwoline dmsparallelline dmsperpendicularline dmsperbisector \
-          dmsparallelvector dmslengthsegment dmscircle dmsarc dmsradiuscircle dmsradiusarc dmsdiametercircle dmsdiameterarc dmsthreecircle dmsthreearc \
-          dmsthreefan dmsradiusfan dmsfunction dmsfiveconic dmspolygon dmsbaseattribute dmstangentcircle dmstangenttwocricleline dmsmeasurementline \
-          dmsthreepointangle dmsellipse dmstangentline dmstracepixmap dmstriangle dmshyperbola dmsparabola dmsconstradiuscircle dmsaxesandgriditem \
-          dmsobjectlist translatedlg dmsnp dms4p dmsparallelogram dmstrapezoid dmstrapezoidra dmstrapezoidis dmsdiamond dmsrectangle dmssquare \
-          dmscanvas dmstrianglewithcenter dmsconstrainpoint dmsunmovepoint dmspersegment dmsparallelsegment dmsanglemark dmstext dmsimage dmslinelabelbase dmslinelabel dmslinelabel1l dmsrelatepoint dmsimagedata dmstrace dmsvariables dmscalculate dmslink dmsvectoraddminus dmscirclegugan dmsmeasureitem dmsmeasuretwoitem dmsmeasurementacuteangle dmspopupmenu dmsvectorop dmsgroup dmstangram dmspntiterate dmsctrlbutton dmspointlink dmsobjectpoint dmsintersectpoint dmsfan \
-          dmsregion dmsformulaimage dmsparameterpoint dmspluralnroot dmsconicbase dmstangentlinebase dmstangent1cline dmstangent2cline dmsfunctionreal \
-          dmsgiacfunction dmsfunctionconic dmssolvefunctionroot dmsfunctionintegral dmsthreepointsbow dmslineratio solvefunction lexer mathparser \
-          strmap symtable geoconic dmsptreedemo dmsempty ptree geoline dmsname geovector dmstranslate dmshandle buffonthrowingpin statistic myqtable myqheader
+          dms mainwindow dmathview dmspoint dmsmpoint dmsonpoint dmssetratiodlg dmssetsegmentlengthdlg dmsline \
+          dmszline dmsray dmsvector dmstwoline dmsparallelline dmsperpendicularline dmsperbisector \
+          dmsparallelvector dmslengthsegment dmscircle dmsarc dmsradiuscircle dmsradiusarc dmsdiametercircle \
+          dmsdiameterarc dmsthreecircle dmsthreearc dmsthreefan dmsradiusfan dmsfunction dmsfunctiondlg \
+          dmsfiveconic dmspolygon dmscartoondlg dmsbaseattribute dmstangentcircle dmstangenttwocricleline \
+          dmsmeasurementline dmsdrawfunctiondlg dmsdrawfunchelpdlg dmsthreepointangle dmsellipse dmstangentline \
+          dmstracepixmap dmstriangle dmspropertydlg dmshyperbola dmsparabola dmsconstradiuscircle dmspopupmenu \
+          dmsvectorop dmsaxesandgriditem dmsobjectlist translatedlg nk2colordialog dmssetnpdlg dmsinput dmsnp \
+          dms4p dmsparallelogram dmstrapezoid dmstrapezoidra dmstrapezoidis dmsdiamond dmsrectangle dmssquare \
+          dmstranslate dmshandle dmscanvas dmstrianglewithcenter dmsconstrainpoint dmsunmovepoint dmsmeasureitem \
+          dmstext dmsimage dmslink dmspersegment dmsparallelsegment dmsanglemark dmsintersectpoint \
+          dmsmeasuretwoitem dmsfan dmsvariables dmscalculate dmsregion dmsmovedlg dmsconfigdlg presslabel \
+          dmsmeasurementacuteangle dmsdialog dmscirclegugan dmslinelabelbase dmslinelabel dmslinelabel1l \
+          dmsrelatepoint dmsformulaimage dmsmovenamedlg dmsparameterpoint dmspluralnroot dmssetrootndlg \
+          dmsguganfrm dmsgroup dmstangram dmstangramdlg

@@ -1,6 +1,7 @@
 // Loads the libraries for speech, formula pictures and Giac when they are needed first.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <dlfcn.h>
 

@@ -1,5 +1,8 @@
 // Points computed one from the other: Xn and Yn are the last point, n is the number of the step.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+
 #include <qmessagebox.h>
 #include <qpainter.h>
 #include <qpixmap.h>

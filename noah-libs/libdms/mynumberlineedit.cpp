@@ -1,6 +1,8 @@
 // Input line for numbers.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <qapplication.h>
 #include <qdir.h>

@@ -1,5 +1,10 @@
 // Sliders ("gugan", lever): an angle at a point that is turned with a handle, and a line with a handle for a number.
 
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include "dmscolors.h"
+#include <iostream>     // vendor: not used
+
 #include <math.h>
 
 #include <qcolor.h>
@@ -15,6 +20,10 @@
 #include "dmsvariables.h"
 
 #include "dmshostinit.h"
+
+// Vendor: not used.
+static QColor s_colorSelected(Qt::blue);
+static QColor s_colorNormal(Qt::darkGreen);
 
 DMSCircleGugan::DMSCircleGugan(QCanvas *canvas)
     : DMSThreePointAngle(canvas)

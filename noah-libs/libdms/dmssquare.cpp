@@ -1,8 +1,6 @@
 // A square on two points.
 
-#include "dmspublic.h"
-#include "dmscolors.h"
-
+#include "dmsnames.h"
 #include "dmssquare.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"

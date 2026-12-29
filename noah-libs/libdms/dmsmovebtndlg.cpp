@@ -1,6 +1,8 @@
 // Dialog: a button that moves points to others.
 
-#include "dmspublic.h"
+#include <iostream>     // vendor: not used
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 

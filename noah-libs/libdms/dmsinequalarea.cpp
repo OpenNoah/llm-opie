@@ -1,7 +1,9 @@
 // The area that several inequalities describe.
 
-#include "dmspublic.h"
 #include "dmscolors.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
+#include <iostream>     // vendor: not used
 
 #include <math.h>
 #include <stdlib.h>

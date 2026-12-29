@@ -1,6 +1,7 @@
 // Dialog: data and settings of a diagram.
 
-#include "dmspublic.h"
+#include "dmscolortable.h"
+#include "dmsnames.h"
 
 #include <stdio.h>
 
