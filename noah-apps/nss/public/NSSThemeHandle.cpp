@@ -175,8 +175,8 @@ void NSSThemeHandle::getLineParse( STLineTest *data )
             data->title = ( *it ).stripWhiteSpace();
         else {                                  // vendor: an empty line too, as an empty pair
             QStringList parts = QStringList::split( "&&", *it );
-            QString answer = "";
             int i = 0;
+            QString answer = "";
             for ( QStringList::Iterator it2 = parts.begin(); it2 != parts.end(); ++it2, i++ ) {
                 if ( i == 0 ) {
                     left.append( ( *it2 ).stripWhiteSpace() );
@@ -188,6 +188,7 @@ void NSSThemeHandle::getLineParse( STLineTest *data )
             }
             answer = answer.left( answer.length() - 3 );
             data->answers.append( answer );
+            parts.clear();
         }
     }
     int n = 0;
@@ -306,6 +307,7 @@ bool NSSThemeHandle::getAddrList( std::vector<int> &addr, QString text )
     int start = text.find( QChar( 0x11 ) );
     int end = text.find( QChar( 0x11 ), start + 1 );
     QString str = "";
+    // RE: the vendor also has an unused QString for the time of the loop.
     bool ok = false;
     while ( start >= 0 && start < end ) {
         int value = atoi( text.mid( start + 1, end - start - 1 ).latin1() );

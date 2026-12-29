@@ -816,13 +816,14 @@ void VLMCanvasView::procObjectAttribute()
         }
         break;
     default: {
+        E_CREATE_KEY key = (E_CREATE_KEY)adjust_key;
         int type = 0;
-        if (adjust_key == 1)
+        if (key == 1)
             type = obj_type;
-        QString name = getObjectName((E_CREATE_KEY)adjust_key, PHY_NO);
-        vlmSportObjectSet dlg((E_CREATE_KEY)adjust_key, (THINGTYPE)type, this, "vlmSportObjectSetMainWin");
+        QString name = getObjectName(key, PHY_NO);
+        vlmSportObjectSet dlg(key, (THINGTYPE)type, this, "vlmSportObjectSetMainWin");
         if (dlg.exec() == 1) {
-            QString s = getObjectName((E_CREATE_KEY)adjust_key, PHY_NO);
+            QString s = getObjectName(key, PHY_NO);
             if (s != name)
                 change_name_in_mybl(name, s);
             if (s_obj[PHY_NO].i0 == 4) {
@@ -1658,9 +1659,7 @@ void VLMCanvasView::addMyAllBl(int kind, const QString& objName,
         myallbl.b[myallbl.num].i4 = 3;
         myallbl.b[myallbl.num].i16 = kind;
         myallbl.b[myallbl.num].s40 = objName;
-        int k = myallbl.num;
-        QString t = objName + " ";
-        myallbl.b[k].text = t + texts[i];
+        myallbl.b[myallbl.num].text = objName + " " + texts[i];
         myallbl.b[myallbl.num].name = names[i];
         i++;
         myallbl.num++;

@@ -86,11 +86,12 @@ void NSSBookTags::adjustText()
     m_text = "";
     QFontMetrics fm( font() );
     int w = fm.width( s );
-    if ( width() < w ) {
+    int max = width();
+    if ( max < w ) {
         int lines = 0;
         int i = 0;
         while ( true ) {
-            if ( width() < fm.width( s, i + 1 ) ) {
+            if ( max < fm.width( s, i + 1 ) ) {
                 m_text += s.left( i );
                 s.remove( 0, i );
                 if ( s.isEmpty() )

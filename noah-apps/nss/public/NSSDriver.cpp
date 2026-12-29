@@ -1113,6 +1113,8 @@ void NSSDriver::clearNSSWordList()
     if ( count ) {
         int done = 0;
         for ( int i = 0; done < count && i < 100; i++ ) {
+            if ( !m_wordMap.contains( i ) )
+                continue;
             NSSWordClass *word = m_wordMap[i];
             if ( word ) {
                 delete word;

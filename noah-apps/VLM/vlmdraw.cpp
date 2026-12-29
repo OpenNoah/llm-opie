@@ -2906,6 +2906,8 @@ void Draw_gdd_v(int)
             break;
         if (gu_ding_dian[i].i48 == 0)
             continue;
+        int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
+        int y = (int)(SY(gu_ding_dian[i].d16) + 0.5);
         pen.setColor(QColor(gu_ding_dian[i].i40, 0xffffffff));
         if (gu_ding_dian[i].i44 == 0) {
             vx = bl_value(gu_ding_dian[i].s92);
@@ -2933,8 +2935,6 @@ void Draw_gdd_v(int)
         p->setPen(pen);
         p->setBrush(brush);
         if (v > 1e-08) {
-            int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
-            int y = (int)(SY(gu_ding_dian[i].d16) + 0.5);
             p->moveTo(x, y);
             double ex = x + len * cos(a);
             double ey = y - len * sin(a);
@@ -4176,7 +4176,8 @@ void Draw_gu_ding_dian()
         strcpy(buf, s);
         t = str_bl_to_str(gu_ding_dian[i].s100);
         if (t != "") {
-            gu_ding_dian[i].i56 = p->fontMetrics().width(t, -1);
+            int w = p->fontMetrics().width(t, -1);
+            gu_ding_dian[i].i56 = w;
             p->setPen(pen);
             p->setBrush(brush);
             p->drawText(x + 4, y + 4, t, -1);

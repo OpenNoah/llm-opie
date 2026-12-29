@@ -2770,8 +2770,8 @@ void vlmSetItemPhysic::drawRangle(int a1)
 vlmSetItemPhysic::vlmSetItemPhysic(int w, int h, THINGTYPE type, QWidget* parent, const char* name)
     : QWidget(parent, name), m_i156(h), m_i160(w)
 {
-    m_type260 = type;
     QFont f;
+    m_type260 = type;
     f = font();
     f.setPointSize(12);
     setFont(f);

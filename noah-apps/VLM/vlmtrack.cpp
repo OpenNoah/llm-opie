@@ -13,8 +13,10 @@ int find_ct(int no, int x, int y)
     int cy = CENTRY;
     double px = cx + CT[no][0] / e;
     double py = cy - CT[no][1] / e;
-    double r = sqrt(vlpow(x - px, 2) + vlpow(y - py, 2));
-    if (fabs(r - CT[no][4] / e) > 10)
+    px = x - px;
+    py = y - py;
+    double r = sqrt(vlpow(px, 2) + vlpow(py, 2));
+    if (fabs(r - CT[no][4] / ENLARGE) > 10)
         return 0;
     double dx = (x - cx) * e - CT[no][0];
     double dy = (cy - y) * e - CT[no][1];

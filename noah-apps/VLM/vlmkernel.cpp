@@ -755,7 +755,7 @@ void deal_mukuai_sudu(int n, int mode)
         r = (a / 180.0) * 3.141592653589793;
         double pv = p->d168;
         double vy = s_obj[n].d176;
-        if (cos(r) * vy + sin(r) * (pv - v) > LITTLE_D) {
+        if ((pv - v) * sin(r) + vy * cos(r) > LITTLE_D) {
             s_obj[n].i80 = -1;
             return;
         }
@@ -1244,8 +1244,8 @@ int f_moca_with_mukuai(int n)
                 s_obj_force[n].d1648[s_obj[n].i72] = nx;
                 double ny = c * N;
                 s_obj_force[n].d1808[s_obj[n].i72] = ny;
-                s_obj_force[n].d8 = ny + s_obj_force[n].d8;
                 s_obj_force[n].d0 = s_obj_force[n].d0 + nx;
+                s_obj_force[n].d8 += ny;
                 if (N < 0.0) {
                     s_obj[n].i80 = -1;
                     s_obj_force[n].d0 = s_obj_force[n].d0 - nx;
@@ -2832,17 +2832,6 @@ restart:
  * measurement whose objects (s76/s80/s84, kinds i40/i48/i56) no longer
  * exist is deleted the same way. Fixed-point coordinates naming a
  * variable that no longer exists become "0". */
-static inline int bl_name_to_index(QString name)
-{
-    for (int i = 0; i < myallbl.num; i++) {
-        if (myallbl.b[i].name == "")
-            return -1;
-        if (myallbl.b[i].name == name)
-            return i;
-    }
-    return -1;
-}
-
 void deal_du_liang_data()
 {
     int i;
@@ -2850,14 +2839,8 @@ void deal_du_liang_data()
 restart:
     for (i = 0; i < 100; i++) {
         if (du_liang[i].i0 == 0) {
-            if (du_liang[i].s64 != "") {
-                int k = bl_name_to_index(du_liang[i].s64);
-                if (k != -1) {
-                    for (int j = k; j < 9999; j++)
-                        myallbl.b[j] = myallbl.b[j + 1];
-                    myallbl.num--;
-                }
-            }
+            if (du_liang[i].s64 != "")
+                myallbl.deletebl(myallbl.nametoindex(du_liang[i].s64));
             for (int j = i; j < 99; j++)
                 du_liang[j] = du_liang[j + 1];
             break;
@@ -2889,9 +2872,9 @@ restart:
     for (i = 0; i < 100; i++) {
         if (gu_ding_dian[i].i0 == 0)
             return;
-        if (bl_name_to_index(gu_ding_dian[i].s92) == -1)
+        if (myallbl.nametoindex(gu_ding_dian[i].s92) == -1)
             gu_ding_dian[i].s92 = "0";
-        if (bl_name_to_index(gu_ding_dian[i].s96) == -1)
+        if (myallbl.nametoindex(gu_ding_dian[i].s96) == -1)
             gu_ding_dian[i].s96 = "0";
     }
 }

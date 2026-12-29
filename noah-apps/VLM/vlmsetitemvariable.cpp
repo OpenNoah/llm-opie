@@ -206,8 +206,8 @@ vlmSetItemVariable::~vlmSetItemVariable()
 vlmSetItemVariable::vlmSetItemVariable(int w, int h, THINGTYPE type, QWidget* parent, const char* name)
     : QWidget(parent, name), m_i156(h), m_i160(w)
 {
-    m_i184 = type;
     QFont f;
+    m_i184 = type;
     f = font();
     f.setPointSize(12);
     setFont(f);

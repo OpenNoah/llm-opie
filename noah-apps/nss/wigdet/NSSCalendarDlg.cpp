@@ -132,12 +132,14 @@ void NSSCalendarDlg::initData( int index )
             for ( uint i = 0; i < m_data.count(); i++ ) {
                 if ( m_data.at( i )->captureNum > 0 && m_data.at( i )->subject > 0 && m_data.at( i )->subject < 10 ) {
                     if ( counts[m_data.at( i )->subject - 1] ) {
-                        state[m_data.at( i )->subject - 1].done = m_data.at( i )->captureNum;
-                        state[m_data.at( i )->subject - 1].left = counts[m_data.at( i )->subject - 1];
+                        int no = m_data.at( i )->subject - 1;
+                        state[no].done = m_data.at( i )->captureNum;
+                        state[no].left = counts[no];
                     }
                     else {
-                        state[m_data.at( i )->subject - 1].done = m_data.at( i )->captureNum;
-                        state[m_data.at( i )->subject - 1].left = 0;
+                        int no = m_data.at( i )->subject - 1;
+                        state[no].done = m_data.at( i )->captureNum;
+                        state[no].left = 0;
                     }
                 }
             }

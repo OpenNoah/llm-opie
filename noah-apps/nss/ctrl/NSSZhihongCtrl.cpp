@@ -22,9 +22,8 @@ NSSZhihongCtrl::NSSZhihongCtrl( QWidget *parent, const char *name )
 
 // RE: not called.
 NSSZhihongCtrl::NSSZhihongCtrl( const QString &text, const QString &context, QWidget *parent, const char *name )
-    : MyNMQTextView( text, context, parent, name )
+    : MyNMQTextView( text, context, parent, name ), m_states( TURN )
 {
-    m_states = TURN;
     setFrameStyle( NoFrame );
     m_bDrawing = false;
     m_color.setRgb( blue.rgb() ^ white.rgb() );

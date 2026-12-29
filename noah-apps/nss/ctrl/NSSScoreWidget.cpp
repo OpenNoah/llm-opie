@@ -101,10 +101,10 @@ void NSSScoreWidget::setScore( int result, int score )
         QPixmap pm = getPixmap( resultpixmapfile[result].latin1() );
         if ( !pm.isNull() )
             list.append( pm );
-    }
-    if ( m_result == 0 || m_result == 1 ) {
-        list.append( QPixmap( NSS_PIC( "num_add.png" ) ) );
-        getScorezPixmap( score, list );
+        if ( m_result == 0 || m_result == 1 ) {
+            list.append( QPixmap( NSS_PIC( "num_add.png" ) ) );
+            getScorezPixmap( score, list );
+        }
     }
     int w = 0;
     int h = 0;

@@ -16,7 +16,7 @@ static QString NK2_PICS_PATH = QString( getenv( "OPIEDIR" ) ) + "/pics/np1000/nk
 inline QPixmap nk2Pixmap( const QString &name )
 {
     QString file = name;
-    QString suffix = file.right( 4 );
+    QString suffix = name.right( 4 );
     if ( suffix != ".png" )
 	file += QString( ".png" );
     return QPixmap( NK2_PICS_PATH + file );

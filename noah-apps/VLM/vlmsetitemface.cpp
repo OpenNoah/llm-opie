@@ -859,8 +859,8 @@ void vlmSetItemFace::createFanceForDianHe()
 vlmSetItemFace::vlmSetItemFace(int w, int h, THINGTYPE type, QWidget* parent, const char* name)
     : QWidget(parent, name), m_i156(h), m_i160(w)
 {
-    m_type712 = type;
     QFont f;
+    m_type712 = type;
     f = font();
     f.setPointSize(12);
     setFont(f);

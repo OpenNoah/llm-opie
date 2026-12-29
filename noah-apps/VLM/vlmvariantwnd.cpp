@@ -319,7 +319,7 @@ void VLMVariantWnd::procEditClicked()
                     du_liang[i].s68 = b.text;
                 }
             }
-            if (it->m_bl->i4 != 0)
+            if (b.i4 != 0)
                 write_bl_back();
         }
     }

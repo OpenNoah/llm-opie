@@ -87,8 +87,8 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
             for (uint i = 0; i < g_nodeTagList.count(); i++) {
                 if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
                     tagDetail* ri = new tagDetail;
-                    ri->str = elem.text();
                     ri->idx = i;
+                    ri->str = elem.text();
                     rubric.items.append(ri);
                     break;
                 }

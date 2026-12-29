@@ -283,7 +283,8 @@ void NSSDateTabWidget::changeTab( QWidget *page, const QString &text, int type )
 // RE: not called.
 void NSSDateTabWidget::setCurrentPage( int index )
 {
-    m_pStack->raiseWidget( m_pages.at( index ) );
+    QWidget *page = m_pages.at( index );
+    m_pStack->raiseWidget( page );
     m_buttons.at( index )->setSelected( true );
 }
 
