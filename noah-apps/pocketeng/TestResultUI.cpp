@@ -148,6 +148,11 @@ TestResultUI::~TestResultUI()
 void TestResultUI::updateView(int level, int right, int wrong)
 {
     printf("%s %d::iRightNum = %d  iErrorNum =%d\n ", __PRETTY_FUNCTION__, level, right, wrong);
+#ifdef NOAH_HOST_PORT
+    d->win->hide();
+    d->lose->hide();
+    d->tie->hide();
+#endif
     if (right > wrong)
         d->win->show();
     else if (right < wrong)

@@ -210,6 +210,10 @@ void spellword::receiveChar(WORD c)
     if (m_pos >= m_word.length())
         return;
     m_letterOnly = true;
+#ifdef NOAH_HOST_PORT      /* two letters from HWPanel */
+    if (c > 0xff)
+        c = (c >> 8) == (unsigned char)m_word.at(m_pos).lower().latin1() ? c >> 8 : c & 0xff;
+#endif
     if (c <= 'Z')               /* Vendor: also digits and signs, no '-' or '\'' can ever match */
         c += 32;
     if (m_pos == 0) {

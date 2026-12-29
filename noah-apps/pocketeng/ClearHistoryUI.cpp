@@ -130,7 +130,13 @@ void ClearHistoryUI::procConfirm()
         what += 8;
     if (what != 0) {
         // Vendor bug: a warning with one button, there is no way back
+#ifdef NOAH_HOST_PORT
+        if (QMessageBox::warning(this, tr("警告"), tr("确认清除选中记录?"), QMessageBox::Yes,
+                                 QMessageBox::No | QMessageBox::Default | QMessageBox::Escape) != QMessageBox::Yes)
+            return;
+#else
         QMessageBox::warning(this, tr("警告"), tr("确认清除选中记录?"));
+#endif
         m_control->clearHistory(what);
     } else {
         QMessageBox::information(this, tr("提示"), tr("请勾选要清除的记录"));

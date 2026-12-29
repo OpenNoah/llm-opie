@@ -8,6 +8,7 @@
 #include "PrepareUI.h"
 #include "SelectCategoryControl.h"
 #include "SelectFunctionUI.h"
+#include <qpe/noahrootfs.h>
 
 SelectFunctionControl::SelectFunctionControl()
     : m_ui(0)
@@ -78,7 +79,7 @@ void SelectFunctionControl::selectFunction(E_PL_FunctionMode mode)
             QMessageBox box(QObject::tr("提示"), QObject::tr("同步课件没有找到\n请重新插入带有同步课件的U盘/SD卡"), QMessageBox::NoIcon,
                             QMessageBox::Yes | QMessageBox::Default, QMessageBox::No, 0);
             if (box.exec() == QMessageBox::No)
-                remove("/opt/QtPalmtop/Settings/pocketeng.conf");
+                remove(NOAH_PATH_C("/opt/QtPalmtop/Settings/pocketeng.conf"));
         }
     }
     if (packages)

@@ -140,7 +140,11 @@ void SetDifficultyUI::setDifficultCpt()
 
 void SetDifficultyUI::setMeCpt()
 {
+#ifdef NOAH_HOST_PORT                   // not set for a level below 0
+    int rate = 5000;
+#else
     int rate;
+#endif
     switch (gCurrentAccount->getLevel() % 3) {
     case 0:
         rate = 5000;

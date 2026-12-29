@@ -1844,6 +1844,9 @@ int decode(struct player *player)
   struct mad_decoder decoder;
   int options, result;
 
+#ifndef __mips__
+  memset(&stat, 0, sizeof(stat));
+#endif
   /* RE: vendor build. Buffer mode (mp3_mode 2) has no file descriptor, so the stat and
    * the file mapping are skipped (the vendor then reads the stat buffer as it is). */
   if (mp3_mode != MP3_MODE_BUFFER &&

@@ -20,11 +20,17 @@ void HWPanel::paintEvent(QPaintEvent *)
 /* Vendor bug: compares with what the buffer still holds from before at this place, not with the last point. */
 void HWPanel::addStrokePoint(short x, short y)
 {
-    int dx = m_points[m_count].x - x;
+#ifdef NOAH_HOST_PORT
+    const int last = m_count > 0 ? m_count - 1 : 0;
+    int dx = m_count > 0 && m_points[last].x != -1 ? m_points[last].x - x : 5;      /* 5: a stroke's first point */
+#else
+    const int last = m_count;
+    int dx = m_points[last].x - x;
+#endif
     if (dx < 0)
         dx = -dx;
     if (dx < 5) {
-        int dy = m_points[m_count].y - y;
+        int dy = m_points[last].y - y;
         if (dy < 0)
             dy = -dy;
         if (dy < 5)
@@ -95,6 +101,11 @@ void HWPanel::recognize()
     m_count = 0;
     QString s = m_wrapper->getResult();
     printf("recognize:%c\n", s.at(0).latin1());
+#ifdef NOAH_HOST_PORT      /* the second likely letter in the high byte: spellword takes the one that fits */
+    if (s.length() > 1)
+        emit signalSendChar(s.at(0).latin1() | s.at(1).latin1() << 8);
+    else
+#endif
     if (s.length() != 0)
         emit signalSendChar(s.at(0).latin1());
     update();

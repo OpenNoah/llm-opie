@@ -1,6 +1,15 @@
 #include "NMFullscreenDialog.h"
 
 #include <qpe/global.h>
+#ifdef NOAH_HOST_PORT
+#include <hwpanel.h>
+#include <qobjectlist.h>
+#include <qpe/noahfileops.h>
+#include <spellword.h>
+#endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahstage.h>
+#endif
 
 #include "ExerciseUI.h"
 #include "ExerciseUICheck.h"
@@ -13,7 +22,32 @@ NMFullscreenDialog::NMFullscreenDialog(QWidget *parent, const char *name, bool m
 {
     SetTitleVisible(false);
     setGeometry(0, 0, 320, 240);
+#ifdef NOAH_HOST_RESIZE
+    NOAH_VIEW_SCALED(this)
+#endif
 }
+
+#ifdef NOAH_HOST_PORT
+void NMFullscreenDialog::keyPressEvent(QKeyEvent *e)
+{
+    const int c = e->ascii();
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+        // Only while letters can be written
+        QObjectList *panels = queryList("HWPanel");
+        QObjectList *words = queryList("spellword");
+        QWidget *panel = (QWidget *)panels->getFirst();
+        spellword *word = (spellword *)words->getFirst();
+        const bool write = panel && word && panel->isVisible();
+        delete panels;
+        delete words;
+        if (write) {
+            word->receiveChar(c);
+            return;
+        }
+    }
+    NMQDialog::keyPressEvent(e);
+}
+#endif
 
 bool NMFullscreenDialog::event(QEvent *e)
 {
@@ -23,7 +57,11 @@ bool NMFullscreenDialog::event(QEvent *e)
 void NMFullscreenDialog::keyReleaseEvent(QKeyEvent *e)
 {
     if (e->key() == 0x1055)             // RE: the volume key
+#ifdef NOAH_HOST_PORT
+        noahNotSupported(this);
+#else
         Global::execute("VolumeControl");
+#endif
 }
 
 void NMFullscreenDialog::openHelp()

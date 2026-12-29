@@ -15,6 +15,7 @@
 #include "SelectCategoryUI.h"
 #include "SelectGroupControl.h"
 #include "SelectPackageControl.h"
+#include <qpe/noahrootfs.h>
 
 SelectCategoryControl::SelectCategoryControl(List<Category> *categories, E_PL_FunctionMode mode)
     : m_mode(mode), m_categories(categories), m_chosen(0), m_package(0), m_packages(0), m_searching(false)
@@ -78,7 +79,7 @@ void SelectCategoryControl::select(int index)
     QString name = category->getName();
     printf("tmpStr3 = %s \n", (const char *)name.local8Bit());
     if (category->ownerPackage()->getMID() != -1) {
-        if (access(path.local8Bit(), F_OK) != 0) {
+        if (access(NOAH_PATH_C(path.local8Bit()), F_OK) != 0) {
             QMessageBox::information(0, QObject::tr("口袋英语"), QObject::tr("资源包没有找到\n请重新插入带有资源包的U盘/SD卡"));
         } else {
             printf("SelectGroupControl begin\n");
@@ -224,7 +225,7 @@ void SelectCategoryControl::openCatHelp(int index)
     }
     memset(buf, 0, 10240);
     PL_GetCategoryHelp(category->getIndex(), 10240, buf);
-    FILE *fp = fopen("/tmp/pl_1234_help_cat.html", "wb+");
+    FILE *fp = fopen(NOAH_PATH_C("/tmp/pl_1234_help_cat.html"), "wb+");
     if (fp == 0) {
         free(buf);
         PL_EngineFinal();

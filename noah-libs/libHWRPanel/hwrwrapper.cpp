@@ -1,4 +1,28 @@
 #include "hwrwrapper.h"
+#ifdef NOAH_HOST_PORT
+#include "hwrletters.h"
+
+/* The bought-in recogniser is there for the device only: ours, hwrletters.cpp, in its place */
+unsigned int HWRWrapper::curRecogType;
+bool HWRWrapper::isKernelInited;
+
+unsigned short HWRWrapper::recognize_kernel(unsigned short *trace, int points)
+{
+    char letters[3];
+    const int n = noahRecognizeLetter((const short *)trace, points, letters, 2);
+    m_candidates = letters;
+    return n;
+}
+
+HWRWrapper::~HWRWrapper()
+{
+}
+
+HWRWrapper::HWRWrapper()
+    : QObject(0, 0)
+{
+}
+#else
 #include "chshw.h"
 
 #include <stdio.h>
@@ -126,6 +150,8 @@ void HWRWrapper::HWRE_FreeDict(unsigned char **dict)
         *dict = NULL;
     }
 }
+
+#endif
 
 QString HWRWrapper::getResult()
 {

@@ -157,6 +157,11 @@ int SRCH_DoSearchByDirName(const char *dir, const char *ext, unsigned char dates
                 pattern[n++] = c;
             }
         }
+#ifdef NOAH_HOST_PORT
+        strcpy(line, "*.");
+        strcat(line, pattern);
+        noahCFind(dir, line, s_srchList);
+#else
         memset(cmd, 0, sizeof(cmd));
         strcpy(cmd, "find ");
         strcat(cmd, dir);
@@ -167,6 +172,7 @@ int SRCH_DoSearchByDirName(const char *dir, const char *ext, unsigned char dates
         strcat(cmd, s_srchList);
         printf("========acCmd======%s==========\n", cmd);
         system(cmd);
+#endif
         f = fopen(s_srchList, "rb");
         if (f == 0) {
             printf("=========cannot open %s==========\n", s_srchList);

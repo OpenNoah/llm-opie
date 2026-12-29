@@ -257,7 +257,11 @@ void ExerciseUI::procFinishWord()
         d->buttons->hide();
         d->right->show();
         srand(time(0));
+#ifdef NOAH_HOST_PORT
+        playmp3(praise[rand() % 7]);
+#else
         playmp3(praise[rand() % 6]);
+#endif
         if (m_control->getCurrentWordIndex() + 1 == m_words->list->count()) {
             d->rightNext->hide();
             d->rightFinish->show();

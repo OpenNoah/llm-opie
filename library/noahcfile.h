@@ -6,8 +6,7 @@
  *
  * system(): these libraries run "mkdir -p <dir>", which is done here, and
  * "cd", "cat /proc/jz/ssfdc" (writes the flash), which do nothing here.
- * The file search of the search-all app (srch.c: find, killall -9 find) is
- * not done yet; nothing else is ever passed to a shell. */
+ * srch.c's find is noahCFind(); nothing else is ever passed to a shell. */
 #ifndef NOAHCFILE_H
 #define NOAHCFILE_H
 
@@ -25,6 +24,8 @@ extern "C" {
 /* libqpe (noahrootfs.cpp): the host path of path, in buf. */
 const char *noahCPath( const char *path, char *buf, unsigned size );
 int noahCSystem( const char *cmd );
+/* find dir -name pattern > list (noahFind(); names in the device's code) */
+void noahCFind( const char *dir, const char *pattern, const char *list );
 /* noahNotSupported() */
 void noahCNotSupported( void );
 #ifdef __cplusplus

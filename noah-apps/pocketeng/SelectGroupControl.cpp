@@ -12,6 +12,7 @@
 #include "StudyControl.h"
 #include "TestControl.h"
 #include "TestWordSelector.h"
+#include <qpe/noahrootfs.h>
 
 SelectGroupControl::SelectGroupControl(List<Group> *groups, E_PL_FunctionMode mode)
     : m_mode(mode), m_groups(groups), m_ui(0)
@@ -46,7 +47,7 @@ void SelectGroupControl::select(int index)
     QString path = group->ownerCategory()->ownerPackage()->getPath();
     QString name = group->ownerCategory()->getName();
     if (group->ownerCategory()->ownerPackage()->getMID() != -1) {
-        if (access(path.local8Bit(), F_OK) != 0) {
+        if (access(NOAH_PATH_C(path.local8Bit()), F_OK) != 0) {
             QMessageBox::information(0, QObject::tr("口袋英语"), QObject::tr("没有找到资源包\n请重新插入带有资源包的U盘/SD卡"));
             return;
         }

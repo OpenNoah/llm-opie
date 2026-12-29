@@ -20,6 +20,7 @@
 
 #include "MainEntryControl.h"
 #include "PLCommon.h"
+#include <qpe/noahrootfs.h>
 
 GuideUI::GuideUI(MainEntryControl *control)
     : NMFullscreenDialog(), m_tablet(0), m_bg(0), m_panel(0), m_word(0), m_control(control)
@@ -816,7 +817,7 @@ void GuideUI::StartCartoon()
     if (m_word)
         m_word->show();
     QString path = m_home + "/data/" + "guidefont.guide";
-    FILE *fp = fopen(path.ascii(), "rb");
+    FILE *fp = fopen(NOAH_PATH_C(path.ascii()), "rb");
     if (fp == 0)
         return;
     rewind(fp);
@@ -887,8 +888,8 @@ void GuideUI::MakeGuideFont()
     QImage image;
     QRgb black = color.rgb();
     count = 10;
-    remove("guidefont.guide");
-    FILE *fp = fopen("guidefont.guide", "wb");
+    remove(NOAH_PATH_C("guidefont.guide"));
+    FILE *fp = fopen(NOAH_PATH_C("guidefont.guide"), "wb");
     if (fp == 0)
         return;
     rewind(fp);

@@ -1,6 +1,7 @@
 #include "SqliteDBManager.h"
 #include <qapplication.h>
 #include <stdio.h>
+#include <qpe/noahrootfs.h>
 
 SqliteDBManager *SqliteDBManager::DBManager = 0;
 
@@ -23,7 +24,7 @@ SqliteDBManager::~SqliteDBManager()
 bool SqliteDBManager::open()
 {
     if (!m_open) {
-        if (sqlite3_open("/opt/QtPalmtop/Settings/PocketListening.db", &m_db) == SQLITE_OK) {
+        if (sqlite3_open(NOAH_PATH_C("/opt/QtPalmtop/Settings/PocketListening.db"), &m_db) == SQLITE_OK) {
             printf("sqlite3_open ok\n");
             m_open = CreateTable();
             printf("openflag after Init = %d\n", m_open);

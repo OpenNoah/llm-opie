@@ -8,6 +8,7 @@
 
 #include "PLEngine.h"
 #include "SelectPackageUI.h"
+#include <qpe/noahrootfs.h>
 
 SelectPackageControl::SelectPackageControl(List<Package> *packages, E_PL_FunctionMode mode)
     : m_ui(0), m_packages(packages), m_found(0), m_mode(mode), m_searching(false)
@@ -162,7 +163,7 @@ void SelectPackageControl::openPkgHelp(int index)
     if (buf != 0) {
         memset(buf, 0, 10240);
         PL_GetPackageHelp(10240, buf);
-        FILE *fp = fopen("/tmp/pl_1234_help_pkg.html", "wb+");
+        FILE *fp = fopen(NOAH_PATH_C("/tmp/pl_1234_help_pkg.html"), "wb+");
         if (fp == 0) {
             free(buf);
             PL_EngineFinal();

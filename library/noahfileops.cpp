@@ -555,6 +555,22 @@ QStringList noahFind( const QString &dir, const QString &pattern )
     return found;
 }
 
+/* For C sources (noahcfile.h) */
+extern "C" void noahCFind( const char *dir, const char *pattern, const char *list )
+{
+    QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
+    QCString path = dir;
+    while ( path.length() > 1 && path[(int)path.length() - 1] == '/' )
+        path.truncate( path.length() - 1 );
+    FILE *f = fopen( NOAH_PATH_C( list ), "wb" );
+    if ( !f )
+        return;
+    const QStringList found = noahFind( gbk->toUnicode( path ), pattern );
+    for ( QStringList::ConstIterator it = found.begin(); it != found.end(); ++it )
+        fprintf( f, "%s\n", gbk->fromUnicode( *it ).data() );
+    fclose( f );
+}
+
 #ifndef _WIN32
 /* ELF class and machine of @file, as this program's. */
 static bool nativeProgram( const QCString &file )

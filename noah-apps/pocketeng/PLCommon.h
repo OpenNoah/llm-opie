@@ -17,4 +17,13 @@ int StopMp3(void);
 int IsMp3OnIdle(void);
 }
 
+#ifdef NOAH_HOST_PORT
+// They and stat() take the path as it is
+#include <qpe/noahrootfs.h>
+#include <sys/stat.h>
+#define playmp3(path) playmp3(NOAH_PATH_C(path))
+#define PlayMP3_File(path, a, b, c, d, e) PlayMP3_File(NOAH_PATH_C(path), a, b, c, d, e)
+#define stat(path, st) stat(NOAH_PATH_C(path), st)
+#endif
+
 #endif

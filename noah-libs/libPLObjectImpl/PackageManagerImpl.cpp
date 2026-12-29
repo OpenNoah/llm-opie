@@ -12,6 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 #define PKG_LIST "/Settings/pl.pkglist.ini"
 #define PKG_UDISK "/mnt/UsrDisk/"
@@ -37,8 +40,12 @@ bool PackageManagerImpl::renewPackages()
     QStringList files;
     char cmd[255] = "";
 
+#ifdef NOAH_HOST_PORT
+    noahRemove(PKG_LIST);
+#else
     sprintf(cmd, "rm %s", PKG_LIST);
     system(cmd);
+#endif
     if (SRCH_EngineInit(PKG_LIST) != 0) {
         printf("SRCH_EngineInit error!\n");
         return FALSE;

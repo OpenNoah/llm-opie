@@ -25,6 +25,20 @@ int NoahFread(DWORD pos, unsigned char *buf, DWORD len, DWORD *done, void *file)
    creation, destruction and before the next one is written. */
 #define REMOVE_DECRYPTED "rm /tmp/*.twe -f"
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#include <qpe/noahrootfs.h>
+#include <qdir.h>
+void noahRemoveLessons()
+{
+    const QStringList files = QDir("/tmp").entryList("*.twe", QDir::Files);
+    for (QStringList::ConstIterator it = files.begin(); it != files.end(); ++it)
+        noahRemove("/tmp/" + *it);
+}
+#define system(command) noahRemoveLessons()
+#define fopen(name, mode) fopen(NOAH_PATH_C(name), mode)
+#endif
+
 QString NFlashFile::getName()
 {
     QString name;
@@ -187,9 +201,15 @@ QString NFlashFile::getExplain(int index)
 
     int size = m_table[index * 6 + 3];
     int offset = m_table[index * 6 + 2];
+#ifdef NOAH_HOST_PORT      /* with an end */
+    char *text = (char *)malloc(size + 1);
+
+    memset(text, 0, size + 1);
+#else
     char *text = (char *)malloc(size);
 
     memset(text, 0, size);
+#endif
     if (AnasyleFile(newPath, offset, text, size))
         explain = QTextCodec::codecForName("gbk")->toUnicode(text);
     printf("pExplain=%s\n", (const char *)explain.local8Bit());
@@ -262,7 +282,11 @@ int NFlashFile::DecodeFile(QString path, QString newPath)
     QString unused;
     char name[500];
 
+#ifdef NOAH_HOST_PORT      /* another object has removed the file: the words would be empty */
+    if (m_count > 0 && QFile::exists(newPath))
+#else
     if (m_count > 0)
+#endif
         return 1;
     memset(name, 0, sizeof(name));
     strcpy(name, QTextCodec::codecForName("gbk")->fromUnicode(path));
@@ -336,6 +360,12 @@ void NFlashFile::ReadFile(QString path, unsigned char **data, unsigned long *siz
     if (fread(buf, length, 1, fp) == 0) {
         printf("NFlashFile::ReadFile error\n");
         fclose(fp);
+#ifdef NOAH_HOST_PORT
+        delete[] buf;
+        *data = 0;
+        *size = 0;
+        return;
+#endif
         delete buf;
         *data = 0;
         *size = 0;

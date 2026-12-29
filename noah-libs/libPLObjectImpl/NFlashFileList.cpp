@@ -13,6 +13,12 @@
 
 #define LIST_FILE "/opt/QtPalmtop/Settings/NFlashFileList.conf"
 
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahrootfs.h>
+#define remove(name) remove(NOAH_PATH_C(name))
+void noahRemoveLessons();               /* NFlashFile.cpp */
+#endif
+
 static bool searching_flag;
 static pthread_t s_searchThread;
 
@@ -27,7 +33,11 @@ int NFlashFileList::update()
     QString path;
     QString md5;
 
+#ifdef NOAH_HOST_PORT
+    noahRemoveLessons();
+#else
     system("rm /tmp/*.twe -f");
+#endif
     if (SRCH_EngineInit(LIST_FILE) != 0) {
         printf("SRCH_EngineInit error!\n");
         return 0;

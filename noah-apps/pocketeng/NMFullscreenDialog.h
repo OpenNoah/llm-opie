@@ -13,6 +13,9 @@ public:
 protected:
     bool event(QEvent *e);
     void keyReleaseEvent(QKeyEvent *e);
+#ifdef NOAH_HOST_PORT
+    void keyPressEvent(QKeyEvent *e);   // letters from the keyboard, as if written
+#endif
 
 protected slots:
     virtual void openHelp();

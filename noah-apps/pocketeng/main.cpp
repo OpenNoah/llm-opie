@@ -9,12 +9,19 @@
 
 #include "MainEntryControl.h"
 #include "PLObject.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahstage.h>
+#endif
 
 int main(int argc, char **argv)
 {
     QPEApplication app(argc, argv);
     app.grabKeyboard();
     app.setDefaultCodec(QTextCodec::codecForName("gbk"));
+#ifdef NOAH_HOST_RESIZE
+    NOAH_STAGE(320, 240)
+#endif
+#ifndef NOAH_HOST_PORT                  // sound is shared here
     int fd = open("/dev/dsp", O_WRONLY, 0);
     if (fd == -1) {
         QMessageBox box(QObject::tr("声音设备被占用"), QObject::tr("无法运行口袋英语。\n请关闭其他声音播放程序后再运行此程序。"),
@@ -23,6 +30,7 @@ int main(int argc, char **argv)
         return 0;
     }
     close(fd);
+#endif
     Speakword_Init("/opt/QtPalmtop/data/");
     // Their constructors set the global pointers
     SqliteDAOFactory daoFactory;

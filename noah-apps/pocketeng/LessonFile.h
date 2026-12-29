@@ -1,6 +1,7 @@
 #ifndef LESSONFILE_H
 #define LESSONFILE_H
 
+#include <qpe/noahrootfs.h>
 #include <qstring.h>
 #include <qtextcodec.h>
 #include <stdio.h>
@@ -31,7 +32,7 @@ static inline bool lessonMissing(QString file)
     printf("acCmd = %s \n", acCmd);
     QString mmc = QTextCodec::codecForName("gbk")->toUnicode(acCmd);
     QString disk = QTextCodec::codecForName("gbk")->toUnicode(acCmd2);
-    return access(mmc.local8Bit(), F_OK) != 0 && access(disk.local8Bit(), F_OK) != 0;
+    return access(NOAH_PATH_C(mmc.local8Bit()), F_OK) != 0 && access(NOAH_PATH_C(disk.local8Bit()), F_OK) != 0;
 }
 
 #endif

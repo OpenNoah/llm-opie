@@ -442,7 +442,11 @@ void TestUI::procNextWord()
 int TestUI::getRndNum()
 {
     srand(time(0));
+#ifdef NOAH_HOST_PORT
+    return rand() % 7;
+#else
     return rand() % 6;
+#endif
 }
 
 // RE: the seventh sound is never played
