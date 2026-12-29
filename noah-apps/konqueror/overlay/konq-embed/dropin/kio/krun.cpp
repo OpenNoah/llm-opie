@@ -282,7 +282,7 @@ int KRun::exec( const QString &app, const QString &arg, const QString &ref, bool
 	return -1;
     }
 #endif
-#if !defined(Q_WS_WIN)
+#if !defined(Q_WS_WIN) && !defined(NOAH_HOST_PORT) // no programs with pages as input
 
     int filedes[2];
     filedes[1] = -1;

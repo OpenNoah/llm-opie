@@ -22,7 +22,13 @@
 
 // vendor: films are played by libplayer (swf_...) instead of the flashlib of this directory, which stays linked in
 
+#ifdef NOAH_HOST_PORT
+#include "hostswf.h"
+#include <qpe/noahrootfs.h>
+#define g_ui m_ui               // the vendor has one for all films
+#else
 swf_ui *g_ui;
+#endif
 KFlashWidget *p_widget;
 QImage *g_image;                        // vendor: never set, so paintEvent() draws nothing
 int key_status[42];                     // by the numbers of Flash; never set
@@ -54,8 +60,24 @@ static void openUrl( swf_ui *, const char *, const char * )
 {
 }
 
+#ifdef NOAH_HOST_PORT
+class HostFilm
+{
+public:
+    static void draw( swf_ui *ui, char *picture )
+    {
+	KFlashWidget *w = (KFlashWidget *)ui->unknown7;
+	w->m_picture = QImage( (uchar *)picture, ui->width, ui->height, 32, 0, 0, QImage::IgnoreEndian ).copy();
+	w->repaint( FALSE );
+    }
+};
+#endif
 static void drawPicture( swf_ui *ui, char *picture )
 {
+#ifdef NOAH_HOST_PORT
+    HostFilm::draw( ui, picture );
+    return;
+#endif
     QImage image( (uchar *)picture, ui->width, ui->height, 32, 0, 0, QImage::IgnoreEndian );
     QPainter p( p_widget );
     p.drawImage( ui->x, ui->y, image );
@@ -254,7 +276,11 @@ bool KFlashPart::openURL(const KURL &url)
 	widget()->show();
 	// vendor: libplayer opens the address itself
 	memset( m_widget->m_file, 0, 300 );
-#ifdef __mips__
+#ifdef NOAH_HOST_PORT
+	if ( m_url.isLocalFile() )      // others cannot be opened by libplayer
+	    qstrncpy( m_widget->m_file, NOAH_PATH_C( m_url.path().local8Bit() ), 300 );
+	m_widget->start();
+#elif defined(__mips__)
 	strcpy( m_widget->m_file, m_url.url().ascii() );
 #else
 	qstrncpy( m_widget->m_file, m_url.url().ascii(), 300 );
@@ -353,8 +379,13 @@ KFlashWidget::KFlashWidget(QWidget *parent, const char *name)
     ui->unknown6 = nothing1;
     ui->isKeyDown = isKeyDown;
     ui->getUrl = openUrl;
+#ifndef NOAH_HOST_PORT              // without it our libplayer reads the file itself
     ui->read = readFilm;
+#endif
     ui->swf = 0;
+#ifdef NOAH_HOST_PORT
+    ui->unknown7 = this;
+#endif
     initFlash();
     m_timer.start( 0 );
     QObject::connect( &m_timer, SIGNAL( timeout() ),
@@ -440,12 +471,27 @@ void KFlashWidget::resizeEvent( QResizeEvent *ev )
     if ( m_image )
 	*m_image = m_image->smoothScale( width(), height() );
     reCompute();
+#ifdef NOAH_HOST_PORT
+    if ( g_ui->swf ) {
+	g_ui->width = QMAX( width(), 1 );
+	g_ui->height = QMAX( height(), 1 );
+	swf_set_size( g_ui->swf, g_ui->width, g_ui->height );
+    }
+#endif
     emit resized( width(), height() );
 }
 
 
 void KFlashWidget::paintEvent ( QPaintEvent * /*ev*/ )
 {
+#ifdef NOAH_HOST_PORT
+    QPainter film( this );
+    if ( m_picture.isNull() )
+	film.fillRect( rect(), black );
+    else
+	film.drawImage( 0, 0, m_picture );
+    return;
+#endif
     m_image = g_image;                  // vendor:
     if ( m_image ) {
         QPainter p( this );
@@ -481,7 +527,11 @@ void KFlashWidget::mousePressEvent( QMouseEvent *ev )
 	return;
     down = 1;
     QPoint pos;
+#ifdef NOAH_HOST_PORT
+    pos = ev->pos();
+#else
     pos = mapToGlobal( QPoint( ev->x(), ev->y() ) );
+#endif
     int n = swf_mouse_down( g_ui->swf, pos.x(), pos.y() );
     if ( n < 0 )
 	printf( "nr:%d\n", n );
@@ -493,7 +543,11 @@ void KFlashWidget::mouseReleaseEvent( QMouseEvent *ev )
 	return;
     down = 0;
     QPoint pos;
+#ifdef NOAH_HOST_PORT
+    pos = ev->pos();
+#else
     pos = mapToGlobal( QPoint( ev->x(), ev->y() ) );
+#endif
     int n = swf_mouse_up( g_ui->swf, pos.x(), pos.y() );
     if ( n < 0 )
 	printf( "nr:%d\n", n );
@@ -504,7 +558,11 @@ void KFlashWidget::mouseMoveEvent( QMouseEvent *ev )
     if ( !g_ui->swf )
 	return;
     QPoint pos;
+#ifdef NOAH_HOST_PORT
+    pos = ev->pos();
+#else
     pos = mapToGlobal( QPoint( ev->x(), ev->y() ) );
+#endif
     int n = swf_mouse_move( g_ui->swf, pos.x(), pos.y(), down );
     if ( n < 0 )
 	printf( "nr:%d", n );
@@ -514,6 +572,23 @@ void KFlashWidget::mouseMoveEvent( QMouseEvent *ev )
 int KFlashWidget::playFlash( const char *file )
 {
     m_timer.stop();
+#ifdef NOAH_HOST_PORT
+    if ( !g_ui->swf && !*file )         // no address yet
+	return -1;
+    if ( !g_ui->swf ) {
+	g_ui->swf = swf_reent_new();
+	if ( !g_ui->swf )
+	    return -1;
+	swf_set_ui( g_ui->swf, g_ui );
+	g_ui->width = QMAX( width(), 1 );
+	g_ui->height = QMAX( height(), 1 );
+	if ( swf_play_url( g_ui->swf, file ) < 0 ||
+	     swf_set_size( g_ui->swf, g_ui->width, g_ui->height ) < 0 )
+	    return -1;
+	m_timer.start( 20 );
+	return 0;
+    }
+#else
     if ( !g_ui->swf ) {
 	char path[256];
 	memset( path, 0, 256 );
@@ -546,7 +621,9 @@ int KFlashWidget::playFlash( const char *file )
 		}
 	    }
 	}
-    } else {
+    } else
+#endif
+    {
 	int n = swf_play( g_ui->swf, 1, 60 );
 	if ( n >= 0 ) {
 	    if ( n == 0 )

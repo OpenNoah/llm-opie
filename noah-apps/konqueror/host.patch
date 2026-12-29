@@ -1,0 +1,169 @@
+diff --git a/konq-embed/dropin/kapplication.cpp b/konq-embed/dropin/kapplication.cpp
+--- a/konq-embed/dropin/kapplication.cpp
++++ b/konq-embed/dropin/kapplication.cpp
+@@ -59,6 +59,10 @@ KApplication::~KApplication()
+     s_self = 0;
+ }
+ 
++#ifdef NOAH_HOST_PORT
++static void hostLeave() { ::_exit( 0 ); }
++#endif
++
+ KApplication::ServiceMap KApplication::s_services;
+ 
+ void KApplication::setService( const QString &desktopPath, EntryFunc entryPoint )
+@@ -74,6 +78,9 @@ bool KApplication::startServiceByDesktopPath( const QString &path )
+     {
+         if ( fork() == 0 )
+         {
++#ifdef NOAH_HOST_PORT       // the display's connection belongs to the first process
++	atexit( hostLeave );
++#endif
+             (service.data())( qApp->argc(), qApp->argv() );
+             ::exit( 0 );
+         }
+diff --git a/konq-embed/dropin/qt2compat/qptrqueue.h b/konq-embed/dropin/qt2compat/qptrqueue.h
+--- a/konq-embed/dropin/qt2compat/qptrqueue.h
++++ b/konq-embed/dropin/qt2compat/qptrqueue.h
+@@ -56,8 +56,8 @@ public:
+     ~QPtrQueue()			{ clear(); }
+     QPtrQueue<type>& operator=(const QPtrQueue<type> &q)
+ 			{ return (QPtrQueue<type>&)QGList::operator=(q); }
+-    bool  autoDelete() const		{ return QPtrCollection::autoDelete(); }
+-    void  setAutoDelete( bool del )	{ QPtrCollection::setAutoDelete(del); }
++    bool  autoDelete() const		{ return this->QGList::autoDelete(); }
++    void  setAutoDelete( bool del )	{ this->QGList::setAutoDelete(del); }
+     uint  count()   const		{ return QGList::count(); }
+     bool  isEmpty() const		{ return QGList::count() == 0; }
+     void  enqueue( const type *d )	{ QGList::append(Item(d)); }
+diff --git a/konq-embed/kdesrc/kdecore/kstandarddirs.cpp b/konq-embed/kdesrc/kdecore/kstandarddirs.cpp
+--- a/konq-embed/kdesrc/kdecore/kstandarddirs.cpp
++++ b/konq-embed/kdesrc/kdecore/kstandarddirs.cpp
+@@ -763,11 +763,13 @@ void KStandardDirs::createSpecialResource(const char *type)
+       QString srv = findExe(QString::fromLatin1("lnusertemp"), kfsstnd_defaultbindir());
+       if (srv.isEmpty())
+          srv = findExe(QString::fromLatin1("lnusertemp"));
++#ifndef NOAH_HOST_PORT
+       if (!srv.isEmpty())
+       {
+          system(QFile::encodeName(srv)+" "+type);
+          result = readlink(QFile::encodeName(dir).data(), link, 1023);
+       }
++#endif
+    }
+    if (result > 0)
+    {
+diff --git a/konq-embed/kdesrc/kdecore/network/ksocketaddress.cpp b/konq-embed/kdesrc/kdecore/network/ksocketaddress.cpp
+--- a/konq-embed/kdesrc/kdecore/network/ksocketaddress.cpp
++++ b/konq-embed/kdesrc/kdecore/network/ksocketaddress.cpp
+@@ -940,7 +940,11 @@ QString KUnixSocketAddress::pathname() const
+ 
+ KUnixSocketAddress& KUnixSocketAddress::setPathname(const QString& path)
+ {
++#ifdef NOAH_HOST_PORT       // the name on the disk is longer than the path
++  d->dup(0L, MIN_SOCKADDR_UN_LEN + QFile::encodeName(path).length());
++#else
+   d->dup(0L, MIN_SOCKADDR_UN_LEN + path.length());
++#endif
+   d->addr.un->sun_family = AF_UNIX;
+   strcpy(d->addr.un->sun_path, QFile::encodeName(path));
+ 
+diff --git a/konq-embed/kdesrc/kio/tcpslavebase.cpp b/konq-embed/kdesrc/kio/tcpslavebase.cpp
+--- a/konq-embed/kdesrc/kio/tcpslavebase.cpp
++++ b/konq-embed/kdesrc/kio/tcpslavebase.cpp
+@@ -734,6 +734,25 @@ bool TCPSlaveBase::usingTLS()
+ //  Returns 0 for failed verification, -1 for rejected cert and 1 for ok
+ int TCPSlaveBase::verifyCertificate()
+ {
++#ifdef NOAH_HOST_PORT       // hostssl.cc has compared it with the system's list
++    setMetaData("ssl_cipher", d->kssl->connectionInfo().getCipher());
++    setMetaData("ssl_cipher_version", d->kssl->connectionInfo().getCipherVersion());
++    setMetaData("ssl_peer_ip", d->ip);
++    const QString wrong = d->kssl->hostVerify();
++    if (!wrong.isEmpty() && !d->kssl->hostAccepted()) {
++        const QString text = QString::fromUtf8("\347\275\221\347\253\231 %1 \347\232\204\350\257\201\344\271\246\346\227\240\346\225\210\357\274\214\345\217\257\350\203\275\346\234\211\344\272\272\345\206\222\345\205\205\350\257\245\347\275\221\347\253\231\343\200\202\n(%2)\n\344\273\215\350\246\201\346\211\223\345\274\200\345\220\227\357\274\237");
++        if (messageBox(WarningContinueCancel,
++                       text.arg(d->realHost.isEmpty() ? d->host : d->realHost).arg(wrong),
++                       QString::fromUtf8("\345\256\211\345\205\250\350\255\246\345\221\212"),
++                       QString::fromUtf8("\347\273\247\347\273\255")) != KMessageBox::Continue) {
++            setMetaData("ssl_action", "reject");
++            return -1;
++        }
++        d->kssl->hostAccept();
++    }
++    setMetaData("ssl_action", "accept");
++    return 1;
++#endif
+     int rc = 0;
+     bool permacache = false;
+     bool isChild = false;
+diff --git a/konq-embed/kdesrc/kssl/kssl.cc b/konq-embed/kdesrc/kssl/kssl.cc
+--- a/konq-embed/kdesrc/kssl/kssl.cc
++++ b/konq-embed/kdesrc/kssl/kssl.cc
+@@ -51,6 +51,9 @@
+ #include <klocale.h>
+ #include <ksocks.h>
+ 
++#ifdef NOAH_HOST_PORT
++#include "hostssl.cc"
++#else
+ #define sk_dup d->kossl->sk_dup
+ 
+ class KSSLPrivate {
+@@ -669,5 +672,4 @@ bool KSSL::reusingSession() const {
+ 	return false;
+ #endif
+ }
+-
+-
++#endif // NOAH_HOST_PORT
+diff --git a/konq-embed/kdesrc/kssl/kssl.h b/konq-embed/kdesrc/kssl/kssl.h
+--- a/konq-embed/kdesrc/kssl/kssl.h
++++ b/konq-embed/kdesrc/kssl/kssl.h
+@@ -281,6 +281,12 @@ public:
+ 	 */
+ 	bool reusingSession() const;
+ 
++#ifdef NOAH_HOST_PORT
++	QString hostVerify() const;
++	bool hostAccepted() const;
++	void hostAccept();
++#endif
++
+ private:
+ 	static bool m_bSSLWorks;
+ 	bool m_bInit;
+diff --git a/konq-embed/kdesrc/kssl/ksslconfig.h b/konq-embed/kdesrc/kssl/ksslconfig.h
+--- a/konq-embed/kdesrc/kssl/ksslconfig.h
++++ b/konq-embed/kdesrc/kssl/ksslconfig.h
+@@ -21,6 +21,6 @@
+ #ifndef KSSLCONFIG_H
+ #define KSSLCONFIG_H
+ 
+-#define KSSL_HAVE_SSL 1
++/* #undef KSSL_HAVE_SSL */
+ 
+ #endif
+diff --git a/konq-embed/dropin/qt2compat/qt3mouseevent.cpp b/konq-embed/dropin/qt2compat/qt3mouseevent.cpp
+--- a/konq-embed/dropin/qt2compat/qt3mouseevent.cpp
++++ b/konq-embed/dropin/qt2compat/qt3mouseevent.cpp
+@@ -23,16 +23,16 @@
+ 
+ Qt3MouseEvent::Qt3MouseEvent( Type type, const QPoint &pos, int button, int state )
+     : QMouseEvent( type, pos, button, state)
+-{}
++{ accpt = TRUE; }
+ 
+ Qt3MouseEvent::Qt3MouseEvent( Type type, const QPoint &pos, const QPoint&globalPos,
+                  int button, int state )
+     : QMouseEvent( type, pos, globalPos, button, state)
+-{}
++{ accpt = TRUE; }
+ 
+ Qt3MouseEvent::Qt3MouseEvent( const QMouseEvent& e )
+     : QMouseEvent ( e )
+-{}
++{ accpt = TRUE; }
+ 
+ 
+ 

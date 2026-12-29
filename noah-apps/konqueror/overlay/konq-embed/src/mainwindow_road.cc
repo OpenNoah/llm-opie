@@ -59,6 +59,9 @@
 #include "khtml_part.h"
 
 #include "gbkstring.h" // vendor:
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahstage.h>
+#endif
 
 CreateAction::CreateAction( QWidget *parent, QWidget *addToWidget, KActionCollection *actionCollection)
     : m_parent( parent ),
@@ -398,6 +401,20 @@ void MainWindowRoad::showPreferences()
        prefsAction->setEnabled(prefsWasEnabled);
 }
 
+#ifdef NOAH_HOST_PORT
+// The window has no title bar: the row of buttons moves it.
+void MainWindowRoad::hostTitle()
+{
+    noah_qws_set_title( this, m_isFullScreen ? QRect() : QRect( 0, 0, width(), 24 ) );
+}
+
+void MainWindowRoad::resizeEvent( QResizeEvent *e )
+{
+    MainWindowBase::resizeEvent( e );
+    hostTitle();
+}
+#endif
+
 // vendor: the window always covers the screen, "full screen" means without the tool bars
 void MainWindowRoad::toggleFullScreen( bool isFullScreen )
 {
@@ -436,6 +453,9 @@ void MainWindowRoad::toggleFullScreen( bool isFullScreen )
         m_toolBarShown = true;
     }
     m_isFullScreen = isFullScreen; // vendor:
+#ifdef NOAH_HOST_PORT
+    hostTitle();
+#endif
 }
 
 void MainWindowRoad::fullscreenOff()

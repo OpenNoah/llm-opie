@@ -167,6 +167,13 @@ int main( int argc, char **argv )
 #ifdef NDEBUG
     qInstallMsgHandler( messageHandler );
 #endif
+#ifdef NOAH_HOST_PORT           // the device's $HOME is /
+    setenv( "KDEHOME", "/mnt/Settings/konqueror", 1 );
+    setenv( "KDEROOTHOME", "/mnt/Settings/konqueror", 1 );
+    setenv( "KDEDIR", "/opt/QtPalmtop", 1 );
+    unsetenv( "KDEDIRS" );
+    signal( SIGPIPE, SIG_IGN );
+#endif
     KApplication app( argc, argv, "konq-embed" );
 
     if ( locate( "data", "khtml/css/html4.css" ).isEmpty() )

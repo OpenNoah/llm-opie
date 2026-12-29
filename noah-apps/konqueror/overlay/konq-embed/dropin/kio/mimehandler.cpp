@@ -56,6 +56,9 @@ ExternalFilter* ExternalFilter::Create( const QString &app, const QString& type,
 	    otype = mime->isAlias() ? mime->isAlias()->outputType() : mime->Preferred();
     }
 
+#ifdef NOAH_HOST_PORT           // no programs with pages as input
+    return 0;
+#endif
     int m_pipe_in[2], m_pipe_out[2];
     if ( ::pipe( m_pipe_out ) == 0 )
     {

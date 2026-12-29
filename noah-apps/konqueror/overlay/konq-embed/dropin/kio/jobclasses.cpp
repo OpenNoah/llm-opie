@@ -748,7 +748,11 @@ void IODeviceJob::slotResult( KIO::Job *job )
 	defaultProgress->finished();
 #ifdef _QT_QPE_
   if (error())
+#ifdef NOAH_HOST_PORT
+       QFile::remove(m_dest.path());
+#else
        ::unlink(m_dest.path().latin1());
+#endif
   else
        m_destLnk.writeLink();
 #endif
@@ -756,7 +760,12 @@ void IODeviceJob::slotResult( KIO::Job *job )
 
 void IODeviceJob::kill()
 {
+#ifdef NOAH_HOST_PORT
+    if (!m_dest.path().isEmpty())
+        QFile::remove(m_dest.path());
+#else
     ::unlink(m_dest.path().latin1());
+#endif
     TransferJob::kill();
 }
 

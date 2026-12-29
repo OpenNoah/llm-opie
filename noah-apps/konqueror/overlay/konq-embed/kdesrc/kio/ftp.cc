@@ -1213,7 +1213,11 @@ bool Ftp::ftpCloseCommand()
   kdDebug(7102) << "ftpCloseCommand: reading command result" << endl;
   m_bBusy = false;
 
+#ifdef __mips__
   if(ftpResponse(-1) <= 0 || (m_iRespType != 2) )
+#else         // new compilers do not order pointers and numbers
+  if(!ftpResponse(-1) || (m_iRespType != 2) )
+#endif
   {
     kdDebug(7102) << "ftpCloseCommand: no transfer complete message" << endl;
     return false;

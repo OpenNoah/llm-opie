@@ -65,6 +65,9 @@ public:
     void cbCursorOnOff( int on );
 
     int playFlash( const char *file );          // vendor:
+#ifdef NOAH_HOST_PORT
+    void start() { m_timer.start( 0 ); }
+#endif
 
 protected:
     virtual bool event( QEvent *ev );
@@ -95,6 +98,11 @@ private:
     FlashInfo m_info;
     long m_delay;
     int m_settings;
+#ifdef NOAH_HOST_PORT
+    struct swf_ui *m_ui;        // each film has its own: a page may have several
+    QImage m_picture;
+    friend class HostFilm;
+#endif
 };
 
 

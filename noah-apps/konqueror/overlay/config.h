@@ -189,7 +189,9 @@
 #define HAVE_MKSTEMP 1
 
 /* Define if you have mkstemps */
-/* #undef HAVE_MKSTEMPS */
+#ifdef NOAH_HOST_PORT
+#define HAVE_MKSTEMPS 1
+#endif
 
 /* Define if you have the mkstemps prototype */
 /* #undef HAVE_MKSTEMPS_PROTO */
@@ -258,7 +260,9 @@
 #define HAVE_SRANDOM_PROTO 1
 
 /* If we are going to use OpenSSL */
+#ifndef NOAH_HOST_PORT
 #define HAVE_SSL 1
+#endif
 
 /* Define to 1 if you have the <stdint.h> header file. */
 #define HAVE_STDINT_H 1
@@ -436,7 +440,9 @@
 /* #undef KONQ_GUI_X11 */
 
 /* Define if we shall use KSSL */
+#ifndef NOAH_HOST_PORT
 #define KSSL_HAVE_SSL 1
+#endif
 
 /* Avoid X11 calls in the embedded version */
 #define K_WS_QTONLY 1

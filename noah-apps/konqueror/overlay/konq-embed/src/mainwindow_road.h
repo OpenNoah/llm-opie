@@ -81,6 +81,10 @@ protected:
     virtual bool event( QEvent *e );
     virtual bool eventFilter( QObject *o, QEvent *e );
     virtual void keyPressEvent( QKeyEvent *e );
+#ifdef NOAH_HOST_PORT
+    virtual void resizeEvent( QResizeEvent *e );
+    void hostTitle();
+#endif
 
 protected slots:
     virtual void ShowPageSearchTab(); // vendor:

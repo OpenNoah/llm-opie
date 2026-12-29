@@ -116,6 +116,10 @@ KIO::Slave *Launcher::createSlave( const QString &prot )
     return slave;
 }
 
+#ifdef NOAH_HOST_PORT
+static void hostLeave() { ::_exit( 0 ); }
+#endif
+
 Launcher::Launcher( int socket )
     : m_socket( socket ), m_launcherPid( 0 )
 {
@@ -146,6 +150,9 @@ void Launcher::startLauncherProcess()
 
     if ( pid == 0 )
     {
+#ifdef NOAH_HOST_PORT       // the display's connection belongs to the first process
+	atexit( hostLeave );
+#endif
         ::close( launcherFds[ 0 ] );
 
         Launcher l( launcherFds[ 1 ] );
