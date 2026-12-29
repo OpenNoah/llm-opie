@@ -621,7 +621,7 @@ void GDKViewHtml::initUI()
     // The drawings named in the steps: <!name/>.
     m_drawingCount = 0;
     for (int i = 0; i < m_stepCount; i++) {
-        QString steps[1000];
+        QString steps[GDK_MAX_STEPS];
         steps[i] = m_steps[i];
         steps[i].replace(QRegExp(QString("<br/>")), QString(""));
         if (steps[i].find("<!") != -1 && steps[i].find("/>") != -1) {
