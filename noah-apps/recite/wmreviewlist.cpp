@@ -61,6 +61,13 @@ QString WMReviewList::GetButtonTip(WindowDecorationInterface::Button button)
 
 bool WMReviewList::event(QEvent *e)
 {
+#ifdef NOAH_HOST_PORT
+    /* A group that was studied from here is no longer on the list. */
+    if (e->type() == QEvent::WindowActivate && isVisible() && GetReviewCount() != m_num) {
+        initReview();
+        return NMQDialog::event(e);
+    }
+#endif
     if (e->type() == QEvent::Accel) {
         switch (((QKeyEvent *)e)->key()) {
         case Key_Escape:
@@ -167,6 +174,10 @@ void WMReviewList::initReview()
     QString grade;
     QString group;
 
+#ifdef NOAH_HOST_PORT
+    free(m_items);
+    m_items = 0;
+#endif
     m_num = GetReviewCount();
     qDebug("Rainleaf*****************m_dwReviewListNum = %ld\n", (long)m_num);
     if (m_num == 0) {
@@ -211,6 +222,15 @@ void WMReviewList::paintEvent(QPaintEvent *)
     p.begin(this);
     p.end();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The last column takes the room of a larger window. */
+void WMReviewList::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    m_list->setColumnWidth(3, QMAX(width() - 200, 120));
+}
+#endif
 
 int WMReviewList::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {

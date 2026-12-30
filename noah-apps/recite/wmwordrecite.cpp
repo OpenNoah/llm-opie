@@ -11,6 +11,9 @@
 #include "wmwordrecite.h"
 #include "wmworddisplay.h"
 #include "wmglobal.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 WMWordRecite::WMWordRecite(QWidget *parent, const char *name)
     : NMQDialog(parent, name)
@@ -89,6 +92,9 @@ WMWordRecite::WMWordRecite(QWidget *parent, const char *name)
     if (g_WM_ptGlobalVar->mode == WM_LIST)
         qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);
+#endif
 }
 
 void WMWordRecite::lessonInit()
@@ -173,6 +179,23 @@ void WMWordRecite::paintEvent(QPaintEvent *)
     p.begin(this);
     p.end();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The controls stay together in the middle of a larger window. */
+void WMWordRecite::resizeEvent(QResizeEvent *e)
+{
+    const int x = QMAX((width() - 320) / 2, 0), y = QMAX((height() - 216) / 2, 0);
+    QWidget *labels[] = { m_lessonLabel, m_groupLabel, m_methodLabel, m_speedLabel };
+    QWidget *boxes[] = { m_lesson, m_group, m_method, m_speed };
+    NMQDialog::resizeEvent(e);
+    for (int i = 0; i < 4; i++) {
+        labels[i]->move(x + 40, y + 20 + 30 * i);
+        boxes[i]->move(x + 130, y + 20 + 30 * i);
+    }
+    m_confirm->move(x + 90, y + 150);
+    m_return->move(x + 180, y + 150);
+}
+#endif
 
 /* Another method was chosen: no speed if the words are to be typed in. */
 void WMWordRecite::procScan(int index)

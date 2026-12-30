@@ -28,6 +28,9 @@ protected:
     bool event(QEvent *e);
     void closeEvent(QCloseEvent *e);
     void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 public slots:
     void procLesson(int index);

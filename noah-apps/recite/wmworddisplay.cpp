@@ -14,6 +14,9 @@
 #include <qmessagebox.h>
 #include <qpainter.h>
 #include <qregexp.h>
+#ifdef NOAH_HOST_PORT
+#include <qstringlist.h>
+#endif
 #include <qtimer.h>
 #include <qpe/qpeapplication.h>
 #include <parserbase.h>
@@ -102,9 +105,50 @@ QString WMWordDisplay::GetButtonTip(WindowDecorationInterface::Button button)
     return s;
 }
 
+#ifdef NOAH_HOST_PORT
+/* The word as it is typed: without tags, the dictionaries' marks for syllables and stress, and the spaces around it. */
+static QString wmAnswer(ParserBase *parser, const char *word)
+{
+    const QString s = parser->StripHeadword(parser->ParseHeadword(word));
+    QString r;
+    for (uint i = 0; i < s.length(); i++) {
+        switch (s[i].unicode()) {
+        case '`':
+        case '*':
+        case 0x00b7:
+        case 0x02c8:
+        case 0x02cc:
+        case 0x2022:
+        case 0x2027:
+        case 0x30fb:
+            break;
+        default:
+            r += s[i];
+        }
+    }
+    return r.stripWhiteSpace();
+}
+
+/* Whether typed is the answer, or one of them if commas divide it ("in case,just in case"). */
+static bool wmIsAnswer(const QString &typed, const QString &answer)
+{
+    const QString s = typed.stripWhiteSpace();
+    if (s.isEmpty())
+        return FALSE;
+    if (s == answer)
+        return TRUE;
+    QStringList l = QStringList::split(',', answer);
+    for (QStringList::Iterator it = l.begin(); it != l.end(); ++it)
+        if ((*it).stripWhiteSpace() == s)
+            return TRUE;
+    return FALSE;
+}
+#endif
+
 /* Vendor bug: with grades 25 to 31 and the word book, what is typed in is compared with the name of the sound (m_sound),
    not with the word. In the np1501's FenJDict.bin these differ for 2,719 of the 34,484 words of grades 25 to 31: "heir"
-   is only right as "air", "elastic" as "elastic 1", "accelerate" as "accelerate_081111". */
+   is only right as "air", "elastic" as "elastic 1", "accelerate" as "accelerate_081111".
+   NOAH_HOST_PORT: with the word. */
 bool WMWordDisplay::event(QEvent *e)
 {
 #ifndef __mips__
@@ -131,7 +175,11 @@ bool WMWordDisplay::event(QEvent *e)
         case Key_Enter:
             WM_PRINT("Key_Enter!\n");
             if (g_WM_ptGlobalVar->setting->method == WM_WORD) {
+#ifdef NOAH_HOST_PORT
+                if (wmIsAnswer(m_edit->text(), m_answer)) {
+#else
                 if (m_edit->text() == m_sound) {
+#endif
                     m_timer->start(2000, TRUE);
                     QMessageBox box(this);
                     box.setCaption(tr("结果"));
@@ -186,6 +234,9 @@ WMWordDisplay::WMWordDisplay(QWidget *parent, const char *name, WFlags f, bool h
     m_edit = 0;
     m_timer = 0;
     m_soundTimer = 0;
+#endif
+#ifdef NOAH_HOST_PORT
+    m_learnt = FALSE;
 #endif
     setCaption(QObject::tr("Recite"));
     setName("recite-wmworddisplay");
@@ -284,7 +335,17 @@ void WMWordDisplay::procNextWord()
             WMTeam team;
             team.grade = g_WM_ptGlobalVar->setting->grade;
             team.group = g_WM_ptGlobalVar->setting->group;
+#ifdef NOAH_HOST_PORT
+            /* Once for a window, not each time the last word is shown. The group is no longer due: the vendor
+               leaves it on the review list until the user deletes it, which also forgets how often it was studied. */
+            if (!m_learnt) {
+                m_learnt = TRUE;
+                WMModifySleightHistory(&team);
+                removeReview(&team);
+            }
+#else
             WMModifySleightHistory(&team);
+#endif
         }
         m_shown = FALSE;
         getWord(g_WM_ptGlobalVar->setting->grade, g_WM_ptGlobalVar->setting->group, m_index, m_entry);
@@ -355,6 +416,9 @@ void WMWordDisplay::display(unsigned short method)
         if (parser == 0) {          /* a dictionary without a parser; the vendor calls through the null pointer */
             g_WM_ptGlobalVar->canSpeak = FALSE;
             m_view->setText("");
+#ifdef NOAH_HOST_PORT
+            m_answer = "";
+#endif
             return;
         }
 #endif
@@ -378,6 +442,9 @@ void WMWordDisplay::display(unsigned short method)
         s.replace(start, end - start + 1, "");
     }
     m_view->setText(s);
+#ifdef NOAH_HOST_PORT
+    m_answer = wmAnswer(parser, m_entry->word);
+#endif
     if (g_WM_ptGlobalVar->mode == WM_WORDLIB) {
         if (m_word->wDict == DICT_NEWSTANDARD || m_word->wDict == DICT_LMDD || m_word->wDict == DICT_NEC
             || m_word->wDict == DICT_CARTON || m_word->wDict == DICT_EEDIC) {
@@ -456,6 +523,14 @@ void WMWordDisplay::closeEvent(QCloseEvent *e)
         if (m_timer != 0)
 #endif
         m_timer->stop();
+#ifdef NOAH_HOST_PORT
+    if (m_timer != 0)
+        m_timer->stop();
+    if (m_soundTimer != 0)
+        m_soundTimer->stop();
+    if (SpeakwordIsPlaying())
+        SpeakwordStop();
+#endif
     free(m_entry);
     m_entry = 0;
     free(m_word);

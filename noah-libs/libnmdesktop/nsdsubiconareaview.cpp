@@ -320,6 +320,32 @@ void NSDSubIconAreaView::setNextPage()
     }
 }
 
+#ifdef NOAH_HOST_PORT
+// The desktop's pictures have the name painted into their last lines. One of
+// another device (recite's four, of the np1380) has none: the program's name
+// is written there.
+static void drawName( QPainter &p, int x, int y, const NSDIconAreaViewItem *item )
+{
+    const QImage &img = item->img;
+    if ( !item->pApp || img.isNull() || img.depth() != 32 || img.width() != ICON_W
+         || img.height() != ICON_H )
+        return;
+    for ( int l = ICON_H - 10; l < ICON_H; l++ ) {
+        const QRgb *line = (const QRgb *)img.scanLine( l );
+        for ( int i = 0; i < ICON_W; i++ )
+            if ( qAlpha( line[i] ) )
+                return;
+    }
+    QFont f( p.font() );
+    f.setPixelSize( 12 );
+    p.save();
+    p.setFont( f );
+    p.setPen( Qt::white );
+    p.drawText( x - 2, y + ICON_H - 13, ICON_W + 4, 14, Qt::AlignCenter, item->pApp->name() );
+    p.restore();
+}
+#endif
+
 void NSDSubIconAreaView::drawIcons( QPainter &p, int start )
 {
     int iIconTotal = list.count();
@@ -335,6 +361,9 @@ void NSDSubIconAreaView::drawIcons( QPainter &p, int start )
             QPoint pt( iconCur[i].x, iconCur[i].y );
             p.drawImage( pt.x(), pt.y(), list.at( start + i )->img );
         }
+#ifdef NOAH_HOST_PORT
+        drawName( p, iconCur[i].x, iconCur[i].y, list.at( start + i ) );
+#endif
     }
     if ( start > 0 ) {
         if ( NULL == pArrow_Up ) {

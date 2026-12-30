@@ -43,7 +43,11 @@ static void WM_InitDictName()
     g_WM_ptGlobalVar->dictName->insert(23, QObject::tr("Senior Grd3 Down"));
     g_WM_ptGlobalVar->dictName->insert(24, QObject::tr("CET4"));
     g_WM_ptGlobalVar->dictName->insert(25, QObject::tr("CET6"));
+#ifdef NOAH_HOST_PORT
+    g_WM_ptGlobalVar->dictName->insert(26, "TOEFL");
+#else
     g_WM_ptGlobalVar->dictName->insert(26, QObject::tr("TOELF"));      /* so (vendor) */
+#endif
     g_WM_ptGlobalVar->dictName->insert(27, QObject::tr("GRE"));
     g_WM_ptGlobalVar->dictName->insert(28, QObject::tr("GMAT"));
     g_WM_ptGlobalVar->dictName->insert(29, QObject::tr("IELTS"));

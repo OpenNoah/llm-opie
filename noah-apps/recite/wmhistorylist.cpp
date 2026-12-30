@@ -93,6 +93,10 @@ void WMHistoryList::initHistory()
     QString grade;
     QString group;
 
+#ifdef NOAH_HOST_PORT
+    free(m_items);
+    m_items = 0;
+#endif
     m_num = GetHistoryCount();
     qDebug("Rainleaf*****************m_dwHistoryListNum = %ld\n", (long)m_num);
     if (m_num == 0) {
@@ -214,6 +218,15 @@ void WMHistoryList::paintEvent(QPaintEvent *)
     p.begin(this);
     p.end();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The last column takes the room of a larger window. */
+void WMHistoryList::resizeEvent(QResizeEvent *e)
+{
+    NMQDialog::resizeEvent(e);
+    m_list->setColumnWidth(3, QMAX(width() - 200, 120));
+}
+#endif
 
 int WMHistoryList::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {

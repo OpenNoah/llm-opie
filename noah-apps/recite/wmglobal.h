@@ -89,6 +89,9 @@ unsigned short GetReviewCount(void);
 int GetReview(WMItem *items, unsigned short count);
 int userRemoveReview(WMTeam *team);
 int userRemoveAllReview(void);
+#ifdef NOAH_HOST_PORT
+int removeReview(WMTeam *which);
+#endif
 int WBGetWordNum(E_WB_Dict dict, unsigned short *num);
 int WBGetWordByIndex(E_WB_Dict dict, unsigned short index, tagWord *word);
 }

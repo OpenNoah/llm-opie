@@ -52,6 +52,10 @@ private:
     unsigned char m_shown;          /* +0xe8 WM_EXPLAIN: the explanation is shown */
     int m_ticks;                    /* +0xec number of 300 ms for a word */
     int m_tick;                     /* +0xf0 */
+#ifdef NOAH_HOST_PORT
+    QString m_answer;               /* what has to be typed in: the word */
+    bool m_learnt;                  /* the group is in the history */
+#endif
 };
 
 #endif
