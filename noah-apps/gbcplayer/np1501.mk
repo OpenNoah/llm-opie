@@ -22,6 +22,7 @@ ifneq ($(MAKECMDGOALS),clean)
 include src/done.mk
 endif
 src/done.mk: $(shell find gnuboy -type f)
+	@test -n "$(GNUBOY)" -a -f "$(GNUBOY)/main.c" || { echo "GNUBOY: no public sources there, see README"; exit 1; }
 	rm -rf src; mkdir src; cp -r $(GNUBOY)/. src/; cp -r gnuboy/. src/; touch $@
 
 clean: clean-src

@@ -43,6 +43,7 @@ ifneq ($(MAKECMDGOALS),clean)
 include src/done.mk
 endif
 src/done.mk: $(shell find overlay -type f)
+	@test -n "$(FCEU)" -a -f "$(FCEU)/fceu.c" || { echo "FCEU: no public sources there, see README"; exit 1; }
 	rm -rf src; mkdir src; cp -r $(FCEU)/. src/; cp -r overlay/. src/
 	sed -i '40i #line 7 "core/mips/drivers/common/scale2x.c"' $(SCALE)scale2x.c
 	sed -i '40i #line 7 "core/mips/drivers/common/scale3x.c"' $(SCALE)scale3x.c
