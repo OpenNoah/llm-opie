@@ -536,10 +536,8 @@ void NSSLearningWidget::loadProject()
             m_result.type = 8;
         else
             m_result.type = 7;
-        if ( m_result.integral > 0 ) {
-            NSSCalendarDom integral( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integral.addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
-        }
+        if ( m_result.integral > 0 )
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
         m_pDriver->cdDirAbsPath( pwd );
         m_runap = false;
         break;
@@ -559,10 +557,8 @@ void NSSLearningWidget::loadProject()
         dlg->exec();
         delete dlg;
         int minutes = time.elapsed() / 60000;
-        if ( minutes > 0 ) {
-            NSSCalendarDom integral( QString( NSS_SETTINGS ) + "/integral.inx" );
-            integral.addTimeAddIntegral( minutes, minutes, 7, 0 );
-        }
+        if ( minutes > 0 )
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
         m_pDriver->cdDirAbsPath( pwd );
         m_runap = false;
         break;

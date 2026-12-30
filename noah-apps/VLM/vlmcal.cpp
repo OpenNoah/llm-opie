@@ -398,8 +398,8 @@ int alltreecal(const char* str, double* result)
      * digits) into the group's parent. Node 0's text is the answer.
      * The texts are read with atof. Returns 0 on a domain error:
      * acos/asin of |x| > 1, log/log10 of x <= 1e-100, sqrt of x < 0,
-     * division by 0. The try/catch is the vendor's (an exception in a
-     * group's first node returns 0); nothing here throws in practice. */
+     * division by 0. The try/catch is the vendor's (an exception in
+     * the calculation returns 0); nothing here throws in practice. */
     QString st;
     char s[1000];
     double v = 0;
@@ -413,17 +413,17 @@ int alltreecal(const char* str, double* result)
     s[sizeof(s) - 1] = 0;
 #endif
     allstotree(s);
-    i = myallcaltree.num - 1;
-    while (i > 0) {
-        lv = myallcaltree.node[i].level;
-        do {
-            j = i;
-            i--;
-        } while (myallcaltree.node[i].level == lv);
-        for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
-            if (k == j) {
-                parent = myallcaltree.node[k].parent;
-                try {
+    try {
+        i = myallcaltree.num - 1;
+        while (i > 0) {
+            lv = myallcaltree.node[i].level;
+            do
+                i--;
+            while (myallcaltree.node[i].level == lv);
+            j = i + 1;
+            for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
+                if (k == j) {
+                    parent = myallcaltree.node[k].parent;
                     v = atof(myallcaltree.node[k].text);
                     op = myallcaltree.node[j].op;
                     if (op == 0xc9) {
@@ -473,31 +473,31 @@ int alltreecal(const char* str, double* result)
                         else
                             return 0;
                     }
-                } catch (...) {
-                    return 0;
+                } else {
+                    double w = atof(myallcaltree.node[k].text);
+                    op = myallcaltree.node[k].op;
+                    if (op == '+')
+                        v = v + w;
+                    else if (op == '-')
+                        v = v - w;
+                    else if (op == '*')
+                        v = v * w;
+                    else if (op == '/') {
+                        if (w == 0)
+                            return 0;
+                        v = v / w;
+                    } else if (op == 0x9d)
+                        v = pow(v, w);
                 }
-            } else {
-                double w = atof(myallcaltree.node[k].text);
-                op = myallcaltree.node[k].op;
-                if (op == '+')
-                    v = v + w;
-                else if (op == '-')
-                    v = v - w;
-                else if (op == '*')
-                    v = v * w;
-                else if (op == '/') {
-                    if (w == 0)
-                        return 0;
-                    v = v / w;
-                } else if (op == 0x9d)
-                    v = pow(v, w);
             }
+            st = QString::number(v);
+            strcpy(myallcaltree.node[parent].text, st.latin1());
         }
-        st = QString::number(v);
-        strcpy(myallcaltree.node[parent].text, st.latin1());
+        *result = atof(myallcaltree.node[0].text);
+        return 1;
+    } catch (...) {
+        return 0;
     }
-    *result = atof(myallcaltree.node[0].text);
-    return 1;
 }
 
 void change_name_in_mybl(QString& oldname, QString& newname)

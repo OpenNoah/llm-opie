@@ -297,7 +297,7 @@ void NSSCalendarDlg::initData( int index )
                     ShowItem items[types.count()];
                     for ( int j = 0; j < (int)types.count(); j++ ) {
                         items[j].type = types[j];
-                        if ( j > (int)texts.count() - 1 )
+                        if ( (uint)j > texts.count() - 1 )      // vendor quirk: never true if there is no text at all (a null string is read then)
                             items[j].text = "";
                         else
                             items[j].text = texts[j];

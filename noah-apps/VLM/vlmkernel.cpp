@@ -908,9 +908,9 @@ int tb_moca_f(int n)
         }
         return 0;
     }
-    double c = cos(TB[tb_adj_n][4]);
     /* sloping track */
     double s = sin(TB[tb_adj_n][4]);
+    double c = cos(TB[tb_adj_n][4]);
     double N = fy * c - fx * s;
     double vt = vy * s + vx * c;
     double ft = fx * c + s * fy;
@@ -1338,7 +1338,7 @@ int f_moca_with_mukuai(int n)
                 if (s_obj[i].i80 == 0) {
                     if (s_obj[i].d168 - s_obj[n].d168 > LITTLE_D)
                         sum = sum + fabs(s_obj[i].d208 * s_obj[n].d32);
-                    if (s_obj[i].d168 - s_obj[n].d168 < -LITTLE_D)
+                    else if (s_obj[i].d168 - s_obj[n].d168 < -LITTLE_D)
                         sum = sum - fabs(s_obj[n].d32 * s_obj[i].d208);
                 } else if (s_obj[i].i80 == 1) {
                     s_obj[n].d216 = s_obj[n].d216 + s_obj[i].d216;

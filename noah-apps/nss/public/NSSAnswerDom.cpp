@@ -419,9 +419,11 @@ int NSSAnswerDom::getInfoId( QString path )
     int id = 0;
     QDomNode node = answers.firstChild();
     while ( !node.isNull() && node.isElement() && node.nodeName() == "path" ) {
-        if ( path == node.toElement().attribute( "typePath", "" ) && node.toElement().hasAttribute( "infoId" ) ) {
-            id = node.toElement().attribute( "infoId", "0" ).toInt();
-            break;
+        if ( path == node.toElement().attribute( "typePath", "" ) ) {
+            if ( node.toElement().hasAttribute( "infoId" ) ) {
+                id = node.toElement().attribute( "infoId", "0" ).toInt();
+                break;
+            }
         }
         node = node.nextSibling();
     }

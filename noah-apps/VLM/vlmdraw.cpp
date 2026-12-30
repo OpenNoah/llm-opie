@@ -3706,10 +3706,19 @@ int write_obj_bl(QString s)
     name = b;
     prop = c;
     var = d;
-    if (myallbl.nametoindex(var) != -1)
-        v = myallbl.b[myallbl.nametoindex(var)].value.toDouble();
-    else
-        v = var.toDouble();
+    if (myallbl.nametoindex(var) != -1) {
+        try {
+            v = myallbl.b[myallbl.nametoindex(var)].value.toDouble();
+        } catch (...) {
+            return -1;
+        }
+    } else {
+        try {
+            v = var.toDouble();
+        } catch (...) {
+            return -1;
+        }
+    }
     if (kind == "\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3") {           /* 运动对象 */
         k = obj_name_to_index(1, name);
         if (k == -1)

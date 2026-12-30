@@ -319,7 +319,6 @@ int _SearchOneKey(GRAM *gram, unsigned char *key, unsigned char *bits)
             more = 1;
             if (n == 0)
                 return n;
-            i++;
         } else if (more == 1) {
             int k;
             b = gram->bufB[0];
@@ -354,8 +353,8 @@ int _SearchOneKey(GRAM *gram, unsigned char *key, unsigned char *bits)
             }
             if (n == 0)
                 return n;
-            i++;
         }
+        i++;
     }
     if (more == 0) {
         n = numA;

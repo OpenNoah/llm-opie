@@ -399,8 +399,8 @@ int alltreecal(const char* str, float* result)
      * acos/asin of |x| > 1, log/log10 of x <= 1e-100, sqrt of x < 0.
      * In float arithmetic, as in the vendor. The try/catch blocks are
      * the vendor's (its two __cxa_begin_catch pairs): an exception in
-     * a group's first node returns 0, and one in its toDouble keeps
-     * the previous v. Nothing here throws in practice. */
+     * the calculation returns 0, and one in the toDouble of a group's
+     * first node keeps the previous v. Nothing here throws in practice. */
     float v = 0;
     char s[1000];
     QString st;
@@ -415,16 +415,16 @@ int alltreecal(const char* str, float* result)
     s[sizeof(s) - 1] = 0;
 #endif
     allstotree(s);
-    i = myallcaltree.num - 1;
-    while (i > 0) {
-        lv = myallcaltree.node[i].level;
-        while (myallcaltree.node[i].level == lv)
-            i--;
-        j = i + 1;
-        for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
-            if (k == j) {
-                parent = myallcaltree.node[k].parent;
-                try {
+    try {
+        i = myallcaltree.num - 1;
+        while (i > 0) {
+            lv = myallcaltree.node[i].level;
+            while (myallcaltree.node[i].level == lv)
+                i--;
+            j = i + 1;
+            for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
+                if (k == j) {
+                    parent = myallcaltree.node[k].parent;
                     st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
                     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
                     strcpy(tmp, cs.data());
@@ -483,34 +483,34 @@ int alltreecal(const char* str, float* result)
                         else
                             return 0;
                     }
-                } catch (...) {
-                    return 0;
-                }
-            } else {
-                st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
-                op = myallcaltree.node[k].op;
-                if (op == '+')
-                    v = v + st.toDouble();
-                else if (op == '-')
-                    v = v - st.toDouble();
-                else if (op == '*')
-                    v = v * st.toDouble();
-                else if (op == '/')
-                    v = v / st.toDouble();
-                else if (op == 0x9d)
-{
-                    float t = st.toDouble();
-                    v = pow(v, t);
+                } else {
+                    st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
+                    op = myallcaltree.node[k].op;
+                    if (op == '+')
+                        v = v + st.toDouble();
+                    else if (op == '-')
+                        v = v - st.toDouble();
+                    else if (op == '*')
+                        v = v * st.toDouble();
+                    else if (op == '/')
+                        v = v / st.toDouble();
+                    else if (op == 0x9d)
+    {
+                        float t = st.toDouble();
+                        v = pow(v, t);
+                    }
                 }
             }
+            st = QString::number(v);
+            QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+            strcpy(myallcaltree.node[parent].text, cs.data());
         }
-        st = QString::number(v);
-        QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
-        strcpy(myallcaltree.node[parent].text, cs.data());
+        st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[0].text);
+        *result = st.toDouble();
+        return 1;
+    } catch (...) {
+        return 0;
     }
-    st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[0].text);
-    *result = st.toDouble();
-    return 1;
 }
 
 int pancal(QString st, float* result)

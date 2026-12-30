@@ -80,7 +80,7 @@ bool loadAnswerPaper(ExamAnswer *examAnswer)
     for (int j = 16; j < totalLength; j++)
         sum += p[j];
     if (i >= 16 || !ok || sum != totalSum) {
-        qDebug("eor--------sum=%d,totalSum=%d", sum, totalSum);
+        qDebug("eor--------sum=%d,totalSum=%d", totalSum, sum);      /* vendor: the two are the wrong way round */
         return false;
     }
     int pos = 16;

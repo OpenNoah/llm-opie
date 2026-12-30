@@ -972,26 +972,27 @@ static int getStatus(const char *disk, int *total, int *indexed)
             list.clear();
             const char *path = sd ? INDEX_SD : INDEX_USRDISK;
             if (IndexReader::indexExists(path)) {
+                IndexReader *reader = NULL;
                 try {
                     if (IndexReader::isLocked(path)) {
                         printf("Index was locked... unlocking it.\n");
                         IndexReader::unlock(path);
                     }
-                    IndexReader *reader = IndexReader::open(path);
-                    if (reader != NULL) {
-                        *indexed = reader->numDocs();
-                        reader->close();
-                        _CLDELETE(reader);
-                        *total = getFileNum(disk) - 1;
-                        if (*total < 0 || *total < *indexed)
-                            *total = *indexed;
-                        goto end;
-                    }
+                    reader = IndexReader::open(path);
                 } catch (...) {
                     char cmd[256];
                     printf("Index file error!\n deleting...\n");
                     sprintf(cmd, "rm -r %s", path);
                     system(cmd);
+                }
+                if (reader != NULL) {
+                    *indexed = reader->numDocs();
+                    reader->close();
+                    _CLDELETE(reader);
+                    *total = getFileNum(disk) - 1;
+                    if (*total < 0 || *total < *indexed)
+                        *total = *indexed;
+                    goto end;
                 }
             }
             *indexed = 0;
