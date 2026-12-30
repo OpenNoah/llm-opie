@@ -220,6 +220,12 @@ void HBBookSelector::refreshPackages()
     dlg->exec();
     delete dlg;
     m_config.write(QString::null);
+#ifdef NOAH_HOST_PORT       // the search of the first start runs over an open book: the keys went to the list behind it
+    if (m_mainWindow && m_mainWindow->isVisible()) {
+        m_mainWindow->raise();
+        m_mainWindow->setActiveWindow();
+    }
+#endif
     if (m_iconView->count() == 0) {
         QString msg = YCC_GBK("没有数据包,请到ww\nw.noahedu.com下载");   // RE: vendor: the line break in "www"
         NK2MessageBox::setCloseTime(5000);
