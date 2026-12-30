@@ -1,0 +1,45 @@
+recite, 智能背单词 (word trainer)
+================================
+
+The source is reconstructed from the vendor's program in the firmware of the np1380, version 1.7.1:
+
+    mnt/ProgFS/QtPalmtop/bin/recite    272,996 bytes    md5 4449b0471869122db47f0e76c8ec67aa
+
+The np1501 has only four leftover launchers of it (apps2/recite), no program; every library and symbol it needs is there.
+
+Build and compare
+-----------------
+
+    make RECITE=<path of the vendor's recite>
+    make RECITE=<path of the vendor's recite> check
+
+The vendor's file is needed for the build, too: wmqembed.py reads the four built-in files from it (they are not in this
+repository), and the Makefile the run path. To build without it, give wmqembed_p.h four small arrays; no code asks for them.
+
+Files
+-----
+
+    main          start
+    wmglobal      dictionaries, settings, names of the grades; declarations of libDictEngine's functions
+    wmmainwidget  first window, four icons
+    wmwordrecite  grade, group of 30 words, method and speed
+    wmworddisplay the words, one after the other
+    wmreviewlist  groups that are due again
+    wmhistorylist groups that were studied
+    wmtextview    not used
+    wmqembed      the built-in files
+
+Names of classes and functions are the vendor's, names of members ours (offsets in the headers).
+
+Faults of the vendor
+--------------------
+
+Kept; where the program would crash, the vendor's form is only used on MIPS.
+
+  - grades 25 to 31 and the word book: the word that is typed in is compared with the name of its sound (wmworddisplay.cpp)
+  - closed within half a second after the message for a right word, the timer runs on and the next word is written to address 0
+  - a word of the word book from a dictionary without a parser: call through a null pointer
+  - the entries of both lists are not freed when the list is read again, the parsers never
+  - the four built-in "pictures" are C source texts written by qembed
+
+More: np1501/notes/69-recite.md of the main repository.
