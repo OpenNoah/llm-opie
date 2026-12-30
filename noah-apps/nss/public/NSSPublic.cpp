@@ -254,7 +254,10 @@ QString NSSPublic::getAVXfFileNameById( const QString &id )
     cmds.append( QString( "find %1  -type f  -iname \"*.av?\" " ).arg( QString( "/mnt/UsrDisk/九科同步" ) ) );
     cmds.append( QString( "find %1  -type f  -iname \"*.av?\" " ).arg( QString( "/mnt/mmc" ) ) );
     QString name = QString::null;
-    for ( unsigned int i = 0; i < cmds.count(); i++ ) {
+    unsigned int i = 0;
+    while ( true ) {
+        if ( i >= cmds.count() )
+            break;
         QString cmd = cmds[i];
         FILE *fp = popen( cmd.latin1(), "r" );
         if ( fp ) {
@@ -289,6 +292,7 @@ QString NSSPublic::getAVXfFileNameById( const QString &id )
             NSSLOG( 797, ( "popen  error:%s", strerror( errno ) ) )
         if ( name.length() != 0 )
             break;
+        i++;
     }
     printf( "--------search time:%dms----------\n", time.elapsed() );
     return name;

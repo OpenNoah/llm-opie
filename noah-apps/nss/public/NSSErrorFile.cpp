@@ -210,7 +210,9 @@ bool NSSErrorFile::existItem( ErrorSubject &item, bool cache )
             return p->state != (char)errorSubject_WT::Del;
     }
     fseek( m_fp, HEADER_LEN, SEEK_SET );
-    while ( ftell( m_fp ) < m_length ) {
+    while ( true ) {
+        if ( ftell( m_fp ) >= m_length )
+            break;
         ErrorSubjectItem rec;
         fread( &rec, 1, ITEM_LEN, m_fp );
         if ( rec.valid == 1 && compareItem( item, rec.subject ) ) {
@@ -250,7 +252,9 @@ int NSSErrorFile::modifyItem( ErrorSubject item, bool now )
         return FileOk;
     }
     fseek( m_fp, HEADER_LEN, SEEK_SET );
-    while ( ftell( m_fp ) <= m_length - (int)ITEM_LEN ) {
+    while ( true ) {
+        if ( ftell( m_fp ) > m_length - (int)ITEM_LEN )
+            break;
         ErrorSubjectItem rec;
         fread( &rec, 1, ITEM_LEN, m_fp );
         if ( rec.valid == 1 && compareItem( item, rec.subject ) ) {
@@ -338,18 +342,14 @@ QList<ErrorSubject> NSSErrorFile::getErrorSubjects( int start, int n )
     if ( pos < 0 )
         return list;
     ErrorSubjectItem rec;
-    if ( pos + ITEM_LEN + HEADER_LEN > (unsigned int)m_length )
-        return list;
-    if ( fseek( m_fp, pos + HEADER_LEN, SEEK_SET ) != 0 )
+    if ( pos + ITEM_LEN + HEADER_LEN > (unsigned int)m_length || fseek( m_fp, pos + HEADER_LEN, SEEK_SET ) != 0 )
         return list;
     int i;
     for ( i = 0; i < start; i++ ) {
         if ( fread( &rec, 1, ITEM_LEN, m_fp ) != ITEM_LEN )
             return list;
         pos = rec.next;
-        if ( pos + ITEM_LEN + HEADER_LEN > (unsigned int)m_length )
-            return list;
-        if ( fseek( m_fp, pos + HEADER_LEN, SEEK_SET ) != 0 )
+        if ( pos + ITEM_LEN + HEADER_LEN > (unsigned int)m_length || fseek( m_fp, pos + HEADER_LEN, SEEK_SET ) != 0 )
             return list;
     }
     for ( i = 0; i < n; i++ ) {

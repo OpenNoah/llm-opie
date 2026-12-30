@@ -311,17 +311,17 @@ void NSSCollectionListCtrl::insertItem( int id, int row, int col, const QPixmap 
 void NSSCollectionListCtrl::insertItem( int id, int row, int col, const QString &text )
 {
     m_pAll->setChecked( false );
-    if ( row >= 0 && row <= m_pTable->numRows() ) {
-        m_bAscending = true;
-        if ( (int)m_boxes.count() < row + 1 ) {
-            NSSQCheckBox *box = createNSSQCheckBox( id );
-            m_pTable->setCellWidget( row, 0, box );
-            m_boxes.append( box );
-            box->setBackgroundColor( m_itemColor );
-            connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
-        }
-        m_pTable->setText( row, col + 1, NSSPublic::getShortString( text, m_pTable->columnWidth( col + 1 ), m_pTable->font() ) );
+    if ( row < 0 || row > m_pTable->numRows() )
+        return;
+    m_bAscending = true;
+    if ( (int)m_boxes.count() < row + 1 ) {
+        NSSQCheckBox *box = createNSSQCheckBox( id );
+        m_pTable->setCellWidget( row, 0, box );
+        m_boxes.append( box );
+        box->setBackgroundColor( m_itemColor );
+        connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
     }
+    m_pTable->setText( row, col + 1, NSSPublic::getShortString( text, m_pTable->columnWidth( col + 1 ), m_pTable->font() ) );
 }
 
 QValueList<int> NSSCollectionListCtrl::getSelected()

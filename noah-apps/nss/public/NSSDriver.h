@@ -217,12 +217,12 @@ public:
     QString getSubjectInfo();
 
     int setReadTest( int index );
-    int readTestLib( int addr, int index );
+    bool readTestLib( int addr, int index );
     void clearNSSTestList();
 
     int setReadWord( int index );
     int setReadWordFrom( int index );
-    int readWordLib( int addr, int index );
+    bool readWordLib( int addr, int index );
     void clearNSSWordList();
     int setReadSound( QString &file, int addr );
     int setReadPicture( QString &file, int addr );

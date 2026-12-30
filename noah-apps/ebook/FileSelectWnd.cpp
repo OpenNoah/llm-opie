@@ -503,97 +503,99 @@ int FileSelectWnd::LoadFiles(T_FileInfo **list)
 /* The file browser was closed: adds the marked files and those in the marked directories */
 void FileSelectWnd::endOpenFile()
 {
-    if (m_browser->result() == 1 && m_browser->isMultiSelection()) {
-        NMFileItem *item = m_browser->firstChild();
-        if (!item)
-            return;
-        QListViewItem *first = 0;
-        EB_GetUnUsedTextFileId(*m_files, &m_id);
-        m_busy = 1;
-        m_count = 0;
-        do {
-            QString file;
-            QString title = QString::null;
-            if (item->isSelected()) {
-                char selected[256];
-                file = item->getFilePath();
-                memset(selected, 0, sizeof(selected));
-                memset(selected, 0, sizeof(selected));
-                strcpy(selected, QTextCodec::codecForName("gbk")->fromUnicode(file));
-                if (QFileInfo(file).isFile()) {
-                    char path[256];
-                    char name[256];
-                    char *p = strrchr(selected, '/');
-                    memset(path, 0, sizeof(path));
-                    memset(path, 0, sizeof(path));
-                    memset(name, 0, sizeof(name));
-                    memset(name, 0, sizeof(name));
-                    memmove(path, selected, p - selected + 1);
-                    memmove(name, p + 1, strlen(p) - 1);
-                    if (CreateFileInfo(path, name, m_id)) {
-                        title = QTextCodec::codecForName("gbk")->toUnicode(name);
-                        title = title.left(title.length() - 4);
-                        QListViewItem *i = new QListViewItem(m_list, QString("%1").arg(m_id), QString::null, title, path);
-                        if (!first)
-                            first = i;
-                        m_list->insertItem(i);
-                        m_id++;
-                        m_count++;
-                        AdjustColumnWidth();
-                    }
-                } else {
-                    QString last = file.right(3);
-                    if (last != "/..") {
-                        char command[256];
-                        memset(command, 0, sizeof(command));
-                        char tmp[] = TMP_FILE;
-                        sprintf(command, FIND_TXT, selected, tmp);
-                        system(command);
-                        sprintf(command, FIND_NOH, selected, tmp);
-                        system(command);
-                        QFile f(tmp);
-                        if (f.open(IO_ReadOnly)) {
-                            char line[255];
-                            while (f.readLine(line, 254) != -1) {
-                                char found[256];
-                                char path[256];
-                                char name[256];
-                                QString text = QTextCodec::codecForName("gbk")->toUnicode(line);
-                                text.replace(QRegExp("[\r\n]"), "");
-                                memset(found, 0, sizeof(found));
-                                memset(found, 0, sizeof(found));
-                                strcpy(found, QTextCodec::codecForName("gbk")->fromUnicode(text));
-                                char *p = strrchr(found, '/');
-                                memset(path, 0, sizeof(path));
-                                memset(path, 0, sizeof(path));
-                                memset(name, 0, sizeof(name));
-                                memset(name, 0, sizeof(name));
-                                memmove(path, found, p - found + 1);
-                                memmove(name, p + 1, strlen(p) - 1);
-                                if (CreateFileInfo(path, name, m_id)) {
-                                    title = QTextCodec::codecForName("gbk")->toUnicode(name);
-                                    title = title.left(title.length() - 4);
-                                    QListViewItem *i =
-                                        new QListViewItem(m_list, QString("%1").arg(m_id), QString::null, title, path);
-                                    if (!first)
-                                        first = i;
-                                    m_list->insertItem(i);
-                                    m_id++;
-                                    m_count++;
+    if ( m_browser->result() == 1 ) {
+        if ( m_browser->isMultiSelection() ) {
+            NMFileItem *item = m_browser->firstChild();
+            if (!item)
+                return;
+            QListViewItem *first = 0;
+            EB_GetUnUsedTextFileId(*m_files, &m_id);
+            m_busy = 1;
+            m_count = 0;
+            do {
+                QString file;
+                QString title = QString::null;
+                if (item->isSelected()) {
+                    char selected[256];
+                    file = item->getFilePath();
+                    memset(selected, 0, sizeof(selected));
+                    memset(selected, 0, sizeof(selected));
+                    strcpy(selected, QTextCodec::codecForName("gbk")->fromUnicode(file));
+                    if (QFileInfo(file).isFile()) {
+                        char path[256];
+                        char name[256];
+                        char *p = strrchr(selected, '/');
+                        memset(path, 0, sizeof(path));
+                        memset(path, 0, sizeof(path));
+                        memset(name, 0, sizeof(name));
+                        memset(name, 0, sizeof(name));
+                        memmove(path, selected, p - selected + 1);
+                        memmove(name, p + 1, strlen(p) - 1);
+                        if (CreateFileInfo(path, name, m_id)) {
+                            title = QTextCodec::codecForName("gbk")->toUnicode(name);
+                            title = title.left(title.length() - 4);
+                            QListViewItem *i = new QListViewItem(m_list, QString("%1").arg(m_id), QString::null, title, path);
+                            if (!first)
+                                first = i;
+                            m_list->insertItem(i);
+                            m_id++;
+                            m_count++;
+                            AdjustColumnWidth();
+                        }
+                    } else {
+                        QString last = file.right(3);
+                        if (last != "/..") {
+                            char command[256];
+                            memset(command, 0, sizeof(command));
+                            char tmp[] = TMP_FILE;
+                            sprintf(command, FIND_TXT, selected, tmp);
+                            system(command);
+                            sprintf(command, FIND_NOH, selected, tmp);
+                            system(command);
+                            QFile f(tmp);
+                            if (f.open(IO_ReadOnly)) {
+                                char line[255];
+                                while (f.readLine(line, 254) != -1) {
+                                    char found[256];
+                                    char path[256];
+                                    char name[256];
+                                    QString text = QTextCodec::codecForName("gbk")->toUnicode(line);
+                                    text.replace(QRegExp("[\r\n]"), "");
+                                    memset(found, 0, sizeof(found));
+                                    memset(found, 0, sizeof(found));
+                                    strcpy(found, QTextCodec::codecForName("gbk")->fromUnicode(text));
+                                    char *p = strrchr(found, '/');
+                                    memset(path, 0, sizeof(path));
+                                    memset(path, 0, sizeof(path));
+                                    memset(name, 0, sizeof(name));
+                                    memset(name, 0, sizeof(name));
+                                    memmove(path, found, p - found + 1);
+                                    memmove(name, p + 1, strlen(p) - 1);
+                                    if (CreateFileInfo(path, name, m_id)) {
+                                        title = QTextCodec::codecForName("gbk")->toUnicode(name);
+                                        title = title.left(title.length() - 4);
+                                        QListViewItem *i =
+                                            new QListViewItem(m_list, QString("%1").arg(m_id), QString::null, title, path);
+                                        if (!first)
+                                            first = i;
+                                        m_list->insertItem(i);
+                                        m_id++;
+                                        m_count++;
+                                    }
                                 }
+                                f.close();
                             }
-                            f.close();
                         }
                     }
                 }
-            }
-            item = (NMFileItem *)item->nextSibling();
-            if (first) {
-                m_list->setCurrentItem(first);
-                m_list->ensureItemVisible(first);
-            }
-        } while (item);
-        m_busy = 0;
+                item = (NMFileItem *)item->nextSibling();
+                if (first) {
+                    m_list->setCurrentItem(first);
+                    m_list->ensureItemVisible(first);
+                }
+            } while (item);
+            m_busy = 0;
+        }
     }
 }
 

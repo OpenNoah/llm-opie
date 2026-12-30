@@ -244,78 +244,78 @@ void CRubricListWindow::slot_view()
         r = sqlite3_open("/Settings/eask/qpkg.db", &db);
     else
         r = sqlite3_open("/Settings/sdzs/qpkg.db", &db);
-    if (r != 0)
-        return;
-    {
-    char **result;
-    int cols;
-    if (sqlite3_get_table(db, "select name from package;", &result, &rows, &cols, 0) == 0) {
-        for (int i = 0; i < rows; i++) {
-            CPackage *p = new CPackage;
-            p->file = QString::fromUtf8(result[cols + i * cols]);
-            CReadZip pack(p->file.local8Bit());
-            if (pack.isValid()) {
-                int offset = pack.m_info[0];
-                int size = pack.m_info[1];
-                FILE *f = fopen(p->file.local8Bit(), "rb");
-                if (f) {
-                    char buf[2048 + 1];
-                    fseek(f, offset, SEEK_SET);
-                    int n = fread(buf, 1, size > 2048 ? 2048 : size, f);
-                    buf[n] = 0;
-                    fclose(f);
-                    parseInfoCfg(&p->cfg, buf, n);
-                    packages.append(p);
+    if ( r == 0 ) {
+        {
+        char **result;
+        int cols;
+        if (sqlite3_get_table(db, "select name from package;", &result, &rows, &cols, 0) == 0) {
+            for (int i = 0; i < rows; i++) {
+                CPackage *p = new CPackage;
+                p->file = QString::fromUtf8(result[cols + i * cols]);
+                CReadZip pack(p->file.local8Bit());
+                if (pack.isValid()) {
+                    int offset = pack.m_info[0];
+                    int size = pack.m_info[1];
+                    FILE *f = fopen(p->file.local8Bit(), "rb");
+                    if (f) {
+                        char buf[2048 + 1];
+                        fseek(f, offset, SEEK_SET);
+                        int n = fread(buf, 1, size > 2048 ? 2048 : size, f);
+                        buf[n] = 0;
+                        fclose(f);
+                        parseInfoCfg(&p->cfg, buf, n);
+                        packages.append(p);
+                    } else
+                        delete p;
                 } else
                     delete p;
-            } else
-                delete p;
+            }
         }
-    }
-    sqlite3_free_table(result);
-    sqlite3_close(db);
-    }
+        sqlite3_free_table(result);
+        sqlite3_close(db);
+        }
 
-    QList<CReviewItem> items;
-    items.setAutoDelete(true);
-    items.clear();
-    CListViewItem *item = (CListViewItem *)list->firstChild();
-    if (!item) {
-        CMsgWindow w(QObject::tr("无任何记录可浏览"), 2000, this);
-        w.show();
-        w.exec();
-        return;
-    }
-    QString id = QString::null;
-    QString file = QString::null;
-    while (item) {
-        if (item->isOn()) {
-            if (id != item->item.packId) {
-                id = item->item.packId;
-                file = QString::null;
-                for (uint i = 0; i < packages.count(); i++) {
-                    if (packages.at(i)->cfg.id == item->item.packId) {
-                        file = packages.at(i)->file.local8Bit();
-                        break;
+        QList<CReviewItem> items;
+        items.setAutoDelete(true);
+        items.clear();
+        CListViewItem *item = (CListViewItem *)list->firstChild();
+        if (!item) {
+            CMsgWindow w(QObject::tr("无任何记录可浏览"), 2000, this);
+            w.show();
+            w.exec();
+            return;
+        }
+        QString id = QString::null;
+        QString file = QString::null;
+        while (item) {
+            if (item->isOn()) {
+                if (id != item->item.packId) {
+                    id = item->item.packId;
+                    file = QString::null;
+                    for (uint i = 0; i < packages.count(); i++) {
+                        if (packages.at(i)->cfg.id == item->item.packId) {
+                            file = packages.at(i)->file.local8Bit();
+                            break;
+                        }
                     }
                 }
+                CReviewItem *q = new CReviewItem;
+                q->file = file;
+                q->id = item->item.id;
+                items.append(q);
             }
-            CReviewItem *q = new CReviewItem;
-            q->file = file;
-            q->id = item->item.id;
-            items.append(q);
+            item = (CListViewItem *)item->nextSibling();
         }
-        item = (CListViewItem *)item->nextSibling();
-    }
-    if (items.count() > 0) {
-        CReviewRubricWindow w(&items, 0, false, this, "libqview_reviewrubricwindow");
-        w.showMaximized();
-        w.exec();
-        return;
-    } else {
-        CMsgWindow w(QObject::tr("未选择任何记录"), 2000, this);
-        w.show();
-        w.exec();
+        if (items.count() > 0) {
+            CReviewRubricWindow w(&items, 0, false, this, "libqview_reviewrubricwindow");
+            w.showMaximized();
+            w.exec();
+            return;
+        } else {
+            CMsgWindow w(QObject::tr("未选择任何记录"), 2000, this);
+            w.show();
+            w.exec();
+        }
     }
 }
 

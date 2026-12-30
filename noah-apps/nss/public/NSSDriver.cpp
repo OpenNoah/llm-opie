@@ -777,7 +777,8 @@ void NSSDirClass::setDirInfo( int size )
             delete[] num;
     }
     QString str = "";
-    if ( sign == 0x63 ) {
+    switch ( sign ) {
+    case 0x63: {
         int tab = name.find( QChar( '\t' ) );
         if ( tab != -1 ) {
             m_name.push_back( name.left( tab ) );
@@ -788,7 +789,9 @@ void NSSDirClass::setDirInfo( int size )
             if ( !m_info.contains( path ) )
                 m_info.insert( path, info );
         }
-    } else if ( sign == SIGN_NOTES ) {
+        break;
+    }
+    case SIGN_NOTES: {
         int tab = name.find( QChar( '\t' ) );
         int tab2 = name.find( QChar( '\t' ), tab + 1 );
         if ( tab != -1 && tab2 != -1 ) {
@@ -797,7 +800,9 @@ void NSSDirClass::setDirInfo( int size )
             m_iNoteStart = name.mid( tab + 1, tab2 - tab - 1 ).toInt();
             m_iNoteCount = name.mid( tab2 + 1, end - tab2 - 1 ).toInt();
         }
-    } else if ( sign == 0x62 ) {
+        break;
+    }
+    case 0x62: {
         int tab = name.find( QChar( '\t' ) );
         if ( tab != -1 ) {
             m_name.push_back( name.left( tab ) );
@@ -806,9 +811,12 @@ void NSSDirClass::setDirInfo( int size )
         if ( buf )
             delete[] buf;
         return;
-    } else {
+    }
+    default: {
         name = text.left( end );
         m_name.push_back( QString( name ) );
+        break;
+    }
     }
     if ( buf )
         delete[] buf;
@@ -1365,7 +1373,7 @@ int NSSDriver::setReadTest( int index )
     return readTestLib( addr, index );
 }
 
-int NSSDriver::readTestLib( int addr, int index )
+bool NSSDriver::readTestLib( int addr, int index )
 {
     int base = m_iTestTab;
     NSSTestClass *test = new NSSTestClass( this, m_pFile );
@@ -1376,7 +1384,7 @@ int NSSDriver::readTestLib( int addr, int index )
     return test->m_bOk;
 }
 
-int NSSDriver::readWordLib( int addr, int index )
+bool NSSDriver::readWordLib( int addr, int index )
 {
     int base = m_iWordTab;
     if ( !m_pWord )

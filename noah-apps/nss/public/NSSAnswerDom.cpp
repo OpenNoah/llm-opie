@@ -177,14 +177,16 @@ void NSSAnswerDom::addSubElement( QDomNode path, ExamAnswer answer )
         }
         sub = sub.nextSibling();
     }
-    if ( !found && answer.directory != "" ) {
-        QDomElement e = m_doc.createElement( "sub" );
-        path.appendChild( e );
-        e.setAttribute( "directory", answer.directory );
-        e.toElement().setAttribute( "type", answer.type );
-        e.toElement().setAttribute( "state", answer.state );
-        e.toElement().setAttribute( "score", answer.score );
-        e.toElement().setAttribute( "answer", answer.answer );
+    if ( !found ) {
+        if ( answer.directory != "" ) {
+            QDomElement e = m_doc.createElement( "sub" );
+            path.appendChild( e );
+            e.setAttribute( "directory", answer.directory );
+            e.toElement().setAttribute( "type", answer.type );
+            e.toElement().setAttribute( "state", answer.state );
+            e.toElement().setAttribute( "score", answer.score );
+            e.toElement().setAttribute( "answer", answer.answer );
+        }
     }
 }
 

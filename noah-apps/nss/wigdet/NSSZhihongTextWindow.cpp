@@ -316,15 +316,15 @@ void NSSZhihongTextWindow::writeNotes()
     QMap<int, QValueList<NotesPoints> >::Iterator it;
     for ( it = m_notes.begin(); it != m_notes.end(); ++it ) {
         QValueList<NotesPoints> points = it.data();
-        if ( points.count() ) {
-            QString text = "";
-            for ( uint i = 0; i < points.count(); i++ ) {
-                NotesPoints point = points[i];
-                text += QString::number( point.start.x() ) + "," + QString::number( point.start.y() ) + "," + QString::number( point.end.x() ) + "," +
-                        QString::number( point.end.y() ) + ";";
-            }
-            config.writeEntry( QString::number( it.key() ), text );
+        if ( !points.count() )
+            continue;
+        QString text = "";
+        for ( uint i = 0; i < points.count(); i++ ) {
+            NotesPoints point = points[i];
+            text += QString::number( point.start.x() ) + "," + QString::number( point.start.y() ) + "," + QString::number( point.end.x() ) + "," +
+                    QString::number( point.end.y() ) + ";";
         }
+        config.writeEntry( QString::number( it.key() ), text );
     }
 }
 
@@ -434,8 +434,10 @@ void NSSZhihongTextWindow::OnclickedType( int type )
 void NSSZhihongTextWindow::OnScroll( int dx, int dy )
 {
     if ( dy != 0 ) {
-        if ( dy < 0 && m_pBar->value() == m_pBar->maxValue() )
-            return;
+        if ( dy < 0 ) {
+            if ( m_pBar->value() == m_pBar->maxValue() )
+                return;
+        }
         if ( m_pBar->value() == 0 && dy > 0 )
             return;
         int value = m_pBar->value() - dy;
@@ -447,8 +449,10 @@ void NSSZhihongTextWindow::OnScroll( int dx, int dy )
         if ( dx != 0 ) {
             if ( dx < 0 && m_pCtrl->horizontalScrollBar()->value() == m_pCtrl->horizontalScrollBar()->maxValue() )
                 return;
-            if ( m_pCtrl->horizontalScrollBar()->value() == 0 && dx > 0 )
-                return;
+            if ( m_pCtrl->horizontalScrollBar()->value() == 0 ) {
+                if ( dx > 0 )
+                    return;
+            }
             value = m_pCtrl->horizontalScrollBar()->value() - dx;
             if ( value > m_pCtrl->horizontalScrollBar()->maxValue() )
                 value = m_pCtrl->horizontalScrollBar()->maxValue();

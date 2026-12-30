@@ -626,7 +626,9 @@ static unsigned long searchWikiName(const char *name, tagFileItemStruct **result
             unsigned long matches = 1;
             int last = mid + 1;
             int first = mid - 1;
-            while (first > 1) {
+            while ( true ) {
+                if ( first <= 1 )
+                    break;
                 memcpy(&nameOffset, entries + (first - 1) * 12, 4);
                 nameLen = 256;
                 if (!s_zip->readFile(indexOffset + nameOffset, &nameLen, &entryName)) {
@@ -1857,8 +1859,10 @@ int NK2_NOH_FolderSearch(const char *name, const char *path, tagDirContentStruct
             return 0;
         if (items.size() != 0) {
             unsigned long dataOffset, dataSize, bodyOffset, bodySize;
-            if (!s_zip->findFile(s_sortBodyIndex, &bodyOffset, &bodySize)
-                || !s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
+            if (!s_zip->findFile(s_sortBodyIndex, &bodyOffset, &bodySize)) {
+                ret = 0;
+                s_error = s_zip->m_error;
+            } else if (!s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
                 ret = 0;
                 s_error = s_zip->m_error;
             } else {

@@ -1557,7 +1557,7 @@ EB_STATUS EB_RemoveBoormark(unsigned int id, unsigned char index)
         memset(marks, 0, EB_BOOK_SIZE);
         fread(marks, 1, EB_BOOK_SIZE, fp);
         unsigned int book = EB_GETDWORD(marks);
-        if (book && id == book) {
+        if ( id == book && book ) {
             NM_FileSeek(fp, i * EB_BOOK_SIZE + (index - 1) * sizeof(T_Bookmark) + 4, SEEK_SET);
             memset(empty, 0, sizeof(empty));
             memset(empty, 0, sizeof(empty));

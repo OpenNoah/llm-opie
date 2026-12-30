@@ -167,7 +167,9 @@ void NSSFillTest::getState( int state )
 int NSSFillTest::calculateScore()
 {
     int n = m_edits.count();
-    if ( n == 0 || n != (int)m_words.count() )
+    if ( n == 0 )
+        return 0;
+    if ( n != (int)m_words.count() )
         return 0;
     int right = 0;
     for ( int i = 0; i < (int)m_edits.count(); i++ )

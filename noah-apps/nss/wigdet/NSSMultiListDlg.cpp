@@ -149,14 +149,16 @@ void NSSMultiListDlg::initData()
     NSSDirClass *dir = m_pDriver->m_pDir;
     int count = dir->m_iCount;
     for ( int i = 0; i < count; i++ ) {
-        if ( dir->getDirContentSign( i ) == 0x50 && dir->getDirName( i ).compare( "实践探究" ) != 0 ) {
-            MLTagsContent *content = new MLTagsContent;
-            content->list.setAutoDelete( true );
-            content->projects.setAutoDelete( true );
-            content->loaded = 0;
-            content->path = m_pDriver->getIndexPwd();
-            content->name = dir->getDirName( i );
-            m_tags.append( content );
+        if ( dir->getDirContentSign( i ) == 0x50 ) {
+            if ( dir->getDirName( i ).compare( "实践探究" ) != 0 ) {
+                MLTagsContent *content = new MLTagsContent;
+                content->list.setAutoDelete( true );
+                content->projects.setAutoDelete( true );
+                content->loaded = 0;
+                content->path = m_pDriver->getIndexPwd();
+                content->name = dir->getDirName( i );
+                m_tags.append( content );
+            }
         }
     }
     if ( m_tags.count() ) {

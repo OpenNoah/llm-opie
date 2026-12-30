@@ -1385,17 +1385,13 @@ void DSFileManager::ListSomeFile()
 
 void DSFileManager::changeType()
 {
-    if (m_typeWidget->isVisible()) {
-        if (m_typeList->childCount() == 0) {
-            QMessageBox::warning(this, tr("提示"), tr("请选择文件"), tr("确定"));
-            return;
-        }
+    if ( m_typeWidget->isVisible() && m_typeList->childCount() == 0 ) {
+        QMessageBox::warning(this, tr("提示"), tr("请选择文件"), tr("确定"));
+        return;
     }
-    if (m_noTypeWidget->isVisible()) {
-        if (m_noTypeList->childCount() == 0) {
-            QMessageBox::warning(this, tr("提示"), tr("请选择文件"), tr("确定"));
-            return;
-        }
+    if ( m_noTypeWidget->isVisible() && m_noTypeList->childCount() == 0 ) {
+        QMessageBox::warning(this, tr("提示"), tr("请选择文件"), tr("确定"));
+        return;
     }
     int i;
     for (i = 0; i < m_total; i++) {

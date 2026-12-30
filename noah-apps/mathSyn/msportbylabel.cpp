@@ -109,7 +109,16 @@ void MSPortByLabel::init()
 {
     if (!m_pFavorites)
         m_pFavorites = new MSFavorites;
-    if (!m_pFavorites->ReadDataFromFile() || m_pFavorites->m_items.count() == 0) {
+    if ( !m_pFavorites->ReadDataFromFile() ) {
+        m_pForgottenBtn->m_pReasonBtn->setEnabled(false);
+        m_pDifficultBtn->m_pReasonBtn->setEnabled(false);
+        m_pInadvertenceBtn->m_pReasonBtn->setEnabled(false);
+        m_pClassicaBtn->m_pReasonBtn->setEnabled(false);
+        m_pIllConsideredBtn->m_pReasonBtn->setEnabled(false);
+        m_pOtherBtn->m_pReasonBtn->setEnabled(false);
+        return;
+    }
+    if ( m_pFavorites->m_items.count() == 0 ) {
         m_pForgottenBtn->m_pReasonBtn->setEnabled(false);
         m_pDifficultBtn->m_pReasonBtn->setEnabled(false);
         m_pInadvertenceBtn->m_pReasonBtn->setEnabled(false);

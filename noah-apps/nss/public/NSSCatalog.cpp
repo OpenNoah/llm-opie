@@ -25,10 +25,12 @@ int getSectionList( NSSDriver *driver, int chapter, QList<QString> &list )
     driver->cdDir( chapter );
     NSSDirClass *dir = driver->m_pDir;
     int count = dir->m_iCount;
-    for ( int i = 0; i < count; i++ )
-        if ( dir->getDirContentSign( i ) != SIGN_TEST && dir->getDirContentSign( i ) != SIGN_WORD
-             && dir->getDirContentSign( i ) != SIGN_LISTEN && dir->getDirContentSign( i ) != SIGN_NOTES )
-            list.append( new QString( dir->getDirName( i ) ) );
+    for ( int i = 0; i < count; i++ ) {
+        if ( dir->getDirContentSign( i ) == SIGN_TEST || dir->getDirContentSign( i ) == SIGN_WORD
+             || dir->getDirContentSign( i ) == SIGN_LISTEN || dir->getDirContentSign( i ) == SIGN_NOTES )
+            continue;
+        list.append( new QString( dir->getDirName( i ) ) );
+    }
     driver->backDir();
     return 1;
 }
@@ -40,9 +42,11 @@ int getDirList( NSSDriver *driver, QList<QString> &list )
         return 0;
     NSSDirClass *dir = driver->m_pDir;
     int count = dir->m_iCount;
-    for ( int i = 0; i < count; i++ )
-        if ( dir->getDirContentSign( i ) != SIGN_TEST && dir->getDirContentSign( i ) != SIGN_WORD
-             && dir->getDirContentSign( i ) != SIGN_LISTEN )
-            list.append( new QString( dir->getDirName( i ) ) );
+    for ( int i = 0; i < count; i++ ) {
+        if ( dir->getDirContentSign( i ) == SIGN_TEST || dir->getDirContentSign( i ) == SIGN_WORD
+             || dir->getDirContentSign( i ) == SIGN_LISTEN )
+            continue;
+        list.append( new QString( dir->getDirName( i ) ) );
+    }
     return 1;
 }

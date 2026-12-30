@@ -87,9 +87,11 @@ void NSSBookTags::adjustText()
     QFontMetrics fm( font() );
     int w = fm.width( s );
     int max = width();
-    if ( max < w ) {
-        int lines = 0;
+    if ( max >= w )
+        m_text = s;
+    else {
         int i = 0;
+        int lines = 0;
         while ( true ) {
             if ( max < fm.width( s, i + 1 ) ) {
                 m_text += s.left( i );
@@ -109,8 +111,6 @@ void NSSBookTags::adjustText()
                 i++;
         }
     }
-    else
-        m_text = s;
 }
 
 void NSSBookTags::setTagsPixmap( const QPixmap &pm, const QString &text )

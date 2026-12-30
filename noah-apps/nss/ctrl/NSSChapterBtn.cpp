@@ -85,9 +85,8 @@ void NSSSectionBtn::drawButton( QPainter *p )
 {
     if ( !p )
         return;
-    QRect r = rect();
-    int w = r.width();
-    int h = r.height();
+    int w = width();
+    int h = height();
     if ( m_state == SELECTED )
         p->fillRect( 0, 2, w, h - 2, QBrush( m_selectedColor ) );
     else if ( m_state == DISABLED )
@@ -103,24 +102,32 @@ void NSSSectionBtn::drawButton( QPainter *p )
         else
             p->setPen( QPen( black, 2, SolidLine ) );
         p->drawText( 15, 2, tw, 32, AlignVCenter, NSSPublic::getShortString( m_text, tw, font() ) );
-        if ( m_noFlag == 0 && m_text != "" ) {
-            if ( m_showFlag == 0 ) {
-                if ( !m_gray.isNull() )
-                    p->drawPixmap( w - m_gray.width() - 5, ( h - m_gray.height() ) / 2 + 2, m_gray );
-            }
-            else if ( m_showFlag == 1 ) {
-                if ( !m_medal.isNull() )
-                    p->drawPixmap( w - m_medal.width() - 5, ( h - m_medal.height() ) / 2 + 2, m_medal );
-            }
-            else if ( m_showFlag == 2 ) {
-                if ( !m_read.isNull() )
-                    p->drawPixmap( w - m_read.width() - 5, ( h - m_read.height() ) / 2 + 2, m_read );
-            }
-            else if ( m_showFlag == 3 ) {
-                if ( !m_read.isNull() && !m_medal.isNull() ) {
-                    int y = ( h - m_read.height() ) / 2 + 2;
-                    p->drawPixmap( w - m_read.width() - 5, y, m_read );
-                    p->drawPixmap( w - m_medal.width() - m_read.width() - 15, y, m_medal );
+        if ( m_noFlag == 0 ) {
+            if ( m_text != "" ) {
+                switch ( m_showFlag ) {
+                case 0: {
+                    if ( !m_gray.isNull() )
+                        p->drawPixmap( w - m_gray.width() - 5, ( height() - m_gray.height() ) / 2 + 2, m_gray );
+                    break;
+                }
+                case 1: {
+                    if ( !m_medal.isNull() )
+                        p->drawPixmap( w - m_medal.width() - 5, ( height() - m_medal.height() ) / 2 + 2, m_medal );
+                    break;
+                }
+                case 2: {
+                    if ( !m_read.isNull() )
+                        p->drawPixmap( w - m_read.width() - 5, ( height() - m_read.height() ) / 2 + 2, m_read );
+                    break;
+                }
+                case 3: {
+                    if ( !m_read.isNull() && !m_medal.isNull() ) {
+                        int y = ( height() - m_read.height() ) / 2 + 2;
+                        p->drawPixmap( w - m_read.width() - 5, y, m_read );
+                        p->drawPixmap( w - m_medal.width() - m_read.width() - 15, y, m_medal );
+                    }
+                    break;
+                }
                 }
             }
         }

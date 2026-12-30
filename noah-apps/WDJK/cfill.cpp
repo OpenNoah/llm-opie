@@ -206,7 +206,15 @@ void CFill::splitSentence(QString &sentence)
     for (unsigned int i = 0; i < s.length(); i++) {
         QChar c = s[(int)i];
         char l = c.latin1();
-        if (l) {
+        if ( !l ) {
+            if (word != QString::null) {
+                m_words.append(word);
+                word = QString::null;
+                index++;
+            }
+            m_words.append(QString(c));
+            index++;
+        } else {
             if (ispunct(l) || iscntrl(l) || isspace(l)) {
                 if (word != QString::null) {
                     m_words.append(word);
@@ -220,14 +228,6 @@ void CFill::splitSentence(QString &sentence)
             } else {
                 word += c;
             }
-        } else {
-            if (word != QString::null) {
-                m_words.append(word);
-                word = QString::null;
-                index++;
-            }
-            m_words.append(QString(c));
-            index++;
         }
     }
     QDateTime now = QDateTime::currentDateTime();

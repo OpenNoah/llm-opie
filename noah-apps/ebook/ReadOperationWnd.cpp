@@ -602,10 +602,17 @@ void ReadOperationWnd::CheckBuffer(T_TextRead *read, int len)
         read->rowCount = row;
     }
 
-    if (from + read->bufLen < read->len && !read->end) {
-        rows[read->rowCount] = 0;
-        read->rowCount--;
-    } else {
+    if ( from + read->bufLen < read->len ) {
+        if ( !read->end ) {
+            rows[read->rowCount] = 0;
+            read->rowCount--;
+        }
+        else {
+            read->end = 1;
+            EB_DealTailEmptyLine(read);
+        }
+    }
+    else {
         read->end = 1;
         EB_DealTailEmptyLine(read);
     }

@@ -266,7 +266,11 @@ void NSSTester::initData( int state, int mode, QString path )
         for ( int i = 0; i < (int)m_data.count(); i++ ) {
             answer.directory = m_data.at( i )->directory;
             answer.path = m_data.at( i )->path;
-            if ( !answers.getAnswerItem( answer ) || answer.state != 2 ) {
+            if ( !answers.getAnswerItem( answer ) ) {
+                m_current = i;
+                break;
+            }
+            if ( answer.state != 2 ) {
                 m_current = i;
                 break;
             }
@@ -360,7 +364,9 @@ void NSSTester::nextQuestion()
     m_pSubmit->show();
     m_pNext->hide();
     m_current++;
-    if ( m_current >= (int)m_data.count() || m_data.count() == 0 )
+    if ( m_current >= (int)m_data.count() )
+        return;
+    if ( m_data.count() == 0 )
         return;
     if ( m_single == 0 && m_mode == EXERCISE ) {
         if ( m_state == 0 ) {
@@ -371,7 +377,12 @@ void NSSTester::nextQuestion()
                 for ( done = 0; done < (int)m_data.count(); done++ ) {
                     answer.path = m_data.at( done )->path;
                     answer.directory = m_data.at( done )->directory;
-                    if ( !answers.getAnswerItem( answer ) || answer.state != 2 ) {
+                    if ( !answers.getAnswerItem( answer ) ) {
+                        if ( m_current <= done )
+                            m_current = done;
+                        break;
+                    }
+                    if ( answer.state != 2 ) {
                         if ( m_current <= done )
                             m_current = done;
                         break;

@@ -367,7 +367,8 @@ void wubInput::DrawCandidate( QPainter &p, bool )
 {
     if ( m_pKeymap->pm[0] == 0 )
         return;
-    QRect r( r_arrow[0].topLeft(), r_arrow[1].bottomRight() );
+    QRect r;
+    r = QRect( r_arrow[0].topLeft(), r_arrow[1].bottomRight() );
     p.drawPixmap( r.x(), r.y(), *m_pCandKey->pm[1], r.x(), r.y(), r.width(), r.height() );
     for ( int i = 0; i < s_aMaxCountPerpage[m_screenFlag]; i++ ) {
         m_pCandKey[i].pressed = FALSE;

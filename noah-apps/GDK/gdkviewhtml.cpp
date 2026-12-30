@@ -189,8 +189,8 @@ int GDKViewHtml::GetAttrValue(QValueListIterator<QCanvasItem *> it)
 {
     QString name;
     uint rtti = (*it)->rtti();
-    int kind = 0;
     int ret = 0;
+    int kind = 0;
     if ((rtti & 0xff00) == 0x300) {
         ret = kind = 1;
         if ((rtti & 0xff0f) == 0x303)

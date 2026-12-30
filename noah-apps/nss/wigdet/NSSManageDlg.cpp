@@ -260,13 +260,17 @@ void NSSManageDlg::loadSubInfo()
             answer.path = m_path;
             NSSAnswerDom answers( m_file );
             answer.directory = m_path + "/" + QString::number( i );
-            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-                if ( answer.score == 0 )
-                    button->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
-                else if ( answer.score == m_scores[i] )
-                    button->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+            if ( answers.getAnswerItem( answer ) ) {
+                if ( answer.state == 2 ) {
+                    if ( answer.score == 0 )
+                        button->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
+                    else if ( answer.score == m_scores[i] )
+                        button->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+                    else
+                        button->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+                }
                 else
-                    button->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+                    button->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
             }
             else
                 button->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
@@ -294,13 +298,17 @@ void NSSManageDlg::startDoExercise()
     for ( int i = 0; i < m_count; i++ ) {
         answer.directory = m_path + "/" + QString::number( i );
         NSSAnswerDom answers( m_file );
-        if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-            if ( answer.score == 0 )
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
-            else if ( answer.score == m_scores[i] )
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+        if ( answers.getAnswerItem( answer ) ) {
+            if ( answer.state == 2 ) {
+                if ( answer.score == 0 )
+                    m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::WRONG );
+                else if ( answer.score == m_scores[i] )
+                    m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::RIGHT );
+                else
+                    m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+            }
             else
-                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::HALFRIGHT );
+                m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
         }
         else
             m_buttons.at( i )->setIndexAndState( i + 1, NSSTrainBtn::NOTDONE );
@@ -456,16 +464,22 @@ void NSSManageDlg::readAnswerInfo()
         for ( int i = 0; i < m_count; i++ ) {
             m_pStates[i] = NSSTrainBtn::NOTDONE;
             answer.directory = m_path + "/" + QString::number( i );
-            if ( answers.getAnswerItem( answer ) && answer.state == 2 ) {
-                if ( answer.score == 0 )
-                    m_pStates[i] = NSSTrainBtn::WRONG;
-                else if ( answer.score == m_scores[i] )
-                    m_pStates[i] = NSSTrainBtn::RIGHT;
-                else
-                    m_pStates[i] = NSSTrainBtn::HALFRIGHT;
+            if ( answers.getAnswerItem( answer ) ) {
+                if ( answer.state == 2 ) {
+                    if ( answer.score == 0 )
+                        m_pStates[i] = NSSTrainBtn::WRONG;
+                    else if ( answer.score == m_scores[i] )
+                        m_pStates[i] = NSSTrainBtn::RIGHT;
+                    else
+                        m_pStates[i] = NSSTrainBtn::HALFRIGHT;
+                }
+                else {
+                    m_pStates[i] = NSSTrainBtn::NOTDONE;
+                }
             }
-            else
+            else {
                 m_pStates[i] = NSSTrainBtn::NOTDONE;
+            }
         }
     }
 }

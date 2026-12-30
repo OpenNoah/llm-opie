@@ -224,7 +224,11 @@ int WBRenameAGroup(int dict, const char *oldName, const char *newName)
     if (book == 0)
         return WB_NO_MEMORY;
     memset(book, 0, sizeof(*book));
-    if (WBReadBook(dict, book) != WB_OK || book->count == 0) {
+    if ( WBReadBook(dict, book) != WB_OK ) {
+        free(book);
+        return WB_RENAME_ERROR;
+    }
+    if ( book->count == 0 ) {
         free(book);
         return WB_RENAME_ERROR;
     }

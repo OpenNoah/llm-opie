@@ -114,10 +114,7 @@ static int getFileNum(const char *path)
     }
     int sum = 0;
     FILE *fp = fopen(tmp, "r");
-    if (NULL == fp) {
-        printf("error: open '%s' error\n", tmp);
-        sum = -1;
-    } else {
+    if ( NULL != fp ) {
         int n = 0;
         char c;
         while ((c = fgetc(fp)) != EOF) {
@@ -131,6 +128,9 @@ static int getFileNum(const char *path)
         }
         for (int i = n - 1, j = 0; i >= 0; i--, j++)
             sum += num[j] * (int)pow(10, i);
+    } else {
+        printf("error: open '%s' error\n", tmp);
+        sum = -1;
     }
 #ifndef __mips__
     if (fp)

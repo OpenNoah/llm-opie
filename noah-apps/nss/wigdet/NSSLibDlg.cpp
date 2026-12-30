@@ -136,9 +136,10 @@ QString NSSLibDlg::handleCaptionText( QString text, int width )
     if ( !( "" == text ) && text.length() > 8 ) {
         text = tr( text.latin1() );
         QString result( "" );
-        int w = 0;
         int length = text.length();
-        for ( int i = 0; i < length; i++ ) {
+        int w = 0;
+        int i = 0;
+        while ( i < length ) {
             uint c = text[i].unicode();
             if ( c == 0 ) {
                 result += text[i];
@@ -152,13 +153,10 @@ QString NSSLibDlg::handleCaptionText( QString text, int width )
                 result += text[i];
                 w += 16;
             }
-            if ( w >= width ) {
-                if ( i + 1 >= length )
-                    break;
-                if ( i + 2 != length ) {
-                    result += "...";
-                    break;
-                }
+            i++;
+            if ( w >= width && i < length && i + 1 != length ) {
+                result += "...";
+                break;
             }
         }
         return QTextCodec::codecForName( "GBK" )->fromUnicode( result );
@@ -550,7 +548,8 @@ void NSSLibDlg::sectionBtnHandle( int index, NSSSectionBtn *button )
 {
     int chapter = -1;
     int first = 0;
-    for ( int i = 0; i < (int)m_sectionCounts.size(); i++ ) {
+    int count = m_sectionCounts.size();
+    for ( int i = 0; i < count; i++ ) {
         if ( i > 0 )
             first += m_sectionCounts.at( i - 1 );
         if ( index < first ) {
@@ -637,7 +636,8 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
     if ( !m_pDriver->m_pDir )
         return search;
     int sign = m_pDriver->m_pDir->getDirContentSign( index );
-    if ( sign == 0x70 ) {
+    switch ( sign ) {
+    case 0x70: {
         int subject = m_pDriver->m_iSubject;
         m_pDriver->cdDir( index );
         QTime time;
@@ -660,8 +660,9 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
         else {
             NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
         }
+        break;
     }
-    else if ( sign == 0x80 ) {
+    case 0x80: {
         m_pDriver->cdDir( index );
         if ( m_pDriver->m_pContentDir && !m_bBusy ) {
             m_bBusy = true;
@@ -679,8 +680,9 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
             m_pTimer->start( 5000, true );
             addCalendarContent( "4", "" );
         }
+        break;
     }
-    else {
+    default: {
         int first = 0;
         for ( int i = 0; i < index; i++ )
             first += m_sectionCounts.at( i );
@@ -703,6 +705,7 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
         }
         return search;
     }
+    }
     NSSMedalDom medals;
     NSSMedal medal = medals.getMedalItem( m_bookId, m_pDriver->getIndexPwd() );
     if ( search ) {
@@ -722,26 +725,31 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
 
 void NSSLibDlg::enterClicked()
 {
-    for ( uint i = 0; i < m_chapters.count(); i++ ) {
+    for ( int i = 0; i < m_chapters.count(); i++ ) {
         if ( m_chapters.at( i )->hasFocus() ) {
             m_chapter = i;
-            if ( !chapterBtnHandle( i, 0 ) && m_chapter != -1 ) {
-                NSSChapterBtn *button = m_chapters.at( m_chapter );
-                if ( button->m_showFlag == 1 )
-                    button->setShowFlag( 2 );
-                else if ( button->m_showFlag == 2 )
-                    button->setShowFlag( 1 );
+            if ( !chapterBtnHandle( i, 0 ) ) {
+                if ( m_chapter != -1 ) {
+                    NSSChapterBtn *button = m_chapters.at( m_chapter );
+                    switch ( button->m_showFlag ) {
+                    case 1:
+                        button->setShowFlag( 2 );
+                        break;
+                    case 2:
+                        button->setShowFlag( 1 );
+                        break;
+                    }
+                }
             }
             return;
         }
     }
-    for ( uint i = 0; i < m_sections.count(); i++ ) {
+    for ( int i = 0; i < m_sections.count(); i++ ) {
         if ( m_sections.at( i )->hasFocus() ) {
             m_button = i;
             int chapter = -1;
             int first = 0;
-            int count = m_sectionCounts.size();
-            for ( int j = 0; j < count; j++ ) {
+            for ( int j = 0; j < (int)m_sectionCounts.size(); j++ ) {
                 if ( j > 0 )
                     first += m_sectionCounts.at( j - 1 );
                 if ( (int)i < first ) {
