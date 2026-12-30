@@ -243,7 +243,7 @@ void createProcess(char *name, const char *arg)
     if (pid == -1) {
         printf("fork failed\n");
     } else if (pid == 0) {
-        if (execlp(name, "-r", arg, 0) == -1)
+        if (execlp(name, "-r", arg, (char *)0) == -1)
             printf("execlp failed\n");
     } else {
         wait(0);

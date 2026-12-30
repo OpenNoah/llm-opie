@@ -83,7 +83,7 @@ void RegCHelpWindow::play()
     }
     if (fork() == 0) {
         int ret = execlp("neplayer", "neplayer", m_zip->zipFileName(), QString::number(m_offset).latin1(),
-            QString::number(m_size).latin1(), QString::number(0).latin1(), 0);
+            QString::number(m_size).latin1(), QString::number(0).latin1(), (char *)0);
         if (ret == -1)
             QMessageBox::information(0, tr("错误"), tr("打开播放器失败"), tr("确定"));
         exit(1);

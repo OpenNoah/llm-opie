@@ -152,7 +152,7 @@ RecBodyP MHwrapper::fetchBody( const RecMailP &mail )
 
 void MHwrapper::mbox_progress( size_t current, size_t maximum )
 {
-    odebug << "MH " << current << " von " << maximum << "" << oendl;
+    odebug << "MH " << (uint)current << " von " << (uint)maximum << "" << oendl;
 }
 
 QString MHwrapper::buildPath(const QString&p)

@@ -179,7 +179,7 @@ int MyPty::run(const char* cmd, QStrList &, const char*, int)
 
   QString ccmd = "-"+QFileInfo(cmd).fileName(); //creates a login shell
 
-  execl(cmd, ccmd.latin1(), 0);
+  execl(cmd, ccmd.latin1(), (char *)0);
 
   donePty();
   exit(-1);

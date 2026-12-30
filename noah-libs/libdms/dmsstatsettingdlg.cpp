@@ -76,7 +76,7 @@ void DMSStatSettingDlg::ClearVarData()
     for (int i = 0; i < variablelist.count(); i++) {
         DMSVariables *var = variablelist.at(i);
         var->m_420.clear();
-        m_232->setText(QString("%1").arg(var->m_420.size()));
+        m_232->setText(QString("%1").arg((uint)var->m_420.size()));
     }
 }
 

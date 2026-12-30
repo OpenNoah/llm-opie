@@ -382,7 +382,7 @@ void TVViewWnd::setBottomBarState()
 {
     m_pageLabel->setText(tr(TV_PAGE_FORMAT.latin1())
                          .arg((m_lastLine + m_pageLines) / m_pageLines)
-                         .arg((m_lines.size() + m_pageLines - 1) / m_pageLines));
+                         .arg((uint)((m_lines.size() + m_pageLines - 1) / m_pageLines)));
     m_home->setEnabled(m_curLine != 0);
     m_prior->setEnabled(m_curLine != 0);
     m_next->setEnabled(m_lastLine != m_lines.size() - 1);

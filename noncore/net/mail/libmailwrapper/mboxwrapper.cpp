@@ -134,7 +134,7 @@ RecBodyP MBOXwrapper::fetchBody( const RecMailP &mail )
 
 void MBOXwrapper::mbox_progress( size_t current, size_t maximum )
 {
-    odebug << "MBOX " << current << " von " << maximum << "" << oendl; 
+    odebug << "MBOX " << (uint)current << " von " << (uint)maximum << "" << oendl; 
 }
 
 int MBOXwrapper::createMbox(const QString&folder,const FolderP&,const QString&,bool )

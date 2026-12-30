@@ -156,7 +156,7 @@ void newword::procTitleListClicked(QListBoxItem *item)
         QMessageBox::information(0, "", QObject::tr("\xb5\xa5\xb4\xca\xb1\xa3\xb4\xe6\xd2\xd1\xc2\xfa"),  /* 单词保存已满 */
                                  QObject::tr("\xc8\xb7\xb6\xa8"), "", "", 1);  /* 确定 */
     } else if (WBAddWordToGroup(m_dict, group, &m_word) == WB_OK) {
-        printf("save word=========%d=======%ld===========\n", m_word.wDict, m_word.dwIndex);
+        printf("save word=========%d=======%ld===========\n", m_word.wDict, (long)m_word.dwIndex);
         QMessageBox::information(0, "", QObject::tr("\xc9\xfa\xb4\xca\xb1\xa3\xb4\xe6\xb3\xc9\xb9\xa6!"),  /* 生词保存成功! */
                                  QObject::tr("\xc8\xb7\xb6\xa8"), "", "", 1);
     } else if (WBAddWordToGroup(m_dict, group, &m_word) == WB_EXIST) {

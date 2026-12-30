@@ -228,7 +228,7 @@ bool LoginApplication::runRootScript ( const char *base, const char *script, con
         pid_t child = ::fork ( );
 
         if ( child == 0 ) {
-            ::execl ( "/bin/sh", "-sh", arg, param, 0 );
+            ::execl ( "/bin/sh", "-sh", arg, param, (char *)0 );
             ::_exit ( -1 );
         }
         else if ( child > 0 ) {
@@ -250,9 +250,9 @@ void LoginApplication::execUserScript ( const char *base, const char *script )
     struct stat st;
     if ( ::stat ( arg, &st ) == 0 ) {
         if ( st. st_mode & S_IXUSR )
-            ::execl ( "/bin/sh", "-sh", "-c", arg, 0 );
+            ::execl ( "/bin/sh", "-sh", "-c", arg, (char *)0 );
         else
-            ::execl ( "/bin/sh", "-sh", arg, 0 );
+            ::execl ( "/bin/sh", "-sh", arg, (char *)0 );
     }
 }
 

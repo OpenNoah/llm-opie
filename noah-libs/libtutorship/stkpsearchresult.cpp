@@ -176,7 +176,7 @@ ST_KPSearchResult::ST_KPSearchResult(QString k, QString z, std::vector<tagKp *> 
     if (result) {
         page = 1;
         pages = result->size() / POINTS_ON_PAGE + (result->size() % POINTS_ON_PAGE ? 1 : 0);
-        QWidget::setCaption(countString.arg(result->size()));
+        QWidget::setCaption(countString.arg((uint)result->size()));
     } else {
         page = 0;
         pages = 0;

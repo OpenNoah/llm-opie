@@ -54,7 +54,7 @@ int IMAPwrapper::selectMbox(const QString&mbox)
 void IMAPwrapper::imap_progress( size_t current, size_t maximum )
 {
     qApp->processEvents();
-    odebug << "IMAP: " << current << " of " << maximum << "" << oendl;
+    odebug << "IMAP: " << (uint)current << " of " << (uint)maximum << "" << oendl;
 }
 
 bool IMAPwrapper::start_tls(bool force_tls)

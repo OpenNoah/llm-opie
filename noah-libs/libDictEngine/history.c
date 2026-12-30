@@ -307,7 +307,11 @@ static inline int HRWriteWord(const struct HRWord *word, enum HRScanResult ret, 
     n = fread(list, 1, sizeof(*list), s_hrFile);
     if (n != sizeof(*list)) {
         /* Vendor bug: the pointer instead of n. */
+#ifdef __mips__
         printf("file operation(r/w) returns %d, while %d expected\n", list, 1604);
+#else
+        printf("file operation(r/w) returns %d, while %d expected\n", (int)n, 1604);
+#endif
         free(list);
         return HR_READ_ERROR;
     }

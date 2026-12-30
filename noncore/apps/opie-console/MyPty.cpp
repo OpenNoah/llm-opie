@@ -182,7 +182,7 @@ int MyPty::run(const char* cmd, QStrList &, const char*, int)
 	    char msg[] = "WARNING: You are running this shell as root!\n";
 	    write(ttyfd, msg, sizeof(msg));
 	}
-	execl(cmd, cmd, 0);
+	execl(cmd, cmd, (char *)0);
 
 	donePty();
 	exit(-1);

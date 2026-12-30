@@ -26,6 +26,9 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#ifndef __mips__
+#include <sys/sysmacros.h>	/* RE: major() and minor() of a newer glibc */
+#endif
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/ioctl.h>

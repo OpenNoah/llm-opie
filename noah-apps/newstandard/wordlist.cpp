@@ -334,7 +334,7 @@ bool NKBWordList::event(QEvent *e)
                 else
                     m_iHighlightItem = 0;
                 m_pList->setCurrentItem(m_iHighlightItem);
-                printf("m_dwCurrItem=%ld,m_dwWordCount=%d,m_iHighlightItem=%d\n", m_dwCurrItem,
+                printf("m_dwCurrItem=%ld,m_dwWordCount=%d,m_iHighlightItem=%d\n", (long)m_dwCurrItem,
                        m_dwWordCount, m_iHighlightItem);
             }
             m_bFound = TRUE;
@@ -461,7 +461,7 @@ void NKBWordList::getDataAndDsp(const QString &text)
         m_iHighlightItem = -1;
         m_pList->setCurrentItem(-1);
         m_pList->clearSelection();
-        printf("NKBWordList::getDataAndDsp m_dwCurrItem=%ld \n", m_dwCurrItem);
+        printf("NKBWordList::getDataAndDsp m_dwCurrItem=%ld \n", (long)m_dwCurrItem);
     }
 }
 

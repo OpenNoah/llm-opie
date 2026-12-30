@@ -181,7 +181,11 @@ void DMPlayWnd::PlayVideo()
             m_videoTimer = 0;
             m_bVideo = FALSE;
         }
+#if defined(__LP64__) || defined(_WIN64) // RE: a whole pointer
+        printf("==========DMPlayWnd::PlayVideo===m_pHead_node=%p===\n", m_pHead_node);
+#else
         printf("==========DMPlayWnd::PlayVideo===m_pHead_node=%d===\n", m_pHead_node);
+#endif
         return;
     }
     if (m_bFirst) {

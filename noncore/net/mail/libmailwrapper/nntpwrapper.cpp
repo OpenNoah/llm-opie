@@ -30,7 +30,7 @@ NNTPwrapper::~NNTPwrapper() {
 }
 
 void NNTPwrapper::nntp_progress( size_t current, size_t maximum ) {
-    odebug << "NNTP: " << current << " of " << maximum << "" << oendl; 
+    odebug << "NNTP: " << (uint)current << " of " << (uint)maximum << "" << oendl; 
 }
 
 

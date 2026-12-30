@@ -523,7 +523,7 @@ int iNESLoad(const char *name, FCEUFILE *fp)
 	iNESCart.CRC32=iNESGameCRC32;
 
         FCEU_printf(" PRG ROM:  %3d x 16KiB\n CHR ROM:  %3d x  8KiB\n ROM CRC32:  0x%08lx\n",
-		head.ROM_size,head.VROM_size,iNESGameCRC32);
+		head.ROM_size,head.VROM_size,(unsigned long)iNESGameCRC32);
 
         {
          int x;

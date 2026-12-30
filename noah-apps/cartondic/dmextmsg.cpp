@@ -53,7 +53,11 @@ void DMExtMsg::procReceiveMessage(const QString &word)
 void DMExtMsg::procReceiveMessage(E_NM_DICTNAME &, unsigned int &index)
 {
     /* Vendor quirk: %d for a string; the index is never printed. */
+#if defined(__LP64__) || defined(_WIN64) // RE: the name and the index
+    printf("==22222222222====%s===%u===\n", __PRETTY_FUNCTION__, index);
+#else
     printf("==22222222222====DMExtMsg::procReceiveMessage===%d===\n", __PRETTY_FUNCTION__, index);
+#endif
     if (!m_pExplain)
         m_pExplain = new DMExplainWnd(0, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
     m_pExplain->show();

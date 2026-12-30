@@ -331,7 +331,7 @@ void NSSLearningWidget::loadProject()
             m_runap = true;
             QTime time;
             time.start();
-            NSSPublic::execute( "AVTeachplayer", true, film.latin1(), 0 );
+            NSSPublic::execute( "AVTeachplayer", true, film.latin1(), (char *)0 );
             addIntegral( time.elapsed() / 60000 );
             m_runap = false;
         }
@@ -371,7 +371,7 @@ void NSSLearningWidget::loadProject()
             QTime time;
             time.start();
             NSSPublic::execute( "flash", true, m_pDriver->getFile().latin1(), QString::number( pos + 0x2800 ).latin1(),
-                                QString::number( size - 0x2800 ).latin1(), file.latin1(), 0 );
+                                QString::number( size - 0x2800 ).latin1(), file.latin1(), (char *)0 );
             addIntegral( time.elapsed() / 60000 );
             system( ( QString( "rm -rf " ) + NSS_MULT ).latin1() );
             m_runap = false;

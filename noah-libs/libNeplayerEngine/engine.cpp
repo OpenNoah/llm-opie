@@ -414,8 +414,13 @@ void NM_NeplayerMain(NM_WPARAM wParam, NM_LPARAM lParam)
             } else {
                 ucStatus = inst.pfn(pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4);
                 if (ucStatus)
+#if defined(__LP64__) || defined(_WIN64) // RE: a whole pointer
+                    printf("=======exec command 0x%x para=%p error=%d in NM_NeplayerMain()\n", wCmd,
+                           pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4, ucStatus);
+#else
                     printf("=======exec command 0x%x para=0x%x error=%d in NM_NeplayerMain()\n", wCmd,
                            pInst + g_tNeplayerEngine.ptEngine->dwCmdAddr + 4, ucStatus);
+#endif
                 if (g_tNeplayerEngine.ptEngine->ucLeap == 0xff) {
                     g_tNeplayerEngine.ptEngine->ucLeap = 0;
                 } else {

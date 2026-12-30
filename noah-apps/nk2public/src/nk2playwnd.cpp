@@ -25,7 +25,7 @@ void NK2PlayWnd::play()
         return;
     }
     if (execlp("neplayer", "neplayer", m_file.latin1(), QString::number(m_start).latin1(),
-               QString::number(m_end).latin1(), QString::number(0).latin1(), 0) == -1)
+               QString::number(m_end).latin1(), QString::number(0).latin1(), (char *)0) == -1)
         printf("Error: Open player failed\n");
     exit(1);
 }

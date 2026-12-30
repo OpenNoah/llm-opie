@@ -43,7 +43,7 @@ POP3wrapper::~POP3wrapper() {
 }
 
 void POP3wrapper::pop3_progress( size_t current, size_t maximum ) {
-    odebug << "POP3: " << current << " of " << maximum << "" << oendl;
+    odebug << "POP3: " << (uint)current << " of " << (uint)maximum << "" << oendl;
 }
 
 RecBodyP POP3wrapper::fetchBody( const RecMailP &mail ) {

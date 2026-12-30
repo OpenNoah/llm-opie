@@ -121,8 +121,13 @@ T_smart_role::T_smart_role(bool active, int id, T_VOCATION vocation)
 
 T_smart_role::~T_smart_role()
 {
+#if defined(__LP64__) || defined(_WIN64) // RE: whole pointers
+    printf("\n**pet**   this = %p\n", this);
+    printf("\n**pet**   pet = %p\n", pet);
+#else
     printf("\n**pet**   this = 0x%x\n", this);
     printf("\n**pet**   pet = 0x%x\n", pet);
+#endif
     if (this == pet) {
         puts("\n**pet**   pet destroy !!!!!!!!!!!!!!!!!!!!");
         pet_save(pet);

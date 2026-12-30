@@ -465,7 +465,7 @@ int main( int argc, char ** argv )
     if ( ServerApplication::doRestart )
     {
         for ( int fd = 3; fd < 100; fd++ ) close( fd );
-        execl( (QPEApplication::qpeDir()+"bin/qpe").latin1(), "qpe", 0 );
+        execl( (QPEApplication::qpeDir()+"bin/qpe").latin1(), "qpe", (char *)0 );
     }
 
     // np1000 vendor (add90 RE, main @0x457390, 0x334 vs the tree's 0x304):
