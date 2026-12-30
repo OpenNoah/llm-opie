@@ -662,7 +662,6 @@ void FileSelectWnd::endOpenFile()
                             }
 #endif
                         }
-#endif
                     }
                 }
                 item = (NMFileItem *)item->nextSibling();
