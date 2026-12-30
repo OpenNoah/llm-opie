@@ -18,10 +18,10 @@ extern "C" {
 /* Message to the synthesis thread (AiTTS_SendMessage blocks until it is handled). */
 typedef struct AiTTSMsg {
     unsigned long type;         /* AITTS_MSG_* */
-    unsigned long arg1;
-    unsigned long arg2;
-    unsigned long arg3;
-    unsigned long value;        /* result value (GetAttr, GetState) */
+    ivParam arg1;
+    ivParam arg2;
+    ivParam arg3;
+    ivParam value;              /* result value (GetAttr, GetState) */
 } AiTTSMsg;
 
 enum {
@@ -43,7 +43,7 @@ enum { AITTS_IDLE = 0, AITTS_SPEAKING = 1, AITTS_PAUSED = 2 };
 
 /* Thread, semaphore and audio handles of the platform layer. Vendor quirk: integers
    (which decides gcc's branch layout where they are tested). */
-typedef unsigned long iTTSHandle;
+typedef ivParam iTTSHandle;
 
 #define AITTS_HEAP_SIZE 0x1f400
 #define AITTS_TEXT_SIZE 0x1000
@@ -89,12 +89,12 @@ extern const iTTSAudioFmt g_tAudioFmt;
 
 /* Instance API (return 0 or a status). Vendor quirk: the instance is passed as an
    integer handle (which decides gcc's branch layout where it is tested). */
-typedef unsigned long AiTTSHandle;
+typedef ivParam AiTTSHandle;
 AiTTSHandle AiTTS_Create(void *user, void *res, unsigned int resSize);
 ivStatus AiTTS_Release(AiTTSHandle handle);
 ivStatus AiTTS_SynthBlock(AiTTSHandle handle, const char *text, unsigned int size, int tagMode);
 ivStatus AiTTS_SynthStream(AiTTSHandle handle, ivCBInput input);
-ivStatus AiTTS_SetUserParam(AiTTSHandle handle, unsigned int value);
+ivStatus AiTTS_SetUserParam(AiTTSHandle handle, ivParam value);
 int AiTTS_GetState(AiTTSHandle handle);
 ivStatus AiTTS_Pause(AiTTSHandle handle);
 ivStatus AiTTS_Resume(AiTTSHandle handle);
@@ -105,9 +105,9 @@ ivStatus AiTTS_LoadBinUserDict(AiTTSHandle handle, void *dict);
 ivStatus AiTTS_UnloadBinUserDict(AiTTSHandle handle);
 ivStatus AiTTS_LoadPrompt(AiTTSHandle handle, void *prompt, unsigned int size);
 ivStatus AiTTS_UnloadPrompt(AiTTSHandle handle);
-ivStatus AiTTS_SetAttr(AiTTSHandle handle, unsigned int id, unsigned int value);
+ivStatus AiTTS_SetAttr(AiTTSHandle handle, unsigned int id, ivParam value);
 ivStatus AiTTS_SetAttrs(AiTTSHandle handle, ivAttr *attrs, unsigned int count);
-ivStatus AiTTS_GetAttr(AiTTSHandle handle, unsigned int id, unsigned int *value);
+ivStatus AiTTS_GetAttr(AiTTSHandle handle, unsigned int id, ivParam *value);
 ivStatus AiTTS_GetAttrs(AiTTSHandle handle, ivAttr *attrs, unsigned int count);
 
 /* Internals (exported by the vendor too). */
@@ -122,7 +122,7 @@ int AiTTS_SynthStart(AiTTS *h);
 int AiTTS_cbfOutput(AiTTS *h, unsigned short code, const void *pcm, unsigned int size);
 int AiTTS_cbfInput(AiTTS *h, void *buf, unsigned int *size);
 int AiTTS_cbfProgress(AiTTS *h, unsigned int pos, unsigned int len);
-int AiTTS_cbfAttrch(AiTTS *h, unsigned int id, unsigned int value);
+int AiTTS_cbfAttrch(AiTTS *h, unsigned int id, ivParam value);
 int AiTTS_cbfReadRes(void *param, void *buf, unsigned int offset, unsigned int size);
 int AiTTS_cbfLog(void *param, const void *data, unsigned int size);
 

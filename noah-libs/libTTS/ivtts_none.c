@@ -26,12 +26,12 @@ ivStatus ivTTS_Destroy(ivHTTS tts)
     return 0;
 }
 
-ivStatus ivTTS_SetParam(ivHTTS tts, unsigned int id, unsigned int value)
+ivStatus ivTTS_SetParam(ivHTTS tts, unsigned int id, ivParam value)
 {
     return IVTTS_NONE_ERROR;
 }
 
-ivStatus ivTTS_GetParam(ivHTTS tts, unsigned int id, unsigned int *value)
+ivStatus ivTTS_GetParam(ivHTTS tts, unsigned int id, ivParam *value)
 {
     return IVTTS_NONE_ERROR;
 }

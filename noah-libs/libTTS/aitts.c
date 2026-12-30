@@ -124,7 +124,7 @@ ivStatus AiTTS_DoGeneralMessage(AiTTS *h, AiTTSMsg *msg)
     case AITTS_MSG_GETATTR:
         switch (msg->arg1) {
         case IVTTS_ATTR_PARAMCH_CB:
-            msg->value = (unsigned int)h->cbParamChange;
+            msg->value = (ivParam)h->cbParamChange;
             ret = 0;
             break;
         case 0xff:
@@ -136,15 +136,15 @@ ivStatus AiTTS_DoGeneralMessage(AiTTS *h, AiTTSMsg *msg)
             ret = 0x8006;
             break;
         case IVTTS_ATTR_INPUT_CB:
-            msg->value = (unsigned int)h->cbInput;
+            msg->value = (ivParam)h->cbInput;
             ret = 0;
             break;
         case IVTTS_ATTR_PROGRESS_CB:
-            msg->value = (unsigned int)h->cbProgress;
+            msg->value = (ivParam)h->cbProgress;
             ret = 0;
             break;
         case IVTTS_ATTR_OUTPUT_CB:
-            msg->value = (unsigned int)h->cbOutput;
+            msg->value = (ivParam)h->cbOutput;
             ret = 0;
             break;
         default:
@@ -214,11 +214,11 @@ void AiTTS_Thread(AiTTS *h)
     if (!h)
         return;
     attrs[0].id = IVTTS_ATTR_OUTPUT_CB;
-    attrs[0].value = (unsigned int)AiTTS_cbfOutput;
+    attrs[0].value = (ivParam)AiTTS_cbfOutput;
     attrs[1].id = IVTTS_ATTR_PROGRESS_CB;
-    attrs[1].value = (unsigned int)AiTTS_cbfProgress;
+    attrs[1].value = (ivParam)AiTTS_cbfProgress;
     attrs[2].id = IVTTS_ATTR_PARAMCH_CB;
-    attrs[2].value = (unsigned int)AiTTS_cbfAttrch;
+    attrs[2].value = (ivParam)AiTTS_cbfAttrch;
     attrs[3].id = IVTTS_ATTR_CODEPAGE;
     attrs[3].value = 936;
     attrs[4].id = IVTTS_ATTR_LANGUAGE;
@@ -256,7 +256,7 @@ void AiTTS_Thread(AiTTS *h)
                 attrs[0].id = IVTTS_ATTR_INPUT_MODE;
                 attrs[0].value = 1;
                 attrs[1].id = IVTTS_ATTR_INPUT_CB;
-                attrs[1].value = (unsigned int)AiTTS_cbfInput;
+                attrs[1].value = (ivParam)AiTTS_cbfInput;
                 h->cbInput = (ivCBInput)msg->arg1;
                 if (ivTTS_SetAttrs(h->tts, attrs, 2))
                     AiTTS_SetResult(h, 0xffff);
@@ -395,7 +395,7 @@ int AiTTS_cbfProgress(AiTTS *h, unsigned int pos, unsigned int len)
     return r;
 }
 
-int AiTTS_cbfAttrch(AiTTS *h, unsigned int id, unsigned int value)
+int AiTTS_cbfAttrch(AiTTS *h, unsigned int id, ivParam value)
 {
     unsigned int r;
 
@@ -436,7 +436,7 @@ int AiTTS_cbfOutput(AiTTS *h, unsigned short code, const void *pcm, unsigned int
     return r;
 }
 
-ivStatus AiTTS_GetAttr(AiTTSHandle handle, unsigned int id, unsigned int *value)
+ivStatus AiTTS_GetAttr(AiTTSHandle handle, unsigned int id, ivParam *value)
 {
     AiTTS *h = (AiTTS *)handle;
     AiTTSMsg msg;
@@ -448,7 +448,7 @@ ivStatus AiTTS_GetAttr(AiTTSHandle handle, unsigned int id, unsigned int *value)
     msg.arg3 = 0;
     msg.value = 0;
     msg.arg1 = id;
-    msg.arg2 = (unsigned int)value;
+    msg.arg2 = (ivParam)value;
     r = AiTTS_SendMessage(h, &msg);
     if (!r)
         *value = msg.value;
@@ -470,7 +470,7 @@ ivStatus AiTTS_GetAttrs(AiTTSHandle handle, ivAttr *attrs, unsigned int count)
     return ret;
 }
 
-ivStatus AiTTS_SetAttr(AiTTSHandle handle, unsigned int id, unsigned int value)
+ivStatus AiTTS_SetAttr(AiTTSHandle handle, unsigned int id, ivParam value)
 {
     AiTTS *h = (AiTTS *)handle;
     AiTTSMsg msg;
@@ -538,7 +538,7 @@ ivStatus AiTTS_UnloadPrompt(AiTTSHandle handle)
 ivStatus AiTTS_LoadPrompt(AiTTSHandle handle, void *prompt, unsigned int size)
 {
     AiTTS *h = (AiTTS *)handle;
-    DICT_MESSAGE(0x69, (unsigned int)prompt, size);
+    DICT_MESSAGE(0x69, (ivParam)prompt, size);
 }
 
 ivStatus AiTTS_UnloadBinUserDict(AiTTSHandle handle)
@@ -550,7 +550,7 @@ ivStatus AiTTS_UnloadBinUserDict(AiTTSHandle handle)
 ivStatus AiTTS_LoadBinUserDict(AiTTSHandle handle, void *dict)
 {
     AiTTS *h = (AiTTS *)handle;
-    DICT_MESSAGE(0x67, (unsigned int)dict, 0);
+    DICT_MESSAGE(0x67, (ivParam)dict, 0);
 }
 
 ivStatus AiTTS_UnloadTextUserDict(AiTTSHandle handle)
@@ -562,7 +562,7 @@ ivStatus AiTTS_UnloadTextUserDict(AiTTSHandle handle)
 ivStatus AiTTS_LoadTextUserDict(AiTTSHandle handle, void *dict)
 {
     AiTTS *h = (AiTTS *)handle;
-    DICT_MESSAGE(0x65, (unsigned int)dict, 0);
+    DICT_MESSAGE(0x65, (ivParam)dict, 0);
 }
 
 #define SIMPLE_MESSAGE(t) \
@@ -615,7 +615,7 @@ ivStatus AiTTS_SynthStream(AiTTSHandle handle, ivCBInput input)
         return 0xffff;
     AiTTS_Cancel((AiTTSHandle)h);
     msg.type = AITTS_MSG_SYNTHSTREAM;
-    msg.arg1 = (unsigned int)input;
+    msg.arg1 = (ivParam)input;
     msg.arg2 = 0;
     msg.arg3 = 0;
     msg.value = 0;
@@ -623,7 +623,7 @@ ivStatus AiTTS_SynthStream(AiTTSHandle handle, ivCBInput input)
 }
 
 /* Sets the parameter-change callback (attribute 0). */
-ivStatus AiTTS_SetUserParam(AiTTSHandle handle, unsigned int value)
+ivStatus AiTTS_SetUserParam(AiTTSHandle handle, ivParam value)
 {
     AiTTS *h = (AiTTS *)handle;
     AiTTSMsg msg;
@@ -644,7 +644,7 @@ ivStatus AiTTS_SynthBlock(AiTTSHandle handle, const char *text, unsigned int siz
 {
     AiTTS *h = (AiTTS *)handle;
     AiTTSMsg msg;
-    unsigned int volume, speed, pitch, role;
+    ivParam volume, speed, pitch, role;
     int (*tag)(const char *, char *, int, int, int, int, int);
 
     if (!h)
@@ -676,9 +676,9 @@ ivStatus AiTTS_SynthBlock(AiTTSHandle handle, const char *text, unsigned int siz
         tag = tagMode == 1 ? InsertTag : InsertTagAdd;
         size = tag(text, h->text, AITTS_TEXT_SIZE, volume, speed, pitch, role);
         memset(h->text + size, 0, AITTS_TEXT_SIZE - size);
-        msg.arg1 = (unsigned int)h->text;
+        msg.arg1 = (ivParam)h->text;
     } else {
-        msg.arg1 = (unsigned int)text;
+        msg.arg1 = (ivParam)text;
     }
     msg.arg2 = size;
     return AiTTS_SendMessage(h, &msg);

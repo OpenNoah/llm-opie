@@ -18,12 +18,20 @@ extern "C" {
 typedef void *ivHTTS;                   /* engine instance */
 typedef unsigned short ivStatus;        /* 0: success */
 
+/* A value that can also be a pointer (callback, text, dictionary, handle): 32 bits on the
+   device. long there, not int: gcc keeps the two apart, and only this is the vendor's code. */
+#ifdef _WIN64
+typedef unsigned long long ivParam;
+#else
+typedef unsigned long ivParam;
+#endif
+
 /* Engine callbacks. The engine passes back the user pointer given to ivTTS_CreateG
    (the AiTTS instance); a non-zero return value stops synthesis. */
 typedef ivStatus (*ivCBOutput)(void *user, unsigned short code, const void *pcm, unsigned int size);
 typedef ivStatus (*ivCBInput)(void *user, void *buf, unsigned int *size);
 typedef ivStatus (*ivCBProgress)(void *user, unsigned int pos, unsigned int len);
-typedef ivStatus (*ivCBParamChange)(void *user, unsigned int id, unsigned int value);
+typedef ivStatus (*ivCBParamChange)(void *user, unsigned int id, ivParam value);
 /* Reads size bytes at offset of the resource into buf; returns non-zero on success. */
 typedef int (*ivCBReadRes)(void *param, void *buf, unsigned int offset, unsigned int size);
 typedef int (*ivCBLog)(void *param, const void *data, unsigned int size);
@@ -46,7 +54,7 @@ typedef struct ivLog {
 /* One attribute in an ivTTS_SetAttrs/GetAttrs list; result receives the status. */
 typedef struct ivAttr {
     unsigned long id;
-    unsigned long value;
+    ivParam value;
     unsigned short result;
 } ivAttr;
 
@@ -73,8 +81,8 @@ typedef struct ivAttr {
 ivStatus ivTTS_CreateG(ivHTTS *tts, void *heap, unsigned int heapSize, void *user,
                   ivResPack *res, unsigned int resCount, ivLog *log, const char *key);
 ivStatus ivTTS_Destroy(ivHTTS tts);
-ivStatus ivTTS_SetParam(ivHTTS tts, unsigned int id, unsigned int value);
-ivStatus ivTTS_GetParam(ivHTTS tts, unsigned int id, unsigned int *value);
+ivStatus ivTTS_SetParam(ivHTTS tts, unsigned int id, ivParam value);
+ivStatus ivTTS_GetParam(ivHTTS tts, unsigned int id, ivParam *value);
 /* Synthesises the configured input, calling the output callback with PCM (16-bit mono,
    16 kHz) until the input is used up or a callback stops it. */
 ivStatus ivTTS_Run(ivHTTS tts);
