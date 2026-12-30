@@ -16,8 +16,21 @@ CReadBin::CReadBin(QString &file)
     m_error = parse();
 }
 
+CReadBin::CReadBin(const char *file)
+    : m_file(file)
+{
+    m_error = 0;
+    m_error = parse();
+}
+
 CReadBin::~CReadBin()
 {
+}
+
+int CReadBin::setFile(const QString &file)
+{
+    m_file = file;
+    return parse();
 }
 
 int CReadBin::parse()

@@ -47,6 +47,14 @@ int MSReadTest::getSectionCount(MathContentDir *dir)
     return ret;
 }
 
+// Not used (vendor)
+int MSReadTest::getTestType(MathSyncDriver *driver, int index)
+{
+    if (driver->setReadTest(index))
+        return driver->m_pTest->m_iType;
+    return 0;
+}
+
 void MSReadTest::getDirNames(int count, QString *name)
 {
     for (int i = 0; i < count; i++) {
@@ -67,6 +75,23 @@ int MSReadTest::getChapterNames(int count, QString *name)
         return 1;
     }
     return 0;
+}
+
+// Neither is used (vendor)
+void MSReadTest::getSectionNames(int count, QString *name)
+{
+    for (int i = 0; i < count; i++) {
+        m_pDir = m_pDriver->m_pDir;
+        name[i] = m_pDir->getDirName(i);
+    }
+}
+
+void MSReadTest::getContentNames(int count, QString *name)
+{
+    for (int i = 0; i < count; i++) {
+        m_pDir = m_pDriver->m_pDir;
+        name[i] = m_pDir->getDirName(i);
+    }
 }
 
 int MSReadTest::getContentCount(QString path)

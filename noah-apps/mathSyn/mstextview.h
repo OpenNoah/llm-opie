@@ -16,7 +16,7 @@ public:
     MSTextView(QWidget *parent = 0, const char *name = 0);
     ~MSTextView();
     void extendDoc(int);
-    QPoint getEnd() { return QPoint(0, m_iHeight); }
+    QPoint getEnd();
     virtual void resizeEvent(QResizeEvent *);
     void initUI();
     void fullParent(bool);

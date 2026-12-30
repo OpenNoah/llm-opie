@@ -13,11 +13,13 @@ class CReadBin
 {
 public:
     CReadBin(QString &file);
+    CReadBin(const char *file);         /* not used (vendor) */
     ~CReadBin();
 
     enum { NotExist = -1, OpenFailed = -2, UnknownType = -3, BadVersion = -4 };
 
     static QString ErrMsg(int err);
+    int setFile(const QString &file);   /* not used (vendor) */
 
     QString fileName() const { return m_file; }
     int error() const { return m_error; }

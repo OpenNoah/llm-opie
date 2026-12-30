@@ -30,6 +30,7 @@ public:
     QString procQAText(const QString &s);
     void saveEditText();
     QLineEdit *getCurrentLineCursor();
+    QString cellText(int row, int col);
     static int stop();
 
 public slots:

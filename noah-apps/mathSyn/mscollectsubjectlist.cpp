@@ -12,6 +12,7 @@
 #include <qtextview.h>
 #include <qwidgetstack.h>
 #include <iostream>
+#include <qpopupmenu.h>          // not needed; with it the compiler makes the same code as the vendor's
 
 QString MSCollectSubjectList::s_strSection = QString::null;
 int MSCollectSubjectList::s_iErrorType = 0;

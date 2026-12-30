@@ -121,6 +121,14 @@ QString ZJGSSelect::GetButtonImageSrc(WindowDecorationInterface::Button, int) co
     return g_ZJGS_Opie_Pic_Path;
 }
 
+QString ZJGSSelect::buttonText(WindowDecorationInterface::Button b, const QString &text)
+{
+    QString s;
+    if (b == WindowDecorationInterface::ExtraA)
+        s = text;
+    return s;
+}
+
 void ZJGSSelect::ButtonClicked(WindowDecorationInterface::Button)
 {
 }

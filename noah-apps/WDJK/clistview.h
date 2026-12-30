@@ -14,6 +14,7 @@ public:
     ~CListView();
     void listRecord(const char *field = 0, long value = 0);
     void setUnused(const char *text);
+    QString unused() const;
     void deleteOneRecord(QListViewItem *item);
 signals:
     void clickTwo();

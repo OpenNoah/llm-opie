@@ -23,6 +23,7 @@ public:
     virtual QString GetButtonImageSrc(WindowDecorationInterface::Button b, int state) const;
     virtual void ButtonClicked(WindowDecorationInterface::Button b);
     virtual int GetButtonIntervalWidth(WindowDecorationInterface::Button b);
+    QString buttonText(WindowDecorationInterface::Button b, const QString &text);   /* not used (vendor) */
 
 protected:
     void paintEvent(QPaintEvent *e);

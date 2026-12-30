@@ -24,6 +24,7 @@ giac::context giac_context;
 const giac::context *contextptr = &giac_context;
 
 #include "casfunctionnames.h"
+#include <qfile.h>               // not needed; with it the compiler makes the same code as the vendor's
 
 // The names that Giac has and those of this program for them
 static const QString giacNames[] = {
@@ -467,6 +468,15 @@ void CCTableView::createThread()
     pthread_attr_setscope(&attr, PTHREAD_SCOPE_SYSTEM);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
     pthread_create(&thread, &attr, TTSThread, 0);
+}
+
+// Not used (vendor): what is in the editor of a cell, else its text
+QString CCTableView::cellText(int row, int col)
+{
+    QLineEdit *edit = (QLineEdit *)cellWidget(row, col);
+    if (edit)
+        return edit->text();
+    return text(row, col);
 }
 
 void CCTableView::procKeyUpPressed()

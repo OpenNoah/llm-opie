@@ -32,6 +32,7 @@ public:
     void GetSentences(const char *keyword);
     static void DeleteVTSentence(std::vector<Tag_Sentence> *page);
     static void clear();
+    void unused();                      // empty (vendor), name ours
 
     static bool ifCancel;
     static bool StopSearchThread;

@@ -28,7 +28,9 @@ public:
 
     virtual void setText( const QString & );
     void search( QString keyword );
-    QString searchDir() const { return m_searchDir; }
+    // Not used (vendor), but not inline there
+    QString text() const;
+    QString searchDir() const;
 
 public slots:
     // Vendor slot table (2 entries, staticMetaObject @0x43fbc0: new_metaaccess(2),

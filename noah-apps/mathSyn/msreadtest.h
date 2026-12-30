@@ -20,8 +20,11 @@ public:
     QString ignoreImg(QString);
     void setCurrSubCatalog(QString);
     int getSectionCount(MathContentDir *);
+    int getTestType(MathSyncDriver *, int);
     void getDirNames(int, QString *);
     int getChapterNames(int, QString *);
+    void getSectionNames(int, QString *);
+    void getContentNames(int, QString *);
     int getContentCount(QString);
     int getSectionDirCount(QString);
     int getChapterDirCount(QString);

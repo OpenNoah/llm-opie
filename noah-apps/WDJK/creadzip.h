@@ -9,6 +9,7 @@ public:
     CReadZip(const char *path);
     virtual ~CReadZip();
     bool isValid();
+    const char *path();                 // not used (vendor)
     bool init();
     // 0: found, else an error (10001 not a library, 10002 not readable, 10003 not there)
     int search_file(const char *name, int *offset, int *size);

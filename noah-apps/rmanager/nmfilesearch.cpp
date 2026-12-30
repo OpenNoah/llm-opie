@@ -62,6 +62,16 @@ void NMFileSearch::setText( const QString & text )
     m_pLineEdit->setText( text );
 }
 
+QString NMFileSearch::text() const
+{
+    return m_pLineEdit->text();
+}
+
+QString NMFileSearch::searchDir() const
+{
+    return m_searchDir;
+}
+
 void NMFileSearch::setSearchDir( QString dir )
 {
     qDebug( "#%s#\n", "void NMFileSearch::setSearchDir(QString)" );

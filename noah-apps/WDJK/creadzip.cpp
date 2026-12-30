@@ -64,6 +64,11 @@ bool CReadZip::isValid()
     return m_error == 0;
 }
 
+const char *CReadZip::path()
+{
+    return m_path;
+}
+
 bool CReadZip::init()
 {
     if (m_error)

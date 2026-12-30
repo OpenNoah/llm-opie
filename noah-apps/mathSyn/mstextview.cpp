@@ -6,6 +6,12 @@
 #include <qpainter.h>
 #include <iostream>
 
+// Not used (vendor)
+QPoint MSTextView::getEnd()
+{
+    return QPoint(0, m_iHeight);
+}
+
 void MSTextView::insertBtn(QString text, QString command)
 {
     MSMultDocButton *button = new MSMultDocButton(text, "multbtn_bg", m_pBox, "QButton");

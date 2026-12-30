@@ -280,6 +280,15 @@ QString MSExam::getScore(QString node, QString chapter, QString grade, QString p
     return score;
 }
 
+// Not used (vendor)
+QString MSExam::getState(QString node, QString chapter, QString grade, QString publisher)
+{
+    QString state = "";
+    getDocHandle();
+    state = getNodeAtr("state", node, chapter, grade, publisher);
+    return state;
+}
+
 bool MSExam::saveMedal(QString medal)
 {
     getDocHandle();

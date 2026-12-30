@@ -52,6 +52,10 @@ WDJKDictAnalyze::~WDJKDictAnalyze()
         delete[] m_path;
 }
 
+void WDJKDictAnalyze::unused()
+{
+}
+
 void WDJKDictAnalyze::clear()
 {
     if (m_pinfo) {

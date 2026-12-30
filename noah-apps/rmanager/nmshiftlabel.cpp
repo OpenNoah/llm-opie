@@ -32,6 +32,11 @@ void NMShiftLabel::setText( const QString & text )
     update();
 }
 
+QString NMShiftLabel::text() const
+{
+    return m_text;
+}
+
 void NMShiftLabel::moveText( int dx )
 {
     m_offset += dx;

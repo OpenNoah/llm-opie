@@ -112,6 +112,12 @@ void CListView::deleteOneRecord(QListViewItem *item)
     }
 }
 
+// Not used (vendor)
+QString CListView::unused() const
+{
+    return m_unused;
+}
+
 void CListView::keyPressEvent(QKeyEvent *e)
 {
     switch (e->key()) {

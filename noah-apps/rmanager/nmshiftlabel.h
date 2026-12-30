@@ -21,6 +21,7 @@ public:
     ~NMShiftLabel();
 
     void setText( const QString & text );
+    QString text() const;       // not used (vendor)
     void moveText( int dx );
 
 protected:

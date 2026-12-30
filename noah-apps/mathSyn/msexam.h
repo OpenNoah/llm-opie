@@ -22,6 +22,7 @@ public:
     virtual void closeEvent(QCloseEvent *);
     void setExamType(int);
     QString getScore(QString, QString, QString, QString);
+    QString getState(QString, QString, QString, QString);
     bool saveMedal(QString);
     void disResultContinueClicked();
     void clearAnswerFiles();
