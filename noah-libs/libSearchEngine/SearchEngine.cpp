@@ -1443,10 +1443,19 @@ static int indexDisk(const char *disk)
         // vendor bug: at a damaged index getIndexFiles() throws while gMutex is held; indexThread() catches it and locks
         // gMutex again, so the thread and every later getStatus() wait for ever
         int r;
+#ifdef NOAH_HOST_PORT       // the vendor's keeps the lock at a damaged index: the program hangs
+        try {
+            r = getIndexFiles(sd ? INDEX_SD : INDEX_USRDISK, indexed);
+        } catch (...) {
+            pthread_mutex_unlock(&gMutex);
+            throw;
+        }
+#else
         if (sd)
             r = getIndexFiles(INDEX_SD, indexed);
         else
             r = getIndexFiles(INDEX_USRDISK, indexed);
+#endif
         if (r != 0) {
             pthread_mutex_unlock(&gMutex);
             return -1;
@@ -1495,6 +1504,10 @@ static void *indexThread(void *)
 #endif
     gDiskPath = NULL;
     gTotalNum = 0;
+#ifdef NOAH_HOST_PORT
+    bool again = true;
+start:
+#endif
     try {
         ret = 0;
         if (indexDisk(DISK_USR) != 0) {
@@ -1505,13 +1518,29 @@ static void *indexThread(void *)
                 ret = -1;
         }
     } catch (CLuceneError &e) {
+#ifdef NOAH_HOST_PORT
+        printf("%s\n", e.what());
+        ret = -2;
+    } catch (...) {
+        printf("Unknown error\n");
+        ret = -2;
+#else
         printf(e.what());
         ret = -1;
     } catch (...) {
         printf("Unknown error\n");
         ret = -1;
+#endif
     }
 #ifdef NOAH_HOST_PORT
+    if (ret == -2 && again && gDiskPath) {      // a damaged index: a new one, as getStatus() has it
+        again = false;
+        printf("Index file error!\n deleting...\n");
+        pthread_mutex_lock(&gMutex);
+        noahRemove(QTextCodec::codecForName("GBK")->toUnicode(strcmp(gDiskPath, DISK_SD) == 0 ? INDEX_SD : INDEX_USRDISK));
+        pthread_mutex_unlock(&gMutex);
+        goto start;
+    }
     pthread_mutex_lock(&gMutex);
     gFileList.clear();
     gDiskPath = NULL;
