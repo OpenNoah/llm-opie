@@ -1166,8 +1166,18 @@ static int getStatus(const char *disk, int *total, int *indexed)
 #endif
                 }
                 if (reader != NULL) {
+#ifdef NOAH_HOST_PORT       // the vendor's ends the program at an error here
+                    *indexed = 0;
+                    try {
+                        *indexed = reader->numDocs();
+                        reader->close();
+                    } catch (...) {
+                        printf("Index file error!\n");
+                    }
+#else
                     *indexed = reader->numDocs();
                     reader->close();
+#endif
                     _CLDELETE(reader);
                     *total = getFileNum(disk) - 1;
                     if (*total < 0 || *total < *indexed)
