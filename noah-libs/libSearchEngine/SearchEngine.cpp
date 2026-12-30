@@ -1225,6 +1225,8 @@ static int indexDisk(const char *disk)
         findFiles(disk, files);
         gTotalNum = files.size();
         std::vector<iFNStruct> indexed;
+        // vendor bug: at a damaged index getIndexFiles() throws while gMutex is held; indexThread() catches it and locks
+        // gMutex again, so the thread and every later getStatus() wait for ever
         int r;
         if (sd)
             r = getIndexFiles(INDEX_SD, indexed);

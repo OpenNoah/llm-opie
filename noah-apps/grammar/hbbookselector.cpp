@@ -192,6 +192,7 @@ void HBBookSelector::loadData()
                 added++;
         }
     }
+    // vendor bug: also when a book was given as argument and is open by then; the focus stays with this window after the search
     if (added <= 0)
         QTimer::singleShot(100, this, SLOT(refreshPackages()));
 }
