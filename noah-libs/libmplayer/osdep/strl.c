@@ -7,9 +7,9 @@
 #include "config.h"
 
 #ifndef HAVE_STRLCPY
-unsigned int strlcpy (char *dest, const char *src, unsigned int size)
+STRL_SIZE strlcpy (char *dest, const char *src, STRL_SIZE size)
 {
-	register unsigned int i = 0;
+	register STRL_SIZE i = 0;
 
 	if (size > 0) {
 	size--;
@@ -25,7 +25,7 @@ unsigned int strlcpy (char *dest, const char *src, unsigned int size)
 #endif
 
 #ifndef HAVE_STRLCAT
-unsigned int strlcat (char *dest, const char *src, unsigned int size)
+STRL_SIZE strlcat (char *dest, const char *src, STRL_SIZE size)
 {
 	register char *d = dest;
 

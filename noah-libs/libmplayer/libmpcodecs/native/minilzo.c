@@ -383,6 +383,10 @@ extern "C" {
 #if !defined(__LZO_HAVE_PTR_T)
 #  if defined(LZO_HAVE_CONFIG_H) || defined(SIZEOF_CHAR_P)
 #    error "no suitable type for lzo_ptr_t"
+#  elif defined(_WIN64) /* RE */
+     typedef unsigned long long lzo_ptr_t;
+     typedef long long          lzo_sptr_t;
+#    define __LZO_HAVE_PTR_T
 #  else
      typedef unsigned long      lzo_ptr_t;
      typedef long               lzo_sptr_t;

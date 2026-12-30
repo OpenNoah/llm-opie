@@ -343,7 +343,7 @@ void NFlashPlay::customEvent(QCustomEvent *e)
         break;
     }
     case NFP_TEXT:
-        PutMessage(this, 1016, (unsigned long)e->data(), 0);
+        PutMessage(this, 1016, (NFP_PARAM)e->data(), 0);
         break;
     case NFP_COMMAND:
         NFP_COMMAND_MSG(1015);
@@ -538,7 +538,7 @@ void NFlashPlay::QuitNeplayer()
     }
 }
 
-void NFlashPlay::PutMessage(QWidget *w, unsigned long message, unsigned long wParam, unsigned long lParam)
+void NFlashPlay::PutMessage(QWidget *w, unsigned long message, NFP_PARAM wParam, NFP_PARAM lParam)
 {
     T_MSG msg;
     msg.hwnd = w;

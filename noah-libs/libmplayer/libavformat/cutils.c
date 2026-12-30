@@ -111,10 +111,10 @@ char *pstrcat(char *buf, int buf_size, const char *s)
 #endif
 
 /* add one element to a dynamic array */
-void __dynarray_add(unsigned long **tab_ptr, int *nb_ptr, unsigned long elem)
+void __dynarray_add(ptrnum_t **tab_ptr, int *nb_ptr, ptrnum_t elem)
 {
     int nb, nb_alloc;
-    unsigned long *tab;
+    ptrnum_t *tab;
 
     nb = *nb_ptr;
     tab = *tab_ptr;
@@ -123,7 +123,7 @@ void __dynarray_add(unsigned long **tab_ptr, int *nb_ptr, unsigned long elem)
             nb_alloc = 1;
         else
             nb_alloc = nb * 2;
-        tab = av_realloc(tab, nb_alloc * sizeof(unsigned long));
+        tab = av_realloc(tab, nb_alloc * sizeof(ptrnum_t));
         *tab_ptr = tab;
     }
     tab[nb++] = elem;

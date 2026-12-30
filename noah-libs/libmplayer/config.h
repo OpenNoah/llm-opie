@@ -205,16 +205,25 @@ off_t ftello(FILE *);
 /* Define this if your system has strsep */
 #define HAVE_STRSEP 1
 
+/* RE: the type of strlcpy()/strlcat(). A C library that has them declares them with size_t;
+ * osdep/strl.c defines them all the same. */
+#if defined(__mips__) && !defined(__LP64__)
+#define STRL_SIZE unsigned int
+#else
+#include <stddef.h>
+#define STRL_SIZE size_t
+#endif
+
 /* Define this if your system has strlcpy */
 #undef HAVE_STRLCPY
 #ifndef HAVE_STRLCPY
-unsigned int strlcpy (char *dest, const char *src, unsigned int size);
+STRL_SIZE strlcpy (char *dest, const char *src, STRL_SIZE size);
 #endif
 
 /* Define this if your system has strlcat */
 #undef HAVE_STRLCAT
 #ifndef HAVE_STRLCAT
-unsigned int strlcat (char *dest, const char *src, unsigned int size);
+STRL_SIZE strlcat (char *dest, const char *src, STRL_SIZE size);
 #endif
 
 /* Define this if your system has fseeko */

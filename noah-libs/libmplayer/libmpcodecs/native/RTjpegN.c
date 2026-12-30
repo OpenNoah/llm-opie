@@ -78,6 +78,13 @@ static __s16 *block; // rh
 static __s16 *RTjpeg_block;
 static __s32 *RTjpeg_lqt;
 static __s32 *RTjpeg_cqt;
+/* RE: a pointer as a number */
+#ifdef _WIN64
+#define PTRNUM unsigned long long
+#else
+#define PTRNUM unsigned long
+#endif
+
 static __u32 *RTjpeg_liqt;
 static __u32 *RTjpeg_ciqt;
 
@@ -2708,9 +2715,9 @@ Initialise all the cache-aliged data blocks
 
 void RTjpeg_init_data(void)
 {
- unsigned long dptr;
+ PTRNUM dptr;
  
- dptr=(unsigned long)&(RTjpeg_alldata[0]);
+ dptr=(PTRNUM)&(RTjpeg_alldata[0]);
  dptr+=32;
  dptr=dptr>>5;
  dptr=dptr<<5; /* cache align data */
@@ -3124,12 +3131,12 @@ Initialise additional data structures for motion compensation
 
 void RTjpeg_init_mcompress(void)
 {
- unsigned long tmp;
+ PTRNUM tmp;
 
  if(!RTjpeg_old)
  {
   RTjpeg_old=malloc((4*RTjpeg_width*RTjpeg_height)+32);
-  tmp=(unsigned long)RTjpeg_old;
+  tmp=(PTRNUM)RTjpeg_old;
   tmp+=32;
   tmp=tmp>>5;
   RTjpeg_old=(__s16 *)(tmp<<5);

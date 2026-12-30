@@ -534,7 +534,13 @@ int stristart(const char *str, const char *val, const char **ptr);
 void pstrcpy(char *buf, int buf_size, const char *str);
 char *pstrcat(char *buf, int buf_size, const char *s);
 
-void __dynarray_add(unsigned long **tab_ptr, int *nb_ptr, unsigned long elem);
+/* RE: a pointer as a number (a macro: a typedef more changes the code on the device) */
+#ifdef _WIN64
+#define ptrnum_t unsigned long long
+#else
+#define ptrnum_t unsigned long
+#endif
+void __dynarray_add(ptrnum_t **tab_ptr, int *nb_ptr, ptrnum_t elem);
 
 #ifdef __GNUC__
 #define dynarray_add(tab, nb_ptr, elem)\
@@ -542,12 +548,12 @@ do {\
     typeof(tab) _tab = (tab);\
     typeof(elem) _elem = (elem);\
     (void)sizeof(**_tab == _elem); /* check that types are compatible */\
-    __dynarray_add((unsigned long **)_tab, nb_ptr, (unsigned long)_elem);\
+    __dynarray_add((ptrnum_t **)_tab, nb_ptr, (ptrnum_t)_elem);\
 } while(0)
 #else
 #define dynarray_add(tab, nb_ptr, elem)\
 do {\
-    __dynarray_add((unsigned long **)(tab), nb_ptr, (unsigned long)(elem));\
+    __dynarray_add((ptrnum_t **)(tab), nb_ptr, (ptrnum_t)(elem));\
 } while(0)
 #endif
 

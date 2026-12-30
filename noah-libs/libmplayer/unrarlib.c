@@ -132,6 +132,11 @@
 /* 20-08-2000 Johannes Winkelmann, jw@tks6.net                              */
 
 typedef long    DWORD;
+#ifdef _WIN64                               /* RE: a pointer as a number    */
+#define PTRNUM  long long
+#else
+#define PTRNUM  long
+#endif
 typedef short   BOOL;
 #define TRUE    1
 #define FALSE   0
@@ -444,7 +449,7 @@ int urarlib_get(void *output,
     if(temp_output_buffer)                  /* free memory and return NULL  */
       free(temp_output_buffer);
     temp_output_buffer=NULL;
-    *(DWORD*)output=0;                      /* pointer on errors            */
+    *(PTRNUM*)output=0;                     /* pointer on errors            */
     *size=0;
 #ifdef _DEBUG_LOG
 
@@ -465,7 +470,7 @@ int urarlib_get(void *output,
 #else
   }
 #endif
-  *(DWORD*)output=(DWORD)temp_output_buffer;/* return pointer for unpacked*/
+  *(PTRNUM*)output=(PTRNUM)temp_output_buffer;/* return pointer for unpacked*/
                                             /* data                       */
 
   return retcode;
@@ -524,7 +529,7 @@ int urarlib_list(void *rarfile, ArchiveList_struct *list)
 #else
   tseek(ArcPtr,NewMhd.HeadSize-MainHeadSize,SEEK_CUR);
 #endif
-  (*(DWORD*)list) = (DWORD)NULL;            /* init file list               */
+  (*(PTRNUM*)list) = (PTRNUM)NULL;          /* init file list               */
   /* do while file is not extracted and there's no error                    */
   while (TRUE)
   {
@@ -539,12 +544,12 @@ int urarlib_list(void *rarfile, ArchiveList_struct *list)
       break;                                /* error => exit                */
     }
 
-    if((void*)(*(DWORD*)list) == NULL)      /* first entry                  */
+    if((void*)(*(PTRNUM*)list) == NULL)     /* first entry                  */
     {
       tmp_List = malloc(sizeof(ArchiveList_struct));
       tmp_List->next = NULL;
 
-      (*(DWORD*)list) = (DWORD)tmp_List;
+      (*(PTRNUM*)list) = (PTRNUM)tmp_List;
 
     } else                                  /* add entry                    */
     {

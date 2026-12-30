@@ -9,6 +9,13 @@
 /* the vendor's type for a character: signed */
 typedef short WORD;
 
+/* RE: a message parameter, as wide as a pointer: NM_WPARAM and NM_LPARAM */
+#ifdef _WIN64
+#define NFP_PARAM unsigned long long
+#else
+#define NFP_PARAM unsigned long
+#endif
+
 class IMHWFrame;
 class QPixmap;
 class fillBlank;
@@ -63,7 +70,7 @@ public:
     int playLesson(unsigned char *file, unsigned long offset, unsigned long length, unsigned long type);
     int playLesson(QString &file);
     void QuitNeplayer();
-    void PutMessage(QWidget *w, unsigned long message, unsigned long wParam, unsigned long lParam);
+    void PutMessage(QWidget *w, unsigned long message, NFP_PARAM wParam, NFP_PARAM lParam);
 
 public slots:
     void closeIME(int);

@@ -18,10 +18,17 @@
 #define SCREEN_H 240
 #define LINE (SCREEN_W * 4)
 
+/* RE: a pointer as a number */
+#ifdef _WIN64
+#define PTRNUM long long
+#else
+#define PTRNUM long
+#endif
+
 struct fb_dev {
     int fd;
     int offset;
-    long mem;
+    PTRNUM mem;
     struct fb_fix_screeninfo fix;
     struct fb_var_screeninfo var;
     char name[20];
@@ -817,7 +824,7 @@ int fb_open(struct fb_dev *dev)
         return 0;
     }
     dev->offset = dev->fix.smem_start & 0xfff;
-    dev->mem = (long)mmap(NULL, dev->offset + dev->fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, dev->fd, 0);
+    dev->mem = (PTRNUM)mmap(NULL, dev->offset + dev->fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, dev->fd, 0);
     if ((void *)dev->mem == MAP_FAILED) {
         printf("mmap error! mem:%d offset:%d\n", (int)dev->mem, dev->offset);
         return 0;

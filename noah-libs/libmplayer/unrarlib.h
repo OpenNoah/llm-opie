@@ -103,7 +103,11 @@ typedef unsigned long    UDWORD;
 #ifdef _UNIX                                /* LINUX/UNIX definitions       */
 typedef unsigned char    UBYTE;
 typedef unsigned short   UWORD;
+#ifdef __LP64__                             /* RE: 32 bits, as in the file  */
+typedef unsigned int     UDWORD;
+#else
 typedef unsigned long    UDWORD;
+#endif
 #endif
 
 
