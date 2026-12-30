@@ -496,7 +496,7 @@ odbgstream& odbgstream::operator<<( QWidget* widget )
         string=(QString)"[Null pointer]";
     } else
     {
-        temp.setNum((ulong)widget, 16);
+        temp.setNum((ulong)(size_t)widget, 16);
         string=(QString)"["+widget->className()+" pointer " + "(0x" + temp + ")";
         if(widget->name(0)==0)
         {

@@ -1034,14 +1034,14 @@ ushort QPEApplication::inputMethods(QWidget* w)
         return 0;
     /* The bits are the dict's void* item; ulong is pointer-sized on both
        ILP32 (the MIPS target: same code as the vendor's uint) and LP64. */
-    return (ushort)((ulong)s_inputMethods->find(w) & 0xffff);
+    return (ushort)((size_t)s_inputMethods->find(w) & 0xffff);
 }
 
 void QPEApplication::setInputMethods(QWidget* w, ushort m)
 {
     if (!s_inputMethods)
         s_inputMethods = new QPtrDict<void>(17);
-    s_inputMethods->insert(w, (const void*)(ulong)m);
+    s_inputMethods->insert(w, (const void*)(size_t)m);
 }
 
 void QPEApplication::mapToDefaultAction( QWSKeyEvent * ke, int key )
@@ -1678,7 +1678,7 @@ QPEApplication::InputMethodHint QPEApplication::inputMethodHint( QWidget * w )
        (pointer-sized on ILP32 and LP64), not int: identical code on the
        32-bit MIPS target, no pointer truncation on 64-bit hosts. */
     if ( inputMethodDict && w )
-        return ( InputMethodHint ) ( long ) inputMethodDict->find( w );
+        return ( InputMethodHint ) ( size_t ) inputMethodDict->find( w );
     return Normal;
 }
 
@@ -2063,7 +2063,7 @@ QPEApplication::StylusMode QPEApplication::stylusOperation( QWidget* w )
 {
     /* void* item -> enum through long (pointer-sized on ILP32 and LP64). */
     if ( stylusDict )
-        return ( StylusMode ) ( long ) stylusDict->find( w );
+        return ( StylusMode ) ( size_t ) stylusDict->find( w );
     return LeftOnly;
 }
 
@@ -2175,7 +2175,7 @@ bool QPEApplication::eventFilter( QObject *o, QEvent *e )
 
     if ( stylusDict && e->type() >= QEvent::MouseButtonPress && e->type() <= QEvent::MouseMove ) {
         QMouseEvent * me = ( QMouseEvent* ) e;
-        StylusMode mode = (StylusMode)(long)stylusDict->find(o); // long: pointer-sized (see stylusOperation)
+        StylusMode mode = (StylusMode)(size_t)stylusDict->find(o); // size_t: pointer-sized (see stylusOperation)
         switch (mode) {
             case RightOnHold:
                 switch ( me->type() ) {
