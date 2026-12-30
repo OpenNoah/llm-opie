@@ -2650,7 +2650,7 @@ void DMSHandle::MakePointByFunctionFunction(DMSFunction *first, DMSFunction *sec
         l2 = second->getFunctionLine();
         l2 = LineToPoints(l2);
         l2.type = 0;
-        int count = 0;
+        int count;     // IntersectLines sets it always
         tag_CDMSPOINT *p = IntersectLines(l1, l2, &count);
         if (count == 2) {
             double x = XtoScreenX(p->x);
@@ -2982,16 +2982,28 @@ void DMSHandle::MakePointByLineCircle(DMSLine *line, DMSCircle *circle, bool all
     c.center.x = ScreenXtoX(circle->getCenter()->m_368);
     c.center.y = ScreenYtoY(circle->getCenter()->m_376);
     tag_CDMSPOINT *p = IntersectLineCircle(l, c);
-    if (p && !DMSIntersectPoint::Test_PointOnLine(p[0], l) && !DMSIntersectPoint::Test_PointOnLine(p[1], l)) {
-        delete p;
-        p = 0;
+    if (p) {
+        bool on = DMSIntersectPoint::Test_PointOnLine(p[0], l) || DMSIntersectPoint::Test_PointOnLine(p[1], l);
+        if (!on) {
+            delete p;
+            p = 0;
+        }
     }
     if (!p) {
         QMessageBox::warning(0, QObject::tr("结果"), QObject::tr("两者没有交点。"));
     } else {
         QList<DMSPoint> list;
         int index;
-        if (!all) {
+        if (all) {
+            if (p[0].x == p[1].x && p[0].y == p[1].y) {
+                list.append(addUnMovePoint(QPoint(0, 0), true));
+                index = 0;
+            } else {
+                list.append(addUnMovePoint(QPoint(0, 0), true));
+                list.append(addUnMovePoint(QPoint(0, 0), true));
+                index = 5;
+            }
+        } else {
             if (p[0].x == p[1].x && p[0].y == p[1].y) {
                 list.append(addUnMovePoint(QPoint(0, 0), true));
                 index = 0;
@@ -3006,15 +3018,6 @@ void DMSHandle::MakePointByLineCircle(DMSLine *line, DMSCircle *circle, bool all
                     index = 0;
                 list.append(addUnMovePoint(QPoint(0, 0), true));
                 list.at(0)->setXY(XtoScreenX(p[index].x), YtoScreenY(p[index].y), true);
-            }
-        } else {
-            if (p[0].x == p[1].x && p[0].y == p[1].y) {
-                list.append(addUnMovePoint(QPoint(0, 0), true));
-                index = 0;
-            } else {
-                list.append(addUnMovePoint(QPoint(0, 0), true));
-                list.append(addUnMovePoint(QPoint(0, 0), true));
-                index = 5;
             }
         }
         DMSIntersectPoint *object = new DMSIntersectPoint(m_52);
@@ -3194,7 +3197,8 @@ void DMSHandle::MakePointByLineConic(DMSLine *line, DMSBaseAttribute *conic, boo
     tag_CDMSPOINT *p = IntersectLineConic(l, DMSIntersectPoint::GetConic(conic));
     l.type = GetLineType(line->rtti());
     if (p) {
-        if (!DMSIntersectPoint::Test_PointOnLine(p[0], l) && !DMSIntersectPoint::Test_PointOnLine(p[1], l)) {
+        bool on = DMSIntersectPoint::Test_PointOnLine(p[0], l) || DMSIntersectPoint::Test_PointOnLine(p[1], l);
+        if (!on) {
             delete p;
             p = 0;
         }
@@ -3205,7 +3209,16 @@ void DMSHandle::MakePointByLineConic(DMSLine *line, DMSBaseAttribute *conic, boo
     }
     QList<DMSPoint> list;
     int index;
-    if (!all) {
+    if (all) {
+        if (p[0].x == p[1].x && p[0].y == p[1].y) {
+            list.append(addUnMovePoint(QPoint(0, 0), true));
+            index = 0;
+        } else {
+            list.append(addUnMovePoint(QPoint(0, 0), true));
+            list.append(addUnMovePoint(QPoint(0, 0), true));
+            index = 5;
+        }
+    } else {
         double x0 = XtoScreenX(p[0].x);
         double y0 = YtoScreenY(p[0].y);
         double x1 = XtoScreenX(p[1].x);
@@ -3216,15 +3229,6 @@ void DMSHandle::MakePointByLineConic(DMSLine *line, DMSBaseAttribute *conic, boo
             index = 0;
         list.append(addUnMovePoint(QPoint(0, 0), true));
         list.at(0)->setXY(XtoScreenX(p[index].x), YtoScreenY(p[index].y), true);
-    } else {
-        if (p[0].x == p[1].x && p[0].y == p[1].y) {
-            list.append(addUnMovePoint(QPoint(0, 0), true));
-            index = 0;
-        } else {
-            list.append(addUnMovePoint(QPoint(0, 0), true));
-            list.append(addUnMovePoint(QPoint(0, 0), true));
-            index = 5;
-        }
     }
     DMSIntersectPoint *object = new DMSIntersectPoint(m_52);
     for (int i = 0; i < (int)list.count(); i++)

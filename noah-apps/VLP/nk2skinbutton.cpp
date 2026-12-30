@@ -120,8 +120,7 @@ void NK2SkinButton::drawButton(QPainter* p)
     if (!m_ctorFlag) {
         if (pm && !pm->isNull()) {
             /* THE PIXMAP SIZE PATH: size to the pixmap plus the margins. */
-            sz.setWidth(pm->width() + 2 * m_margin);
-            sz.setHeight(pm->height() + 2 * m_margin);
+            sz = pm->size() + QSize(2 * m_margin, 2 * m_margin);
         } else {
             /* the font size-to-fit: two QWidget::fontMetrics() temporaries
              * (inline QFontMetrics(font()); the QFont copy dies before the
@@ -167,8 +166,7 @@ void NK2SkinButton::drawButton(QPainter* p)
 
         p->setPen(Qt::gray);
     }
-    p->drawText(0, yOff, w, h - yOff, Qt::AlignCenter,
-                m_caption, -1, 0, 0);
+    p->drawText(QRect(0, yOff, w, h - yOff), Qt::AlignCenter, m_caption);
     if (m_flag253)
 
         p->drawLine(0, h - 1, w - 1, h - 1);

@@ -924,7 +924,7 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
 {
     QPen pen(s_painter->pen());
     QBrush brush(s_painter->brush());
-    int i, k, x, y, dx, dy, nx, ny;
+    int i, x, y, dx, dy, nx, ny;
 
     if (frame) {
         brush.setStyle(Qt::NoBrush);
@@ -948,28 +948,28 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
     double a2 = a - 0.1745;
     if (a == 0.0 || fabs(a - 3.141592653589793) < 0.001) {
         dy = (int)((dens + 3) * 2.5);
-        for (i = 1; y1 + i * dy < y2; i++) {
+        for (y = y1 + dy; y < y2; y += dy) {
             if (style) {
                 FIELD_LINE_PEN;
-                s_painter->moveTo(x2, y1 + i * dy);
-                s_painter->lineTo(x1, y1 + i * dy);
+                s_painter->moveTo(x2, y);
+                s_painter->lineTo(x1, y);
                 if (a == 0.0)
-                    ARROW(x2, y1 + i * dy);
+                    ARROW(x2, y);
                 else
-                    ARROW(x1, y1 + i * dy);
+                    ARROW(x1, y);
             }
         }
     } else if (fabs(a - 1.5707963267948966) < 0.001 || fabs(a - 4.71238898038469) < 0.001) {
         dx = (int)((dens + 3) * 2.5);
-        for (i = 1; x1 + i * dx < x2; i++) {
+        for (x = x1 + dx; x < x2; x += dx) {
             if (style) {
                 FIELD_LINE_PEN;
-                s_painter->moveTo(x1 + i * dx, y2);
-                s_painter->lineTo(x1 + i * dx, y1);
+                s_painter->moveTo(x, y2);
+                s_painter->lineTo(x, y1);
                 if (a - 1.5707963267948966 < 0.001)
-                    ARROW(x1 + i * dx, y1);
+                    ARROW(x, y1);
                 else
-                    ARROW(x1 + i * dx, y2);
+                    ARROW(x, y2);
             }
         }
     } else {
@@ -991,18 +991,21 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
             nx = w / dx;
             ny = h / dy;
             if (ny < nx) {
+                x = x1 + dx;
+                y = y1 + dy;
                 for (i = 1; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x1, y1 + i * dy);
-                        s_painter->lineTo(x1 + i * dx, y1);
+                        s_painter->moveTo(x1, y);
+                        s_painter->lineTo(x, y1);
                         if (sn > 0.0)
-                            ARROW(x1 + i * dx, y1);
+                            ARROW(x, y1);
                         else
-                            ARROW(x1, y1 + i * dy);
+                            ARROW(x1, y);
                     }
+                    x += dx;
+                    y += dy;
                 }
-                x = x1 + i * dx;
                 for (; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
@@ -1015,35 +1018,36 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                     }
                     x += dx;
                 }
-                if (i < nx + ny) {
-                    y = (int)(y2 - tg * (x2 - x) - h);
-                    for (k = 0; k < nx + ny - i; k++) {
-                        if (style) {
-                            FIELD_LINE_PEN;
-                            s_painter->moveTo((int)(x - ctg * h), y2);
-                            s_painter->lineTo(x2, y);
-                            if (sn > 0.0)
-                                ARROW(x2, y);
-                            else
-                                ARROW((int)(x - ctg * h), y2);
-                        }
-                        x += dx;
-                        y += dy;
+                y = (int)(y2 - tg * (x2 - x) - h);
+                for (; i < nx + ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo((int)(x - ctg * h), y2);
+                        s_painter->lineTo(x2, y);
+                        if (sn > 0.0)
+                            ARROW(x2, y);
+                        else
+                            ARROW((int)(x - ctg * h), y2);
                     }
+                    x += dx;
+                    y += dy;
                 }
             } else {
+                x = x1 + dx;
+                y = y1 + dy;
                 for (i = 1; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x1, y1 + i * dy);
-                        s_painter->lineTo(x1 + i * dx, y1);
+                        s_painter->moveTo(x1, y);
+                        s_painter->lineTo(x, y1);
                         if (sn > 0.0)
-                            ARROW(x1 + i * dx, y1);
+                            ARROW(x, y1);
                         else
-                            ARROW(x1, y1 + i * dy);
+                            ARROW(x1, y);
                     }
+                    x += dx;
+                    y += dy;
                 }
-                y = y1 + i * dy;
                 for (; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
@@ -1056,22 +1060,20 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                     }
                     y += dy;
                 }
-                if (i < nx + ny) {
-                    x = (int)(x2 - ctg * (y2 - y) - w);
-                    int d = 0;
-                    for (k = 0; k < nx + ny - i; k++) {
-                        if (style) {
-                            FIELD_LINE_PEN;
-                            s_painter->moveTo(x2, (int)(y - tg * w + d));
-                            s_painter->lineTo(x, y2);
-                            if (sn < 0.0)
-                                ARROW(x, y2);
-                            else
-                                ARROW(x2, (int)(y - tg * w + d));
-                        }
-                        x += dx;
-                        d += dy;
+                x = (int)(x2 - ctg * (y2 - y) - w);
+                int d = 0;
+                for (; i < nx + ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x2, (int)(y - tg * w + d));
+                        s_painter->lineTo(x, y2);
+                        if (sn < 0.0)
+                            ARROW(x, y2);
+                        else
+                            ARROW(x2, (int)(y - tg * w + d));
                     }
+                    x += dx;
+                    d += dy;
                 }
             }
         } else {
@@ -1086,18 +1088,21 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
             nx = w / dx;
             ny = h / dy;
             if (ny < nx) {
+                x = x2 - dx;
+                y = y1 + dy;
                 for (i = 1; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x2, y1 + i * dy);
-                        s_painter->lineTo(x2 - i * dx, y1);
+                        s_painter->moveTo(x2, y);
+                        s_painter->lineTo(x, y1);
                         if (sn > 0.0)
-                            ARROW(x2 - i * dx, y1);
+                            ARROW(x, y1);
                         else
-                            ARROW(x2, y1 + i * dy);
+                            ARROW(x2, y);
                     }
+                    x -= dx;
+                    y += dy;
                 }
-                x = x2 - i * dx;
                 for (; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
@@ -1110,36 +1115,37 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                     }
                     x -= dx;
                 }
-                if (i < nx + ny) {
-                    x = (int)(x - ctg * h);
-                    y = (int)(y2 + tg * (x - x1));
-                    for (k = 0; k < nx + ny - i; k++) {
-                        if (style) {
-                            FIELD_LINE_PEN;
-                            s_painter->moveTo(x, y2);
-                            s_painter->lineTo(x1, y);
-                            if (sn > 0.0)
-                                ARROW(x1, y);
-                            else
-                                ARROW(x, y2);
-                        }
-                        y += dy;
-                        x -= dx;
+                x = (int)(x - ctg * h);
+                y = (int)(y2 + tg * (x - x1));
+                for (; i < nx + ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x, y2);
+                        s_painter->lineTo(x1, y);
+                        if (sn > 0.0)
+                            ARROW(x1, y);
+                        else
+                            ARROW(x, y2);
                     }
+                    y += dy;
+                    x -= dx;
                 }
             } else {
+                x = x2 - dx;
+                y = y1 + dy;
                 for (i = 1; i <= nx; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
-                        s_painter->moveTo(x2, y1 + i * dy);
-                        s_painter->lineTo(x2 - i * dx, y1);
+                        s_painter->moveTo(x2, y);
+                        s_painter->lineTo(x, y1);
                         if (sn > 0.0)
-                            ARROW(x2 - i * dx, y1);
+                            ARROW(x, y1);
                         else
-                            ARROW(x2, y1 + i * dy);
+                            ARROW(x2, y);
                     }
+                    x -= dx;
+                    y += dy;
                 }
-                y = y1 + i * dy;
                 for (; i <= ny; i++) {
                     if (style) {
                         FIELD_LINE_PEN;
@@ -1152,22 +1158,20 @@ void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color
                     }
                     y += dy;
                 }
-                if (i < nx + ny) {
-                    y = (int)(y + tg * w);
-                    x = (int)(x1 - ctg * (y2 - y));
-                    for (k = 0; k < nx + ny - i; k++) {
-                        if (style) {
-                            FIELD_LINE_PEN;
-                            s_painter->moveTo(x1, y);
-                            s_painter->lineTo(x, y2);
-                            if (sn > 0.0)
-                                ARROW(x1, y);
-                            else
-                                ARROW(x, y2);
-                        }
-                        y += dy;
-                        x -= dx;
+                y = (int)(y + tg * w);
+                x = (int)(x1 - ctg * (y2 - y));
+                for (; i < nx + ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x1, y);
+                        s_painter->lineTo(x, y2);
+                        if (sn > 0.0)
+                            ARROW(x1, y);
+                        else
+                            ARROW(x, y2);
                     }
+                    y += dy;
+                    x -= dx;
                 }
             }
         }
@@ -1741,7 +1745,9 @@ QImage VLMDraw::drawElectricPowerLine()
 #define ADD_POTENTIAL(v, px, py) \
     if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0) \
         continue; \
-    r = sqrt(vlpow((px) - EE[i][0], 2) + vlpow((py) - EE[i][1], 2)); \
+    double dx = (px) - EE[i][0]; \
+    double dy = (py) - EE[i][1]; \
+    r = sqrt(vlpow(dx, 2) + vlpow(dy, 2)); \
     if (r > 1e-05) \
         v -= EE[i][2] * E_K / r; \
     else \
@@ -1810,18 +1816,18 @@ void Draw_deng_shi_mian(QImage* img)
                 if (r / ENLARGE < 20.0)
                     near_charge = 1;
             }
-            if (near_charge == 1)
-                continue;
-            int n = (int)(v / unit);
-            if (n < 0)
-                n = -n;
-            n %= 255;
-            if (250 - 12 * deng_shi_mian[2] < n) {
-                uchar c = n;
-                px[3] = (uchar)(int)(alpha * 255.0);
-                px[2] = cr * c / 255;
-                px[0] = cb * c / 255;
-                px[1] = cg * c / 255;
+            if (near_charge != 1) {
+                int n = (int)(v / unit);
+                if (n < 0)
+                    n = -n;
+                n %= 255;
+                if (250 - 12 * deng_shi_mian[2] < n) {
+                    uchar c = n;
+                    px[3] = (uchar)(int)(alpha * 255.0);
+                    px[2] = cr * c / 255;
+                    px[0] = cb * c / 255;
+                    px[1] = cg * c / 255;
+                }
             }
         }
         bits += w * 8;

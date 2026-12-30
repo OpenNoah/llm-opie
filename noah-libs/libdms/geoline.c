@@ -1310,19 +1310,20 @@ int rooty(tag_CDMSCONIC conic, double x, double *y)
 {
     double a0 = conic.a[0], a1 = conic.a[1], a2 = conic.a[2];
     double a3 = conic.a[3], a4 = conic.a[4], a5 = conic.a[5];
+    double b = 2 * x * a3 + 2 * a5;
     double d;
     if (fabs(a1) > 1e-9) {
         d = 4 * x * x * a3 * a3 + 8 * x * a3 * a5 + 4 * a5 * a5 - 4 * a0 * a1 * x * x - 4 * a1 * a2
             - 8 * a1 * a4 * x;
         if (d > -1e-9) {
-            y[0] = -0.5 * (2 * x * a3 + 2 * a5 - sqrt(fabs(d))) / a1;
-            y[1] = -0.5 * (2 * x * a3 + 2 * a5 + sqrt(fabs(d))) / a1;
+            y[0] = -0.5 * (b - sqrt(fabs(d))) / a1;
+            y[1] = -0.5 * (b + sqrt(fabs(d))) / a1;
             return 2;
         }
         return 0;
     }
-    if (fabs(2 * x * a3 + 2 * a5) > 1e-9) {
-        y[0] = -(a0 * x * x + a2 + 2 * x * a4) / (2 * x * a3 + 2 * a5);
+    if (fabs(b) > 1e-9) {
+        y[0] = -(a0 * x * x + a2 + 2 * x * a4) / b;
         return 1;
     }
     return 0;

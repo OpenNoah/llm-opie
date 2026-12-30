@@ -698,25 +698,23 @@ void deal_mukuai_positoin(int n, int mode)
  * slope it is projected as well (vendor). */
 void deal_mukuai_sudu(int n, int mode)
 {
-    S_OBJ* p;
     double r, u;
 
     if (mode == 0) {
         if (s_obj[n].i0 != 2)
             return;
-        p = &s_obj[s_obj[n].i72];
-        if (p->i0 == 3) {
+        if (s_obj[s_obj[n].i72].i0 == 3) {
             if (!(s_obj[n].d176 < 0.0))
                 return;
             s_obj[n].d176 = 0;
         }
-        if (p->i0 != 4)
+        if (s_obj[s_obj[n].i72].i0 != 4)
             return;
-        if (p->i76 == 0) {
-            double a = p->d56;
+        if (s_obj[s_obj[n].i72].i76 == 0) {
+            double a = s_obj[s_obj[n].i72].d56;
             r = (a / 180.0) * 3.141592653589793;
-            if (!((p->d168 - s_obj[n].d168) * sin(r) + s_obj[n].d176 * cos(r) > LITTLE_D)) {
-                double pv = p->d248;
+            if (!((s_obj[s_obj[n].i72].d168 - s_obj[n].d168) * sin(r) + s_obj[n].d176 * cos(r) > LITTLE_D)) {
+                double pv = s_obj[s_obj[n].i72].d248;
                 r = (a * 3.141592653589793) / 180.0;
                 double c = cos(r);
                 u = c * (s_obj[n].d248 - pv);
@@ -724,12 +722,12 @@ void deal_mukuai_sudu(int n, int mode)
                 s_obj[n].d168 = pv + u * c;
                 s_obj[n].d176 = sin(r) * u;
             }
-        } else if (p->i76 == 1) {
-            double a = p->d64;
+        } else if (s_obj[s_obj[n].i72].i76 == 1) {
+            double a = s_obj[s_obj[n].i72].d64;
             r = 3.141592653589793 * (a / 180.0);
-            if (!((s_obj[n].d168 - p->d168) * sin(r) + cos(r) * s_obj[n].d176 > LITTLE_D)) {
+            if (!((s_obj[n].d168 - s_obj[s_obj[n].i72].d168) * sin(r) + cos(r) * s_obj[n].d176 > LITTLE_D)) {
                 r = (3.141592653589793 * a) / -180.0 + 3.141592653589793;
-                double pv = p->d248;
+                double pv = s_obj[s_obj[n].i72].d248;
                 double c = cos(r);
                 u = c * (s_obj[n].d248 - pv);
                 u += sin(r) * s_obj[n].d256;
@@ -741,19 +739,18 @@ void deal_mukuai_sudu(int n, int mode)
     }
     if (mode != 1 || s_obj[n].i0 != 2)
         return;
-    p = &s_obj[s_obj[n].i72];
-    if (p->i0 == 3) {
+    if (s_obj[s_obj[n].i72].i0 == 3) {
         if (s_obj[n].i80 != -1 && s_obj[n].d176 < 0.0)
             s_obj[n].d176 = 0;
         return;
     }
-    if (p->i0 != 4 || s_obj[n].i80 == -1)
+    if (s_obj[s_obj[n].i72].i0 != 4 || s_obj[n].i80 == -1)
         return;
-    if (p->i76 == 0) {
+    if (s_obj[s_obj[n].i72].i76 == 0) {
         double v = s_obj[n].d168;
-        double a = p->d56;
+        double a = s_obj[s_obj[n].i72].d56;
         r = (a / 180.0) * 3.141592653589793;
-        double pv = p->d168;
+        double pv = s_obj[s_obj[n].i72].d168;
         double vy = s_obj[n].d176;
         if ((pv - v) * sin(r) + vy * cos(r) > LITTLE_D) {
             s_obj[n].i80 = -1;
@@ -765,11 +762,11 @@ void deal_mukuai_sudu(int n, int mode)
         u += vy * sin(r);
         s_obj[n].d168 = pv + c * u;
         s_obj[n].d176 = u * sin(r);
-    } else if (p->i76 == 1) {
+    } else if (s_obj[s_obj[n].i72].i76 == 1) {
         double v = s_obj[n].d168;
-        double pv = p->d168;
+        double pv = s_obj[s_obj[n].i72].d168;
         double dv = v - pv;
-        double a = p->d64;
+        double a = s_obj[s_obj[n].i72].d64;
         double vy = s_obj[n].d176;
         r = (a / 180.0) * 3.141592653589793;
         if (dv * sin(r) + vy * cos(r) > LITTLE_D) {
@@ -2313,10 +2310,8 @@ int Tb_fun_in_position(int n)
         if (fabs(dx) < LITTLE_D)
             dx = 1e-70;
         double dy = y2 - y1;
-        if (fabs(dy) < LITTLE_D)
-            dy = 1e-70;
         /* vendor: dy too small becomes 1e-70 here, LITTLE_D in the other track functions */
-        double B = -dx / dy;
+        double B = -dx / (fabs(dy) < LITTLE_D ? 1e-70 : dy);
         double C = B * ((y2 - y1) / dx * x2 - y2);
         double a = atan(-1.0 / B);
         double L = vlsqrt(1.0 + B * B);

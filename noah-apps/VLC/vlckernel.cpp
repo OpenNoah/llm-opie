@@ -129,17 +129,18 @@ uint get_myrq_guti_col(int rq, int model)
     c.b = (uint)b;
     c.a = 0;
     uint col = c.rgb;
+    uint res = 0;
     if (model == 1)
-        return col;
-    if (model == 2) {
+        res = col;
+    else if (model == 2) {
         COLOR_RGB d;
         d.r = (uint)(qRed(col) / 6.0 * 5.0);
         d.g = (uint)(qGreen(col) / 6.0 * 5.0);
         d.b = (uint)(qBlue(col) / 6.0 * 5.0);
         d.a = 0;
-        return d.rgb;
+        res = d.rgb;
     }
-    return 0;
+    return res;
 }
 
 /* The temperatures: containers over a burning lamp get warmer, up to 100 degrees with a liquid in

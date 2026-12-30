@@ -137,17 +137,12 @@ void DMSGuganFrm::SetZoomClicked(int index)
         input->setCaption(tr("设置区间滑杆值 ") + names[i] + ":");
         QString str("");
         for (int j = 0; j < 4; j++) {
-            QString name = names[j] + ":";
-            QString value = values[j] == 100000.0 ? QString(" ") : QString::number(values[j]);
-            str += name + value + "\n";
+            str += names[j] + ":" + (values[j] == 100000.0 ? QString(" ") : QString::number(values[j])) + "\n";
         }
         label->setText(QTextCodec::codecForName("GBK")->toUnicode(str.latin1()));
-        while (true) {
-            {
-                QString text(i == 2 ? "" : "-");
-                input->m_212->setText(text);
-                DMSInput::result = text;
-            }
+        bool again = true;
+        while (again) {
+            input->setInputText(i == 2 ? "" : "-");
             if (input->exec(true) != 1) {
                 cancelled = true;
                 break;
@@ -155,27 +150,29 @@ void DMSGuganFrm::SetZoomClicked(int index)
             switch (i) {
             case 0:
                 if (DMSInput::result.toDouble() < 99999.0)
-                    break;
-                QMessageBox::warning(0, tr("错误"), tr("输入值过大!"));
-                continue;
+                    again = false;
+                else
+                    QMessageBox::warning(0, tr("错误"), tr("输入值过大!"));
+                break;
             case 1:
                 if (DMSInput::result.toDouble() > values[0])
-                    break;
-                QMessageBox::warning(0, tr("错误"), tr("输入值应大于") + QString::number(values[0]));
-                continue;
+                    again = false;
+                else
+                    QMessageBox::warning(0, tr("错误"), tr("输入值应大于") + QString::number(values[0]));
+                break;
             case 2:
                 if (DMSInput::result.toDouble() > 0 && DMSInput::result.toDouble() <= values[1] - values[0])
-                    break;
-                QMessageBox::warning(0, tr("错误"), tr("输入值应在0～") + QString::number(values[1] - values[0]) + tr("之间。"));
-                continue;
+                    again = false;
+                else
+                    QMessageBox::warning(0, tr("错误"), tr("输入值应在0～") + QString::number(values[1] - values[0]) + tr("之间。"));
+                break;
             default:
                 if (DMSInput::result.toDouble() >= values[0] && DMSInput::result.toDouble() <= values[1])
-                    break;
-                QMessageBox::warning(0, tr("错误"), tr("输入值应在") + QString::number(values[0]) + tr("～") + QString::number(values[1]) + tr("之间。"));
-                continue;
+                    again = false;
+                else
+                    QMessageBox::warning(0, tr("错误"), tr("输入值应在") + QString::number(values[0]) + tr("～") + QString::number(values[1]) + tr("之间。"));
+                break;
             }
-            cancelled = false;
-            break;
         }
         values[i] = DMSInput::result.toDouble();
     }

@@ -139,6 +139,7 @@ void DMSMeasureTwoItem::ComputePoint()
     case 0x909: {       // angle between two lines
         DMSLine *line1 = (DMSLine *)m_440;
         DMSLine *line2 = (DMSLine *)m_444;
+        double angle;
         if (line1->dmsExist() && line2->dmsExist()) {
             Tag_CDMSLine l1, l2;
             l1.x1 = ScreenXtoX(line1->m_368->m_368);
@@ -152,16 +153,16 @@ void DMSMeasureTwoItem::ComputePoint()
             l2.type = 0;
             tag_CDMSANGLEVALUE value;
             TwoLineAngle(l1, l2, &value);
-            double angle = ArcToAngle(value.angle);
+            angle = ArcToAngle(value.angle);
             setText(QObject::tr("线") + GBK_NAME(line1) + QObject::tr("与线") + DMSBaseAttribute::tr(line2->dmsName().latin1())
                     + QObject::tr("的夹角=") + PointSavePos(angle));
             m_376 = "线" + line1->dmsName() + "与线" + line2->dmsName() + "的夹角";
-            m_384 = angle;
         } else {
             setText(QObject::tr("线") + GBK_NAME(line1) + QObject::tr("与线") + GBK_NAME(line2) + QObject::tr("的夹角=不存在"));
             m_376 = "线" + line1->dmsName() + "与线" + line2->dmsName() + "的夹角";
-            m_384 = 1e100;
+            angle = 1e100;
         }
+        m_384 = angle;
         break;
     }
     }

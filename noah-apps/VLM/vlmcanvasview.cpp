@@ -302,6 +302,20 @@ void VLMCanvasView::moveObject()
             p.drawLine(sx, sy, x, y);
         }
         break;
+    case E_CREATE_ZHI_GUI:
+        if (m_step == 1) {
+            p.setPen(QPen(QColor(250, 250, 150), 1, DotLine));
+            p.drawLine(x0, y0, x, y);
+        }
+        break;
+    case E_CREATE_YUAN_GUI:
+        if (m_step == 1) {
+            p.setPen(QPen(QColor(250, 250, 150), 1, DashLine));
+            int r = (int)sqrt((double)(x0 - x) * (double)(x0 - x) +
+                              (double)(y0 - y) * (double)(y0 - y));
+            p.drawEllipse(x0 - r, y0 - r, 2 * r, 2 * r);
+        }
+        break;
     case E_CREATE_LIAN_XING:
         if (m_step == 1) {
             int sx = s_obj[m_link[0]].i348;
@@ -319,20 +333,6 @@ void VLMCanvasView::moveObject()
             p.moveTo((int)(CENTRX + hua_lun[m_link[m_step - 1]].d8 / ENLARGE),
                      (int)(CENTRY - hua_lun[m_link[m_step - 1]].d16 / ENLARGE));
             p.lineTo(x, y);
-        }
-        break;
-    case E_CREATE_ZHI_GUI:
-        if (m_step == 1) {
-            p.setPen(QPen(QColor(250, 250, 150), 1, DotLine));
-            p.drawLine(x0, y0, x, y);
-        }
-        break;
-    case E_CREATE_YUAN_GUI:
-        if (m_step == 1) {
-            p.setPen(QPen(QColor(250, 250, 150), 1, DashLine));
-            int r = (int)sqrt((double)(x0 - x) * (double)(x0 - x) +
-                              (double)(y0 - y) * (double)(y0 - y));
-            p.drawEllipse(x0 - r, y0 - r, 2 * r, 2 * r);
         }
         break;
     case 102:
@@ -2432,8 +2432,8 @@ int VLMCanvasView::findObject(int x, int y)
                 p[2].rx() = s_obj[i].i348 + s_obj[i].i396;
             else if (s_obj[i].i76 == 1)
                 p[2].rx() = s_obj[i].i348 + s_obj[i].i388;
-            if (p[0].rx() - 4 < x && x < p[0].rx() + 4
-                && p[0].ry() - 4 < y && y < p[0].ry() + 4) {
+            if (p[0].x() - 4 < x && x < p[0].x() + 4
+                && p[0].y() - 4 < y && y < p[0].y() + 4) {
                 m_corner = 1;
                 adjust_key = 1;
                 PHY_NO = i;
@@ -2441,8 +2441,8 @@ int VLMCanvasView::findObject(int x, int y)
                 m_pressY = y;
                 return 1;
             }
-            if (p[1].rx() - 4 < x && x < p[1].rx() + 4
-                && p[1].ry() - 4 < y && y < p[1].ry() + 4) {
+            if (p[1].x() - 4 < x && x < p[1].x() + 4
+                && p[1].y() - 4 < y && y < p[1].y() + 4) {
                 m_corner = 2;
                 adjust_key = 1;
                 PHY_NO = i;
@@ -2450,8 +2450,8 @@ int VLMCanvasView::findObject(int x, int y)
                 m_pressY = y;
                 return 1;
             }
-            if (p[2].rx() - 4 < x && x < p[2].rx() + 4
-                && p[2].ry() - 4 < y && y < p[2].ry() + 4) {
+            if (p[2].x() - 4 < x && x < p[2].x() + 4
+                && p[2].y() - 4 < y && y < p[2].y() + 4) {
                 m_corner = 3;
                 adjust_key = 1;
                 PHY_NO = i;
@@ -3113,15 +3113,16 @@ void VLMCanvasView::createFuZhuDianPara()
             temp_NO = i;
             for (i = 0; i < 100 && du_liang[i].i0 != 0; i++)
                 ;
-            if (i < 99) {
-                PHY_NO = i;
-                VLMFuZhuPara dlg(parentWidget());
-                if (dlg.exec() == 1)
-                    prepareObjects();
-                else
-                    du_liang[PHY_NO].i0 = 0;
-            } else
+            if (i >= 99) {
                 NK2MessageBox::warning(this, "", tr(s_msgNoMoreMeasures));
+                return;
+            }
+            PHY_NO = i;
+            VLMFuZhuPara dlg(parentWidget());
+            if (dlg.exec() == 1)
+                prepareObjects();
+            else
+                du_liang[PHY_NO].i0 = 0;
             break;
         }
     }
@@ -3466,15 +3467,16 @@ void VLMCanvasView::createObjectPara()
             temp_NO = i;
             for (i = 0; i < 100 && du_liang[i].i0 != 0; i++)
                 ;
-            if (i < 99) {
-                PHY_NO = i;
-                VLMObjectPara dlg(parentWidget());
-                if (dlg.exec() == 1)
-                    prepareObjects();
-                else
-                    du_liang[PHY_NO].i0 = 0;
-            } else
+            if (i >= 99) {
                 NK2MessageBox::warning(this, "", tr(s_msgNoMoreMeasures));
+                return;
+            }
+            PHY_NO = i;
+            VLMObjectPara dlg(parentWidget());
+            if (dlg.exec() == 1)
+                prepareObjects();
+            else
+                du_liang[PHY_NO].i0 = 0;
             break;
         }
     }
@@ -3717,26 +3719,27 @@ void VLMCanvasView::createDuo_Zhu()
     int i;
     for (i = 0; i < 100 && zhu_shi_s[i].i0 != 0; i++)
         ;
-    if (i < 98) {
-        zhu_shi_s[i].i0 = 0;
-        zhu_shi_s[i].l48.clear();
-        zhu_shi_s[i].i4 = m_x;
-        zhu_shi_s[i].i8 = m_y;
-        zhu_shi_s[i].i24 = 0xffffff;
-        if (gndcolor == 0xffffff)
-            zhu_shi_s[i].i24 = 0;
-        PHY_NO = i;
-        zhu_shi_s_no++;
-        zhu_shi_s[i].s52 = tr("\xb6\xe0\xd0\xd0\xd7\xa2\xca\xcd") + QString::number(zhu_shi_s_no);   /* 多行注释 */
-        creat_key = 0;
-        vlmSportObjectSet dlg((E_CREATE_KEY)1000, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            prepareObjects();
-        } else {
-            zhu_shi_s[PHY_NO].i0 = 0;
-        }
-    } else
+    if (i >= 98) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    zhu_shi_s[i].i0 = 0;
+    zhu_shi_s[i].l48.clear();
+    zhu_shi_s[i].i4 = m_x;
+    zhu_shi_s[i].i8 = m_y;
+    zhu_shi_s[i].i24 = 0xffffff;
+    if (gndcolor == 0xffffff)
+        zhu_shi_s[i].i24 = 0;
+    PHY_NO = i;
+    zhu_shi_s_no++;
+    zhu_shi_s[i].s52 = tr("\xb6\xe0\xd0\xd0\xd7\xa2\xca\xcd") + QString::number(zhu_shi_s_no);   /* 多行注释 */
+    creat_key = 0;
+    vlmSportObjectSet dlg((E_CREATE_KEY)1000, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        prepareObjects();
+    } else {
+        zhu_shi_s[PHY_NO].i0 = 0;
+    }
 }
 
 /* 辅助点: an auxiliary point. */
@@ -3745,23 +3748,24 @@ void VLMCanvasView::createFuZhu()
     int i;
     for (i = 0; i < 100 && gu_ding_dian[i].i0 != 0; i++)
         ;
-    if (i < 99) {
-        double x = (m_x - CENTRX) * ENLARGE;
-        double y = (CENTRY - m_y) * ENLARGE;
-        gu_ding_dian[i].d8 = x;
-        gu_ding_dian[i].d16 = y;
-        PHY_NO = i;
-        gu_ding_dian_no++;
-        gu_ding_dian[i].s88 = tr("\xb8\xa8\xd6\xfa\xb5\xe3") + QString::number(gu_ding_dian_no);   /* 辅助点 */
-        creat_key = 0;
-        vlmSportObjectSet dlg((E_CREATE_KEY)51, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            prepareObjects();
-        } else {
-            gu_ding_dian[PHY_NO].i0 = 0;
-        }
-    } else
+    if (i >= 99) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    double x = (m_x - CENTRX) * ENLARGE;
+    double y = (CENTRY - m_y) * ENLARGE;
+    gu_ding_dian[i].d8 = x;
+    gu_ding_dian[i].d16 = y;
+    PHY_NO = i;
+    gu_ding_dian_no++;
+    gu_ding_dian[i].s88 = tr("\xb8\xa8\xd6\xfa\xb5\xe3") + QString::number(gu_ding_dian_no);   /* 辅助点 */
+    creat_key = 0;
+    vlmSportObjectSet dlg((E_CREATE_KEY)51, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        prepareObjects();
+    } else {
+        gu_ding_dian[PHY_NO].i0 = 0;
+    }
 }
 
 /* 动态注释: a note whose text a program can change; each has a program of its
@@ -3771,27 +3775,28 @@ void VLMCanvasView::createDong_Zhu()
     int i;
     for (i = 0; i < 100 && zhu_shi[i].i40 != 0; i++)
         ;
-    if (i < 99) {
-        PHY_NO = i;
-        zhu_shi_no++;
-        zhu_shi[i].s52 = tr("\xd7\xa2\xca\xcd") + QString::number(zhu_shi_no);   /* 注释 */
-        zhu_shi[PHY_NO].i0 = m_x;
-        zhu_shi[PHY_NO].i4 = m_y;
-        zhu_shi[PHY_NO].i20 = 0xffffff;
-        if (gndcolor == 0xffffff)
-            zhu_shi[PHY_NO].i20 = 0;
-        creat_key = 0;
-        vlmSportObjectSet dlg((E_CREATE_KEY)62, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            for (i = 0; i < 100 && zhu_shi[i].i40 != 0; i++)
-                ;
-            myallcx.num = i + 1;
-            prepareObjects();
-        } else {
-            zhu_shi[PHY_NO].i40 = 0;
-        }
-    } else
+    if (i >= 99) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    PHY_NO = i;
+    zhu_shi_no++;
+    zhu_shi[i].s52 = tr("\xd7\xa2\xca\xcd") + QString::number(zhu_shi_no);   /* 注释 */
+    zhu_shi[PHY_NO].i0 = m_x;
+    zhu_shi[PHY_NO].i4 = m_y;
+    zhu_shi[PHY_NO].i20 = 0xffffff;
+    if (gndcolor == 0xffffff)
+        zhu_shi[PHY_NO].i20 = 0;
+    creat_key = 0;
+    vlmSportObjectSet dlg((E_CREATE_KEY)62, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        for (i = 0; i < 100 && zhu_shi[i].i40 != 0; i++)
+            ;
+        myallcx.num = i + 1;
+        prepareObjects();
+    } else {
+        zhu_shi[PHY_NO].i40 = 0;
+    }
 }
 
 /* 引力质心: a gravitation centre at the press position. */
@@ -3800,44 +3805,45 @@ void VLMCanvasView::createYinLi()
     int i;
     for (i = 0; i < 20 && MMM_name[i] != ""; i++)
         ;
-    if (i < 19) {
-        PHY_NO = i;
-        do {
-            MMM_no++;
-            MMM_name[PHY_NO] = tr("\xd2\xfd\xc1\xa6\xd6\xca\xd0\xc4") + QString::number(MMM_no);   /* 引力质心 */
-        } while (sub_struct_name_to_index(MMM_name[PHY_NO]) != -1);
-        double x = (m_x - CENTRX) * ENLARGE;
-        double y = (CENTRY - m_y) * ENLARGE;
-        MMM[PHY_NO][0] = x;
-        MMM[PHY_NO][1] = y;
-        sub_struct[sub_struct_count] = new SUB_STRUCT;
-        sub_struct[sub_struct_count]->i0 = creat_key;
-        sub_struct[sub_struct_count]->i4 = 1;
-        sub_struct[sub_struct_count]->i8 = 1;
-        sub_struct[sub_struct_count]->s124 = MMM_name[PHY_NO];
-        sub_struct[sub_struct_count]->i12 = 1;
-        sub_struct[sub_struct_count]->i16 = 1;
-        sub_struct[sub_struct_count]->i20 = 1;
-        sub_struct[sub_struct_count]->i24 = 10;
-        sub_struct[sub_struct_count]->i28 = qRgb(128, 64, 64);
-        sub_struct[sub_struct_count]->i32 = qRgb(243, 243, 210);
-        sub_struct[sub_struct_count]->i36 = qRgb(128, 64, 64);
-        setSubStructFont(sub_struct_count);
-        sub_struct_count++;
-        creat_key = 0;
-        vlmSportObjectSet dlg(E_CREATE_YINLI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            QStringList texts, names;
-            dlg.getValbList(texts, names);
-            addMyAllBl(E_CREATE_YINLI, MMM_name[PHY_NO], texts, names);
-            prepareObjects();
-        } else {
-            MMM_name[PHY_NO] = "";
-            delSubStructData();
-            deal_MMM_data();
-        }
-    } else
+    if (i >= 19) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    PHY_NO = i;
+    do {
+        MMM_no++;
+        MMM_name[PHY_NO] = tr("\xd2\xfd\xc1\xa6\xd6\xca\xd0\xc4") + QString::number(MMM_no);   /* 引力质心 */
+    } while (sub_struct_name_to_index(MMM_name[PHY_NO]) != -1);
+    double x = (m_x - CENTRX) * ENLARGE;
+    double y = (CENTRY - m_y) * ENLARGE;
+    MMM[PHY_NO][0] = x;
+    MMM[PHY_NO][1] = y;
+    sub_struct[sub_struct_count] = new SUB_STRUCT;
+    sub_struct[sub_struct_count]->i0 = creat_key;
+    sub_struct[sub_struct_count]->i4 = 1;
+    sub_struct[sub_struct_count]->i8 = 1;
+    sub_struct[sub_struct_count]->s124 = MMM_name[PHY_NO];
+    sub_struct[sub_struct_count]->i12 = 1;
+    sub_struct[sub_struct_count]->i16 = 1;
+    sub_struct[sub_struct_count]->i20 = 1;
+    sub_struct[sub_struct_count]->i24 = 10;
+    sub_struct[sub_struct_count]->i28 = qRgb(128, 64, 64);
+    sub_struct[sub_struct_count]->i32 = qRgb(243, 243, 210);
+    sub_struct[sub_struct_count]->i36 = qRgb(128, 64, 64);
+    setSubStructFont(sub_struct_count);
+    sub_struct_count++;
+    creat_key = 0;
+    vlmSportObjectSet dlg(E_CREATE_YINLI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        QStringList texts, names;
+        dlg.getValbList(texts, names);
+        addMyAllBl(E_CREATE_YINLI, MMM_name[PHY_NO], texts, names);
+        prepareObjects();
+    } else {
+        MMM_name[PHY_NO] = "";
+        delSubStructData();
+        deal_MMM_data();
+    }
 }
 
 /* 运动对象, 滑块, 平板, 斜面 (obj_type 1..4) at the press position. A 滑块
@@ -3973,52 +3979,53 @@ void VLMCanvasView::createDianHe()
     int i;
     for (i = 0; i < 20 && EE_name[i] != ""; i++)
         ;
-    if (i < 19) {
-        PHY_NO = i;
-        do {
-            ee_no++;
-            EE_name[PHY_NO] = tr("\xb5\xe3\xb5\xe7\xba\xc9") + QString::number(ee_no);   /* 点电荷 */
-        } while (sub_struct_name_to_index(EE_name[PHY_NO]) != -1);
-        double x = (m_x - CENTRX) * ENLARGE;
-        double y = (CENTRY - m_y) * ENLARGE;
-        EE[PHY_NO][0] = x;
-        EE[PHY_NO][1] = y;
-        sub_struct[sub_struct_count] = new SUB_STRUCT;
-        sub_struct[sub_struct_count]->i0 = creat_key;
-        sub_struct[sub_struct_count]->i4 = 1;
-        sub_struct[sub_struct_count]->i8 = 1;
-        sub_struct[sub_struct_count]->s124 = EE_name[PHY_NO];
-        sub_struct[sub_struct_count]->i12 = 1;
-        sub_struct[sub_struct_count]->i16 = 1;
-        sub_struct[sub_struct_count]->i20 = 0;
-        sub_struct[sub_struct_count]->i24 = 10;
-        sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 160);
-        sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
-        sub_struct[sub_struct_count]->i36 = qRgb(0, 0, 160);
-        setSubStructFont(sub_struct_count);
-        sub_struct_count++;
-        creat_key = 0;
-        vlmSportObjectSet dlg(E_CREATE_DIANHE, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            QStringList texts, names;
-            dlg.getValbList(texts, names);
-            addMyAllBl(E_CREATE_DIANHE, EE_name[PHY_NO], texts, names);
-            prepareObjects();
-            if (dian_li_xian[0] == 1) {
-                drawElectricPowerLine();
-                repaint(false);
-            }
-            if (deng_shi_mian[0] == 1) {
-                drawEqualForceFace();
-                repaint(false);
-            }
-        } else {
-            EE_name[PHY_NO] = "";
-            delSubStructData();
-            deal_ee_data();
-        }
-    } else
+    if (i >= 19) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    PHY_NO = i;
+    do {
+        ee_no++;
+        EE_name[PHY_NO] = tr("\xb5\xe3\xb5\xe7\xba\xc9") + QString::number(ee_no);   /* 点电荷 */
+    } while (sub_struct_name_to_index(EE_name[PHY_NO]) != -1);
+    double x = (m_x - CENTRX) * ENLARGE;
+    double y = (CENTRY - m_y) * ENLARGE;
+    EE[PHY_NO][0] = x;
+    EE[PHY_NO][1] = y;
+    sub_struct[sub_struct_count] = new SUB_STRUCT;
+    sub_struct[sub_struct_count]->i0 = creat_key;
+    sub_struct[sub_struct_count]->i4 = 1;
+    sub_struct[sub_struct_count]->i8 = 1;
+    sub_struct[sub_struct_count]->s124 = EE_name[PHY_NO];
+    sub_struct[sub_struct_count]->i12 = 1;
+    sub_struct[sub_struct_count]->i16 = 1;
+    sub_struct[sub_struct_count]->i20 = 0;
+    sub_struct[sub_struct_count]->i24 = 10;
+    sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 160);
+    sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
+    sub_struct[sub_struct_count]->i36 = qRgb(0, 0, 160);
+    setSubStructFont(sub_struct_count);
+    sub_struct_count++;
+    creat_key = 0;
+    vlmSportObjectSet dlg(E_CREATE_DIANHE, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        QStringList texts, names;
+        dlg.getValbList(texts, names);
+        addMyAllBl(E_CREATE_DIANHE, EE_name[PHY_NO], texts, names);
+        prepareObjects();
+        if (dian_li_xian[0] == 1) {
+            drawElectricPowerLine();
+            repaint(false);
+        }
+        if (deng_shi_mian[0] == 1) {
+            drawEqualForceFace();
+            repaint(false);
+        }
+    } else {
+        EE_name[PHY_NO] = "";
+        delSubStructData();
+        deal_ee_data();
+    }
 }
 
 /* 圆弧轨道: a circular track; the first press is the centre, the second a
@@ -4029,58 +4036,59 @@ void VLMCanvasView::createYuan_Gui()
     double x = (m_x - CENTRX) * ENLARGE;
     double y = (CENTRY - m_y) * ENLARGE;
     if (m_step == 0) {
-        m_step = 1;
         m_startX = x;
         m_startY = y;
+        m_step = 1;
         m_pressX = m_x;
         m_pressY = m_y;
     } else {
-        m_step = 0;
         m_endX = x;
         m_endY = y;
+        m_step = 0;
         if (m_startX != m_endX || m_startY != m_endY) {
             int i;
             for (i = 0; i < 21 && CT_name[i] != ""; i++)
                 ;
-            if (i < 19) {
-                PHY_NO = i;
-                do {
-                    ct_no++;
-                    CT_name[PHY_NO] = tr("\xd4\xb2\xbb\xa1\xb9\xec\xb5\xc0") + QString::number(ct_no);   /* 圆弧轨道 */
-                } while (sub_struct_name_to_index(CT_name[PHY_NO]) != -1);
-                double r = sqrt(pow(m_startX - m_endX, 2) + pow(m_startY - m_endY, 2));
-                CT[PHY_NO][0] = m_startX;
-                CT[PHY_NO][1] = m_startY;
-                CT[PHY_NO][2] = 0;
-                CT[PHY_NO][3] = 2 * M_PI;
-                CT[PHY_NO][4] = r;
-                m_startX = 0;
-                m_endX = 0;
-                m_startY = 0;
-                m_endY = 0;
-                sub_struct[sub_struct_count] = new SUB_STRUCT;
-                sub_struct[sub_struct_count]->i0 = creat_key;
-                sub_struct[sub_struct_count]->i4 = 1;
-                sub_struct[sub_struct_count]->i8 = 1;
-                sub_struct[sub_struct_count]->s124 = CT_name[PHY_NO];
-                sub_struct[sub_struct_count]->i12 = 2;
-                sub_struct[sub_struct_count]->i28 = qRgb(250, 250, 150);
-                setSubStructFont(sub_struct_count);
-                sub_struct_count++;
-                creat_key = 0;
-                vlmSportObjectSet dlg(E_CREATE_YUAN_GUI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-                if (dlg.exec() == 1) {
-                    QStringList texts, names;
-                    dlg.getValbList(texts, names);
-                    addMyAllBl(E_CREATE_YUAN_GUI, CT_name[PHY_NO], texts, names);
-                    prepareObjects();
-                } else {
-                    CT_name[PHY_NO] = "";
-                    delSubStructData();
-                    deal_ct_data();
-                }
-            } else
+            if (i >= 19) {
                 NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                return;
+            }
+            PHY_NO = i;
+            do {
+                ct_no++;
+                CT_name[PHY_NO] = tr("\xd4\xb2\xbb\xa1\xb9\xec\xb5\xc0") + QString::number(ct_no);   /* 圆弧轨道 */
+            } while (sub_struct_name_to_index(CT_name[PHY_NO]) != -1);
+            double r = sqrt(pow(m_startX - m_endX, 2) + pow(m_startY - m_endY, 2));
+            CT[PHY_NO][0] = m_startX;
+            CT[PHY_NO][1] = m_startY;
+            CT[PHY_NO][2] = 0;
+            CT[PHY_NO][3] = 2 * M_PI;
+            CT[PHY_NO][4] = r;
+            m_startX = 0;
+            m_endX = 0;
+            m_startY = 0;
+            m_endY = 0;
+            sub_struct[sub_struct_count] = new SUB_STRUCT;
+            sub_struct[sub_struct_count]->i0 = creat_key;
+            sub_struct[sub_struct_count]->i4 = 1;
+            sub_struct[sub_struct_count]->i8 = 1;
+            sub_struct[sub_struct_count]->s124 = CT_name[PHY_NO];
+            sub_struct[sub_struct_count]->i12 = 2;
+            sub_struct[sub_struct_count]->i28 = qRgb(250, 250, 150);
+            setSubStructFont(sub_struct_count);
+            sub_struct_count++;
+            creat_key = 0;
+            vlmSportObjectSet dlg(E_CREATE_YUAN_GUI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+            if (dlg.exec() == 1) {
+                QStringList texts, names;
+                dlg.getValbList(texts, names);
+                addMyAllBl(E_CREATE_YUAN_GUI, CT_name[PHY_NO], texts, names);
+                prepareObjects();
+            } else {
+                CT_name[PHY_NO] = "";
+                delSubStructData();
+                deal_ct_data();
+            }
         } else {
             m_startX = 0;
             m_endX = 0;
@@ -4096,64 +4104,65 @@ void VLMCanvasView::createZhi_Gui()
     double x = (m_x - CENTRX) * ENLARGE;
     double y = (CENTRY - m_y) * ENLARGE;
     if (m_step == 0) {
-        m_step = 1;
         m_startX = x;
         m_startY = y;
+        m_step = 1;
         m_pressX = m_x;
         m_pressY = m_y;
     } else {
-        m_step = 0;
         m_endX = x;
         m_endY = y;
+        m_step = 0;
         if (m_startX != m_endX || m_startY != m_endY) {
             int i;
             for (i = 0; i < 21 && TB_name[i] != ""; i++)
                 ;
-            if (i < 19) {
-                PHY_NO = i;
-                do {
-                    tb_no++;
-                    TB_name[PHY_NO] = tr("\xd6\xb1\xcf\xdf\xb9\xec\xb5\xc0") + QString::number(tb_no);   /* 直线轨道 */
-                } while (sub_struct_name_to_index(TB_name[PHY_NO]) != -1);
-                TB[PHY_NO][5] = m_startX;
-                TB[PHY_NO][6] = m_startY;
-                TB[PHY_NO][7] = m_endX;
-                TB[PHY_NO][8] = m_endY;
-                m_startX = 0;
-                m_endX = 0;
-                m_startY = 0;
-                m_endY = 0;
-                if (TB[PHY_NO][5] >= TB[PHY_NO][7]) {
-                    double t = TB[PHY_NO][5];
-                    TB[PHY_NO][5] = TB[PHY_NO][7];
-                    TB[PHY_NO][7] = t;
-                    t = TB[PHY_NO][6];
-                    TB[PHY_NO][6] = TB[PHY_NO][8];
-                    TB[PHY_NO][8] = t;
-                }
-                sub_struct[sub_struct_count] = new SUB_STRUCT;
-                sub_struct[sub_struct_count]->i0 = creat_key;
-                sub_struct[sub_struct_count]->i4 = 1;
-                sub_struct[sub_struct_count]->i8 = 1;
-                sub_struct[sub_struct_count]->s124 = TB_name[PHY_NO];
-                sub_struct[sub_struct_count]->i12 = 2;
-                sub_struct[sub_struct_count]->i28 = qRgb(250, 250, 150);
-                setSubStructFont(sub_struct_count);
-                sub_struct_count++;
-                creat_key = 0;
-                vlmSportObjectSet dlg(E_CREATE_ZHI_GUI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-                if (dlg.exec() == 1) {
-                    QStringList texts, names;
-                    dlg.getValbList(texts, names);
-                    addMyAllBl(E_CREATE_ZHI_GUI, TB_name[PHY_NO], texts, names);
-                    prepareObjects();
-                } else {
-                    TB_name[PHY_NO] = "";
-                    delSubStructData();
-                    deal_tb_data();
-                }
-            } else
+            if (i >= 19) {
                 NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                return;
+            }
+            PHY_NO = i;
+            do {
+                tb_no++;
+                TB_name[PHY_NO] = tr("\xd6\xb1\xcf\xdf\xb9\xec\xb5\xc0") + QString::number(tb_no);   /* 直线轨道 */
+            } while (sub_struct_name_to_index(TB_name[PHY_NO]) != -1);
+            TB[PHY_NO][5] = m_startX;
+            TB[PHY_NO][6] = m_startY;
+            TB[PHY_NO][7] = m_endX;
+            TB[PHY_NO][8] = m_endY;
+            m_startX = 0;
+            m_endX = 0;
+            m_startY = 0;
+            m_endY = 0;
+            if (TB[PHY_NO][7] <= TB[PHY_NO][5]) {
+                double t = TB[PHY_NO][7];
+                TB[PHY_NO][7] = TB[PHY_NO][5];
+                TB[PHY_NO][5] = t;
+                t = TB[PHY_NO][8];
+                TB[PHY_NO][8] = TB[PHY_NO][6];
+                TB[PHY_NO][6] = t;
+            }
+            sub_struct[sub_struct_count] = new SUB_STRUCT;
+            sub_struct[sub_struct_count]->i0 = creat_key;
+            sub_struct[sub_struct_count]->i4 = 1;
+            sub_struct[sub_struct_count]->i8 = 1;
+            sub_struct[sub_struct_count]->s124 = TB_name[PHY_NO];
+            sub_struct[sub_struct_count]->i12 = 2;
+            sub_struct[sub_struct_count]->i28 = qRgb(250, 250, 150);
+            setSubStructFont(sub_struct_count);
+            sub_struct_count++;
+            creat_key = 0;
+            vlmSportObjectSet dlg(E_CREATE_ZHI_GUI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+            if (dlg.exec() == 1) {
+                QStringList texts, names;
+                dlg.getValbList(texts, names);
+                addMyAllBl(E_CREATE_ZHI_GUI, TB_name[PHY_NO], texts, names);
+                prepareObjects();
+            } else {
+                TB_name[PHY_NO] = "";
+                delSubStructData();
+                deal_tb_data();
+            }
         } else {
             m_startX = 0;
             m_endX = 0;
@@ -4198,7 +4207,9 @@ void VLMCanvasView::createLian_Gan()
                 m_step = 0;
                 for (i = 0; i < 20 && E_GAN_name[i] != ""; i++)
                     ;
-                if (i < 19) {
+                if (i >= 19)
+                    NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                else {
                     PHY_NO = i;
                     do {
                         e_gan_no++;
@@ -4206,9 +4217,9 @@ void VLMCanvasView::createLian_Gan()
                     } while (sub_struct_name_to_index(E_GAN_name[PHY_NO]) != -1);
                     double l = sqrt(pow(s_obj[m_link[1]].d232 - s_obj[m_link[0]].d232, 2)
                                     + pow(s_obj[m_link[1]].d240 - s_obj[m_link[0]].d240, 2));
-                    E_GAN[PHY_NO][2] = l;
                     E_GAN[PHY_NO][0] = m_link[0];
                     E_GAN[PHY_NO][1] = m_link[1];
+                    E_GAN[PHY_NO][2] = l;
                     sub_struct[sub_struct_count] = new SUB_STRUCT;
                     sub_struct[sub_struct_count]->i0 = creat_key;
                     sub_struct[sub_struct_count]->i4 = 1;
@@ -4232,8 +4243,7 @@ void VLMCanvasView::createLian_Gan()
                     }
                     m_link[0] = 0;
                     m_link[1] = 0;
-                } else
-                    NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                }
                 return;
             }
         }
@@ -4266,47 +4276,48 @@ void VLMCanvasView::createXuan_Gan()
         m_step = 0;
         for (i = 0; i < 20 && GAN_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            PHY_NO = i;
-            do {
-                gan_no++;
-                GAN_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xb8\xd5\xb8\xcb") + QString::number(gan_no);   /* 悬挂刚杆 */
-            } while (sub_struct_name_to_index(GAN_name[PHY_NO]) != -1);
-            double x = (m_x - CENTRX) * ENLARGE;
-            double y = (CENTRY - m_y) * ENLARGE;
-            double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
-                            + pow(y - s_obj[m_link[0]].d240, 2));
-            GAN[PHY_NO][2] = l;
-            GAN[PHY_NO][0] = x;
-            GAN[PHY_NO][1] = y;
-            GAN[PHY_NO][5] = m_link[0];
-            sub_struct[sub_struct_count] = new SUB_STRUCT;
-            sub_struct[sub_struct_count]->i0 = creat_key;
-            sub_struct[sub_struct_count]->i4 = 1;
-            sub_struct[sub_struct_count]->i8 = 1;
-            sub_struct[sub_struct_count]->s124 = GAN_name[PHY_NO];
-            sub_struct[sub_struct_count]->i12 = 4;
-            sub_struct[sub_struct_count]->i16 = 2;
-            sub_struct[sub_struct_count]->i28 = qRgb(240, 240, 210);
-            sub_struct[sub_struct_count]->i32 = qRgb(240, 240, 210);
-            setSubStructFont(sub_struct_count);
-            sub_struct_count++;
-            creat_key = 0;
-            vlmSportObjectSet dlg(E_CREATE_XUAN_GAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-            if (dlg.exec() == 1) {
-                QStringList texts, names;
-                dlg.getValbList(texts, names);
-                addMyAllBl(E_CREATE_XUAN_GAN, GAN_name[PHY_NO], texts, names);
-                prepareObjects();
-            } else {
-                GAN_name[PHY_NO] = "";
-                delSubStructData();
-                deal_gan_data();
-            }
-            m_link[0] = 0;
-            m_link[1] = 0;
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        PHY_NO = i;
+        do {
+            gan_no++;
+            GAN_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xb8\xd5\xb8\xcb") + QString::number(gan_no);   /* 悬挂刚杆 */
+        } while (sub_struct_name_to_index(GAN_name[PHY_NO]) != -1);
+        double x = (m_x - CENTRX) * ENLARGE;
+        double y = (CENTRY - m_y) * ENLARGE;
+        double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
+                        + pow(y - s_obj[m_link[0]].d240, 2));
+        GAN[PHY_NO][0] = x;
+        GAN[PHY_NO][1] = y;
+        GAN[PHY_NO][5] = m_link[0];
+        GAN[PHY_NO][2] = l;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = GAN_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 4;
+        sub_struct[sub_struct_count]->i16 = 2;
+        sub_struct[sub_struct_count]->i28 = qRgb(240, 240, 210);
+        sub_struct[sub_struct_count]->i32 = qRgb(240, 240, 210);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        vlmSportObjectSet dlg(E_CREATE_XUAN_GAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_XUAN_GAN, GAN_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            GAN_name[PHY_NO] = "";
+            delSubStructData();
+            deal_gan_data();
+        }
+        m_link[0] = 0;
+        m_link[1] = 0;
     }
 }
 
@@ -4364,59 +4375,70 @@ void VLMCanvasView::createLian_Xing()
                 m_link[m_step] = i;
                 for (i = 0; i < 20 && E_SH_name[i] != ""; i++)
                     ;
-                if (i < 19) {
-                    PHY_NO = i;
-                    do {
-                        e_sh_no++;
-                        E_SH_name[PHY_NO] = tr("\xc1\xac\xbd\xd3\xcf\xb8\xc9\xfe") + QString::number(e_sh_no);   /* 连接细绳 */
-                    } while (sub_struct_name_to_index(E_SH_name[PHY_NO]) != -1);
-                    E_SH[PHY_NO][0] = m_link[0];
-                    E_SH[PHY_NO][1] = m_link[m_step];
-                    if (m_step >= 2) {
-                        for (i = 0; i < m_step - 1; i++)
-                            e_sh_hua_lun[PHY_NO].i0[i] = m_link[i + 1];
-                        e_sh_hua_lun[PHY_NO].i80 = m_step - 1;
-                    }
-                    double l = 0;
-                    if (e_sh_hua_lun[PHY_NO].i80 == 0)
-                        l = sqrt(pow(s_obj[(int)E_SH[PHY_NO][0]].d152 - s_obj[(int)E_SH[PHY_NO][1]].d152, 2)
-                             + pow(s_obj[(int)E_SH[PHY_NO][0]].d160 - s_obj[(int)E_SH[PHY_NO][1]].d160, 2));
-                    if (e_sh_hua_lun[PHY_NO].i80 > 0) {
-                        l += sqrt(pow(s_obj[(int)E_SH[PHY_NO][0]].d152 - hua_lun[e_sh_hua_lun[PHY_NO].i0[0]].d8, 2)
-                             + pow(s_obj[(int)E_SH[PHY_NO][0]].d160 - hua_lun[e_sh_hua_lun[PHY_NO].i0[0]].d16, 2));
-                        for (i = 0; i < e_sh_hua_lun[PHY_NO].i80 - 1; i++)
-                            l += sqrt(pow(hua_lun[e_sh_hua_lun[PHY_NO].i0[i]].d8 - hua_lun[e_sh_hua_lun[PHY_NO].i0[i + 1]].d8, 2)
-                                 + pow(hua_lun[e_sh_hua_lun[PHY_NO].i0[i]].d16 - hua_lun[e_sh_hua_lun[PHY_NO].i0[i + 1]].d16, 2));
-                        l += sqrt(pow(s_obj[(int)E_SH[PHY_NO][1]].d152 - hua_lun[e_sh_hua_lun[PHY_NO].i0[e_sh_hua_lun[PHY_NO].i80 - 1]].d8, 2)
-                             + pow(s_obj[(int)E_SH[PHY_NO][1]].d160 - hua_lun[e_sh_hua_lun[PHY_NO].i0[e_sh_hua_lun[PHY_NO].i80 - 1]].d16, 2));
-                    }
-                    E_SH[PHY_NO][2] = l;
-                    sub_struct[sub_struct_count] = new SUB_STRUCT;
-                    sub_struct[sub_struct_count]->i0 = creat_key;
-                    sub_struct[sub_struct_count]->i4 = 1;
-                    sub_struct[sub_struct_count]->i8 = 1;
-                    sub_struct[sub_struct_count]->s124 = E_SH_name[PHY_NO];
-                    sub_struct[sub_struct_count]->i16 = 1;
-                    sub_struct[sub_struct_count]->i32 = qRgb(210, 210, 210);
-                    setSubStructFont(sub_struct_count);
-                    sub_struct_count++;
-                    creat_key = 0;
-                    vlmSportObjectSet dlg(E_CREATE_LIAN_XING, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-                    if (dlg.exec() == 1) {
-                        QStringList texts, names;
-                        dlg.getValbList(texts, names);
-                        addMyAllBl(E_CREATE_LIAN_XING, E_SH_name[PHY_NO], texts, names);
-                        prepareObjects();
-                    } else {
-                        E_SH_name[PHY_NO] = "";
-                        delSubStructData();
-                        deal_e_sh_data();
-                    }
-                    m_step = 0;
-                    m_link[0] = 0;
-                    m_link[1] = 0;
-                } else
+                if (i >= 19) {
                     NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                    return;
+                }
+                PHY_NO = i;
+                do {
+                    e_sh_no++;
+                    E_SH_name[PHY_NO] = tr("\xc1\xac\xbd\xd3\xcf\xb8\xc9\xfe") + QString::number(e_sh_no);   /* 连接细绳 */
+                } while (sub_struct_name_to_index(E_SH_name[PHY_NO]) != -1);
+                E_SH[PHY_NO][0] = m_link[0];
+                E_SH[PHY_NO][1] = m_link[m_step];
+                if (m_step >= 2) {
+                    for (i = 0; i < m_step - 1; i++)
+                        e_sh_hua_lun[PHY_NO].i0[i] = m_link[i + 1];
+                    e_sh_hua_lun[PHY_NO].i80 = m_step - 1;
+                }
+                double l = 0;
+                if (e_sh_hua_lun[PHY_NO].i80 == 0) {
+                    double dx = s_obj[(int)E_SH[PHY_NO][0]].d152 - s_obj[(int)E_SH[PHY_NO][1]].d152;
+                    double dy = s_obj[(int)E_SH[PHY_NO][0]].d160 - s_obj[(int)E_SH[PHY_NO][1]].d160;
+                    l = sqrt(pow(dx, 2) + pow(dy, 2));
+                }
+                if (e_sh_hua_lun[PHY_NO].i80 > 0) {
+                    double dx = s_obj[(int)E_SH[PHY_NO][0]].d152 - hua_lun[e_sh_hua_lun[PHY_NO].i0[0]].d8;
+                    double dy = s_obj[(int)E_SH[PHY_NO][0]].d160 - hua_lun[e_sh_hua_lun[PHY_NO].i0[0]].d16;
+                    l += sqrt(pow(dx, 2) + pow(dy, 2));
+                    for (i = 0; i < e_sh_hua_lun[PHY_NO].i80 - 1; i++) {
+                        int p0 = e_sh_hua_lun[PHY_NO].i0[i];
+                        int p1 = e_sh_hua_lun[PHY_NO].i0[i + 1];
+                        double dx = hua_lun[p0].d8 - hua_lun[p1].d8;
+                        double dy = hua_lun[p0].d16 - hua_lun[p1].d16;
+                        l += sqrt(pow(dx, 2) + pow(dy, 2));
+                    }
+                    int q = (int)E_SH[PHY_NO][1];
+                    int e = e_sh_hua_lun[PHY_NO].i0[e_sh_hua_lun[PHY_NO].i80 - 1];
+                    double ex = s_obj[q].d152 - hua_lun[e].d8;
+                    double ey = s_obj[q].d160 - hua_lun[e].d16;
+                    l += sqrt(pow(ex, 2) + pow(ey, 2));
+                }
+                E_SH[PHY_NO][2] = l;
+                sub_struct[sub_struct_count] = new SUB_STRUCT;
+                sub_struct[sub_struct_count]->i0 = creat_key;
+                sub_struct[sub_struct_count]->i4 = 1;
+                sub_struct[sub_struct_count]->i8 = 1;
+                sub_struct[sub_struct_count]->s124 = E_SH_name[PHY_NO];
+                sub_struct[sub_struct_count]->i16 = 1;
+                sub_struct[sub_struct_count]->i32 = qRgb(210, 210, 210);
+                setSubStructFont(sub_struct_count);
+                sub_struct_count++;
+                creat_key = 0;
+                vlmSportObjectSet dlg(E_CREATE_LIAN_XING, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+                if (dlg.exec() == 1) {
+                    QStringList texts, names;
+                    dlg.getValbList(texts, names);
+                    addMyAllBl(E_CREATE_LIAN_XING, E_SH_name[PHY_NO], texts, names);
+                    prepareObjects();
+                } else {
+                    E_SH_name[PHY_NO] = "";
+                    delSubStructData();
+                    deal_e_sh_data();
+                }
+                m_step = 0;
+                m_link[0] = 0;
+                m_link[1] = 0;
                 return;
             }
         }
@@ -4448,50 +4470,51 @@ void VLMCanvasView::createXuan_Xing()
         m_step = 0;
         for (i = 0; i < 20 && SH_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            PHY_NO = i;
-            do {
-                sh_no++;
-                SH_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xcf\xb8\xc9\xfe") + QString::number(sh_no);   /* 悬挂细绳 */
-            } while (sub_struct_name_to_index(SH_name[PHY_NO]) != -1);
-            double x = (m_x - CENTRX) * ENLARGE;
-            double y = (CENTRY - m_y) * ENLARGE;
-            qDebug("ENLARGE: %f, xy(%f,%f), mouseXY(%d,%d), CXY(%d,%d)", ENLARGE, x, y, m_x, m_y, CENTRX, CENTRY);
-            double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
-                            + pow(y - s_obj[m_link[0]].d240, 2));
-            SH[PHY_NO][2] = l;
-            SH[PHY_NO][0] = x;
-            SH[PHY_NO][1] = y;
-            SH[PHY_NO][5] = m_link[0];
-            sub_struct[sub_struct_count] = new SUB_STRUCT;
-            sub_struct[sub_struct_count]->i0 = creat_key;
-            sub_struct[sub_struct_count]->i4 = 1;
-            sub_struct[sub_struct_count]->i8 = 1;
-            sub_struct[sub_struct_count]->s124 = SH_name[PHY_NO];
-            sub_struct[sub_struct_count]->i12 = 4;
-            sub_struct[sub_struct_count]->i16 = 1;
-            sub_struct[sub_struct_count]->i28 = qRgb(210, 210, 210);
-            sub_struct[sub_struct_count]->i32 = qRgb(210, 210, 210);
-            setSubStructFont(sub_struct_count);
-            sub_struct_count++;
-            creat_key = 0;
-            qDebug("1 s_obj0, x0y0:(%f,%f)", s_obj[0].d232, s_obj[0].d240);
-            vlmSportObjectSet dlg(E_CREATE_XUAN_XING, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-            if (dlg.exec() == 1) {
-                qDebug("2 s_obj0, x0y0:(%f,%f)", s_obj[0].d232, s_obj[0].d240);
-                QStringList texts, names;
-                dlg.getValbList(texts, names);
-                addMyAllBl(E_CREATE_XUAN_XING, SH_name[PHY_NO], texts, names);
-                prepareObjects();
-            } else {
-                SH_name[PHY_NO] = "";
-                delSubStructData();
-                deal_sh_data();
-            }
-            m_link[0] = 0;
-            m_link[1] = 0;
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        PHY_NO = i;
+        do {
+            sh_no++;
+            SH_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xcf\xb8\xc9\xfe") + QString::number(sh_no);   /* 悬挂细绳 */
+        } while (sub_struct_name_to_index(SH_name[PHY_NO]) != -1);
+        double x = (m_x - CENTRX) * ENLARGE;
+        double y = (CENTRY - m_y) * ENLARGE;
+        qDebug("ENLARGE: %f, xy(%f,%f), mouseXY(%d,%d), CXY(%d,%d)", ENLARGE, x, y, m_x, m_y, CENTRX, CENTRY);
+        double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
+                        + pow(y - s_obj[m_link[0]].d240, 2));
+        SH[PHY_NO][0] = x;
+        SH[PHY_NO][1] = y;
+        SH[PHY_NO][5] = m_link[0];
+        SH[PHY_NO][2] = l;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = SH_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 4;
+        sub_struct[sub_struct_count]->i16 = 1;
+        sub_struct[sub_struct_count]->i28 = qRgb(210, 210, 210);
+        sub_struct[sub_struct_count]->i32 = qRgb(210, 210, 210);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        qDebug("1 s_obj0, x0y0:(%f,%f)", s_obj[0].d232, s_obj[0].d240);
+        vlmSportObjectSet dlg(E_CREATE_XUAN_XING, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            qDebug("2 s_obj0, x0y0:(%f,%f)", s_obj[0].d232, s_obj[0].d240);
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_XUAN_XING, SH_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            SH_name[PHY_NO] = "";
+            delSubStructData();
+            deal_sh_data();
+        }
+        m_link[0] = 0;
+        m_link[1] = 0;
     }
 }
 
@@ -4530,46 +4553,47 @@ void VLMCanvasView::createLian_Tan()
                 m_step = 0;
                 for (i = 0; i < 20 && E_TH_name[i] != ""; i++)
                     ;
-                if (i < 19) {
-                    PHY_NO = i;
-                    do {
-                        e_th_no++;
-                        E_TH_name[PHY_NO] = tr("\xc1\xac\xbd\xd3\xb5\xaf\xbb\xc9") + QString::number(e_th_no);   /* 连接弹簧 */
-                    } while (sub_struct_name_to_index(E_TH_name[PHY_NO]) != -1);
-                    double l = sqrt(pow(s_obj[m_link[1]].d232 - s_obj[m_link[0]].d232, 2)
-                                    + pow(s_obj[m_link[1]].d240 - s_obj[m_link[0]].d240, 2));
-                    E_TH[PHY_NO][2] = l;
-                    E_TH[PHY_NO][0] = m_link[0];
-                    E_TH[PHY_NO][1] = m_link[1];
-                    sub_struct[sub_struct_count] = new SUB_STRUCT;
-                    sub_struct[sub_struct_count]->i0 = creat_key;
-                    sub_struct[sub_struct_count]->i4 = 1;
-                    sub_struct[sub_struct_count]->i8 = 1;
-                    sub_struct[sub_struct_count]->s124 = E_TH_name[PHY_NO];
-                    sub_struct[sub_struct_count]->i12 = 0;
-                    sub_struct[sub_struct_count]->i16 = 1;
-                    sub_struct[sub_struct_count]->i20 = 10;
-                    sub_struct[sub_struct_count]->i24 = 5;
-                    sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 0);
-                    sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
-                    setSubStructFont(sub_struct_count);
-                    sub_struct_count++;
-                    creat_key = 0;
-                    vlmSportObjectSet dlg(E_CREATE_LIAN_TAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-                    if (dlg.exec() == 1) {
-                        QStringList texts, names;
-                        dlg.getValbList(texts, names);
-                        addMyAllBl(E_CREATE_LIAN_TAN, E_TH_name[PHY_NO], texts, names);
-                        prepareObjects();
-                    } else {
-                        E_TH_name[PHY_NO] = "";
-                        delSubStructData();
-                        deal_e_th_data();
-                    }
-                    m_link[0] = 0;
-                    m_link[1] = 0;
-                } else
+                if (i >= 19) {
                     NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+                    return;
+                }
+                PHY_NO = i;
+                do {
+                    e_th_no++;
+                    E_TH_name[PHY_NO] = tr("\xc1\xac\xbd\xd3\xb5\xaf\xbb\xc9") + QString::number(e_th_no);   /* 连接弹簧 */
+                } while (sub_struct_name_to_index(E_TH_name[PHY_NO]) != -1);
+                double l = sqrt(pow(s_obj[m_link[1]].d232 - s_obj[m_link[0]].d232, 2)
+                                + pow(s_obj[m_link[1]].d240 - s_obj[m_link[0]].d240, 2));
+                E_TH[PHY_NO][0] = m_link[0];
+                E_TH[PHY_NO][1] = m_link[1];
+                E_TH[PHY_NO][2] = l;
+                sub_struct[sub_struct_count] = new SUB_STRUCT;
+                sub_struct[sub_struct_count]->i0 = creat_key;
+                sub_struct[sub_struct_count]->i4 = 1;
+                sub_struct[sub_struct_count]->i8 = 1;
+                sub_struct[sub_struct_count]->s124 = E_TH_name[PHY_NO];
+                sub_struct[sub_struct_count]->i12 = 0;
+                sub_struct[sub_struct_count]->i16 = 1;
+                sub_struct[sub_struct_count]->i20 = 10;
+                sub_struct[sub_struct_count]->i24 = 5;
+                sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 0);
+                sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
+                setSubStructFont(sub_struct_count);
+                sub_struct_count++;
+                creat_key = 0;
+                vlmSportObjectSet dlg(E_CREATE_LIAN_TAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+                if (dlg.exec() == 1) {
+                    QStringList texts, names;
+                    dlg.getValbList(texts, names);
+                    addMyAllBl(E_CREATE_LIAN_TAN, E_TH_name[PHY_NO], texts, names);
+                    prepareObjects();
+                } else {
+                    E_TH_name[PHY_NO] = "";
+                    delSubStructData();
+                    deal_e_th_data();
+                }
+                m_link[0] = 0;
+                m_link[1] = 0;
                 return;
             }
         }
@@ -4581,16 +4605,14 @@ void VLMCanvasView::createXuan_Tan()
 {
     qDebug("createXuan_Tan() order:%d", m_step);
     int i;
-    int mx = m_x;
-    int my = m_y;
     if (m_step == 0) {
         for (i = 0; i < 50; i++) {
             if (s_obj[i].i0 == 0)
                 break;
             if (s_obj[i].i0 == 3 || s_obj[i].i0 == 4)
                 continue;
-            if (s_obj[i].i348 + s_obj[i].i388 < mx && mx < s_obj[i].i348 + s_obj[i].i396
-                && s_obj[i].i352 + s_obj[i].i392 < my && my < s_obj[i].i352 + s_obj[i].i400) {
+            if (s_obj[i].i348 + s_obj[i].i388 < m_x && m_x < s_obj[i].i348 + s_obj[i].i396
+                && s_obj[i].i352 + s_obj[i].i392 < m_y && m_y < s_obj[i].i352 + s_obj[i].i400) {
                 m_link[0] = i;
                 m_step = 1;
                 m_pressX = m_x;
@@ -4602,49 +4624,50 @@ void VLMCanvasView::createXuan_Tan()
         m_step = 0;
         for (i = 0; i < 20 && TH_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            PHY_NO = i;
-            do {
-                th_no++;
-                TH_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xb5\xaf\xbb\xc9") + QString::number(th_no);   /* 悬挂弹簧 */
-            } while (sub_struct_name_to_index(TH_name[PHY_NO]) != -1);
-            double x = (m_x - CENTRX) * ENLARGE;
-            double y = (CENTRY - m_y) * ENLARGE;
-            double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
-                            + pow(y - s_obj[m_link[0]].d240, 2));
-            TH[PHY_NO][2] = l;
-            TH[PHY_NO][0] = x;
-            TH[PHY_NO][1] = y;
-            TH[PHY_NO][5] = m_link[0];
-            sub_struct[sub_struct_count] = new SUB_STRUCT;
-            sub_struct[sub_struct_count]->i0 = creat_key;
-            sub_struct[sub_struct_count]->i4 = 1;
-            sub_struct[sub_struct_count]->i8 = 1;
-            sub_struct[sub_struct_count]->s124 = TH_name[PHY_NO];
-            sub_struct[sub_struct_count]->i12 = 4;
-            sub_struct[sub_struct_count]->i16 = 1;
-            sub_struct[sub_struct_count]->i20 = 10;
-            sub_struct[sub_struct_count]->i24 = 5;
-            sub_struct[sub_struct_count]->i28 = qRgb(160, 160, 250);
-            sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
-            setSubStructFont(sub_struct_count);
-            sub_struct_count++;
-            creat_key = 0;
-            vlmSportObjectSet dlg(E_CREATE_XUAN_TAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-            if (dlg.exec() == 1) {
-                QStringList texts, names;
-                dlg.getValbList(texts, names);
-                addMyAllBl(E_CREATE_XUAN_TAN, TH_name[PHY_NO], texts, names);
-                prepareObjects();
-            } else {
-                TH_name[PHY_NO] = "";
-                delSubStructData();
-                deal_th_data();
-            }
-            m_link[0] = 0;
-            m_link[1] = 0;
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        PHY_NO = i;
+        do {
+            th_no++;
+            TH_name[PHY_NO] = tr("\xd0\xfc\xb9\xd2\xb5\xaf\xbb\xc9") + QString::number(th_no);   /* 悬挂弹簧 */
+        } while (sub_struct_name_to_index(TH_name[PHY_NO]) != -1);
+        double x = (m_x - CENTRX) * ENLARGE;
+        double y = (CENTRY - m_y) * ENLARGE;
+        double l = sqrt(pow(x - s_obj[m_link[0]].d232, 2)
+                        + pow(y - s_obj[m_link[0]].d240, 2));
+        TH[PHY_NO][0] = x;
+        TH[PHY_NO][1] = y;
+        TH[PHY_NO][5] = m_link[0];
+        TH[PHY_NO][2] = l;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = TH_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 4;
+        sub_struct[sub_struct_count]->i16 = 1;
+        sub_struct[sub_struct_count]->i20 = 10;
+        sub_struct[sub_struct_count]->i24 = 5;
+        sub_struct[sub_struct_count]->i28 = qRgb(160, 160, 250);
+        sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        vlmSportObjectSet dlg(E_CREATE_XUAN_TAN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_XUAN_TAN, TH_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            TH_name[PHY_NO] = "";
+            delSubStructData();
+            deal_th_data();
+        }
+        m_link[0] = 0;
+        m_link[1] = 0;
     }
 }
 
@@ -4654,41 +4677,40 @@ void VLMCanvasView::createHuaLun()
     int i;
     for (i = 0; i < 20 && hua_lun[i].i0 != 0; i++)
         ;
-    if (i < 19) {
-        PHY_NO = i;
-        do {
-            hua_lun_no++;
-            hua_lun[PHY_NO].s28 = tr("\xbb\xac\xc2\xd6") + QString::number(hua_lun_no);   /* 滑轮 */
-        } while (sub_struct_name_to_index(hua_lun[PHY_NO].s28) != -1);
-        hua_lun[PHY_NO].s28 = tr("\xbb\xac\xc2\xd6") + QString::number(hua_lun_no);   /* 滑轮 */
-        double x = (m_x - CENTRX) * ENLARGE;
-        double y = (CENTRY - m_y) * ENLARGE;
-        hua_lun[PHY_NO].d8 = x;
-        hua_lun[PHY_NO].d16 = y;
-        sub_struct[sub_struct_count] = new SUB_STRUCT;
-        sub_struct[sub_struct_count]->i0 = creat_key;
-        sub_struct[sub_struct_count]->i4 = 1;
-        sub_struct[sub_struct_count]->i8 = 1;
-        sub_struct[sub_struct_count]->s124 = hua_lun[PHY_NO].s28;
-        sub_struct[sub_struct_count]->i12 = 1;
-        sub_struct[sub_struct_count]->i16 = 1;
-        sub_struct[sub_struct_count]->i24 = 6;
-        sub_struct[sub_struct_count]->i28 = qRgb(245, 242, 180);
-        sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
-        setSubStructFont(sub_struct_count);
-        sub_struct_count++;
-        creat_key = 0;
-        vlmSportObjectSet dlg(E_CREATE_HUALUN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            QStringList texts, names;
-            dlg.getValbList(texts, names);
-            addMyAllBl(E_CREATE_HUALUN, hua_lun[PHY_NO].s28, texts, names);
-            prepareObjects();
-        } else {
-            hua_lun[PHY_NO].i0 = 0;
-        }
-    } else
+    if (i >= 19) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    PHY_NO = i;
+    do {
+        hua_lun_no++;
+        hua_lun[PHY_NO].s28 = tr("\xbb\xac\xc2\xd6") + QString::number(hua_lun_no);   /* 滑轮 */
+    } while (sub_struct_name_to_index(hua_lun[PHY_NO].s28) != -1);
+    hua_lun[PHY_NO].s28 = tr("\xbb\xac\xc2\xd6") + QString::number(hua_lun_no);   /* 滑轮 */
+    hua_lun[PHY_NO].d8 = (m_x - CENTRX) * ENLARGE;
+    hua_lun[PHY_NO].d16 = (CENTRY - m_y) * ENLARGE;
+    sub_struct[sub_struct_count] = new SUB_STRUCT;
+    sub_struct[sub_struct_count]->i0 = creat_key;
+    sub_struct[sub_struct_count]->i4 = 1;
+    sub_struct[sub_struct_count]->i8 = 1;
+    sub_struct[sub_struct_count]->s124 = hua_lun[PHY_NO].s28;
+    sub_struct[sub_struct_count]->i12 = 1;
+    sub_struct[sub_struct_count]->i16 = 1;
+    sub_struct[sub_struct_count]->i24 = 6;
+    sub_struct[sub_struct_count]->i28 = qRgb(245, 242, 180);
+    sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
+    setSubStructFont(sub_struct_count);
+    sub_struct_count++;
+    creat_key = 0;
+    vlmSportObjectSet dlg(E_CREATE_HUALUN, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        QStringList texts, names;
+        dlg.getValbList(texts, names);
+        addMyAllBl(E_CREATE_HUALUN, hua_lun[PHY_NO].s28, texts, names);
+        prepareObjects();
+    } else {
+        hua_lun[PHY_NO].i0 = 0;
+    }
 }
 
 /* 钉子: a nail at the press position. */
@@ -4697,43 +4719,42 @@ void VLMCanvasView::createDingZhi()
     int i;
     for (i = 0; i < 20 && ding_zi[i].i0 != 0; i++)
         ;
-    if (i < 19) {
-        PHY_NO = i;
-        do {
-            ding_zi_no++;
-            ding_zi[PHY_NO].s24 = tr("\xb6\xa4\xd7\xd3") + QString::number(ding_zi_no);   /* 钉子 */
-        } while (sub_struct_name_to_index(ding_zi[PHY_NO].s24) != -1);
-        ding_zi[PHY_NO].s24 = tr("\xb6\xa4\xd7\xd3") + QString::number(ding_zi_no);   /* 钉子 */
-        double x = (m_x - CENTRX) * ENLARGE;
-        double y = (CENTRY - m_y) * ENLARGE;
-        ding_zi[PHY_NO].d8 = x;
-        ding_zi[PHY_NO].d16 = y;
-        sub_struct[sub_struct_count] = new SUB_STRUCT;
-        sub_struct[sub_struct_count]->i0 = creat_key;
-        sub_struct[sub_struct_count]->i4 = 1;
-        sub_struct[sub_struct_count]->i8 = 1;
-        sub_struct[sub_struct_count]->s124 = ding_zi[PHY_NO].s24;
-        sub_struct[sub_struct_count]->i12 = 1;
-        sub_struct[sub_struct_count]->i16 = 1;
-        sub_struct[sub_struct_count]->i20 = 1;
-        sub_struct[sub_struct_count]->i24 = 10;
-        sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 160);
-        sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
-        sub_struct[sub_struct_count]->i36 = qRgb(0, 64, 128);
-        setSubStructFont(sub_struct_count);
-        sub_struct_count++;
-        creat_key = 0;
-        vlmSportObjectSet dlg(E_CREATE_DINGZHI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-        if (dlg.exec() == 1) {
-            QStringList texts, names;
-            dlg.getValbList(texts, names);
-            addMyAllBl(E_CREATE_DINGZHI, ding_zi[PHY_NO].s24, texts, names);
-            prepareObjects();
-        } else {
-            ding_zi[PHY_NO].i0 = 0;
-        }
-    } else
+    if (i >= 19) {
         NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+        return;
+    }
+    PHY_NO = i;
+    do {
+        ding_zi_no++;
+        ding_zi[PHY_NO].s24 = tr("\xb6\xa4\xd7\xd3") + QString::number(ding_zi_no);   /* 钉子 */
+    } while (sub_struct_name_to_index(ding_zi[PHY_NO].s24) != -1);
+    ding_zi[PHY_NO].s24 = tr("\xb6\xa4\xd7\xd3") + QString::number(ding_zi_no);   /* 钉子 */
+    ding_zi[PHY_NO].d8 = (m_x - CENTRX) * ENLARGE;
+    ding_zi[PHY_NO].d16 = (CENTRY - m_y) * ENLARGE;
+    sub_struct[sub_struct_count] = new SUB_STRUCT;
+    sub_struct[sub_struct_count]->i0 = creat_key;
+    sub_struct[sub_struct_count]->i4 = 1;
+    sub_struct[sub_struct_count]->i8 = 1;
+    sub_struct[sub_struct_count]->s124 = ding_zi[PHY_NO].s24;
+    sub_struct[sub_struct_count]->i12 = 1;
+    sub_struct[sub_struct_count]->i16 = 1;
+    sub_struct[sub_struct_count]->i20 = 1;
+    sub_struct[sub_struct_count]->i24 = 10;
+    sub_struct[sub_struct_count]->i28 = qRgb(0, 0, 160);
+    sub_struct[sub_struct_count]->i32 = qRgb(216, 237, 239);
+    sub_struct[sub_struct_count]->i36 = qRgb(0, 64, 128);
+    setSubStructFont(sub_struct_count);
+    sub_struct_count++;
+    creat_key = 0;
+    vlmSportObjectSet dlg(E_CREATE_DINGZHI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+    if (dlg.exec() == 1) {
+        QStringList texts, names;
+        dlg.getValbList(texts, names);
+        addMyAllBl(E_CREATE_DINGZHI, ding_zi[PHY_NO].s24, texts, names);
+        prepareObjects();
+    } else {
+        ding_zi[PHY_NO].i0 = 0;
+    }
 }
 
 /* 阻尼介质: a damping medium, given by two corners. */
@@ -4756,7 +4777,7 @@ void VLMCanvasView::createJieZhi()
             m_startX = m_endX;
             m_endX = t;
         }
-        if (m_endY < m_startY) {
+        if (m_startY > m_endY) {
             double t = m_startY;
             m_startY = m_endY;
             m_endY = t;
@@ -4764,49 +4785,50 @@ void VLMCanvasView::createJieZhi()
         int i;
         for (i = 0; i < 20 && ZZ_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            PHY_NO = i;
-            do {
-                zz_no++;
-                ZZ_name[PHY_NO] = tr("\xd7\xe8\xc4\xe1\xbd\xe9\xd6\xca") + QString::number(zz_no);   /* 阻尼介质 */
-            } while (sub_struct_name_to_index(ZZ_name[PHY_NO]) != -1);
-            ZZ[PHY_NO][0] = m_startX;
-            ZZ[PHY_NO][1] = m_startY;
-            ZZ[PHY_NO][2] = m_endX;
-            ZZ[PHY_NO][3] = m_endY;
-            ZZ[PHY_NO][6] = 0;
-            sub_struct[sub_struct_count] = new SUB_STRUCT;
-            sub_struct[sub_struct_count]->i0 = creat_key;
-            sub_struct[sub_struct_count]->i4 = 1;
-            sub_struct[sub_struct_count]->i8 = 1;
-            sub_struct[sub_struct_count]->s124 = ZZ_name[PHY_NO];
-            sub_struct[sub_struct_count]->i12 = 1;
-            sub_struct[sub_struct_count]->i16 = 0;
-            sub_struct[sub_struct_count]->i20 = 1;
-            sub_struct[sub_struct_count]->i24 = 10;
-            sub_struct[sub_struct_count]->i28 = qRgb(225, 208, 0);
-            sub_struct[sub_struct_count]->i32 = qRgb(128, 128, 128);
-            sub_struct[sub_struct_count]->i36 = qRgb(192, 192, 192);
-            setSubStructFont(sub_struct_count);
-            sub_struct_count++;
-            creat_key = 0;
-            m_startX = 0;
-            m_endX = 0;
-            m_startY = 0;
-            m_endY = 0;
-            vlmSportObjectSet dlg(E_CREATE_JIEZHI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-            if (dlg.exec() == 1) {
-                QStringList texts, names;
-                dlg.getValbList(texts, names);
-                addMyAllBl(E_CREATE_JIEZHI, ZZ_name[PHY_NO], texts, names);
-                prepareObjects();
-            } else {
-                ZZ_name[PHY_NO] = "";
-                delSubStructData();
-                deal_zz_data();
-            }
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        PHY_NO = i;
+        do {
+            zz_no++;
+            ZZ_name[PHY_NO] = tr("\xd7\xe8\xc4\xe1\xbd\xe9\xd6\xca") + QString::number(zz_no);   /* 阻尼介质 */
+        } while (sub_struct_name_to_index(ZZ_name[PHY_NO]) != -1);
+        ZZ[PHY_NO][0] = m_startX;
+        ZZ[PHY_NO][1] = m_startY;
+        ZZ[PHY_NO][2] = m_endX;
+        ZZ[PHY_NO][3] = m_endY;
+        ZZ[PHY_NO][6] = 0;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = ZZ_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 1;
+        sub_struct[sub_struct_count]->i16 = 0;
+        sub_struct[sub_struct_count]->i20 = 1;
+        sub_struct[sub_struct_count]->i24 = 10;
+        sub_struct[sub_struct_count]->i28 = qRgb(225, 208, 0);
+        sub_struct[sub_struct_count]->i32 = qRgb(128, 128, 128);
+        sub_struct[sub_struct_count]->i36 = qRgb(192, 192, 192);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        m_startX = 0;
+        m_endX = 0;
+        m_startY = 0;
+        m_endY = 0;
+        vlmSportObjectSet dlg(E_CREATE_JIEZHI, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_JIEZHI, ZZ_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            ZZ_name[PHY_NO] = "";
+            delSubStructData();
+            deal_zz_data();
+        }
     }
 }
 
@@ -4830,7 +4852,7 @@ void VLMCanvasView::createChiChang()
             m_startX = m_endX;
             m_endX = t;
         }
-        if (m_endY < m_startY) {
+        if (m_startY > m_endY) {
             double t = m_startY;
             m_startY = m_endY;
             m_endY = t;
@@ -4838,48 +4860,49 @@ void VLMCanvasView::createChiChang()
         int i;
         for (i = 0; i < 20 && BA_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            PHY_NO = i;
-            do {
-                ba_no++;
-                BA_name[PHY_NO] = tr("\xb4\xc5\xb3\xa1") + QString::number(ba_no);   /* 磁场 */
-            } while (sub_struct_name_to_index(BA_name[PHY_NO]) != -1);
-            BA[PHY_NO][0] = m_startX;
-            BA[PHY_NO][1] = m_startY;
-            BA[PHY_NO][2] = m_endX;
-            BA[PHY_NO][3] = m_endY;
-            sub_struct[sub_struct_count] = new SUB_STRUCT;
-            sub_struct[sub_struct_count]->i0 = creat_key;
-            sub_struct[sub_struct_count]->i4 = 1;
-            sub_struct[sub_struct_count]->i8 = 1;
-            sub_struct[sub_struct_count]->s124 = BA_name[PHY_NO];
-            sub_struct[sub_struct_count]->i12 = 1;
-            sub_struct[sub_struct_count]->i16 = 1;
-            sub_struct[sub_struct_count]->i20 = 1;
-            sub_struct[sub_struct_count]->i24 = 10;
-            sub_struct[sub_struct_count]->i28 = qRgb(160, 250, 160);
-            sub_struct[sub_struct_count]->i32 = qRgb(200, 200, 200);
-            sub_struct[sub_struct_count]->i36 = qRgb(0, 0, 0);
-            setSubStructFont(sub_struct_count);
-            sub_struct_count++;
-            creat_key = 0;
-            m_startX = 0;
-            m_endX = 0;
-            m_startY = 0;
-            m_endY = 0;
-            vlmSportObjectSet dlg(E_CREATE_CHICHANG, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-            if (dlg.exec() == 1) {
-                QStringList texts, names;
-                dlg.getValbList(texts, names);
-                addMyAllBl(E_CREATE_CHICHANG, BA_name[PHY_NO], texts, names);
-                prepareObjects();
-            } else {
-                BA_name[PHY_NO] = "";
-                delSubStructData();
-                deal_ba_data();
-            }
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        PHY_NO = i;
+        do {
+            ba_no++;
+            BA_name[PHY_NO] = tr("\xb4\xc5\xb3\xa1") + QString::number(ba_no);   /* 磁场 */
+        } while (sub_struct_name_to_index(BA_name[PHY_NO]) != -1);
+        BA[PHY_NO][0] = m_startX;
+        BA[PHY_NO][1] = m_startY;
+        BA[PHY_NO][2] = m_endX;
+        BA[PHY_NO][3] = m_endY;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = BA_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 1;
+        sub_struct[sub_struct_count]->i16 = 1;
+        sub_struct[sub_struct_count]->i20 = 1;
+        sub_struct[sub_struct_count]->i24 = 10;
+        sub_struct[sub_struct_count]->i28 = qRgb(160, 250, 160);
+        sub_struct[sub_struct_count]->i32 = qRgb(200, 200, 200);
+        sub_struct[sub_struct_count]->i36 = qRgb(0, 0, 0);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        m_startX = 0;
+        m_endX = 0;
+        m_startY = 0;
+        m_endY = 0;
+        vlmSportObjectSet dlg(E_CREATE_CHICHANG, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_CHICHANG, BA_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            BA_name[PHY_NO] = "";
+            delSubStructData();
+            deal_ba_data();
+        }
     }
 }
 
@@ -4904,7 +4927,7 @@ void VLMCanvasView::createDianChang()
             m_startX = m_endX;
             m_endX = t;
         }
-        if (m_endY < m_startY) {
+        if (m_startY > m_endY) {
             double t = m_startY;
             m_startY = m_endY;
             m_endY = t;
@@ -4912,51 +4935,53 @@ void VLMCanvasView::createDianChang()
         int i;
         for (i = 0; i < 20 && EA_name[i] != ""; i++)
             ;
-        if (i < 19) {
-            if (sub_struct_count < 999) {
-                PHY_NO = i;
-                do {
-                    ea_no++;
-                    EA_name[PHY_NO] = tr("\xb5\xe7\xb3\xa1") + QString::number(ea_no);   /* 电场 */
-                } while (sub_struct_name_to_index(EA_name[PHY_NO]) != -1);
-                EA[PHY_NO][0] = m_startX;
-                EA[PHY_NO][1] = m_startY;
-                EA[PHY_NO][2] = m_endX;
-                EA[PHY_NO][3] = m_endY;
-                sub_struct[sub_struct_count] = new SUB_STRUCT;
-                sub_struct[sub_struct_count]->i0 = creat_key;
-                sub_struct[sub_struct_count]->i4 = 1;
-                sub_struct[sub_struct_count]->i8 = 1;
-                sub_struct[sub_struct_count]->s124 = EA_name[PHY_NO];
-                sub_struct[sub_struct_count]->i12 = 1;
-                sub_struct[sub_struct_count]->i16 = 1;
-                sub_struct[sub_struct_count]->i20 = 1;
-                sub_struct[sub_struct_count]->i24 = 10;
-                sub_struct[sub_struct_count]->i28 = qRgb(160, 160, 250);
-                sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
-                sub_struct[sub_struct_count]->i36 = qRgb(120, 250, 120);
-                setSubStructFont(sub_struct_count);
-                sub_struct_count++;
-                creat_key = 0;
-                m_startX = 0;
-                m_endX = 0;
-                m_startY = 0;
-                m_endY = 0;
-                vlmSportObjectSet dlg(E_CREATE_DIANCHANG, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
-                if (dlg.exec() == 1) {
-                    QStringList texts, names;
-                    dlg.getValbList(texts, names);
-                    addMyAllBl(E_CREATE_DIANCHANG, EA_name[PHY_NO], texts, names);
-                    prepareObjects();
-                } else {
-                    EA_name[PHY_NO] = "";
-                    delSubStructData();
-                    deal_ea_data();
-                }
-            } else
-                NK2MessageBox::warning(this, "", tr("\xc4\xfa\xd2\xd1\xbe\xad\xb4\xb4\xbd\xa8\xc1\xcb\xcc\xab\xb6\xe0\xb5\xc4\xb6\xd4\xcf\xf3\xa1\xa3"));   /* 您已经创建了太多的对象。 */
-        } else
+        if (i >= 19) {
             NK2MessageBox::warning(this, "", tr(s_msgNoMoreObjects));
+            return;
+        }
+        if (sub_struct_count >= 999) {
+            NK2MessageBox::warning(this, "", tr("\xc4\xfa\xd2\xd1\xbe\xad\xb4\xb4\xbd\xa8\xc1\xcb\xcc\xab\xb6\xe0\xb5\xc4\xb6\xd4\xcf\xf3\xa1\xa3"));   /* 您已经创建了太多的对象。 */
+            return;
+        }
+        PHY_NO = i;
+        do {
+            ea_no++;
+            EA_name[PHY_NO] = tr("\xb5\xe7\xb3\xa1") + QString::number(ea_no);   /* 电场 */
+        } while (sub_struct_name_to_index(EA_name[PHY_NO]) != -1);
+        EA[PHY_NO][0] = m_startX;
+        EA[PHY_NO][1] = m_startY;
+        EA[PHY_NO][2] = m_endX;
+        EA[PHY_NO][3] = m_endY;
+        sub_struct[sub_struct_count] = new SUB_STRUCT;
+        sub_struct[sub_struct_count]->i0 = creat_key;
+        sub_struct[sub_struct_count]->i4 = 1;
+        sub_struct[sub_struct_count]->i8 = 1;
+        sub_struct[sub_struct_count]->s124 = EA_name[PHY_NO];
+        sub_struct[sub_struct_count]->i12 = 1;
+        sub_struct[sub_struct_count]->i16 = 1;
+        sub_struct[sub_struct_count]->i20 = 1;
+        sub_struct[sub_struct_count]->i24 = 10;
+        sub_struct[sub_struct_count]->i28 = qRgb(160, 160, 250);
+        sub_struct[sub_struct_count]->i32 = qRgb(180, 180, 250);
+        sub_struct[sub_struct_count]->i36 = qRgb(120, 250, 120);
+        setSubStructFont(sub_struct_count);
+        sub_struct_count++;
+        creat_key = 0;
+        m_startX = 0;
+        m_endX = 0;
+        m_startY = 0;
+        m_endY = 0;
+        vlmSportObjectSet dlg(E_CREATE_DIANCHANG, (THINGTYPE)0, parentWidget(), "vlmSportObjectSetMainWin");
+        if (dlg.exec() == 1) {
+            QStringList texts, names;
+            dlg.getValbList(texts, names);
+            addMyAllBl(E_CREATE_DIANCHANG, EA_name[PHY_NO], texts, names);
+            prepareObjects();
+        } else {
+            EA_name[PHY_NO] = "";
+            delSubStructData();
+            deal_ea_data();
+        }
     }
 }
 

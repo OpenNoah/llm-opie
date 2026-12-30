@@ -2280,8 +2280,7 @@ void MainWindow::actDocument()
         m_532.clear();
         QListBox *listBox = dialog->m_216;
         for (uint i = 0; i < listBox->count(); i++) {
-            QString str = listBox->text(i);
-            m_532.push_back(str);
+            m_532.push_back(listBox->text(i));
         }
         loadDoc();
     }

@@ -2229,9 +2229,11 @@ int vlmSetItemPhysic::saveData_zhixianguidao()
         double dy = sin(a / 180 * M_PI);
         double dx = cos(a / 180 * M_PI);
         char buf[50];
-        gcvt(x1 + l * dx, 5, buf);
+        x2 = x1 + l * dx;
+        y2 = y1 + l * dy;
+        gcvt(x2, 5, buf);
         m_edit2220->setText(QString(buf));
-        gcvt(y1 + l * dy, 5, buf);
+        gcvt(y2, 5, buf);
         m_edit2228->setText(QString(buf));
         m_group1972.setButton(0);
         ZhiXianGuiDaoZuoBiaoFangShi(0);

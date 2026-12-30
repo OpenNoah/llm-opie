@@ -167,11 +167,8 @@ int VLEToolBox::procPopButtonClicked(long i)
                 m_menu[i]->insertItem(QIconSet(pix), tr(POP_MENU_TEXTS[i][j]), j);
             }
         }
-        /* (s_btnRect + 1)[i] is button i+1; this form gives the vendor's
-         * address arithmetic (i*16 + 16). The strcmp loop test gives its
-         * unsigned byte test. */
-        QPoint pt((s_btnRect + 1)[i].right() + 2 + x(),
-                  (s_btnRect + 1)[i].bottom() + y());
+        const QRect& rc = s_btnRect[i + 1];
+        QPoint pt(rc.right() + 2 + x(), rc.bottom() + y());
         int w = m_menu[i]->width();
         int r;
         if ((unsigned)(pt.x() + w) > 320)

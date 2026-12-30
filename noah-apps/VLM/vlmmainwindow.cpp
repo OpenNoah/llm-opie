@@ -2097,11 +2097,7 @@ void VLMMainWindow::load(const char* path)
         if (s_obj[n].i0 == 0)
             break;
         if (s_obj[n].i0 == 1) {
-            if (s_obj[n].i384 != 1) {
-                bitmap[n] = DrawBall(s_obj[n].i356, s_obj[n].i364[0], s_obj[n].i364[1], s_obj[n].i364[2]);
-                bitmap_flash[n] = DrawBall(s_obj[n].i356, s_obj[n].i364[0], s_obj[n].i364[1],
-                                           s_obj[n].i364[2]);
-            } else {
+            if (s_obj[n].i384 == 1) {
                 /* a picture object: its PNG is stored in the resources */
                 FILE* out = fopen(img, "wb");
                 fread(&size, 4, 1, res);
@@ -2121,6 +2117,10 @@ void VLMMainWindow::load(const char* path)
                 fclose(out);
                 bitmap[n].load(QString(img), 0);
                 bitmap_flash[n].load(QString(img), 0);
+            } else {
+                bitmap[n] = DrawBall(s_obj[n].i356, s_obj[n].i364[0], s_obj[n].i364[1], s_obj[n].i364[2]);
+                bitmap_flash[n] = DrawBall(s_obj[n].i356, s_obj[n].i364[0], s_obj[n].i364[1],
+                                           s_obj[n].i364[2]);
             }
         } else if (s_obj[n].i0 == 2) {
             double a;
@@ -2145,9 +2145,7 @@ void VLMMainWindow::load(const char* path)
         makeTransparentImg(&bitmap_flash[n], 0.55);
     }
     fread(&bmp_have, 1, 1, res);
-    if (!bmp_have)
-        m_bgPixmap = QPixmap();
-    else {
+    if (bmp_have) {
         FILE* out = fopen(img, "wb");
         fread(&size, 4, 1, res);
         void* buf = malloc(size);
@@ -2165,7 +2163,8 @@ void VLMMainWindow::load(const char* path)
         free(buf);
         fclose(out);
         m_bgPixmap = QPixmap(QString(img));
-    }
+    } else
+        m_bgPixmap = QPixmap();
     fclose(res);
     creat_key = 0;
 }

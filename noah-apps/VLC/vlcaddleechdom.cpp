@@ -80,7 +80,7 @@ vlcAddLeechdom::vlcAddLeechdom(bool more, QWidget* parent, const char* name)
     QLabel* l = new QLabel(tr("\xc8\xdd\xc6\xf7\xc8\xdd\xbb\xfd"), this);   /* 容器容积 */
     l->setGeometry(10, m_tab->y() + m_tab->height(), 60, 20);
     QLabel* l2 = new QLabel(tr(QString::number(myrq[adjust_no]->d40) + "\xba\xc1\xc9\xfd"), this);   /* 毫升 */
-    l2->setGeometry(l->x() + l->width(), l->y(), m_tab->width() / 2 - (l->x() + l->width()), 20);
+    l2->setGeometry(l->x() + l->width(), l->y(), m_tab->width() / 2 - l->x() - l->width(), 20);
     m_ok = new QPushButton(this);
     if (!m_more)
         m_ok->setText(tr("\xc8\xb7\xb6\xa8"));   /* 确定 */

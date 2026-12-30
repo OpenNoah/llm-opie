@@ -142,27 +142,19 @@ int VLMToolBox::procPopButtonClicked(long i)
             m_menu[i]->setFixedWidth(s_popWidths[i]);
             char buf[20] = "";
             QPixmap pix;
-            long j = 0;
-            for (const char** t = POP_MENU_TEXTS[i]; strcmp(*t, "") != 0; t++) {
+            for (long j = 0; strcmp(POP_MENU_TEXTS[i][j], "") != 0; j++) {
                 sprintf(buf, "popup_%ld_%ld", i + 1, j + 1);
                 pix = vlmLoadPixmap(QString(buf));
-                m_menu[i]->insertItem(QIconSet(pix), tr(*t), j);
-                j++;
+                m_menu[i]->insertItem(QIconSet(pix), tr(POP_MENU_TEXTS[i][j]), j);
             }
         }
-        /* (s_btnRect + 1)[i] is button i+1; this form gives the vendor's
-         * address arithmetic (i*16 + 16). The strcmp loop test gives its
-         * unsigned byte test. */
-        QPoint pt((s_btnRect + 1)[i].right() + 2 + x(),
-                  (s_btnRect + 1)[i].bottom() + y());
+        const QRect& rc = s_btnRect[i + 1];
+        QPoint pt(rc.right() + 2 + x(), rc.bottom() + y());
         int w = m_menu[i]->width();
         int r;
-        if ((unsigned)(pt.x() + w) <= 320) {
-            r = m_menu[i]->exec(pt, 0);
-        } else {
+        if ((unsigned)(pt.x() + w) > 320)
             pt.setX(pt.x() - width() - w);
-            r = m_menu[i]->exec(pt, 0);
-        }
+        r = m_menu[i]->exec(pt, 0);
         if (r >= 0) {
             r++;
             int sub = -1;

@@ -259,10 +259,10 @@ void VLMRealTimeData::initBg()
     list.append(QString("ay:") + s + tr(s_unitSpeed));
     list.append(QString("|a|:") + s + tr(s_unitSpeed));
     list.append(QTextCodec::codecForName("GBK")->toUnicode(" \xa6\xc8:") + s + tr(s_unitAngle));   /*  θ: */
-    y = s_speedRect.top() - 5;
     x = s_speedRect.right() + 11;
-    int x1 = x + fm.width("vx:");
+    y = s_speedRect.top() - 5;
     int y1 = y - h;
+    int x1 = x + fm.width("vx:");
     for (int i = 2; i < 10; i++) {
         p.drawText(x, y, list[i]);
         m_edit[i]->move(x1, y1);

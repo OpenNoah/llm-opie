@@ -145,8 +145,9 @@ void VLMObjectPara::procNameChanged()
         if (du_liang[i].i0 == 0)
             break;
         if ((du_liang[i].i0 == 1 || du_liang[i].i0 == -1) && du_liang[i].i40 == 1 && du_liang[i].s76 == s_obj[temp_NO].s480) {
+            int t = du_liang[i].i44;
             if (para >= 0 && para < 16) {
-                if (du_liang[i].i44 - para == 100) {
+                if (t - para == 100) {
                     m_edit268->setText(du_liang[i].s68);
                     if (du_liang[i].s64 != "") {
                         m_edit264->setText(du_liang[i].s64);

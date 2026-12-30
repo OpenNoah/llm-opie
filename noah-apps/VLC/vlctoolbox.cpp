@@ -181,8 +181,8 @@ int VLCToolBox::procPopButtonClicked(long i)
                 }
             }
         }
-        QPoint pt(s_btnRect[i + 1].right() + 2 + x(),
-                  s_btnRect[i + 1].bottom() + y());
+        const QRect& rc = s_btnRect[i + 1];
+        QPoint pt(rc.right() + 2 + x(), rc.bottom() + y());
         int w = m_menu[i]->width();
         int item;
         if (pt.x() + w > 320)

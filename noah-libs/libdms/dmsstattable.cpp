@@ -1252,13 +1252,15 @@ void DMSStatTable::QuickSort(SortStruct *data, int low, int high)
             low = stack.top();
             stack.pop();
             if (low < high) {
-                middle = partition(data, low, high);
-                if (low < middle - 1) {
+                int middle = partition(data, low, high);
+                int next = middle - 1;
+                if (low < next) {
                     stack.push(low);
-                    stack.push(middle - 1);
+                    stack.push(next);
                 }
-                if (middle + 1 < high) {
-                    stack.push(middle + 1);
+                next = middle + 1;
+                if (next < high) {
+                    stack.push(next);
                     stack.push(high);
                 }
             }

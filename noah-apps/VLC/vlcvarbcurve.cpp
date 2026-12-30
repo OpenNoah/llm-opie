@@ -201,9 +201,10 @@ void VLCVarbCurve::composeImage()
         drawCurve();
     } else {
         if (m_width != width() || m_height != height()) {
-            m_width = width();
-            m_height = height();
-            m_pixmap.resize(m_width, m_height);
+            int w = width(), h = height();
+            m_width = w;
+            m_height = h;
+            m_pixmap.resize(w, h);
         }
         m_pixmap.fill(m_bgColor);
         m_painter.begin(&m_pixmap);

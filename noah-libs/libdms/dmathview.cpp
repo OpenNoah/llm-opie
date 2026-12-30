@@ -494,12 +494,10 @@ int DMathView::loadAllObject(QString &name)
                 ret = m_phandle->load(s);
             DMSBaseAttribute::clearItemList();
             if (ret) {
-                if (!m_pDMSObjectList || m_pDMSObjectList->loadAllObjectFormFile(s)) {
-                    if (m_phandle)
-                        ret = m_phandle->loadCartoon(s);
-                } else {
-                    ret = 0;
-                }
+                if (m_pDMSObjectList)
+                    ret = m_pDMSObjectList->loadAllObjectFormFile(s);
+                if (ret && m_phandle)
+                    ret = m_phandle->loadCartoon(s);
             }
             if (record) {
                 m_pRecordObj->load(s);

@@ -124,8 +124,9 @@ void VLMFuZhuPara::procNameChanged()
         if (du_liang[i].i0 == 0)
             break;
         if (du_liang[i].i0 == 1 && du_liang[i].i40 == 2 && du_liang[i].s76 == gu_ding_dian[temp_NO].s88) {
+            int t = du_liang[i].i44;
             if (para >= 0 && para < 2) {
-                if (du_liang[i].i44 - para == 100) {
+                if (t - para == 100) {
                     m_edit268->setText(du_liang[i].s68);
                     if (du_liang[i].s64 != "") {
                         m_edit264->setText(du_liang[i].s64);

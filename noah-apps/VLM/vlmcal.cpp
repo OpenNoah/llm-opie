@@ -647,8 +647,8 @@ int jdpd(char* str)
     strncpy(s, str, sizeof(s) - 1);
     s[sizeof(s) - 1] = 0;
 #endif
-    len = strlen(s) - 1;
-    if (s[0] == '(' && s[len] == ')') {
+    len = strlen(s);
+    if (s[0] == '(' && s[len - 1] == ')') {
         depth = 1;
         for (i = 1; s[i] != 0; i++) {
             if (s[i] == '(')
@@ -658,7 +658,7 @@ int jdpd(char* str)
             if (depth == 0)
                 break;
         }
-        if (i == len) {
+        if (i == len - 1) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
             s[j - 1] = 0;
@@ -873,17 +873,17 @@ int runcx(int p)
         return 1;
     QCString cs;
     runbh = p;
-    i = 0;
     try {
         if (p == 0) {
             memcpy(lines, maincx, sizeof lines);
         } else {
-            for (k = 0; k < myallcx.c[p].n; k++) {
-                memset(lines[k], 0, 100);
-                cs = QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[p].line[k]);
-                strcpy(lines[k], cs.data());
+            for (i = 0; i < myallcx.c[p].n; i++) {
+                memset(lines[i], 0, 100);
+                cs = QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[p].line[i]);
+                strcpy(lines[i], cs.data());
             }
         }
+        i = 0;
         while (i < myallcx.c[p].n) {
             pantrim(lines[i]);
             if (sheadhave(lines[i], "\xc5\xd0\xb6\xcf")) {                 /* 判断 */

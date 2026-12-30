@@ -143,7 +143,8 @@ void DMSStatParametersetdlg::ComputeLinearRegression()
     }
     bool same = true;
     for (int i = 0; i < count; i++) {
-        if (i + 1 <= count - 1 && x[i] != x[i + 1]) {
+        int next = i + 1;
+        if (next <= count - 1 && x[i] != x[next]) {
             same = false;
             break;
         }
@@ -610,7 +611,8 @@ void DMSStatParametersetdlg::ComputeLogarithm()
     }
     bool same = true;
     for (int i = 0; i < count; i++) {
-        if (i + 1 <= count - 1 && x[i] != x[i + 1]) {
+        int next = i + 1;
+        if (next <= count - 1 && x[i] != x[next]) {
             same = false;
             break;
         }
@@ -671,7 +673,8 @@ void DMSStatParametersetdlg::ComputeExponent()
     }
     bool same = true;
     for (int i = 0; i < count; i++) {
-        if (i + 1 <= count - 1 && x[i] != x[i + 1]) {
+        int next = i + 1;
+        if (next <= count - 1 && x[i] != x[next]) {
             same = false;
             break;
         }
@@ -723,7 +726,8 @@ void DMSStatParametersetdlg::ComputePower()
     }
     bool same = true;
     for (int i = 0; i < count; i++) {
-        if (i + 1 <= count - 1 && x[i] != x[i + 1]) {
+        int next = i + 1;
+        if (next <= count - 1 && x[i] != x[next]) {
             same = false;
             break;
         }
