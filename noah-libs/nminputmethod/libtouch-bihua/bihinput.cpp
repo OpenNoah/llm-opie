@@ -558,10 +558,12 @@ void bihInput::updateCandidatesBar( bool whole )
 {
     m_pinyinList.clear();
     m_pinyinList.append( QTextCodec::codecForName( "gbk" )->toUnicode( acPinyin ) );
-    if ( acPinyin[0] == 0 && m_keyWidget && m_keyWidget->isVisible() ) {
-        memset( acResult, 0, sizeof( acResult ) );
-        whole = FALSE;
-        strcpy( acResult, "的一不是了可我人有" );
+    if ( acPinyin[0] == 0 && m_keyWidget ) {
+        if ( m_keyWidget->isVisible() ) {
+            memset( acResult, 0, sizeof( acResult ) );
+            whole = FALSE;
+            strcpy( acResult, "的一不是了可我人有" );
+        }
     }
     QString cands;
     m_candList.clear();

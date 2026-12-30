@@ -225,23 +225,21 @@ void NSSCollectionWindget::showItem()
             path += "/";
             path += QString::number( item.subject->path[j] );
         }
-        if ( driver.isOpen() ) {
-            if ( driver.cdDirIndexAbsPath( path.left( path.length() - 2 ) ) ) {
-                driver.setReadTest( path.right( 1 ).toInt() );
-                NSSTestClass *test = driver.m_pTest;
-                QString text = test->getTestMain( "/tmp/nss", true, false );
-                text.replace( QRegExp( "<.+>.*</.*>" ), "..." );
-                text.replace( QRegExp( "\\x0011[0-9]+\\x0011" ), "..." );
-                text.replace( QRegExp( "\\[[a-zA-Z ]+\\]" ), "..." );
-                text.replace( QRegExp( "&&[^(&&)(\\x000D)]*\\x000D?" ), "..." );
-                m_pList->insertItem( item.id, i - first, 0, tr( text.latin1() ) );
-                QStringList names = QStringList::split( "/", driver.getPwd() );
-                m_pList->insertItem( item.id, i - first, 1, tr( names[1].latin1() ) );
-                char date[56];
-                sprintf( date, "%d.%02d.%02d", item.subject->year, item.subject->month, item.subject->day );
-                m_pList->insertItem( item.id, i - first, 2, tr( date ) );
-                m_pList->setItemCheched( i - first, item.checked );
-            }
+        if ( driver.isOpen() && driver.cdDirIndexAbsPath( path.left( path.length() - 2 ) ) ) {
+            driver.setReadTest( path.right( 1 ).toInt() );
+            NSSTestClass *test = driver.m_pTest;
+            QString text = test->getTestMain( "/tmp/nss", true, false );
+            text.replace( QRegExp( "<.+>.*</.*>" ), "..." );
+            text.replace( QRegExp( "\\x0011[0-9]+\\x0011" ), "..." );
+            text.replace( QRegExp( "\\[[a-zA-Z ]+\\]" ), "..." );
+            text.replace( QRegExp( "&&[^(&&)(\\x000D)]*\\x000D?" ), "..." );
+            m_pList->insertItem( item.id, i - first, 0, tr( text.latin1() ) );
+            QStringList names = QStringList::split( "/", driver.getPwd() );
+            m_pList->insertItem( item.id, i - first, 1, tr( names[1].latin1() ) );
+            char date[56];
+            sprintf( date, "%d.%02d.%02d", item.subject->year, item.subject->month, item.subject->day );
+            m_pList->insertItem( item.id, i - first, 2, tr( date ) );
+            m_pList->setItemCheched( i - first, item.checked );
         }
     }
     m_pLeft->setDisabled( m_page <= 0 );

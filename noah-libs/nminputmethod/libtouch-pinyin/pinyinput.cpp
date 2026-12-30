@@ -508,13 +508,13 @@ void pinyInput::mousePressEvent( QMouseEvent *e )
 void pinyInput::UnInvertSelectArea()
 {
     QPainter p( this );
-    if ( m_pressedKey != 0 ) {
-        for ( int i = 1; m_pKeymap[i].key != 0xffff; i++ ) {
-            if ( m_pressedKey == m_pKeymap[i].key ) {
-                m_pKeymap[i].pressed = FALSE;
-                drawKeyPixmap( &p, &m_pKeymap[i] );
-                return;
-            }
+    if ( m_pressedKey == 0 )
+        return;
+    for ( int i = 1; m_pKeymap[i].key != 0xffff; i++ ) {
+        if ( m_pressedKey == m_pKeymap[i].key ) {
+            m_pKeymap[i].pressed = FALSE;
+            drawKeyPixmap( &p, &m_pKeymap[i] );
+            return;
         }
     }
 }

@@ -96,6 +96,7 @@ void NFlash::Play( QListBoxItem *item )
                               .arg( QTextCodec::codecForName( "gbk" )->toUnicode( name ) ).arg( 0 ).arg( 0 ).arg( kind );
                 Global::xxExecute( msg );
             }
+            return;
         } else if ( file.right( 4 ).lower() == ".mp3" || file.right( 4 ).lower() == ".vnt" ) {
             if ( m_type == SHOW_CRAZY ) {
                 if ( !m_crazy ) {

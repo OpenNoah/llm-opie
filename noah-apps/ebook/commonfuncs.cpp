@@ -1170,7 +1170,9 @@ EB_STATUS EB_CheckBuf(T_TextRead *read)
             while (1) {
                 int fit = 0;
                 int words = 0;
-                if (rows[i] < read->bufPos || rows[i] >= read->bufPos + read->bufLen)
+                if ( rows[i] < read->bufPos )
+                    break;
+                if ( rows[i] >= read->bufPos + read->bufLen )
                     break;
                 status = EB_TypeSet(read->memDC, read->w - 2, buf + (rows[i] - read->bufPos),
                                     read->bufPos + read->bufLen - rows[i], 0, &fit);
@@ -1547,7 +1549,11 @@ EB_STATUS EB_RemoveBoormark(unsigned int id, unsigned char index)
     }
     NM_FileSeek(fp, 0, SEEK_SET);
     n = len / EB_BOOK_SIZE;
-    if (!n || len != n * EB_BOOK_SIZE) {
+    if ( !n ) {
+        NM_FileClose(fp);
+        return EB_BAD_FILE;
+    }
+    if ( len != n * EB_BOOK_SIZE ) {
         NM_FileClose(fp);
         return EB_BAD_FILE;
     }

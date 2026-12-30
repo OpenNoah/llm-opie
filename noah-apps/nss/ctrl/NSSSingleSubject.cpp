@@ -51,11 +51,11 @@ void NSSSingleSubject::setRadioBtnText( const QStringList &list )
         }
         int dot = text.find( "." );
         if ( dot == -1 )
-            dot = text.find( QChar( 0xa3 ) );
+            dot = text.find( '\xa3' );
         if ( dot >= 3 )
             dot = 1;
         if ( dot != -1 ) {
-            if ( text.at( dot ) == '.' )
+            if ( text.at( dot ).unicode() == '.' )
                 len = 1;
             else
                 len = 2;

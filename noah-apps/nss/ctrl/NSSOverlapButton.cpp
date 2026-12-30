@@ -84,7 +84,9 @@ void NSSOverlapButton::focusOutEvent( QFocusEvent * )
 QList<QWidget> NSSOverlapButton::getBrothers( QWidget *widget )
 {
     QList<QWidget> list;
-    if ( widget && widget->parentWidget() && widget->isVisible() ) {
+    if ( !widget )
+        return list;
+    if ( widget->parentWidget() && widget->isVisible() ) {
         QObjectList *all = widget->parentWidget()->queryList( "NSSOverlapButton", 0, false, false );
         if ( all ) {
             QObjectListIt it( *all );

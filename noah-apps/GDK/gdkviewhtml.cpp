@@ -689,41 +689,41 @@ void GDKViewHtml::procGoto()
     NK2InputDialog::setPixmap(gdkLoadPixmap(QString("bg_find")));
     s_text = NK2InputDialog::getText(tr("跳至"), QTextCodec::codecForName("GBK")->toUnicode("请输入题号："),
                                      s_text, &ok, this, "input");
-    if (!ok || s_text.isEmpty())
-        return;
-    s_text.toInt(&ok);
-    QString msg("");
-    if (!ok) {
-        msg = tr("输入无效!");
-    } else {
-        tagFileItemStruct item = NK2_NOH_GetFileIndex(QTextCodec::codecForName("GBK")->fromUnicode(s_text));
-        if (item.offset == (nk2_ulong32)-2) {
-            msg = tr("没有这个题号");
-        } else if (item.offset == (nk2_ulong32)-1) {
-            msg = tr("没有这个题号");
+    if ( ok && !s_text.isEmpty() ) {
+        s_text.toInt(&ok);
+        QString msg("");
+        if (!ok) {
+            msg = tr("输入无效!");
         } else {
-            NK2WaitDialog *wait = new NK2WaitDialog(QString(""), this, "WaitDlg");
-            wait->start();
-            qApp->processEvents();
-            char *content = 0;
-            char name[256] = "";
-            NK2_GDK_GetPathName(item, name);
-            NK2_NOH_GetFileAllContent(item, &content);
-            QString path(name);
-            QString text(content);
-            if (content) {
-                free(content);
-                content = 0;
+            tagFileItemStruct item = NK2_NOH_GetFileIndex(QTextCodec::codecForName("GBK")->fromUnicode(s_text));
+            if (item.offset == (nk2_ulong32)-2) {
+                msg = tr("没有这个题号");
+            } else if (item.offset == (nk2_ulong32)-1) {
+                msg = tr("没有这个题号");
+            } else {
+                NK2WaitDialog *wait = new NK2WaitDialog(QString(""), this, "WaitDlg");
+                wait->start();
+                qApp->processEvents();
+                char *content = 0;
+                char name[256] = "";
+                NK2_GDK_GetPathName(item, name);
+                NK2_NOH_GetFileAllContent(item, &content);
+                QString path(name);
+                QString text(content);
+                if (content) {
+                    free(content);
+                    content = 0;
+                }
+                wait->stop();
+                delete wait;
+                close();
+                showWindow(item, path, text, 0, 0);
             }
-            wait->stop();
-            delete wait;
-            close();
-            showWindow(item, path, text, 0, 0);
         }
-    }
-    if (!msg.isEmpty()) {
-        NK2MessageBox::setCloseTime(2000);
-        NK2MessageBox::information(this, QString::null, msg);
+        if (!msg.isEmpty()) {
+            NK2MessageBox::setCloseTime(2000);
+            NK2MessageBox::information(this, QString::null, msg);
+        }
     }
 }
 
@@ -1344,8 +1344,9 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
                 m_lines[i]->setDmsHideAndEnable(false);
         }
         for (int i = 0; i < GDK_CIRCLES; i++) {
-            if (m_circles[i]->m_448 && m_circles[i]->m_452 && m_circles[i]->m_456)
-                m_circles[i]->setDmsHideAndEnable(false);
+            if ( !m_circles[i]->m_448 || !m_circles[i]->m_452 || !m_circles[i]->m_456 )
+                continue;
+            m_circles[i]->setDmsHideAndEnable(false);
         }
         for (int i = 0; i < GDK_REGIONS; i++)
             m_regions[i]->setDmsHideAndEnable(false);

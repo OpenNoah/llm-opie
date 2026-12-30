@@ -709,9 +709,11 @@ void ancientInput::updateCandidatesBar()
         m_pinyinList.first().remove( index, 1 );
         m_pinyinList.first().insert( index, QString( "\xfc" ) );
     }
-    if ( acPinyin[0] == 0 && m_keyWidget && m_keyWidget->isVisible() ) {
-        memset( acResult, 0, sizeof( acResult ) );
-        strcpy( acResult, "的一不是了可我人有" );
+    if ( acPinyin[0] == 0 && m_keyWidget ) {
+        if ( m_keyWidget->isVisible() ) {
+            memset( acResult, 0, sizeof( acResult ) );
+            strcpy( acResult, "的一不是了可我人有" );
+        }
     }
     QString cands;
     QPainter p( this );

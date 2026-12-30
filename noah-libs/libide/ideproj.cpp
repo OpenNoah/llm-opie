@@ -204,7 +204,7 @@ int IdeProj::isReadOnly()
     QString file = m_path + "/" + m_name + ".bdp";
     QFileInfo info;
     info.setFile( file );
-    return !info.permission( QFileInfo::WriteUser | QFileInfo::ReadGroup );
+    return info.permission( QFileInfo::WriteUser | QFileInfo::ReadGroup ) == 0;
 }
 
 int IdeProj::removeFile( QString file )

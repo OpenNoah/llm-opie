@@ -112,7 +112,7 @@ void MSSearchLib::onButtonClicked()
     name = QString("/") + name + ".syn";
     QString file;
     if (m_files.count() != 0) {
-        for (QStringList::Iterator it = m_files.begin(); it != m_files.end(); ++it) {
+        for (QStringList::Iterator it = m_files.begin(); it != m_files.end(); it++) {
             file = *it;
             if (file.contains(name) == 1) {
                 if (QFile::exists(QTextCodec::codecForName("GBK")->toUnicode(file))) {

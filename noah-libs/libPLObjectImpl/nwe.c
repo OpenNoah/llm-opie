@@ -98,8 +98,8 @@ int anasyleNoahNwe(unsigned char *data, unsigned int *table, unsigned int size)
 {
     unsigned int pos;
     unsigned int next;
-    unsigned int width = 4;
     unsigned int n = 0;
+    unsigned int width = 4;
     unsigned int sounds;
     unsigned int part;
     unsigned int tag;

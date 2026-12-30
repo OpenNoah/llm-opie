@@ -200,9 +200,9 @@ void NSSThemeHandle::getLineParse( STLineTest *data )
     }
     QStringList mixed = getNewList( right );
     n = mixed.count() + n;
-    for ( it = mixed.begin(); it != mixed.end(); ++it ) {
-        QStringList item;
+    for ( it = mixed.begin(); it != mixed.end(); it++ ) {
         n--;
+        QStringList item;
         item << "<" + QString::number( n ) + ">" << *it;
         data->right.append( item );
     }
@@ -233,7 +233,7 @@ void NSSThemeHandle::getWordSortingParse( STWordSorting *data )
     data->title = "";
     QStringList list = QStringList::split( QString( " " ), text );
     QStringList words;
-    for ( QStringList::Iterator it = list.begin(); it != list.end(); ++it ) {
+    for ( QStringList::Iterator it = list.begin(); it != list.end(); it++ ) {
         QString word = *it;
         word = word.stripWhiteSpace();
         word = word.replace( QRegExp( "\\." ), "" );
@@ -292,7 +292,7 @@ int NSSThemeHandle::getLineType( QString text )
 {
     QString content = text;
     QStringList list = QStringList::split( QChar( '\r' ), content );
-    for ( QStringList::Iterator it = list.begin(); it != list.end(); ++it ) {
+    for ( QStringList::Iterator it = list.begin(); it != list.end(); it++ ) {
         if ( ( *it ).contains( "&&" ) == 1 )
             break;
         if ( ( *it ).contains( "&&" ) > 1 )
@@ -307,14 +307,15 @@ bool NSSThemeHandle::getAddrList( std::vector<int> &addr, QString text )
     int start = text.find( QChar( 0x11 ) );
     int end = text.find( QChar( 0x11 ), start + 1 );
     QString str = "";
-    // RE: the vendor also has an unused QString for the time of the loop.
-    bool ok = false;
-    while ( start >= 0 && start < end ) {
-        int value = atoi( text.mid( start + 1, end - start - 1 ).latin1() );
-        addr.push_back( value );
-        start = text.find( QChar( 0x11 ), end + 1 );
-        end = text.find( QChar( 0x11 ), start + 1 );
-        ok = true;
+    if ( start >= 0 && start < end ) {
+        QString number;
+        while ( start >= 0 && start < end ) {
+            int value = atoi( text.mid( start + 1, end - start - 1 ).latin1() );
+            addr.push_back( value );
+            start = text.find( QChar( 0x11 ), end + 1 );
+            end = text.find( QChar( 0x11 ), start + 1 );
+        }
+        return true;
     }
-    return ok;
+    return false;
 }

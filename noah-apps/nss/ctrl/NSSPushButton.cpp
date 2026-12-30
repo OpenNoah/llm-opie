@@ -229,8 +229,10 @@ void NSSPushButton::drawButton( QPainter *p )
     } else
         painter->fillRect( 0, 0, width(), height(), backgroundColor() );
     if ( !isEnabled() ) {
-        if ( m_gray.isNull() && !m_normal.isNull() )
-            m_gray = getGrayPixmap( m_normal );
+        if ( m_gray.isNull() ) {
+            if ( !m_normal.isNull() )
+                m_gray = getGrayPixmap( m_normal );
+        }
         if ( !m_gray.isNull() )
             painter->drawPixmap( QPoint( 0, 0 ), m_gray );
     } else if ( isDown() || isOn() ) {

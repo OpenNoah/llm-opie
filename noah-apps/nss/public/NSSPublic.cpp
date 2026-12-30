@@ -172,10 +172,10 @@ void NSSPublic::execute( const QString &app, const QString &arg, bool wait )
         QString cmd = "killall  " + app;
         system( cmd.latin1() );
         int ret;
-        if ( arg.length() == 0 )
-            ret = execlp( app.latin1(), app.latin1(), NULL );
-        else
+        if ( arg.length() != 0 )
             ret = execlp( app.latin1(), app.latin1(), arg.latin1(), NULL );
+        else
+            ret = execlp( app.latin1(), app.latin1(), NULL );
         if ( ret == -1 )
             NSSLOG( 596, ( "execl error :%s", strerror( errno ) ) )
         exit( 1 );
@@ -420,17 +420,17 @@ void NSSPublic::runDesktop( const char *desktop, int n, const char *arg, ... )
 {
     va_list ap;
     AppLnk app( QPEApplication::qpeDir() + desktop );
-    if ( !app.isValid() )
-        return;
-    Global::terminate( &app );
-    va_start( ap, arg );
-    QString cmd = app.exec();
-    for ( int i = 0; arg != 0 && i < n && i < 4; i++ ) {
-        cmd += "######" + QTextCodec::codecForName( "gbk" )->toUnicode( arg );
-        arg = va_arg( ap, const char * );
+    if ( app.isValid() ) {
+        Global::terminate( &app );
+        va_start( ap, arg );
+        QString cmd = app.exec();
+        for ( int i = 0; arg != 0 && i < n && i < 4; i++ ) {
+            cmd += "######" + QTextCodec::codecForName( "gbk" )->toUnicode( arg );
+            arg = va_arg( ap, const char * );
+        }
+        va_end( ap );
+        Global::xxExecute( cmd );
     }
-    va_end( ap );
-    Global::xxExecute( cmd );
 }
 
 // Whether the program of a .desktop file runs.

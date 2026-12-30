@@ -1825,7 +1825,9 @@ void NM_Random( T_VntPlay *vnt )
 /* Start and length of the current sentence; of the last one up to the end of the sound */
 int NM_CountUnitTimeOut( T_VntPlay *vnt )
 {
-    if ( !vnt || !vnt->data )
+    if ( !vnt )
+        return VP_FAIL;
+    if ( !vnt->data )
         return VP_FAIL;
     switch ( vnt->kind ) {
     case VP_LYRIC: {
@@ -3678,6 +3680,7 @@ int NM_GetWordType( const unsigned char *text )
         if ( VP_IS_CHINESE( c1, c2 ) )
             type = VP_CHINESE;
         free( gbk );
+        return type;
     } else if ( unit == 1 ) {
         if ( VP_IS_LETTER( *text ) )
             type = VP_LETTER;

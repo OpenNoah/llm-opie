@@ -29,7 +29,7 @@ void NSLD_Search_classType(QStringList &types)
         dirs.append(DS_DIR_SD);
     } else
         dirs.append(DS_DIR_USRDISK);
-    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); it++) {
         QFile file(QTextCodec::codecForName("gbk")->toUnicode(*it) + "type.dat");
         if (file.exists()) {
             if (!file.open(IO_ReadOnly)) {

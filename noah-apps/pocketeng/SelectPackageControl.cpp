@@ -118,7 +118,10 @@ void SelectPackageControl::openPkgHelp(int index)
     int i;
     if (m_found) {
         i = 0;
-        for (Package *p = m_found->list->first(); p; p = m_found->list->next()) {
+        Package *p = m_found->list->first();
+        while ( true ) {
+            if ( !p )
+                break;
             if (p->getMID() == -1) {
                 index++;
                 i++;
@@ -129,6 +132,7 @@ void SelectPackageControl::openPkgHelp(int index)
                 }
                 i++;
             }
+            p = m_found->list->next();
         }
     } else {
         i = 0;

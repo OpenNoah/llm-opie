@@ -250,37 +250,37 @@ void NSSTester::initData( int state, int mode, QString path )
         }
         m_pDriver->cdDirIndexAbsPath( dir );
     }
-    if ( m_data.count() == 0 )
-        return;
-    m_current = 0;
-    if ( m_single == 0 && m_mode == EXERCISE && m_state == 0 ) {
-        ExamAnswer answer;
-        NSSAnswerDom answers( m_data.at( 0 )->file );
-        m_oldScore = answers.getAnswerScore( m_data.at( 0 )->path );
-        for ( int i = 0; i < (int)m_data.count(); i++ ) {
-            answer.directory = m_data.at( i )->directory;
-            answer.path = m_data.at( i )->path;
-            if ( answers.getAnswerItem( answer ) && answer.state == 2 )
-                m_data.at( i )->state = answer.state;
-        }
-        for ( int i = 0; i < (int)m_data.count(); i++ ) {
-            answer.directory = m_data.at( i )->directory;
-            answer.path = m_data.at( i )->path;
-            if ( !answers.getAnswerItem( answer ) ) {
-                m_current = i;
-                break;
-            }
-            if ( answer.state != 2 ) {
-                m_current = i;
-                break;
-            }
-            if ( answer.score == m_data.at( i )->fullScore )
-                m_rightCount++;
-        }
-    }
-    else
+    if ( m_data.count() != 0 ) {
         m_current = 0;
-    loadData( m_current );
+        if ( m_single == 0 && m_mode == EXERCISE && m_state == 0 ) {
+            ExamAnswer answer;
+            NSSAnswerDom answers( m_data.at( 0 )->file );
+            m_oldScore = answers.getAnswerScore( m_data.at( 0 )->path );
+            for ( int i = 0; i < (int)m_data.count(); i++ ) {
+                answer.directory = m_data.at( i )->directory;
+                answer.path = m_data.at( i )->path;
+                if ( answers.getAnswerItem( answer ) && answer.state == 2 )
+                    m_data.at( i )->state = answer.state;
+            }
+            for ( int i = 0; i < (int)m_data.count(); i++ ) {
+                answer.directory = m_data.at( i )->directory;
+                answer.path = m_data.at( i )->path;
+                if ( !answers.getAnswerItem( answer ) ) {
+                    m_current = i;
+                    break;
+                }
+                if ( answer.state != 2 ) {
+                    m_current = i;
+                    break;
+                }
+                if ( answer.score == m_data.at( i )->fullScore )
+                    m_rightCount++;
+            }
+        }
+        else
+            m_current = 0;
+        loadData( m_current );
+    }
 }
 
 void NSSTester::loadOneData( int state, int mode, QString path, int index )
@@ -724,13 +724,15 @@ NSSTester::~NSSTester()
         QString cmd = "rm  -rf " + ( QString( NSS_SETTINGS ) + "/imgs/" ) + key + "*";
         system( cmd.latin1() );
     }
-    if ( m_mode == ERRORBOOK && m_data.count() ) {
-        for ( int i = 0; i < (int)m_data.count(); i++ ) {
-            NSSAnswerDom answers( m_data.at( i )->file );
-            int score = answers.getAnswerScore( m_data.at( i )->path );
-            if ( score == m_data.at( i )->totalScore ) {
-                NSSMedalDom medal;
-                medal.addMedalItem( m_data.at( i )->bookId, m_data.at( i )->path, NSSMedalDom::AWARD, 1 );
+    if ( m_mode == ERRORBOOK ) {
+        if ( m_data.count() ) {
+            for ( int i = 0; i < (int)m_data.count(); i++ ) {
+                NSSAnswerDom answers( m_data.at( i )->file );
+                int score = answers.getAnswerScore( m_data.at( i )->path );
+                if ( score == m_data.at( i )->totalScore ) {
+                    NSSMedalDom medal;
+                    medal.addMedalItem( m_data.at( i )->bookId, m_data.at( i )->path, NSSMedalDom::AWARD, 1 );
+                }
             }
         }
     }
@@ -924,7 +926,7 @@ int NSSTester::calculateIntegral( int minutes )
                 if ( counts[i] )
                     count += counts[i];
             }
-            if ( m_dueCount > 0 && count == 0 ) {
+            if ( count == 0 && m_dueCount > 0 ) {
                 integral += 5;
                 m_bAllCaptured = true;
             }

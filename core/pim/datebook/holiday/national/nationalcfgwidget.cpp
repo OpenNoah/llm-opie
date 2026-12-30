@@ -60,7 +60,7 @@ void NationalHolidayConfigWidget::init()
     files = cfg.readListEntry("files");
     QCheckListItem *pitem = 0;
 
-    for (it=list.begin();it!=list.end();++it) {
+    for (it=list.begin();it!=list.end();it++) {
         pitem = new QCheckListItem(m_Configlist,(*it),QCheckListItem::CheckBox);
         if (files.find((*it)) != files.end()) {
             pitem->setOn(true);

@@ -88,66 +88,66 @@ QList<int> ScoreLabel::getIntToPixmapSup( int number )
 
 void ScoreLabel::drawContents( QPainter *p )
 {
-    if ( !p )
-        return;
-    if ( m_type == FULLSCORE && m_fullScore == -1 && m_reserved == -1 )
-        return;
-    if ( m_type == SCORE && m_score == -1 )
-        return;
-    QSize s = size();
-    if ( parentWidget() ) {
-        QPixmap back( s );
-        back.fill( parentWidget(), x(), y() );
-        p->drawPixmap( QPoint( 0, 0 ), back );
-    }
-    p->setPen( QPen( white, 6, SolidLine ) );
-    if ( m_type == FULLSCORE ) {
-        if ( m_fullScore == -1 )
+    if ( p ) {
+        if ( m_type == FULLSCORE && m_fullScore == -1 && m_reserved == -1 )
             return;
-        QList<int> list;
-        list.setAutoDelete( true );
-        list = getIntToPixmapSup( m_fullScore );
-        int x = 20;
-        int n = list.count();
-        for ( int i = 0; i < n; i++ ) {
-            p->drawPixmap( x, 0, m_figures[*list.at( i )] );
-            x += m_figures[*list.at( i )].width();
-        }
-        int y = m_figures[*list.at( 0 )].height();
-        list.clear();
-        QFontMetrics fm( font() );
-        y = y / 4;
-        if ( y < 0 )
-            y = 0;
-        QString text = tr( "分" );
-        int w = fm.width( text );
-        int h = fm.height();
-        p->drawText( x, y, w, h, AlignVCenter, text );
-    } else {
-        if ( m_score == -1 )
+        if ( m_type == SCORE && m_score == -1 )
             return;
-        QList<int> list;
-        list.setAutoDelete( true );
-        list = getIntToPixmapSup( m_score );
-        int n = list.count();
-        std::cout << "count = " << n << std::endl;
-        p->setPen( QColor( 171, 220, 112 ) );
-        QFontMetrics fm( font() );
-        p->drawText( 20, 5, fm.width( tr( "得分：" ) ), fm.height(), AlignVCenter, tr( "得分：" ) );
-        int left = fm.width( tr( "得分：" ) );
-        int x = left;
-        for ( int i = 0; i < n; i++ ) {
-            p->drawPixmap( x, 0, m_figures[*list.at( i )] );
-            x += m_figures[*list.at( i )].width();
+        QSize s = size();
+        if ( parentWidget() ) {
+            QPixmap back( s );
+            back.fill( parentWidget(), x(), y() );
+            p->drawPixmap( QPoint( 0, 0 ), back );
         }
-        int y = m_figures[*list.at( 0 )].height();
-        list.clear();
-        p->drawPixmap( left + 15, y - 5, m_line );
-        int w = m_line.width() + 15;
-        if ( w < n * 40 )
-            setFixedWidth( left + n * 40 );
-        else
-            setFixedWidth( left + w );
+        p->setPen( QPen( white, 6, SolidLine ) );
+        if ( m_type == FULLSCORE ) {
+            if ( m_fullScore == -1 )
+                return;
+            QList<int> list;
+            list.setAutoDelete( true );
+            list = getIntToPixmapSup( m_fullScore );
+            int x = 20;
+            int n = list.count();
+            for ( int i = 0; i < n; i++ ) {
+                p->drawPixmap( x, 0, m_figures[*list.at( i )] );
+                x += m_figures[*list.at( i )].width();
+            }
+            int y = m_figures[*list.at( 0 )].height();
+            list.clear();
+            QFontMetrics fm( font() );
+            y = y / 4;
+            if ( y < 0 )
+                y = 0;
+            QString text = tr( "分" );
+            int w = fm.width( text );
+            int h = fm.height();
+            p->drawText( x, y, w, h, AlignVCenter, text );
+        } else {
+            if ( m_score == -1 )
+                return;
+            QList<int> list;
+            list.setAutoDelete( true );
+            list = getIntToPixmapSup( m_score );
+            int n = list.count();
+            std::cout << "count = " << n << std::endl;
+            p->setPen( QColor( 171, 220, 112 ) );
+            QFontMetrics fm( font() );
+            p->drawText( 20, 5, fm.width( tr( "得分：" ) ), fm.height(), AlignVCenter, tr( "得分：" ) );
+            int left = fm.width( tr( "得分：" ) );
+            int x = left;
+            for ( int i = 0; i < n; i++ ) {
+                p->drawPixmap( x, 0, m_figures[*list.at( i )] );
+                x += m_figures[*list.at( i )].width();
+            }
+            int y = m_figures[*list.at( 0 )].height();
+            list.clear();
+            p->drawPixmap( left + 15, y - 5, m_line );
+            int w = m_line.width() + 15;
+            if ( w < n * 40 )
+                setFixedWidth( left + n * 40 );
+            else
+                setFixedWidth( left + w );
+        }
     }
 }
 

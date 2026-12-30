@@ -48,16 +48,15 @@ void NSSLinkLabel::gotoMove()
     if ( !m_pTarget )
         return;
     QWidget *w = this;
-    do {
-        w = w->parentWidget();
-        if ( !w )
-            return;
-    } while ( !w->inherits( "QScrollView" ) );
-    QScrollView *view = (QScrollView *)w;
-    QPoint pos = view->viewportToContents( m_pTarget->mapTo( view->viewport(), QPoint( 0, 0 ) ) );
-    int height = view->viewport()->height();
-    if ( height - ( view->contentsHeight() - pos.y() ) >= 0 )
-        view->verticalScrollBar()->setValue( view->verticalScrollBar()->maxValue() );
-    else
-        view->verticalScrollBar()->setValue( pos.y() );
+    while ( ( w = w->parentWidget() ) && !w->inherits( "QScrollView" ) )
+        ;
+    if ( w ) {
+        QScrollView *view = (QScrollView *)w;
+        QPoint pos = view->viewportToContents( m_pTarget->mapTo( view->viewport(), QPoint( 0, 0 ) ) );
+        int height = view->viewport()->height();
+        if ( height - ( view->contentsHeight() - pos.y() ) >= 0 )
+            view->verticalScrollBar()->setValue( view->verticalScrollBar()->maxValue() );
+        else
+            view->verticalScrollBar()->setValue( pos.y() );
+    }
 }

@@ -215,41 +215,41 @@ void RTXGroupItem::drawContents(QPainter *p)
             p->drawPixmap(0, 0, pm);
         }
     }
-    if (!m_group)
-        return;
-    int size = width() > height() ? height() : width();
-    if (!m_face) {
-        m_face = new QImage;
-        *m_face = rtxLoadImage("group");
+    if ( m_group ) {
+        int size = width() > height() ? height() : width();
+        if (!m_face) {
+            m_face = new QImage;
+            *m_face = rtxLoadImage("group");
+        }
+        switch (m_step) {
+        case 1:
+            p->drawImage(1, 3, m_face->smoothScale(size - 4, size - 4));
+            break;
+        case 2:
+        case 4:
+            p->drawImage(2, 1, m_face->smoothScale(size - 4, size - 4));
+            break;
+        case 3:
+            p->drawImage(3, 3, m_face->smoothScale(size - 4, size - 4));
+            break;
+        default:
+            p->drawImage(2, 2, m_face->smoothScale(size - 4, size - 4));
+            break;
+        }
+        if (m_name == QString::null)
+            m_name = m_group->name;
+        QPen pen = p->pen();
+        if (m_step == 1)
+            p->setPen(Qt::blue);
+        else if (m_step == 2)
+            p->setPen(Qt::yellow);
+        else if (m_step == 3)
+            p->setPen(Qt::red);
+        else if (m_step == 4)
+            p->setPen(Qt::white);
+        p->drawText(size + 2, 0, width() - size - 2, height(), AlignVCenter, m_name);
+        p->setPen(pen);
     }
-    switch (m_step) {
-    case 1:
-        p->drawImage(1, 3, m_face->smoothScale(size - 4, size - 4));
-        break;
-    case 2:
-    case 4:
-        p->drawImage(2, 1, m_face->smoothScale(size - 4, size - 4));
-        break;
-    case 3:
-        p->drawImage(3, 3, m_face->smoothScale(size - 4, size - 4));
-        break;
-    default:
-        p->drawImage(2, 2, m_face->smoothScale(size - 4, size - 4));
-        break;
-    }
-    if (m_name == QString::null)
-        m_name = m_group->name;
-    QPen pen = p->pen();
-    if (m_step == 1)
-        p->setPen(Qt::blue);
-    else if (m_step == 2)
-        p->setPen(Qt::yellow);
-    else if (m_step == 3)
-        p->setPen(Qt::red);
-    else if (m_step == 4)
-        p->setPen(Qt::white);
-    p->drawText(size + 2, 0, width() - size - 2, height(), AlignVCenter, m_name);
-    p->setPen(pen);
 }
 
 void RTXGroupItem::mouseReleaseEvent(QMouseEvent *e)
@@ -541,9 +541,11 @@ void RTXGroupPanel::procItemClicked()
 {
     for (uint i = 0; i < m_items.count(); i++) {
         RTXGroupItem *item = m_items.at(i);
-        if (sender() == item && item != m_current) {
-            setCurrentItem(i);
-            break;
+        if ( sender() == item ) {
+            if ( item != m_current ) {
+                setCurrentItem(i);
+                break;
+            }
         }
     }
 }

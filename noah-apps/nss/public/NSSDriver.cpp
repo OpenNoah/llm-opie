@@ -160,21 +160,20 @@ void NSSContentDir::loadLibDetailDir()
     case 0x64:
     case 0x70: {
         char *buf = new char[4];
-        if ( m_pFile->readBlock( buf, 2 ) != 2 ) {
-            m_bOk = false;
-            if ( buf )
-                delete[] buf;
-            break;
-        }
-        m_iTestCount = convertCharToInt( buf, 2 );
-        m_testAddr.clear();
-        for ( int i = 0; i < m_iTestCount; i++ ) {
-            if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-                printf( "---------loadLibDetailDir: read error 17----\n" );
-                m_bOk = false;
-                break;
+        if ( m_pFile->readBlock( buf, 2 ) == 2 ) {
+            m_iTestCount = convertCharToInt( buf, 2 );
+            m_testAddr.clear();
+            for ( int i = 0; i < m_iTestCount; i++ ) {
+                if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+                    printf( "---------loadLibDetailDir: read error 17----\n" );
+                    m_bOk = false;
+                    break;
+                }
+                m_testAddr.push_back( convertCharToInt( buf, 4 ) );
             }
-            m_testAddr.push_back( convertCharToInt( buf, 4 ) );
+        }
+        else {
+            m_bOk = false;
         }
         if ( buf )
             delete[] buf;
@@ -182,20 +181,15 @@ void NSSContentDir::loadLibDetailDir()
     }
     case 0x44: {
         char *buf = new char[4];
-        if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-            m_bOk = false;
-            if ( buf )
-                delete[] buf;
-            break;
+        if ( m_pFile->readBlock( buf, 4 ) == 4 ) {
+            m_iStart = convertCharToInt( buf, 4 );
+            if ( m_pFile->readBlock( buf, 4 ) == 4 )
+                m_iWordNumber = convertCharToInt( buf, 4 );
+            else
+                m_bOk = false;
         }
-        m_iStart = convertCharToInt( buf, 4 );
-        if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+        else
             m_bOk = false;
-            if ( buf )
-                delete[] buf;
-            break;
-        }
-        m_iWordNumber = convertCharToInt( buf, 4 );
         if ( buf )
             delete[] buf;
         break;
@@ -204,22 +198,21 @@ void NSSContentDir::loadLibDetailDir()
     case 0x61:
     case 0x80: {
         char *buf = new char[4];
-        if ( m_pFile->readBlock( buf, 2 ) != 2 ) {
+        if ( m_pFile->readBlock( buf, 2 ) == 2 ) {
+            m_iCourseCount = convertCharToInt( buf, 2 );
+            m_courseAddr.clear();
+            for ( int i = 0; i < m_iCourseCount; i++ ) {
+                if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+                    printf( "---------loadLibDetailDir: read course error 17----\n" );
+                    m_bOk = false;
+                    break;
+                }
+                m_courseAddr.push_back( convertCharToInt( buf, 4 ) );
+            }
+        }
+        else {
             printf( "---------NSSContentDir: read error----\n" );
             m_bOk = false;
-            if ( buf )
-                delete[] buf;
-            break;
-        }
-        m_iCourseCount = convertCharToInt( buf, 2 );
-        m_courseAddr.clear();
-        for ( int i = 0; i < m_iCourseCount; i++ ) {
-            if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-                printf( "---------loadLibDetailDir: read course error 17----\n" );
-                m_bOk = false;
-                break;
-            }
-            m_courseAddr.push_back( convertCharToInt( buf, 4 ) );
         }
         if ( buf )
             delete[] buf;
@@ -227,29 +220,28 @@ void NSSContentDir::loadLibDetailDir()
     }
     case 0x45: {
         char *buf = new char[4];
-        if ( m_pFile->readBlock( buf, 2 ) != 2 ) {
+        if ( m_pFile->readBlock( buf, 2 ) == 2 ) {
+            m_iMp3Count = convertCharToInt( buf, 2 );
+            m_mp3Addr.clear();
+            m_lrcAddr.clear();
+            for ( int i = 0; i < m_iMp3Count; i++ ) {
+                if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+                    printf( "---------loadLibDetailDir: read error----\n" );
+                    m_bOk = false;
+                    break;
+                }
+                m_mp3Addr.push_back( convertCharToInt( buf, 4 ) );
+                if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
+                    printf( "---------loadLibDetailDir: read error 7----\n" );
+                    m_bOk = false;
+                    break;
+                }
+                m_lrcAddr.push_back( convertCharToInt( buf, 4 ) );
+            }
+        }
+        else {
             printf( "---------loadLibDetailDir: read error----\n" );
             m_bOk = false;
-            if ( buf )
-                delete[] buf;
-            break;
-        }
-        m_iMp3Count = convertCharToInt( buf, 2 );
-        m_mp3Addr.clear();
-        m_lrcAddr.clear();
-        for ( int i = 0; i < m_iMp3Count; i++ ) {
-            if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-                printf( "---------loadLibDetailDir: read error----\n" );
-                m_bOk = false;
-                break;
-            }
-            m_mp3Addr.push_back( convertCharToInt( buf, 4 ) );
-            if ( m_pFile->readBlock( buf, 4 ) != 4 ) {
-                printf( "---------loadLibDetailDir: read error 7----\n" );
-                m_bOk = false;
-                break;
-            }
-            m_lrcAddr.push_back( convertCharToInt( buf, 4 ) );
         }
         if ( buf )
             delete[] buf;
@@ -1942,8 +1934,8 @@ bool NSSDriver::readOtherFileLib( int addr, const QString &dir )
         }
         m_strOtherName += data[i];
     }
-    m_iOtherPos = n + m_iOtherPos + 1;
     m_iOtherSize = size - n - 1;
+    m_iOtherPos = n + m_iOtherPos + 1;
     if ( type != 5 && type != 6 && type != 15 && type != 22 )
         fwrite( data + strlen( m_strOtherName.latin1() ) + 1, size - strlen( m_strOtherName.latin1() ) - 1, 1, fp );
     fflush( fp );

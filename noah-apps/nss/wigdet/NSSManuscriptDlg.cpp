@@ -165,63 +165,63 @@ void NSSManuscriptDlg::mousePressEvent( QMouseEvent *e )
 
 void NSSManuscriptDlg::mouseMoveEvent( QMouseEvent *e )
 {
-    if ( !( e->state() & LeftButton ) || !m_bDraw )
-        return;
-    if ( e->x() >= m_x && e->x() < m_x + m_width && e->y() >= m_y && e->y() < m_y + m_height ) {
-        if ( !m_bPressed ) {
-            m_bPressed = true;
+    if ( ( e->state() & LeftButton ) && m_bDraw ) {
+        if ( e->x() >= m_x && e->x() < m_x + m_width && e->y() >= m_y && e->y() < m_y + m_height ) {
+            if ( !m_bPressed ) {
+                m_bPressed = true;
+                m_last = e->pos();
+                return;
+            }
+            if ( m_pen == BLACK || m_pen == RED ) {
+                m_bChanged = true;
+                QPoint from = m_last;
+                QPoint to = e->pos();
+                if ( m_pScrollBar && m_pScrollBar->isVisible() ) {
+                    from.setY( from.y() + m_pScrollBar->value() );
+                    to.setY( to.y() + m_pScrollBar->value() );
+                }
+                QPainter p( &m_answer );
+                p.save();
+                p.translate( -m_x, -m_y );
+                p.setPen( m_drawPen );
+                p.drawLine( from.x(), from.y(), to.x(), to.y() );
+                p.restore();
+                p.end();
+                QRect r( m_last, e->pos() );
+                r = r.normalize();
+                r.setWidth( r.width() + 2 );
+                r.setHeight( r.height() + 2 );
+                update( r.x() - 2, r.y() - 2, r.width() + 4, r.height() + 4 );
+            }
+            else if ( m_pen == RUBBER ) {
+                m_bChanged = true;
+                QPoint from = m_last;
+                QPoint to = e->pos();
+                if ( m_pScrollBar && m_pScrollBar->isVisible() ) {
+                    from.setY( from.y() + m_pScrollBar->value() );
+                    to.setY( to.y() + m_pScrollBar->value() );
+                }
+                from.setX( from.x() - m_x );
+                to.setX( to.x() - m_x );
+                from.setY( from.y() - m_y );
+                to.setY( to.y() - m_y );
+                QRect r( from, to );
+                r = r.normalize();
+                r.setX( r.x() - 4 );
+                r.setY( r.y() - 4 );
+                r.setWidth( r.width() + 8 );
+                r.setHeight( r.height() + 8 );
+                bitBlt( &m_answer, r.x(), r.y(), &m_empty, r.x(), r.y(), r.width(), r.height() );
+                QRect r1( m_last, e->pos() );
+                r1 = r1.normalize();
+                r1.setX( r1.x() - 4 );
+                r1.setY( r1.y() - 4 );
+                r1.setWidth( r1.width() + 8 );
+                r1.setHeight( r1.height() + 8 );
+                update( r1 );
+            }
             m_last = e->pos();
-            return;
         }
-        if ( m_pen == BLACK || m_pen == RED ) {
-            m_bChanged = true;
-            QPoint from = m_last;
-            QPoint to = e->pos();
-            if ( m_pScrollBar && m_pScrollBar->isVisible() ) {
-                from.setY( from.y() + m_pScrollBar->value() );
-                to.setY( to.y() + m_pScrollBar->value() );
-            }
-            QPainter p( &m_answer );
-            p.save();
-            p.translate( -m_x, -m_y );
-            p.setPen( m_drawPen );
-            p.drawLine( from.x(), from.y(), to.x(), to.y() );
-            p.restore();
-            p.end();
-            QRect r( m_last, e->pos() );
-            r = r.normalize();
-            r.setWidth( r.width() + 2 );
-            r.setHeight( r.height() + 2 );
-            update( r.x() - 2, r.y() - 2, r.width() + 4, r.height() + 4 );
-        }
-        else if ( m_pen == RUBBER ) {
-            m_bChanged = true;
-            QPoint from = m_last;
-            QPoint to = e->pos();
-            if ( m_pScrollBar && m_pScrollBar->isVisible() ) {
-                from.setY( from.y() + m_pScrollBar->value() );
-                to.setY( to.y() + m_pScrollBar->value() );
-            }
-            from.setX( from.x() - m_x );
-            to.setX( to.x() - m_x );
-            from.setY( from.y() - m_y );
-            to.setY( to.y() - m_y );
-            QRect r( from, to );
-            r = r.normalize();
-            r.setX( r.x() - 4 );
-            r.setY( r.y() - 4 );
-            r.setWidth( r.width() + 8 );
-            r.setHeight( r.height() + 8 );
-            bitBlt( &m_answer, r.x(), r.y(), &m_empty, r.x(), r.y(), r.width(), r.height() );
-            QRect r1( m_last, e->pos() );
-            r1 = r1.normalize();
-            r1.setX( r1.x() - 4 );
-            r1.setY( r1.y() - 4 );
-            r1.setWidth( r1.width() + 8 );
-            r1.setHeight( r1.height() + 8 );
-            update( r1 );
-        }
-        m_last = e->pos();
     }
 }
 

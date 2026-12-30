@@ -278,33 +278,33 @@ void NSSCollectionListCtrl::setAllCheched( bool on )
 void NSSCollectionListCtrl::insertItem( int id, int row, int col, QWidget *widget )
 {
     m_pAll->setChecked( false );
-    if ( row >= 0 && row <= m_pTable->numRows() ) {
-        m_bAscending = true;
-        if ( (int)m_boxes.count() < row + 1 ) {
-            NSSQCheckBox *box = createNSSQCheckBox( id );
-            m_pTable->setCellWidget( row, 0, box );
-            m_boxes.append( box );
-            box->setBackgroundColor( m_itemColor );
-            connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
-        }
-        m_pTable->setCellWidget( row, col + 1, widget );
+    if ( row < 0 || row > m_pTable->numRows() )
+        return;
+    m_bAscending = true;
+    if ( (int)m_boxes.count() < row + 1 ) {
+        NSSQCheckBox *box = createNSSQCheckBox( id );
+        m_pTable->setCellWidget( row, 0, box );
+        m_boxes.append( box );
+        box->setBackgroundColor( m_itemColor );
+        connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
     }
+    m_pTable->setCellWidget( row, col + 1, widget );
 }
 
 void NSSCollectionListCtrl::insertItem( int id, int row, int col, const QPixmap &pm )
 {
     m_pAll->setChecked( false );
-    if ( row >= 0 && row <= m_pTable->numRows() ) {
-        m_bAscending = true;
-        if ( (int)m_boxes.count() < row + 1 ) {
-            NSSQCheckBox *box = createNSSQCheckBox( id );
-            m_pTable->setCellWidget( row, 0, box );
-            m_boxes.append( box );
-            box->setBackgroundColor( m_itemColor );
-            connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
-        }
-        m_pTable->setPixmap( row, col + 1, pm );
+    if ( row < 0 || row > m_pTable->numRows() )
+        return;
+    m_bAscending = true;
+    if ( (int)m_boxes.count() < row + 1 ) {
+        NSSQCheckBox *box = createNSSQCheckBox( id );
+        m_pTable->setCellWidget( row, 0, box );
+        m_boxes.append( box );
+        box->setBackgroundColor( m_itemColor );
+        connect( box, SIGNAL( clicked() ), this, SLOT( checkBoxClicked() ) );
     }
+    m_pTable->setPixmap( row, col + 1, pm );
 }
 
 // RE: not called.

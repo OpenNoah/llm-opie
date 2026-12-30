@@ -274,7 +274,8 @@ void NSSCalendarDlg::initData( int index )
         }
         if ( (int)m_data.count() > 0 ) {
             QVBoxLayout *list = new QVBoxLayout( content, 0 );
-            for ( uint i = 0; i < m_data.count(); i++ ) {
+            int count = m_data.count();
+            for ( int i = 0; i < count; i++ ) {
                 QHBoxLayout *row = new QHBoxLayout();
                 MyCDQLabel *title = new MyCDQLabel( content );
                 title->setFixedWidth( 660 );
@@ -409,9 +410,9 @@ void NSSCalendarDlg::showData( int index )
 // Puts a page for each day of the week, change: the tabs are there already.
 void NSSCalendarDlg::initTabs( int change )
 {
+    QDate date;
     QString day;
     QString week;
-    QDate date;
     int today = 0;
     date = m_begin;
     if ( m_pages.count() ) {

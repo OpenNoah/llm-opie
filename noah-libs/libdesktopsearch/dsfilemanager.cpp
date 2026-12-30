@@ -543,34 +543,7 @@ void DSFileManager::sortColumnFirst()
             noPath.append(*it);
     }
     withPath.sort();
-    if (!m_ascending) {
-        for (int i = withPath.count() - 1; i >= 0; i--) {
-            QString s = withPath[i].stripWhiteSpace();
-            int pos = s.find("<br>");
-            QString name = s.left(pos);
-            QString path = s.right(s.length() - pos - 4);
-            QString file = path + name;
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
-                g_strFile.push_back(file);
-            } else
-                g_strFile.push_back(file);
-        }
-        for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
-                g_strFile.push_back((*it).stripWhiteSpace());
-            } else
-                g_strFile.push_back((*it).stripWhiteSpace());
-        }
-        if (g_strFile.size()) {
-            g_strPageFile.push_back(g_strFile);
-            g_strFile.erase(g_strFile.begin(), g_strFile.end());
-        }
-        m_ascending = TRUE;
-    } else {
+    if (m_ascending) {
         for (QStringList::Iterator it = withPath.begin(); it != withPath.end(); ++it) {
             QString s = (*it).stripWhiteSpace();
             int pos = s.find("<br>");
@@ -585,18 +558,48 @@ void DSFileManager::sortColumnFirst()
                 g_strFile.push_back(file);
         }
         for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
-            if (g_strFile.size() == DS_FILE_ROWS) {
+            if (g_strFile.size() != DS_FILE_ROWS)
+                g_strFile.push_back((*it).stripWhiteSpace());
+            else {
                 g_strPageFile.push_back(g_strFile);
                 g_strFile.erase(g_strFile.begin(), g_strFile.end());
                 g_strFile.push_back((*it).stripWhiteSpace());
-            } else
-                g_strFile.push_back((*it).stripWhiteSpace());
+            }
         }
         if (g_strFile.size()) {
             g_strPageFile.push_back(g_strFile);
             g_strFile.erase(g_strFile.begin(), g_strFile.end());
         }
         m_ascending = FALSE;
+    } else {
+        for (int i = withPath.count() - 1; i >= 0; i--) {
+            QString s = withPath[i].stripWhiteSpace();
+            int pos = s.find("<br>");
+            QString name = s.left(pos);
+            QString path = s.right(s.length() - pos - 4);
+            QString file = path + name;
+            if (g_strFile.size() != DS_FILE_ROWS)
+                g_strFile.push_back(file);
+            else {
+                g_strPageFile.push_back(g_strFile);
+                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                g_strFile.push_back(file);
+            }
+        }
+        for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
+            if (g_strFile.size() != DS_FILE_ROWS)
+                g_strFile.push_back((*it).stripWhiteSpace());
+            else {
+                g_strPageFile.push_back(g_strFile);
+                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                g_strFile.push_back((*it).stripWhiteSpace());
+            }
+        }
+        if (g_strFile.size()) {
+            g_strPageFile.push_back(g_strFile);
+            g_strFile.erase(g_strFile.begin(), g_strFile.end());
+        }
+        m_ascending = TRUE;
     }
 }
 
@@ -832,20 +835,22 @@ void DSFileManager::sortColumnSecond()
     withPath.sort();
     if (m_ascending) {
         for (QStringList::Iterator it = withPath.begin(); it != withPath.end(); ++it) {
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            if (g_strFile.size() != DS_FILE_ROWS) {
                 g_strFile.push_back((*it).stripWhiteSpace());
-            } else
-                g_strFile.push_back((*it).stripWhiteSpace());
+                continue;
+            }
+            g_strPageFile.push_back(g_strFile);
+            g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            g_strFile.push_back((*it).stripWhiteSpace());
         }
         for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            if (g_strFile.size() != DS_FILE_ROWS) {
                 g_strFile.push_back((*it).stripWhiteSpace());
-            } else
-                g_strFile.push_back((*it).stripWhiteSpace());
+                continue;
+            }
+            g_strPageFile.push_back(g_strFile);
+            g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            g_strFile.push_back((*it).stripWhiteSpace());
         }
         if (g_strFile.size()) {
             g_strPageFile.push_back(g_strFile);
@@ -855,20 +860,22 @@ void DSFileManager::sortColumnSecond()
     } else {
         for (int i = withPath.count() - 1; i >= 0; i--) {
             QString file = withPath[i].stripWhiteSpace();
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            if (g_strFile.size() != DS_FILE_ROWS) {
                 g_strFile.push_back(file);
-            } else
-                g_strFile.push_back(file);
+                continue;
+            }
+            g_strPageFile.push_back(g_strFile);
+            g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            g_strFile.push_back(file);
         }
         for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            if (g_strFile.size() != DS_FILE_ROWS) {
                 g_strFile.push_back((*it).stripWhiteSpace());
-            } else
-                g_strFile.push_back((*it).stripWhiteSpace());
+                continue;
+            }
+            g_strPageFile.push_back(g_strFile);
+            g_strFile.erase(g_strFile.begin(), g_strFile.end());
+            g_strFile.push_back((*it).stripWhiteSpace());
         }
         if (g_strFile.size()) {
             g_strPageFile.push_back(g_strFile);

@@ -292,28 +292,28 @@ void MainWidget::cppCompile()
     if ( m_docOpen ) {
         QString options( "" );
         InputCompileOptDlg dlg( "Compiler Options", this, "ideinputcompileopt" );
-        if ( dlg.exec() == QDialog::Accepted ) {
-            uint type;
-            options = dlg.getOptions();
-            info.setFile( m_doc.getPath() );
-            ext = info.extension( false );
-            if ( ext == "cpp" || ext == "cc" || ext == "cxx" )
-                type = IDE_CPP;
-            else if ( ext == "c" )
-                type = IDE_C;
-            else {
-                QMessageBox::warning( this, "Noah-IDE", m_doc.getName() + tr( " is not compilable C or C++." ) );
-                return;
-            }
-            m_tool = "gcc";
-            showBuildWnd( true );
-            m_main->setBuildOutput( tr( "Compiling " ) + m_doc.getName() + "...", false );
-            if ( !m_builder->compile( m_doc.getPath(), "", options, type ) ) {
-                QMessageBox::warning( this, "Noah-IDE", tr( "Unable to create compilation thread." ) );
-                return;
-            }
-            enableBuildTools( false );
+        if ( dlg.exec() != QDialog::Accepted )
+            return;
+        uint type;
+        options = dlg.getOptions();
+        info.setFile( m_doc.getPath() );
+        ext = info.extension( false );
+        if ( ext == "cpp" || ext == "cc" || ext == "cxx" )
+            type = IDE_CPP;
+        else if ( ext == "c" )
+            type = IDE_C;
+        else {
+            QMessageBox::warning( this, "Noah-IDE", m_doc.getName() + tr( " is not compilable C or C++." ) );
+            return;
         }
+        m_tool = "gcc";
+        showBuildWnd( true );
+        m_main->setBuildOutput( tr( "Compiling " ) + m_doc.getName() + "...", false );
+        if ( !m_builder->compile( m_doc.getPath(), "", options, type ) ) {
+            QMessageBox::warning( this, "Noah-IDE", tr( "Unable to create compilation thread." ) );
+            return;
+        }
+        enableBuildTools( false );
     }
 }
 

@@ -117,15 +117,15 @@ void GDKFavorites::procClear()
     int index = m_list->currentItem();
     if (index < 0)
         return;
-    if (NK2MessageBox::query(QString(""), tr("是否要全部删除？"), tr("是"), tr("否"), this, 0)) {
-        m_list->clear();
-        m_lemmas.clear();
-        m_titleButtons[0]->setDisabled(false);
-        m_titleButtons[1]->setDisabled(true);
-        m_titleButtons[2]->setDisabled(true);
-        m_titleButtons[3]->setDisabled(true);
-        saveFavorites();
-    }
+    if ( !NK2MessageBox::query(QString(""), tr("是否要全部删除？"), tr("是"), tr("否"), this, 0) )
+        return;
+    m_list->clear();
+    m_lemmas.clear();
+    m_titleButtons[0]->setDisabled(false);
+    m_titleButtons[1]->setDisabled(true);
+    m_titleButtons[2]->setDisabled(true);
+    m_titleButtons[3]->setDisabled(true);
+    saveFavorites();
 }
 
 void GDKFavorites::procDelete()
@@ -243,10 +243,10 @@ void GDKFavorites::loadFavorites()
         parts = QStringList::split(QChar('\t'), name);
         name = parts.first();
         value.remove(0, name.length() + 1);
-        if (!name.isEmpty()) {
-            m_list->insertItem(QString("%1").arg(name), -1);
-            m_lemmas.append(value);
-        }
+        if ( name.isEmpty() )
+            continue;
+        m_list->insertItem(QString("%1").arg(name), -1);
+        m_lemmas.append(value);
     }
     if (m_list->count() == 0) {
         QString text = tr(s_defaultName.latin1());

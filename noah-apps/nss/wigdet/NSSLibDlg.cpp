@@ -78,8 +78,8 @@ void NSSLibDlg::initChapter()
         printf( "set viewport fail!!!!!!!!\n" );
         return;
     }
-    QVBoxLayout *layout = new QVBoxLayout( m_pContent );
     int first = 0;
+    QVBoxLayout *layout = new QVBoxLayout( m_pContent );
     for ( int i = 0; i < chapters; i++ ) {
         NSSChapterBtn *button = new NSSChapterBtn( tr( m_chapterNames.at( i )->latin1() ), m_pContent );
         m_chapters.append( button );
@@ -303,26 +303,26 @@ void NSSLibDlg::changeBook()
     if ( dlg->exec() == QDialog::Accepted )
         file = dlg->getSelectedBook();
     delete dlg;
-    if ( file.isEmpty() )
-        return;
-    if ( m_file != file ) {
-        if ( m_pDriver )
-            delete m_pDriver;
-        m_pDriver = new NSSDriver( file );
-        if ( !m_pDriver ) {
-            printf( "set file fail and return---------------\n" );
-            return;
+    if ( !file.isEmpty() ) {
+        if ( m_file != file ) {
+            if ( m_pDriver )
+                delete m_pDriver;
+            m_pDriver = new NSSDriver( file );
+            if ( !m_pDriver ) {
+                printf( "set file fail and return---------------\n" );
+                return;
+            }
+            m_sections.clear();
+            m_chapters.clear();
+            QObjectListIt it( *children() );
+            QObject *o;
+            while ( ( o = it.toFirst() ) ) {
+                delete o;
+                ++it;
+            }
+            m_file = file;
+            initUI();
         }
-        m_sections.clear();
-        m_chapters.clear();
-        QObjectListIt it( *children() );
-        QObject *o;
-        while ( ( o = it.toFirst() ) ) {
-            delete o;
-            ++it;
-        }
-        m_file = file;
-        initUI();
     }
 }
 
@@ -708,10 +708,8 @@ bool NSSLibDlg::chapterBtnHandle( int index, NSSChapterBtn *button )
     }
     NSSMedalDom medals;
     NSSMedal medal = medals.getMedalItem( m_bookId, m_pDriver->getIndexPwd() );
-    if ( search ) {
-        if ( m_chapter != -1 )
-            button = m_chapters.at( m_chapter );
-    }
+    if ( !button && m_chapter != -1 )
+        button = m_chapters.at( m_chapter );
     if ( button ) {
         button->setShowFlag( 0 );
         if ( medal.awardCount > 0 )

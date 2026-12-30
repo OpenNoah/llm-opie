@@ -129,7 +129,7 @@ int procSubPacket(MsgNode **node, MsgNode **whole)
         (*node)->next = p->next;
         sub->node = *node;
     } else {
-        (*node)->next = prenode->next;
+        (*node)->next = p;
         prenode->next = *node;
     }
 
@@ -163,11 +163,13 @@ int procSubPacket(MsgNode **node, MsgNode **whole)
             free(p);
             p = next;
         }
-        if (g_pSubPacketList == sub)
+        if (g_pSubPacketList == sub) {
             g_pSubPacketList = sub->next;
-        else
+            free(sub);
+        } else {
             pre->next = sub->next;
-        free(sub);
+            free(sub);
+        }
     }
     return 0;
 }

@@ -586,6 +586,7 @@ void busInput::initPics()
     if ( m_buffer.size() != size() ) {
         m_buffer.resize( size() );
         m_painter.begin( &m_buffer );
+        return;
     }
 }
 

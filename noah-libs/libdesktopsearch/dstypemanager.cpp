@@ -144,7 +144,7 @@ void DSTypeManager::deleteType()
         QListViewItem *item = m_list->currentItem();
         if (item) {
             if (!QMessageBox::warning(this, tr("提示"), tr("确认删除当前\n选择类别?"), tr("是"), tr("否"))) {
-                for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+                for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); it++) {
                     QFile file(*it + "type.dat");
                     if (!file.exists())
                         puts("delete type not exists~");
@@ -216,7 +216,7 @@ void DSTypeManager::readFileType()
         dirs.append(tr(DS_DIR_USRDISK));
     QStringList types;
     types.clear();
-    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); it++) {
         QFile file(*it + "type.dat");
         if (!file.exists())
             puts("typemanager not exists~");
@@ -241,7 +241,7 @@ void DSTypeManager::readFileType()
 void DSTypeManager::showTypeList(const QStringList &list)
 {
     QStringList l = list;
-    for (QStringList::Iterator it = l.begin(); it != l.end(); ++it) {
+    for (QStringList::Iterator it = l.begin(); it != l.end(); it++) {
         QString line = (*it).stripWhiteSpace();
         int pos = line.find("<br>");
         QString name = line.left(pos);
@@ -271,7 +271,7 @@ int DSTypeManager::fileNum(QString &type)
         dirs.append(tr(DS_DIR_SD));
     } else
         dirs.append(tr(DS_DIR_USRDISK));
-    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+    for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); it++) {
         QFile file(*it + name + ".dat");
         if (!file.exists())
             puts("fileType not exists");

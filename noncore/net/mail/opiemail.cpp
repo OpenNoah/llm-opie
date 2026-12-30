@@ -192,11 +192,7 @@ void OpieMail::slotComposeMail()
         if ( it->getType() == MAILLIB::A_SMTP )
             count++;
     }
-    if ( count > 0 )
-    {
-        slotwriteMail(0l,0l);
-    }
-    else
+    if ( count <= 0 )
     {
         QMessageBox::information( 0, tr( "Problem" ),
                                   tr( "<p>Please create an SMTP account first.</p>" ),
@@ -212,6 +208,10 @@ void OpieMail::slotComposeMail()
         {
             account->remove();
         }
+    }
+    else
+    {
+        slotwriteMail(0l,0l);
     }
 }
 

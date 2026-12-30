@@ -130,15 +130,17 @@ void NSSFillTest::setUserAnswer( const QString &answer )
     m_userAnswer = answer;
     m_userAnswer = answer;      // vendor: twice
     QStringList list = QStringList::split( ";", answer );
-    if ( list.count() == m_edits.count() && !m_edits.isEmpty() ) {
+    if ( list.count() != m_edits.count() )
+        return;
+    if ( !m_edits.isEmpty() ) {
         for ( int i = 0; i < (int)m_edits.count(); i++ ) {
             if ( list[i].stripWhiteSpace() != "" ) {
                 m_edits.at( i )->hideConnect();
                 QString text = "";
-                if ( (int)list[i].stripWhiteSpace().length() <= 20 )
-                    text = list[i].stripWhiteSpace();
-                else
+                if ( (int)list[i].stripWhiteSpace().length() > 20 )
                     text = list[i].stripWhiteSpace().mid( 0, 19 ) + "...";
+                else
+                    text = list[i].stripWhiteSpace();
                 m_edits.at( i )->setText( text );
                 m_edits.at( i )->showConnect();
             }
@@ -151,7 +153,9 @@ void NSSFillTest::getState( int state )
 {
     if ( state == FINISHED ) {
         QStringList list = QStringList::split( ";", m_userAnswer );
-        if ( list.count() == m_edits.count() && !m_edits.isEmpty() ) {
+        if ( list.count() != m_edits.count() )
+            return;
+        if ( !m_edits.isEmpty() ) {
             for ( int i = 0; i < (int)m_edits.count(); i++ ) {
                 if ( list[i].stripWhiteSpace() != "" ) {
                     if ( m_words[i].stripWhiteSpace() == list[i].stripWhiteSpace() )

@@ -574,7 +574,11 @@ int WBSetDefaultGroup(int dict, const char *name)
     if (book == 0)
         return WB_NO_MEMORY;
     memset(book, 0, sizeof(*book));
-    if (WBReadBook(dict, book) != WB_OK || book->count == 0) {
+    if ( WBReadBook(dict, book) != WB_OK ) {
+        free(book);
+        return WB_SET_DEFAULT_ERROR;
+    }
+    if ( book->count == 0 ) {
         free(book);
         return WB_SET_DEFAULT_ERROR;
     }

@@ -99,8 +99,15 @@ bool PackageManagerImpl::newPackage(QString path)
         PL_EngineFinal();
         return FALSE;
     }
-    if (PL_GetPackageID(&id) != PL_OK
-        || PL_GetPackageName(sizeof(name), name) != PL_OK || PL_GetPackageVersion(version) != PL_OK) {
+    if ( PL_GetPackageID(&id) != PL_OK ) {
+        PL_EngineFinal();
+        return FALSE;
+    }
+    if ( PL_GetPackageName(sizeof(name), name) != PL_OK ) {
+        PL_EngineFinal();
+        return FALSE;
+    }
+    if ( PL_GetPackageVersion(version) != PL_OK ) {
         PL_EngineFinal();
         return FALSE;
     }

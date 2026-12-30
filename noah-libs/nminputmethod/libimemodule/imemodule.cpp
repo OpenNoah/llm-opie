@@ -29,7 +29,7 @@ extern "C" imeInputModeManager *createIME( QWidget *parent )
 void imeInputModeManager::unloadInputMode()
 {
     QValueList<InputMethod>::Iterator it;
-    for ( it = inputModeList.begin(); it != inputModeList.end(); ++it )
+    for ( it = inputModeList.begin(); it != inputModeList.end(); it++ )
         (*it).releaseInterface();
 }
 
@@ -65,7 +65,7 @@ void imeInputModeManager::loadInputMode( QString libName )
     if ( name.isEmpty() ) {
         QStringList list = inputModeLibary();
         QStringList::Iterator it;
-        for ( it = list.begin(); it != list.end(); ++it ) {
+        for ( it = list.begin(); it != list.end(); it++ ) {
             if ( (*it).find( "-mode", 0, TRUE ) != -1 ) {
                 printf( "------ %s: %s , line %d\n", __FUNCTION__, (*it).ascii(), __LINE__ );
                 iface = 0;

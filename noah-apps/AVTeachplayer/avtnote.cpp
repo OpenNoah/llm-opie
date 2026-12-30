@@ -295,10 +295,11 @@ void AVTNote::optimize()
             && ((points[i].y() < points[i + 1].y() && points[i + 1].y() < points[i + 2].y())
                 || (points[i].y() >= points[i + 1].y() && points[i + 1].y() >= points[i + 2].y())))
             middle.append(i + 1);
-        if (points[i].y() == points[i + 1].y() && points[i].y() == points[i + 2].y()
-            && ((points[i].x() < points[i + 1].x() && points[i + 1].x() < points[i + 2].x())
-                || (points[i].x() >= points[i + 1].x() && points[i + 1].x() >= points[i + 2].x())))
-            middle.append(i + 1);
+        if ( points[i].y() == points[i + 1].y() ) {
+            if ( points[i].y() == points[i + 2].y() && ((points[i].x() < points[i + 1].x() && points[i + 1].x() < points[i + 2].x())
+                || (points[i].x() >= points[i + 1].x() && points[i + 1].x() >= points[i + 2].x())) )
+                middle.append(i + 1);
+        }
     }
     int m = middle.count();
     if (m > 0) {

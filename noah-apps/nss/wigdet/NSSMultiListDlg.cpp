@@ -81,26 +81,25 @@ QString NSSMultiListDlg::getChangeTitle( int width, QString text )
     QString s = QTextCodec::codecForName( "GBK" )->toUnicode( text.latin1() );
     int w = 0;
     int length = s.length();
-    for ( int i = 0; i < length; i++ ) {
+    int i = 0;
+    while ( i < length ) {
         ushort c = s.at( i ).unicode();
-        if ( c > 0xa0 ) {
-            if ( c == 0xa3 )
-                result += s.mid( i, 1 );
-            else
-                result += s.mid( i, 1 );
+        if ( c < 0xa1 ) {
+            result += s.mid( i, 1 );
+            w += 12;
+        }
+        else if ( c != 0xa3 ) {
+            result += s.mid( i, 1 );
             w += 32;
         }
         else {
             result += s.mid( i, 1 );
-            w += 12;
+            w += 32;
         }
-        if ( w >= width ) {
-            if ( i + 1 >= length )
-                break;
-            if ( i + 2 != length ) {
-                result += "...";
-                break;
-            }
+        i++;
+        if ( w >= width && i < length && i + 1 != length ) {
+            result += "...";
+            break;
         }
     }
     return result;
@@ -195,8 +194,8 @@ void NSSMultiListDlg::loadData( MLTagsContent *content, int index )
     int mark = dir->getDirMark( index );
     m_pDriver->cdDir( index );
     if ( mark == 1 ) {
-        int count = dir->m_iCount;
         MLProjectContent *project = 0;
+        int count = dir->m_iCount;
         for ( int i = 0; i < count; i++ ) {
             dir = m_pDriver->m_pDir;
             sign = dir->getDirContentSign( i );

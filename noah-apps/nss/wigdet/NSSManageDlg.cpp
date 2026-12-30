@@ -347,9 +347,9 @@ void NSSManageDlg::initState()
         return;
     }
     int done = 0;
-    int free = 0;
     int score = 0;
     int freeScore = 0;
+    int free = 0;
     for ( int i = 0; i < m_count; i++ ) {
         ExamAnswer answer;
         answer.path = m_path;

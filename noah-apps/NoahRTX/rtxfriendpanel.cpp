@@ -183,11 +183,7 @@ void RTXFriendItem::drawContents(QPainter *p)
     if (m_info && (hasFocus() || m_active)) {
         QImage img = rtxLoadImage("friend_hover");
         p->drawImage(0, 0, img.smoothScale(width(), height()));
-    } else if (!parentWidget()) {
-        QPixmap pm(size());
-        pm.fill(colorGroup().background());
-        p->drawPixmap(0, 0, pm);
-    } else {
+    } else if ( parentWidget() ) {
         QWidget *w = parentWidget();
         const QPixmap *bg = w->backgroundPixmap();
         int px = x();
@@ -203,6 +199,10 @@ void RTXFriendItem::drawContents(QPainter *p)
             bitBlt(&pm, 0, 0, bg, px, py, width(), height());
             p->drawPixmap(0, 0, pm);
         }
+    } else {
+        QPixmap pm(size());
+        pm.fill(colorGroup().background());
+        p->drawPixmap(0, 0, pm);
     }
     if (!m_info)
         return;
@@ -434,7 +434,8 @@ RTXFriendItem *RTXFriendPanel::item(int index)
 {
     if (index >= m_items.count() || index < 0)
         return 0;
-    return m_items.at(index);
+    RTXFriendItem *item = m_items.at(index);
+    return item;
 }
 
 // All have left, until their cards arrive again

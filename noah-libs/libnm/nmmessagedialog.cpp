@@ -470,12 +470,12 @@ void NMMessageDialog::adjustForm()
         int n = d->buttonCount;
         QPixmap strip;
         int w;
-        if ( n == 1 ) {
-            strip = Resource::loadPixmap( "public/control/msgdlg_bg1.png" );
-            w = 200;
-        } else {
+        if ( n != 1 ) {
             strip = Resource::loadPixmap( "public/control/msgdlg_bg2.png" );
             w = buttonWidth[ n ];
+        } else {
+            strip = Resource::loadPixmap( "public/control/msgdlg_bg1.png" );
+            w = 200;
         }
         d->buttonBg.resize( w, 35 );
         QPainter p;
@@ -487,15 +487,15 @@ void NMMessageDialog::adjustForm()
         p.end();
         int x = buttonX[ n ];
         for ( int i = 0; i < 3; i++ ) {
-            if ( d->button[ i ] ) {
-                d->button[ i ]->setGeometry( x, 78, w, 35 );
-                x += w;
-                QPalette pal( d->button[ i ]->palette() );
-                pal.setColor( QColorGroup::Foreground, Qt::white );
-                d->button[ i ]->setPalette( pal );
-                d->button[ i ]->setBackgroundPixmap( bg );
-                d->button[ i ]->setBackgroundOrigin( ParentOrigin );
-            }
+            if ( !d->button[ i ] )
+                continue;
+            d->button[ i ]->setGeometry( x, 78, w, 35 );
+            x += w;
+            QPalette pal( d->button[ i ]->palette() );
+            pal.setColor( QColorGroup::Foreground, Qt::white );
+            d->button[ i ]->setPalette( pal );
+            d->button[ i ]->setBackgroundPixmap( bg );
+            d->button[ i ]->setBackgroundOrigin( ParentOrigin );
         }
     }
 

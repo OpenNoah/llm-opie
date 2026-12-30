@@ -89,10 +89,10 @@ void DMSTechKnowledge::execParse()
                 m_pMathSyncDriver->readOtherFileLib(addr, m_strTeacherImage);
         }
         pos = text.find(QChar(0x11));
-        if (pos >= 0)
-            m_strTeacher = text.mid(0, pos);
-        else
+        if ( pos < 0 )
             m_strTeacher = text;
+        else
+            m_strTeacher = text.mid(0, pos);
     }
     m_bParsed = true;
     save();
