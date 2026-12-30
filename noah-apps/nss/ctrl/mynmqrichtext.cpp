@@ -3366,7 +3366,7 @@ void MyNMQTextCharFormat::createKey()
         << font_.family() << "_"
         << dotUnder << "_"
         << script << "_"
-        <<(ulong) custom;
+        <<(ulong)(size_t) custom;
 }
 
 MyNMQTextCharFormat &MyNMQTextCharFormat::operator=( const MyNMQTextCharFormat &fmt )

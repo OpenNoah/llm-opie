@@ -3247,7 +3247,7 @@ void NMQTextCharFormat::createKey()
         << anchor_name << "_"
         << color_.pixel()
         << font_.family() << "_"
-        <<(ulong) custom;
+        <<(ulong)(size_t) custom;
 }
 
 NMQTextCharFormat &NMQTextCharFormat::operator=( const NMQTextCharFormat &fmt )

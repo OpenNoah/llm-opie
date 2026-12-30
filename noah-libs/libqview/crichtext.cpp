@@ -3207,7 +3207,7 @@ void CTextCharFormat::createKey()
         << anchor_name << "_"
         << color_.pixel()
         << font_.family() << "_"
-        <<(ulong) custom;
+        <<(ulong)(size_t) custom;
 }
 
 CTextCharFormat &CTextCharFormat::operator=( const CTextCharFormat &fmt )
