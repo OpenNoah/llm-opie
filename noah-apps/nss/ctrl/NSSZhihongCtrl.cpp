@@ -174,7 +174,8 @@ void NSSZhihongCtrl::viewportMouseReleaseEvent( QMouseEvent *e )
                 MyNMQTextView::viewportMouseReleaseEvent( e );
             else if ( m_states == HIGHLIGHT ) {
                 m_end = e->pos();
-                QRect r = QRect( m_start, m_end ).normalize();
+                QRect r( m_start, m_end );
+                r = r.normalize();
                 r.setLeft( r.left() - 16 );
                 r.setTop( r.top() - 16 );
                 r.setWidth( r.width() + 32 );
@@ -192,7 +193,8 @@ void NSSZhihongCtrl::viewportMouseReleaseEvent( QMouseEvent *e )
                 m_saved = m_pencil;
             else if ( m_states == PENCIL ) {
                 m_end = e->pos();
-                QRect r = QRect( m_start, m_end ).normalize();
+                QRect r( m_start, m_end );
+                r = r.normalize();
                 r.setLeft( r.left() - 2 );
                 r.setTop( r.top() - 2 );
                 r.setWidth( r.width() + 4 );
@@ -231,7 +233,8 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
     else if ( m_states == HIGHLIGHT ) {
         if ( ( e->state() & LeftButton ) && m_bDrawing ) {
             m_end = e->pos();
-            QRect old = QRect( m_start, m_old ).normalize();
+            QRect old( m_start, m_old );
+            old = old.normalize();
             if ( old.isValid() ) {
                 old.setLeft( old.left() - 16 );
                 old.setTop( old.top() - 16 );
@@ -262,7 +265,8 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
     else if ( m_states == ERASER ) {
         if ( e->state() & LeftButton ) {
             m_end = e->pos();
-            QRect r = QRect( m_start, m_end ).normalize();
+            QRect r( m_start, m_end );
+            r = r.normalize();
             r.setLeft( r.left() - 4 );
             r.setTop( r.top() - 4 );
             r.setWidth( r.width() + 8 );
@@ -270,7 +274,7 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
             if ( !m_pencil.isNull() ) {
                 QPainter p( &m_pencil );
                 QPoint pos = viewportToContents( r.topLeft() );
-                p.fillRect( pos.x(), pos.y(), r.width(), r.height(), black );
+                p.fillRect( QRect( pos.x(), pos.y(), r.width(), r.height() ), black );
                 p.end();
             }
             m_start = m_end;
@@ -280,7 +284,8 @@ void NSSZhihongCtrl::viewportMouseMoveEvent( QMouseEvent *e )
     else if ( m_states == PENCIL ) {
         if ( ( e->state() & LeftButton ) && m_bDrawing ) {
             m_end = e->pos();
-            QRect r = QRect( m_start, m_end ).normalize();
+            QRect r( m_start, m_end );
+            r = r.normalize();
             r.setLeft( r.left() - 2 );
             r.setTop( r.top() - 2 );
             r.setWidth( r.width() + 4 );
