@@ -286,4 +286,7 @@ void NNTPwrapper::deleteMail(const RecMailP&) {
 }
 
 int NNTPwrapper::deleteAllMail(const FolderP&) {
+#ifndef __mips__
+    return 0;       // no return at all here: g++ may let the function run on
+#endif
 }
