@@ -345,9 +345,8 @@ void *load_list(void *p)
         listhint->setcircle(false, hintover);
     }
     islistSeting = false;
-    // Vendor bug: no result
 #ifndef __mips__
-    return 0;
+    return 0;                   // not set on the device; the thread is not joined
 #endif
 }
 

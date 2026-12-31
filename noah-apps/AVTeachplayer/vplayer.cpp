@@ -130,7 +130,7 @@ VPlayer::~VPlayer()
 }
 
 /* The key of the film goes into a file, for the player */
-bool VPlayer::getKeyAndVLen()
+void VPlayer::getKeyAndVLen()
 {
     if (param && param->fileName) {
         length = GetVideoFileLength(param->fileName, param->offset);
@@ -166,9 +166,6 @@ bool VPlayer::getKeyAndVLen()
             delete key;
         }
     }
-#ifndef __mips__            // Vendor bug: no result (nobody asks for it)
-    return keyFile != 0;
-#endif
 }
 
 void VPlayer::initFirstPlay(QString &timeStart)
@@ -460,6 +457,9 @@ bool VPlayer::PlayMP4(PLAY_TYPE type)
         list->show();
         return false;
     }
+#ifndef __mips__
+    return false;
+#endif
 }
 
 bool VPlayer::commandPlay(T_LISTCON *f)

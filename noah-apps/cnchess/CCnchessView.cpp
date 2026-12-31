@@ -20,7 +20,7 @@ void *computerTurn(void *view)
     ((CCnchessView *)view)->OnLetComputerThink();
     ((CCnchessView *)view)->m_thinking = false;
 #ifndef __mips__
-    return 0;                   // the vendor has none
+    return 0;                   // not set on the device; the thread is not joined
 #endif
 }
 

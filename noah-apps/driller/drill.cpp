@@ -2656,6 +2656,9 @@ int nameentry(void){
 		//}
 		CTimeWait(&gametime);
 	}while(1);
+#ifndef __mips__
+	return 0;
+#endif
 }
 
 int highscore(void){

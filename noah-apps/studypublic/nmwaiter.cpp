@@ -83,7 +83,7 @@ bool NMWaiter::eventFilter( QObject *, QEvent *e )
             if ( ++m_escapes > 12 )
                 stopWait();
         }
-        // RE: the vendor's function has no return here; the caller finds a value other than 0
+        // Vendor bug: no return. The caller finds 4096 or m_escapes, both true; after stopWait() it is what hide() leaves
 #ifndef __mips__
         return TRUE;
 #endif

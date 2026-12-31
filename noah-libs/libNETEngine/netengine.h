@@ -71,9 +71,7 @@ int CENET_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
    WipeScript; ECNET's search uses ECNET_WipeScript, its walk back to the
    first equal entry CENET_WipeScript, which libNETEngine_EC imports
    without having libNETEngine_CE in NEEDED). Returns the first matching
-   index. Without a match: with nearest == 1 the insertion point, else -1.
-   The vendor functions have no return statement: the caller gets whatever
-   the search left in v0, which is its result. */
+   index. Without a match: with nearest == 1 the insertion point, else -1. */
 unsigned int ECNET_GetEntryIndexByHeadword(const char *word, int nearest);
 unsigned int CENET_GetEntryIndexByHeadword(const char *word, int nearest);
 

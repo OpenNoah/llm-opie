@@ -124,8 +124,8 @@ public:
     int createDirData();
     int readOneFileData(int file);
     int readQuestion(unsigned int list, int kind);
-    int readOneQuestionData(int offset);
-    int readOneQuestionData(int offset, unsigned char *question, unsigned char *parse);
+    bool readOneQuestionData(int offset);
+    bool readOneQuestionData(int offset, unsigned char *question, unsigned char *parse);
     int createOneSuitTest(int test);
     int getTestId(int index, int kind);
     int getTaoTiZongShu();

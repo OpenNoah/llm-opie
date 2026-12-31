@@ -2806,6 +2806,9 @@ NM_LONG VP_ActPlayRecordFinish(T_VntPlay *vnt)
     vnt->promptSel = 0;
     vnt->startSound = 0;
     VP_PlayCell(vnt, 0);
+#ifndef __mips__
+    return CTRL_SUCCESS;
+#endif
 }                               /* vendor: returns nothing */
 
 NM_LONG VP_LBUTTONUPOnACReadPrompt(T_VntPlay *vnt, NM_LONG x, NM_LONG y)

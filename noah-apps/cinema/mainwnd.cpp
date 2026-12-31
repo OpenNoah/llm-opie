@@ -346,6 +346,9 @@ bool mainWnd::PlayMP4(PLAY_TYPE type)
         list->showMaximized();
         return false;
     }
+#ifndef __mips__
+    return false;
+#endif
 }
 
 int mainWnd::commandPlay(char *name)

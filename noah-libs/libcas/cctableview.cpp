@@ -412,9 +412,7 @@ QLineEdit *CCTableView::getCurrentLineCursor()
     QLineEdit *edit = (QLineEdit *)cellWidget(editRow, editCol);
     if (!edit)
         return 0;
-#ifndef __mips__
-    return edit;                // vendor: no return; the value is still in the register of the result
-#endif
+    return edit;
 }
 
 void CCTableView::contentsMouseDoubleClickEvent(QMouseEvent *)

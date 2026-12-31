@@ -193,5 +193,9 @@ bool CRegWindow::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate)
         QPEApplication::setInputMethods(this, 1);
+#ifdef __mips__
     QWidget::event(e);          /* vendor bug: the return is missing; it works because this is the last call */
+#else
+    return QWidget::event(e);
+#endif
 }

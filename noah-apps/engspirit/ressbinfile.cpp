@@ -5,7 +5,8 @@
  *
  * Vendor quirks kept:
  * - get*ItemFromBinFile(hdr, index, item) have no return statement after
- *   read(); the value returned is whatever read() left in v0.
+ *   read(); v0 still holds read()'s result, and the
+ *   callers do not use it.
  * - loadRessBinFile reads the picture table into a fixed 0x1800-byte buffer
  *   (512 entries) without checking pic_count.
  * - getDecorateItemFromBinFile prints "DecorateItemFromBinFile" when the
@@ -25,13 +26,12 @@ int getConsumeItemFromBinFile(RessFileHeader *hdr, int index, CONSUME_TYPE *item
         return 0;
     int offset = hdr->item_offset + index * sizeof(CONSUME_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-/* Newer g++ emits no return at all without the statement. */
+/* Vendor quirk: no return (see above); newer g++ then emits none at all. */
 #if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(CONSUME_TYPE));
 #else
     read(hdr->fd, item, sizeof(CONSUME_TYPE));
 #endif
-    /* Vendor quirk: no return statement (see above). */
 }
 
 int getDecorateItemFromBinFile(RessFileHeader *hdr, int index, DECORATE_TYPE *item)
@@ -40,13 +40,12 @@ int getDecorateItemFromBinFile(RessFileHeader *hdr, int index, DECORATE_TYPE *it
         return 0;
     int offset = hdr->item_offset + index * sizeof(DECORATE_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-/* Newer g++ emits no return at all without the statement. */
+/* Vendor quirk: no return (see above); newer g++ then emits none at all. */
 #if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(DECORATE_TYPE));
 #else
     read(hdr->fd, item, sizeof(DECORATE_TYPE));
 #endif
-    /* Vendor quirk: no return statement (see above). */
 }
 
 int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *item)
@@ -55,13 +54,12 @@ int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *
         return 0;
     int offset = hdr->item_offset + index * sizeof(EQUIPMENT_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-/* Newer g++ emits no return at all without the statement. */
+/* Vendor quirk: no return (see above); newer g++ then emits none at all. */
 #if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
 #else
     read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
 #endif
-    /* Vendor quirk: no return statement (see above). */
 }
 
 int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
@@ -70,13 +68,12 @@ int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
         return 0;
     int offset = hdr->item_offset + index * sizeof(PRIMP_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-/* Newer g++ emits no return at all without the statement. */
+/* Vendor quirk: no return (see above); newer g++ then emits none at all. */
 #if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(PRIMP_TYPE));
 #else
     read(hdr->fd, item, sizeof(PRIMP_TYPE));
 #endif
-    /* Vendor quirk: no return statement (see above). */
 }
 
 QPixmap getConsumeItemFromBinFile(RessFileHeader *hdr, int pic_id)
@@ -212,14 +209,12 @@ int getOtherItemFromBinFile(RessFileHeader *hdr, int index, MISSION_TYPE *item)
         return 0;
     int offset = hdr->item_offset + index * sizeof(MISSION_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-/* Newer g++ emits no return at all without the statement. */
+/* Vendor quirk: no return (see above); newer g++ then emits none at all. */
 #if __GNUC__ > 4 || defined(__clang__)
     return read(hdr->fd, item, sizeof(MISSION_TYPE));
 #else
     read(hdr->fd, item, sizeof(MISSION_TYPE));
 #endif
-    /* Vendor quirk: no return statement; the caller gets read()'s result
-       only because it is still in v0. */
 }
 
 void unloadRessBinFile(RessFileHeader *hdr)

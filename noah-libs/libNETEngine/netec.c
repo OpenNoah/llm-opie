@@ -421,15 +421,9 @@ int ECNET_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
     return ReadHeadword(index, size, buf);
 }
 
-/* vendor bug: no return statement; the caller gets the search result, left
-   in the return register by SearchHeadword. */
 unsigned int ECNET_GetEntryIndexByHeadword(const char *word, int nearest)
 {
-#if __GNUC__ > 4 || defined(__clang__)
     return SearchHeadword(word, nearest);
-#else
-    SearchHeadword(word, nearest);
-#endif
 }
 
 int ECNET_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int count,

@@ -131,7 +131,7 @@ private:
     bool initSubtitleFile(const char *name, int &start, int &size, int &key);
     bool loadSubtitle();
     SUBTITLE_INFO *findSubtitle(int time);
-    bool updateSubtitle();
+    void updateSubtitle();
     bool enterWordTaxis();
     bool enterFillBlank();
     void enterRepeatPlay();

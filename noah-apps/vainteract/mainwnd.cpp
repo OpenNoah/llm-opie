@@ -686,6 +686,9 @@ bool mainWnd::PlayMP4(PLAY_TYPE type)
         list->showMaximized();
         return false;
     }
+#ifndef __mips__
+    return false;
+#endif
 }
 
 bool mainWnd::commandPlay(char *)
@@ -861,7 +864,7 @@ bool mainWnd::loadSubtitle()
     return false;
 }
 
-bool mainWnd::updateSubtitle()
+void mainWnd::updateSubtitle()
 {
     static int shown = 0;
     if (!current)
@@ -895,10 +898,6 @@ bool mainWnd::updateSubtitle()
     } else if (shown) {
         OutputMsg(textRect, QPixmap(), QString(), AlignLeft, white, 12);
     }
-    // Vendor bug: no result
-#ifndef __mips__
-    return true;
-#endif
 }
 
 /* Begins and ends repeating the sentence */

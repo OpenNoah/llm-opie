@@ -366,7 +366,7 @@ void DMSMeasureItem::load(QDataStream &s)
             item = (DMSBaseAttribute *)(QCanvasItem *)(DMSRegion *)item;
             break;
 #ifndef __mips__
-        // Forgotten by the vendor: the number written is whatever was in a register, and the file cannot be loaded.
+        // Forgotten by the vendor, but not reached there: save() has written a wrong number.
         case 0xc95:
             item = (DMSBaseAttribute *)(QCanvasItem *)(DMSThreePointsBow *)item;
             break;
@@ -607,7 +607,8 @@ void DMSMeasureItem::save(QDataStream &s)
         item = (DMSRegion *)m_440;
         break;
 #ifndef __mips__
-    // Forgotten by the vendor: the number written is whatever was in a register, and the file cannot be loaded.
+    // Forgotten by the vendor: item is not set, the number written is read from the code of this function, and the
+    // file cannot be loaded.
     case 0xc95:
         item = (DMSThreePointsBow *)m_440;
         break;

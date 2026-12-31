@@ -51,10 +51,9 @@ void getInt(unsigned int *value, unsigned int *pos, unsigned int len, unsigned c
     }
 }
 
-int YccFileRead::readOneQuestionData(int offset)
+bool YccFileRead::readOneQuestionData(int offset)
 {
-    if (!readOneQuestionData(offset, yfi.question, yfi.parse))
-        return 0;
+    return readOneQuestionData(offset, yfi.question, yfi.parse);
 }
 
 int noahReadDiy(void *fp, unsigned long offset, unsigned long len, unsigned char *buf, unsigned long *got)
@@ -244,24 +243,24 @@ int YccFileRead::getTestId(int index, int kind)
     return id;
 }
 
-int YccFileRead::readOneQuestionData(int offset, unsigned char *question, unsigned char *parse)
+bool YccFileRead::readOneQuestionData(int offset, unsigned char *question, unsigned char *parse)
 {
     unsigned int len = 0;
     unsigned char src[YCC_MAX_LEN];
     unsigned char dst[YCC_MAX_LEN];
 
     if (fseek(fpr, offset, SEEK_SET) != 0)
-        return 0;
+        return false;
     if (fread(&len, 1, 4, fpr) != 4)
-        return 0;
+        return false;
     if (len >= YCC_MAX_LEN)
-        return 0;
+        return false;
     memset(src, 0, sizeof(src));
     memset(dst, 0, sizeof(dst));
     if (fread(src, 1, len, fpr) != len)
-        return 0;
+        return false;
     if (!unzip_huffman_str(src, dst, 10, huf1, huf2))
-        return 0;
+        return false;
     memset(question, 0, YCC_MAX_LEN);
     int i = 0;
     int n = 0;
@@ -280,7 +279,7 @@ int YccFileRead::readOneQuestionData(int offset, unsigned char *question, unsign
         i++;
     }
     if (dst[i] == 0)
-        return 1;
+        return true;
     i++;
     memset(parse, 0, YCC_MAX_LEN);
     n = 0;
@@ -307,7 +306,7 @@ int YccFileRead::readOneQuestionData(int offset, unsigned char *question, unsign
         }
         i++;
     }
-    return 1;
+    return true;
 }
 
 int YccFileRead::createDirData()

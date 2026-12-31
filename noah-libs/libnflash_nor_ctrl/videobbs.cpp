@@ -219,6 +219,9 @@ extern "C" NM_LONG NM_OnMsg_VBBS(QWidget *, NM_LONG message, NM_WPARAM wParam, N
         break;
     }
     }
+#ifndef __mips__
+    return NOR_SUCCESS;
+#endif
 }
 
 NM_LONG NM_VedioBBS(unsigned char *para)
@@ -584,6 +587,9 @@ static unsigned char showTitles(unsigned short top)
     NM_SetBrushColor(g_bbs->memDC, color);
     NM_SetRasterOperation(g_bbs->memDC, rop);
     NM_BitBlt(g_bbs->memDC, g_bbs->hbar->value() * NOR_HSTEP, 0, NOR_LIST_W, NOR_LIST_H, &dc, 0, NOR_LIST_Y, 0);
+#ifndef __mips__
+    return NOR_SUCCESS;
+#endif
 }
 
 static NM_LONG onStop(QEvent *e)

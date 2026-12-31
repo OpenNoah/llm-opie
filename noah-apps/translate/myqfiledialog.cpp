@@ -254,7 +254,7 @@ void *translatefile(void *)
             translatefileC2E(strRead, readFileLeng, strSave, size);
     }
 #if __GNUC__ > 4 || defined(__clang__)
-    return 0;                   /* vendor: no return */
+    return 0;                   /* not set on the device; the thread is not joined */
 #endif
 }
 

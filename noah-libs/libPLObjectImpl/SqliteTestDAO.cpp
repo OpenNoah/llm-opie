@@ -58,6 +58,7 @@ GroupTestLevel *SqliteTestDAO::getGroupTestLevel(Account *account, Group *group)
         SqliteDBManager::createInstance()->close();
         return new GroupTestLevelImpl(id, account, group, level, rise);
     }
+    return 0;
 }
 
 /* The change against the last test goes into the column Rise: 1 up, 2 the same, 3 down, 0 the
@@ -174,6 +175,9 @@ bool SqliteTestDAO::saveGroupTestLevel(GroupTestLevel *level)
         SqliteDBManager::createInstance()->close();
         return TRUE;
     }
+#ifndef __mips__
+    return FALSE;
+#endif
 }
 
 SqliteTestDAO::SqliteTestDAO()

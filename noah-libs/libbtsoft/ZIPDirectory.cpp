@@ -72,6 +72,9 @@ InputStream *ZIPDirectory::openFile(const char *name)
     if (it != files.end())
         return _CLNEW ZIPIndexInput(path, it->second.offset, it->second.size);
     // not reached
+#ifndef __mips__
+    return NULL;
+#endif
 }
 
 void ZIPDirectory::close()

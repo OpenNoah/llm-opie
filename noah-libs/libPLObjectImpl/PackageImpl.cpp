@@ -32,6 +32,9 @@ QString PackageImpl::getPath()
 /* RE: vendor: without a return */
 List<CategoryMap> *PackageImpl::getCategoryMaps()
 {
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 List<Category> *PackageImpl::getCategories()

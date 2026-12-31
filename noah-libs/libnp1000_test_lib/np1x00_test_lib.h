@@ -37,7 +37,7 @@ char *getTestVersion(void);
 char *getKuVersion(void);
 int readSdcState(void);                 /* 1: card in */
 int getNandFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum);
-int getNorFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum);
+void getNorFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum);
 
 /* jz4740_read_raw_nand.c */
 int jz4740_read_raw_nand(upgrade_para_t *para, unsigned long *checksum);

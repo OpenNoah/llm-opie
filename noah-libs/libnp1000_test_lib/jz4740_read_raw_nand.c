@@ -420,9 +420,5 @@ int jz4740_nandflash_write(upgrade_para_t *para)
 /* By its name for the NOR flash */
 int nor_write(upgrade_para_t *para)
 {
-#ifdef __mips__
-    jz4740_nandflash_write(para);       /* Vendor bug: no return value */
-#else
     return jz4740_nandflash_write(para);
-#endif
 }

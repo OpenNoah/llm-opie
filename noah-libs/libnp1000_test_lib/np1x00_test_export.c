@@ -440,11 +440,10 @@ int getNandFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum)
     return getFlashChecksum(confilename, devicename, oldsum, nowsum, part_type);
 }
 
-int getNorFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum)
+void getNorFlashChecksum(int no, unsigned long *oldsum, unsigned long *nowsum)
 {
-    /* Vendor bug: does nothing, and returns no value */
+    /* Vendor bug: does nothing, the sums are not set */
 #ifndef __mips__
     *oldsum = *nowsum = 0;
-    return -1;
 #endif
 }

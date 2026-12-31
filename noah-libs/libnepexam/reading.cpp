@@ -353,6 +353,9 @@ NM_LONG EX_ER_DoHadExam()
             }
         }
     }
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 NM_LONG EX_ER_OnKeyDown()

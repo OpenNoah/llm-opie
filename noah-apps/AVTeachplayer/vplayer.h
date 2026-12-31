@@ -52,7 +52,7 @@ protected:
     void closeEvent(QCloseEvent *);
 
 private:
-    bool getKeyAndVLen();
+    void getKeyAndVLen();
     int bytesChar2Int(char a, char b);
     int timeString2Int(const QString &time);
     int curTimeLabPlayingPos();

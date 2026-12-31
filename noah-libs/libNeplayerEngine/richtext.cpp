@@ -550,6 +550,9 @@ static T_LINK *newLink(QPainter *dc, NM_LONG right, NM_LONG x, const unsigned ch
         *width = 0;
         return 0;
     }
+#ifndef __mips__
+    return 0;
+#endif
 }
 
 /* The bytes of rich text that fit in width, with the size they have. A word is not cut
