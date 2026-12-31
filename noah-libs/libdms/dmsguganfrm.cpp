@@ -130,7 +130,10 @@ void DMSGuganFrm::SetZoomClicked(int index)
     label->show();
     const QString names[4] = { tr("从"), tr("到"), tr("步长"), tr("当前值") };
     double values[4];
-    values[0] = values[1] = values[2] = values[3] = 100000.0;
+    values[0] = 100000.0;
+    values[1] = 100000.0;
+    values[2] = 100000.0;
+    values[3] = 100000.0;
     input->m_212->setMaxLength(5);
     bool cancelled = false;
     for (int i = 0; i < 4 && !cancelled; i++) {
@@ -149,10 +152,10 @@ void DMSGuganFrm::SetZoomClicked(int index)
             }
             switch (i) {
             case 0:
-                if (DMSInput::result.toDouble() < 99999.0)
-                    again = false;
-                else
+                if (!(DMSInput::result.toDouble() < 99999.0))
                     QMessageBox::warning(0, tr("错误"), tr("输入值过大!"));
+                else
+                    again = false;
                 break;
             case 1:
                 if (DMSInput::result.toDouble() > values[0])

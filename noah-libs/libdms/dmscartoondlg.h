@@ -31,7 +31,7 @@ public:
     virtual void mousePressEvent(QMouseEvent *);
     void initUI();
     void stopMoveObject(DMSBaseAttribute *);
-    int load(QDataStream &);
+    bool load(QDataStream &);
     void changeCurrentDisplay();
     void initStepCombox();
     void ReinitObjectComboBox();

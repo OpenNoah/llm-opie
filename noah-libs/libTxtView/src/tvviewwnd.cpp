@@ -891,7 +891,7 @@ int TVViewWnd::indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end
     if (arow <= m_lastLine - m_curLine + 1 && arow * lh + arow - 1 >= ay) {
         if (brow > m_lastLine - m_curLine + 1)
             brow = m_lastLine - m_curLine + 1;
-        if (brow * lh + brow - 1 < by)
+        else if (brow * lh + brow - 1 < by)
             brow = m_lastLine - m_curLine + 1;
 
         bool found = FALSE;

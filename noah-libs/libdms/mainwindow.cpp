@@ -1149,30 +1149,29 @@ void DMSTechKnowledge::load()
         s >> version;
         if (version < 0) {
             qDebug("--------DMSTechKnowledge::read file faile!!!!-------");
-            file.close();
-            return;
-        }
-        s >> m_4;
-        {
-            int count = 0;
-            QString str;
-            s >> count;
-            for (int i = 0; i < count; i++) {
-                s >> str;
-                m_8.push_back(str);
+        } else {
+            s >> m_4;
+            {
+                int count = 0;
+                QString str;
+                s >> count;
+                for (int i = 0; i < count; i++) {
+                    s >> str;
+                    m_8.push_back(str);
+                }
+                s >> count;
+                for (int i = 0; i < count; i++) {
+                    s >> str;
+                    m_20.push_back(str);
+                    s >> str;
+                    m_32.push_back(str);
+                    s >> str;
+                    m_44.push_back(str);
+                    s >> str;
+                    m_56.push_back(str);
+                }
+                qDebug("--------DMSTechKnowledge::read file success!!!!-------");
             }
-            s >> count;
-            for (int i = 0; i < count; i++) {
-                s >> str;
-                m_20.push_back(str);
-                s >> str;
-                m_32.push_back(str);
-                s >> str;
-                m_44.push_back(str);
-                s >> str;
-                m_56.push_back(str);
-            }
-            qDebug("--------DMSTechKnowledge::read file success!!!!-------");
         }
         file.close();
     } else {

@@ -399,62 +399,96 @@ void VLMCanvasView::haveAdjustedObject()
     case E_CREATE_BALL:
         s_obj_TB_CT_position(PHY_NO);
         break;
-    case E_CREATE_DIANHE:
-        EE[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        EE[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    case E_CREATE_DIANHE: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        EE[PHY_NO][0] = ox;
+        EE[PHY_NO][1] = oy;
         break;
-    case E_CREATE_YINLI:
-        MMM[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        MMM[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_YINLI: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        MMM[PHY_NO][0] = ox;
+        MMM[PHY_NO][1] = oy;
         break;
-    case E_CREATE_XUAN_TAN:
-        TH[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        TH[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_XUAN_TAN: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        TH[PHY_NO][0] = ox;
+        TH[PHY_NO][1] = oy;
         break;
+    }
     case E_CREATE_ZHI_GUI:
         ji_suan_abc(PHY_NO);
         break;
-    case E_CREATE_YUAN_GUI:
-        CT[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        CT[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    case E_CREATE_YUAN_GUI: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        CT[PHY_NO][0] = ox;
+        CT[PHY_NO][1] = oy;
         break;
-    case E_CREATE_XUAN_XING:
-        SH[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        SH[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_XUAN_XING: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        SH[PHY_NO][0] = ox;
+        SH[PHY_NO][1] = oy;
         break;
-    case E_CREATE_XUAN_GAN:
-        GAN[PHY_NO][0] = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        GAN[PHY_NO][1] = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_XUAN_GAN: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        GAN[PHY_NO][0] = ox;
+        GAN[PHY_NO][1] = oy;
         break;
-    case E_CREATE_DINGZHI:
-        ding_zi[PHY_NO].d8 = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        ding_zi[PHY_NO].d16 = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_DINGZHI: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        ding_zi[PHY_NO].d8 = ox;
+        ding_zi[PHY_NO].d16 = oy;
         break;
-    case E_CREATE_HUALUN:
-        hua_lun[PHY_NO].d8 = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        hua_lun[PHY_NO].d16 = ENLARGE * (double)(CENTRY - (y - m_grabY));
+    }
+    case E_CREATE_HUALUN: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        hua_lun[PHY_NO].d8 = ox;
+        hua_lun[PHY_NO].d16 = oy;
         break;
-    case 51:
-        gu_ding_dian[PHY_NO].d16 = ENLARGE * (double)(CENTRY - (y - m_grabY));
-        gu_ding_dian[PHY_NO].d8 = (double)((x - m_grabX) - CENTRX) * ENLARGE;
-        set_sh_e_sh();
-        prepareObjects();
-        return;
-    case 62:
-        zhu_shi[PHY_NO].i0 = (int)(double)(x - m_grabX);
-        zhu_shi[PHY_NO].i4 = (int)(double)(y - m_grabY);
+    }
+    case 51: {
+        double ox = (double)((x - m_grabX) - CENTRX) * ENLARGE;
+        double oy = ENLARGE * (double)(CENTRY - (y - m_grabY));
+        gu_ding_dian[PHY_NO].d8 = ox;
+        gu_ding_dian[PHY_NO].d16 = oy;
         break;
+    }
+    case 62: {
+        double ox = x - m_grabX;
+        double oy = y - m_grabY;
+        zhu_shi[PHY_NO].i0 = (int)ox;
+        zhu_shi[PHY_NO].i4 = (int)oy;
+        break;
+    }
     case 101:
     case 102:
     case 103:
-    case 104:
-        du_liang[PHY_NO].i8 = (int)(double)(x - m_grabX);
-        du_liang[PHY_NO].i12 = (int)(double)(y - m_grabY);
+    case 104: {
+        double ox = x - m_grabX;
+        double oy = y - m_grabY;
+        du_liang[PHY_NO].i8 = (int)ox;
+        du_liang[PHY_NO].i12 = (int)oy;
         break;
-    case 1000:
-        zhu_shi_s[PHY_NO].i4 = (int)(double)(x - m_grabX);
-        zhu_shi_s[PHY_NO].i8 = (int)(double)(y - m_grabY);
+    }
+    case 1000: {
+        double ox = x - m_grabX;
+        double oy = y - m_grabY;
+        zhu_shi_s[PHY_NO].i4 = (int)ox;
+        zhu_shi_s[PHY_NO].i8 = (int)oy;
         break;
+    }
     }
     set_sh_e_sh();
     prepareObjects();

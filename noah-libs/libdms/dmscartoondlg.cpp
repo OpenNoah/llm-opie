@@ -231,14 +231,14 @@ void DMSCartoonDlg::addMovingObject(DMSBaseAttribute *object)
     }
 }
 
-int DMSCartoonDlg::load(QDataStream &s)
+bool DMSCartoonDlg::load(QDataStream &s)
 {
     int version;
     m_208 = true;
     s >> version;
-    int ok;
+    bool ok;
     if (version < 1) {
-        ok = 0;
+        ok = false;
     } else {
         int count = 0;
         s >> count;
@@ -248,7 +248,7 @@ int DMSCartoonDlg::load(QDataStream &s)
             DMSBaseAttribute *attr = m_pDMSObjectList->find(id);
             if (!attr) {
                 qWarning("load DMSCartoonDlg Point!!!%d", count);
-                return 0;
+                return false;
             }
             m_172.append(attr);
         }
@@ -261,13 +261,13 @@ int DMSCartoonDlg::load(QDataStream &s)
             dispCurrMovable(m_156->currentItem());
             RefurbishPlayBt();
         }
-        ok = 1;
+        ok = true;
     }
     if (version > 1) {
         int magic = 0;
         s >> magic;
         if (magic != 0x55aa55aa)
-            return 0;
+            return false;
     }
     return ok;
 }

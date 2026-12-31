@@ -1666,7 +1666,12 @@ unsigned long NK2_NOH_SeniorSearch(const tagBookInfoStruct *info, unsigned long 
     tagFileItemStruct *textResults = 0;
     unsigned long textCount = 0;
     unsigned long ret;
-    if (info->name[0]) {
+    if (!info->name[0]) {
+        if (!isbn && !hasText) {
+            s_error = 7;
+            return (unsigned long)-1;
+        }
+    } else {
         nameCount = searchBookName((const char *)info->name, &nameResults);
         if (nameCount == (unsigned long)-1) {
             ret = (unsigned long)-1;
@@ -1676,9 +1681,6 @@ unsigned long NK2_NOH_SeniorSearch(const tagBookInfoStruct *info, unsigned long 
             ret = 0;
             goto out;
         }
-    } else if (!isbn && !hasText) {
-        s_error = 7;
-        return (unsigned long)-1;
     }
     if (isbn) {
         unsigned long count = searchIsbn((const char *)info->isbn, &isbnResults);

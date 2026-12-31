@@ -638,9 +638,9 @@ void DMSStatParametersetdlg::ComputeLogarithm()
         m_264.m_8 = m_212.m_36;
         setPalette(x, y, count);
         accept();
-    } else {
-        clewInformation(tr("警告"), tr("对数回归计算出错!"), x, y);
+        return;
     }
+    clewInformation(tr("警告"), tr("对数回归计算出错!"), x, y);
 }
 
 void DMSStatParametersetdlg::ComputeExponent()
@@ -756,9 +756,9 @@ void DMSStatParametersetdlg::ComputePower()
         m_264.m_8 = m_212.m_36;
         setPalette(x, y, count);
         accept();
-    } else {
-        clewInformation(tr("警告"), tr("幂回归计算出错!"), x, y);
+        return;
     }
+    clewInformation(tr("警告"), tr("幂回归计算出错!"), x, y);
 }
 
 void DMSStatParametersetdlg::ComputePolynomial()

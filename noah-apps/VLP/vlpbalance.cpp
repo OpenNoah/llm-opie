@@ -278,19 +278,16 @@ void VLPBalance::endMoveSelectedPart(int dx, int dy)
 {
     QRect r = tryToMoveSelectedPart(dx, dy);
     QPoint pos, d;
-    switch (m_iSelectedPart) {
-    case PART_FLOATER:
+    if (m_iSelectedPart == PART_FLOATER) {
         pos = r.topLeft() - s_pPntBeam[m_iImageNo];
         d = pos - m_pntFloater;
         m_pntFloater = pos;
         calFloaterWeight();
-        break;
-    case PART_NUT:
+    } else if (m_iSelectedPart == PART_NUT) {
         pos = r.topLeft() - s_pPntBeam[m_iImageNo];
         d = pos - m_pntNut;
         m_pntNut = pos;
         calNutWeight();
-        break;
     }
     if (d.x() != 0 || d.y() != 0) {
         for (int i = 0; i < m_partRegion.size(); i++)
@@ -461,18 +458,16 @@ void VLPBalance::resetPartPostion()
                   + s_pPntNutLeft[m_iImageNo].y());
     m_pntNut.setX(x);
     int i;
-    switch (m_iSelectedPart) {
-    case PART_NUT:
-        m_partRegion = s_pNutAnglePoints[m_iImageNo].copy();
-        for (i = 0; i < m_partRegion.size(); i++)
-            m_partRegion[i] += s_pPntBeam[m_iImageNo] + m_pntNut;
-        break;
-    case PART_FLOATER:
+    if (m_iSelectedPart == PART_FLOATER) {
         m_partRegion = s_pFloaterAnglePoints[m_iImageNo].copy();
         for (i = 0; i < m_partRegion.size(); i++)
             m_partRegion[i] += s_pPntBeam[m_iImageNo] + m_pntFloater;
-        break;
+    } else if (m_iSelectedPart == PART_NUT) {
+        m_partRegion = s_pNutAnglePoints[m_iImageNo].copy();
+        for (i = 0; i < m_partRegion.size(); i++)
+            m_partRegion[i] += s_pPntBeam[m_iImageNo] + m_pntNut;
     }
+
 }
 
 void VLPBalance::readDataOK()

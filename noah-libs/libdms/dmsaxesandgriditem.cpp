@@ -45,15 +45,7 @@ static inline void numberText(char *text, float value)
 // Vendor bug: does not end when the limit of Zoomin or Zoomout is reached before the ratio.
 void DMSAxesAndGridItem::ZoomAxesAccRatio(double ratio)
 {
-    if (ratio < DmsZoomX) {
-        while (ratio < DmsZoomX) {
-#ifndef __mips__
-            if (m_136 >= 100)
-                return;
-#endif
-            Zoomout();
-        }
-    } else {
+    if (DmsZoomX < ratio) {
         while (DmsZoomX < ratio) {
 #ifndef __mips__
             if (!(m_136 > 0.1))
@@ -63,6 +55,14 @@ void DMSAxesAndGridItem::ZoomAxesAccRatio(double ratio)
         }
         if (ratio < DmsZoomX)
             Zoomout();
+    } else {
+        while (ratio < DmsZoomX) {
+#ifndef __mips__
+            if (m_136 >= 100)
+                return;
+#endif
+            Zoomout();
+        }
     }
 }
 

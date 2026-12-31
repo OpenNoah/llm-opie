@@ -1004,7 +1004,10 @@ void CalcDouble2Str(double x, unsigned char *out)
         }
         ex = e - lead;
     }
-    exneg = ex < 0;
+    if (ex < 0)
+        exneg = 1;
+    else
+        exneg = 0;
 
     pos = 0;
     if (x < 0.0)

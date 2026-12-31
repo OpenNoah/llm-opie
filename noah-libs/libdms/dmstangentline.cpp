@@ -102,13 +102,15 @@ void DMSTangentLine::compute()
             }
         }
     }
-    if (m_396 == 1) {
+    switch (m_396) {
+    case 1:
         m_400->setExist(true);
         m_404->setExist(false);
         m_400->setStartPoint(lines[0].x1, lines[0].y1);
         m_400->setEndPoint(lines[0].x2, lines[0].y2);
         m_400->compute();
-    } else if (m_396 == 2) {
+        break;
+    case 2:
         m_400->setExist(true);
         m_404->setExist(true);
         m_400->setStartPoint(lines[0].x1, lines[0].y1);
@@ -117,9 +119,11 @@ void DMSTangentLine::compute()
         m_404->setStartPoint(lines[1].x1, lines[1].y1);
         m_404->setEndPoint(lines[1].x2, lines[1].y2);
         m_404->compute();
-    } else if (m_396 == 0) {
+        break;
+    case 0:
         m_400->setExist(false);
         m_404->setExist(false);
+        break;
     }
     setModified(false);
 }

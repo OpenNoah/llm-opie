@@ -707,13 +707,11 @@ void DMSBaseAttribute::setExist(bool on)
     if (on) {
         if (m_164) {
             setDmsHide(true);
-            setDmsHideExp1(m_212);
-            setDmsHideName(m_116);
         } else {
             setDmsHide(false);
-            setDmsHideExp1(m_212);
-            setDmsHideName(m_116);
         }
+        setDmsHideExp1(m_212);
+        setDmsHideName(m_116);
     } else {
         setDmsHide(false);
         if (m_128)

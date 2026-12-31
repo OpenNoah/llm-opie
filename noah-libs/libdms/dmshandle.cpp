@@ -507,10 +507,7 @@ int DMSHandle::loadCartoon(QDataStream &s)
 {
     if (!m_408)
         m_408 = new DMSCartoonDlg();
-#ifndef __mips__
-    return      // forgotten by the vendor; the register still holds the result of load()
-#endif
-    m_408->load(s);
+    return m_408->load(s);
 }
 
 void DMSHandle::initCartoonStatus()

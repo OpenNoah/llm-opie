@@ -405,7 +405,7 @@ void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Ta
 {
     double a[6] HOST_ZERO;
     double angle HOST_ZERO, c, s;
-    double x, y;
+    double x, y, x1, y1, x2, y2;
     tag_CDMSPOINT p[2] HOST_ZERO;
     type = conic.type;
     _ConvertConicToStandardConic(&conic, a, &angle, center);
@@ -413,9 +413,9 @@ void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Ta
         focus->x = 0;
         focus->y = -a[5] / a[0] / 2;
         p[0].x = 0;
-        p[0].y = a[5] / a[0] / 2;
+        p[0].y = -focus->y;
         p[1].x = 1;
-        p[1].y = a[5] / a[0] / 2;
+        p[1].y = -focus->y;
         if (_CompareTwoDoubleData(angle, 0) == 0)
             *form = 2;
         else if (_CompareTwoDoubleData(angle, M_PI) == 0)
@@ -425,9 +425,9 @@ void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Ta
     } else {
         focus->x = -a[4] / a[1] / 2;
         focus->y = 0;
-        p[0].x = a[4] / a[1] / 2;
+        p[0].x = -focus->x;
         p[0].y = 0;
-        p[1].x = a[4] / a[1] / 2;
+        p[1].x = -focus->x;
         p[1].y = 1;
         if (_CompareTwoDoubleData(angle, 0) == 0)
             *form = 1;
@@ -441,10 +441,14 @@ void GetParabolaParametersEquation(tag_CDMSCONIC conic, tag_CDMSPOINT *focus, Ta
     focus->y = cos(angle) * focus->y + x * sin(angle) + center->y;
     c = cos(angle);
     s = sin(angle);
-    line->x1 = p[0].x * c - s * p[0].y + center->x;
-    line->y1 = c * p[0].y + p[0].x * s + center->y;
-    line->x2 = p[1].x * c - s * p[1].y + center->x;
-    line->y2 = c * p[1].y + p[1].x * s + center->y;
+    x1 = p[0].x * c - s * p[0].y + center->x;
+    y1 = c * p[0].y + p[0].x * s + center->y;
+    x2 = p[1].x * c - s * p[1].y + center->x;
+    y2 = c * p[1].y + p[1].x * s + center->y;
+    line->x1 = x1;
+    line->y1 = y1;
+    line->x2 = x2;
+    line->y2 = y2;
 }
 
 tag_CDMSPOINT GetFocusOfparabolic(tag_CDMSCONIC conic)
@@ -604,7 +608,8 @@ void GetAlignmentLineOfEllipse(tag_CDMSCONIC conic, Tag_CDMSLine *line)
     _ConvertConicToStandardConic(&conic, a, &angle, &center);
     if (a[2] / a[0] < a[2] / a[1]) {
         k = -a[2] / a[0];
-        f = sqrt(fabs(-a[2] / a[0] - -a[2] / a[1]));
+        x = -a[2] / a[1];
+        f = sqrt(fabs(k - x));
         line[0].x1 = -k / f;
         line[0].y1 = 0;
         line[0].x2 = -k / f;
@@ -615,7 +620,8 @@ void GetAlignmentLineOfEllipse(tag_CDMSCONIC conic, Tag_CDMSLine *line)
         line[1].y2 = 1;
     } else {
         k = -a[2] / a[1];
-        f = sqrt(fabs(-a[2] / a[1] - -a[2] / a[0]));
+        x = -a[2] / a[0];
+        f = sqrt(fabs(k - x));
         line[0].x1 = 0;
         line[0].y1 = -k / f;
         line[0].x2 = 1;

@@ -793,8 +793,8 @@ void deal_mukuai_sudu(int n, int mode)
  * the step stops (v_stopped), unless it hangs on a rod or rope. */
 int tb_moca_f(int n)
 {
-    double fy = s_obj[n].d208;
     double fx = s_obj[n].d200;
+    double fy = s_obj[n].d208;
     double vx = s_obj[n].d168;
     double vy = s_obj[n].d176;
     if (tb_have != 1)
@@ -818,22 +818,20 @@ int tb_moca_f(int n)
         double mus = TB[tb_adj_n][10];
         s_obj_force[n].d8 -= fy;
         if (fabs(vx) < LITTLE_D) {
-            double q;
             s_obj_force[n].i1992 = 2;
-            if (f < fabs(mus * fy))
-                q = fabs(mus * fy);
-            else
-                q = f;
+            double q = fabs(mus * fy);
+            if (f < q)
+                f = q;
             if (fx > 0.0) {
-                if (fx - q <= 0.0)
+                if (fx - f <= 0.0)
                     s_obj[n].d200 = 0.0;
                 else
-                    s_obj[n].d200 = fx - q;
+                    s_obj[n].d200 = fx - f;
             } else {
-                if (fx + q >= 0.0)
+                if (fx + f >= 0.0)
                     s_obj[n].d200 = 0.0;
                 else
-                    s_obj[n].d200 = fx + q;
+                    s_obj[n].d200 = fx + f;
             }
             return 0;
         }
@@ -886,21 +884,19 @@ int tb_moca_f(int n)
             use_tb = 1;
         } else {
             s_obj_force[n].i1992 = 2;
-            double q;
-            if (f < fabs(mus * fx))
-                q = fabs(mus * fx);
-            else
-                q = f;
+            double q = fabs(mus * fx);
+            if (f < q)
+                f = q;
             if (fy > 0.0) {
-                if (fy - q <= 0.0)
+                if (fy - f <= 0.0)
                     s_obj[n].d208 = 0.0;
                 else
-                    s_obj[n].d208 = fy - q;
+                    s_obj[n].d208 = fy - f;
             } else {
-                if (fy + q >= 0.0)
+                if (fy + f >= 0.0)
                     s_obj[n].d208 = 0.0;
                 else
-                    s_obj[n].d208 = fy + q;
+                    s_obj[n].d208 = fy + f;
             }
         }
         return 0;
@@ -932,22 +928,20 @@ int tb_moca_f(int n)
     double mus = TB[tb_adj_n][10];
     if (fabs(vt) < LITTLE_D) {
         s_obj_force[n].i1992 = 2;
-        double q;
-        if (fabs(mus * N) > f)
-            q = fabs(N * mus);
-        else
-            q = f;
+        double q = fabs(mus * N);
+        if (f < q)
+            f = q;
         double r;
         if (ft > 0.0) {
-            if (ft - q <= 0.0)
+            if (ft - f <= 0.0)
                 r = 0.0;
             else
-                r = ft - q;
+                r = ft - f;
         } else {
-            if (ft + q >= 0.0)
+            if (ft + f >= 0.0)
                 r = 0.0;
             else
-                r = q + ft;
+                r = f + ft;
         }
         s_obj[n].d208 = fy - (ft - r) * s;
         s_obj[n].d200 = fx - c * (ft - r);
@@ -1371,9 +1365,9 @@ int f_moca_with_mukuai(int n)
                     return 0;
                 }
                 if (s_obj[i].i80 == 1) {
-                    s_obj[n].d200 = s_obj[i].d200 + s_obj[n].d200;
-                    s_obj[n].d208 += s_obj[i].d208;
                     s_obj[n].d216 += s_obj[i].d216;
+                    s_obj[n].d200 += s_obj[i].d200;
+                    s_obj[n].d208 += s_obj[i].d208;
                     return 0;
                 }
             }
@@ -1898,52 +1892,50 @@ int Ct_fun_in(int n)
  * vector's angle, gets. */
 int ct_moca_f(int n)
 {
-    double fx = s_obj[n].d200;
-    double fy = s_obj[n].d208;
+    double vx, vy, vt, ft, fx, fy, ty, tx, ny, nx;
+    fx = s_obj[n].d200;
+    fy = s_obj[n].d208;
     if (ct_have_ddd != 1)
         return 0;
     int k = ct_adj_n;
     double dy = s_obj[n].d160 - CT[k][1];
-    double c, s, ns;
     double dx = s_obj[n].d152 - CT[k][0];
     double q = pow2(dx, 2);
     double d = vlsqrt(q + pow2(dy, 2));
     if (fabs(d) > LITTLE_D) {
-        c = dx / d;
-        s = dy / d;
-        ns = -s;
+        nx = dx / d;
+        ny = dy / d;
+        tx = -ny;
+        ty = nx;
     } else {
-        ns = 0.0;
-        c = 0.0;
-        s = 0.0;
+        nx = 0.0;
+        ny = 0.0;
+        tx = 0.0;
+        ty = 0.0;
     }
-    double vy = s_obj[n].d176;
-    double vx = s_obj[n].d168;
-    double vt = c * vy + ns * s_obj[n].d168;
-    double oy = s_obj[n].d208;
+    vx = s_obj[n].d168;
+    vy = s_obj[n].d176;
+    vt = tx * vx + ty * vy;
     double ox = s_obj[n].d200;
-    double ft = oy * c + ns * s_obj[n].d200;
-    double t, N;
+    double oy = s_obj[n].d208;
+    ft = tx * ox + ty * oy;
+    double N;
     if (q >= 0.0 && q < 1.5707963267948966) {
-        t = c * ox;
-        q = oy * ns - t;
+        q = oy * tx - ty * ox;
     } else if (q >= 1.5707963267948966 && q < 3.141592653589793) {
-        t = (dy * oy) / d;
-        q = (dx * -ox) / d - t;
+        q = (dx * -ox) / d - (dy * oy) / d;
     } else if (q >= 3.141592653589793 && q < 4.71238898038469) {
-        t = ox * c;
-        q = oy * ns - t;
+        q = oy * tx - ox * ty;
     } else {
-        t = c * -ox;
-        q = t - oy * s;
+        q = nx * -ox - oy * ny;
     }
     double fs = CT[k][6];
     double v2 = pow2(vt, 2);
     N = q - (s_obj[n].d216 * v2) / CT[k][4];
-    s_obj_force[n].d1168[k] = s * N;
-    s_obj_force[n].d1008[k] = N * c;
-    s_obj_force[n].d0 += c * N;
-    s_obj_force[n].d8 += s * N;
+    s_obj_force[n].d1008[k] = N * nx;
+    s_obj_force[n].d1168[k] = ny * N;
+    s_obj_force[n].d0 += nx * N;
+    s_obj_force[n].d8 += ny * N;
     double fr = fabs(fabs(N) * CT[k][5]);
     if (fabs(vt) < LITTLE_D) {
         double f2 = fabs(fabs(N) * fs);
@@ -1956,12 +1948,12 @@ int ct_moca_f(int n)
             fr = ft - fr;
         else
             fr = ft + fr;
-        s_obj[n].d200 = fx - (ft - fr) * ns;
-        s_obj[n].d208 = fy - c * (ft - fr);
+        s_obj[n].d200 = fx - (ft - fr) * tx;
+        s_obj[n].d208 = fy - ty * (ft - fr);
         return 0;
     }
-    double fry = fabs(ns * fr);
-    double frx = fabs(c * fr);
+    double fry = fabs(tx * fr);
+    double frx = fabs(ty * fr);
     if (vx > LITTLE_D)
         s_obj_force[n].d1968 = -fry;
     else if (vx < -LITTLE_D)
@@ -1980,12 +1972,12 @@ int ct_moca_f(int n)
         s_obj[n].d208 -= frx;
     else if (s_obj[n].d176 < 0.0)
         s_obj[n].d208 = s_obj[n].d208 + frx;
-    if (-LITTLE_D > (vt + (s_obj[n].d200 * ns + s_obj[n].d208 * c) / s_obj[n].d216 * S_movin) * vt) {
+    if (-LITTLE_D > (vt + (s_obj[n].d200 * tx + s_obj[n].d208 * ty) / s_obj[n].d216 * S_movin) * vt) {
         if (about_obj_lian_sheng_gan(n) == 0) {
-            double f = fx - ns * ft;
+            double f = fx - tx * ft;
             s_obj_force[n].i1992 = 2;
             s_obj[n].d200 = f;
-            s_obj[n].d208 = fy - c * ft;
+            s_obj[n].d208 = fy - ty * ft;
             s_obj[n].d168 = 0;
             v_stopped = 1;
             s_obj[n].d176 = 0;
@@ -2672,8 +2664,8 @@ void deal_zhu_shi_s_data()
  * the last nail, not the first.) */
 void ji_suan_jing_ding()
 {
-    int dis[20];
     int kind[20];
+    int dis[20];
     for (int i = 0; i < 50; i++) {
         if (s_obj[i].i0 == 0)
             return;
@@ -2696,15 +2688,13 @@ restart:
         s_obj_force[i].d2040 = 0;
         for (int j = 0; j < 20; j++)
             kind[j] = 0;
-        for (int j = 0; j < 20; j++) {
-            if (SH_name[j] == "")
-                break;
+        for (int j = 0; j < 20 && !(SH_name[j] == ""); j++) {
             if (dis[j] == 1)
                 continue;
             int k = sub_struct_name_to_index(SH_name[j]);
             if (SH[j][5] == i && sub_struct[k]->i4 == 1) {
                 double dx, dy, L, a;
-                double len = 0;
+                double len;
                 if (sh_ding[j].i400 == 0) {
                     dx = s_obj[i].d152 - SH[j][0];
                     dy = s_obj[i].d160 - SH[j][1];
@@ -2742,9 +2732,7 @@ restart:
                 }
             }
         }
-        for (int j = 0; j < 20; j++) {
-            if (GAN_name[j] == "")
-                break;
+        for (int j = 0; j < 20 && !(GAN_name[j] == ""); j++) {
             int k = sub_struct_name_to_index(GAN_name[j]);
             if (GAN[j][5] == i && sub_struct[k]->i4 == 1) {
                 double a;

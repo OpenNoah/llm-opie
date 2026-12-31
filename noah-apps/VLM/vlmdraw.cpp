@@ -3050,7 +3050,8 @@ void Draw_du_lianxian(int)
             break;
         if (du_liang[i].i4 == 0)
             continue;
-        if (du_liang[i].i0 == 2) {
+        switch (du_liang[i].i0) {
+        case 2:
             if (du_liang[i].i40 == 1) {
                 x1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d152;
                 y1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d160;
@@ -3071,7 +3072,8 @@ void Draw_du_lianxian(int)
             p->moveTo((int)(SX(x1) + 0.5), (int)(SY(y1) + 0.5));
             p->lineTo((int)(SX(x2) + 0.5), (int)(SY(y2) + 0.5));
             pen.setStyle(Qt::SolidLine);
-        } else if (du_liang[i].i0 == 3) {
+            break;
+        case 3:
             if (du_liang[i].i40 == 1) {
                 x1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d152;
                 y1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d160;
@@ -3101,6 +3103,7 @@ void Draw_du_lianxian(int)
             p->moveTo((int)(SX(x2) + 0.5), (int)(SY(y2) + 0.5));
             p->lineTo((int)(SX(x3) + 0.5), (int)(SY(y3) + 0.5));
             pen.setStyle(Qt::SolidLine);
+            break;
         }
     }
     p->setPen(pen0);

@@ -1201,16 +1201,19 @@ void DMSPropertyDlg::SetStartPlaceClicked(int n)
             }
         }
     }
-    if (type == 9) {
+    switch (type) {
+    case 9:
         if (n == 0)
             ((DMSText *)*m_216)->disableDMSPoint();
         else
             ((DMSText *)*m_216)->setDMSPoint((DMSPoint *)*it);
-    } else if (type == 10) {
+        break;
+    case 10:
         if (n == 0)
             ((DMSImage *)*m_216)->disableDMSPoint();
         else
             ((DMSImage *)*m_216)->setDMSPoint((DMSPoint *)*it);
+        break;
     }
 }
 

@@ -46,18 +46,26 @@ int covert_range(int value)
 #define PUT_ENGLISH() \
     do { \
         if (role == 3) \
-            PUT("[g2][me20]", 10); \
+            memcpy(out, "[g2][me20]", 10); \
         else \
-            PUT("[g2][me17]", 10); \
+            memcpy(out, "[g2][me17]", 10); \
+        left -= 10; \
+        if (left < 0) \
+            return size; \
+        out += 10; \
         PUT(speedTag, speedLen); \
     } while (0)
 
 #define PUT_CHINESE() \
     do { \
         if (role == 3) \
-            PUT("[g1][mc3]", 9); \
+            memcpy(out, "[g1][mc3]", 9); \
         else \
-            PUT("[g1][mc4]", 9); \
+            memcpy(out, "[g1][mc4]", 9); \
+        left -= 9; \
+        if (left < 0) \
+            return size; \
+        out += 9; \
         PUT(speedTag, speedLen); \
     } while (0)
 
