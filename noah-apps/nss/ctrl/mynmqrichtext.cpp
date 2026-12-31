@@ -2383,10 +2383,10 @@ void MyNMQRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     if ( format()->scriptMode() == 1 || format()->scriptMode() == 2 ) {
                         int bs = format()->baseFont().pointSize();
                         int fs = p->fontInfo().pointSize();
-                        if ( format()->scriptMode() == 1 )
-                            ty = gy - oy + base / 2 - bs / 2 + fs - 3;
-                        else if ( format()->scriptMode() == 2 )
+                        if ( format()->scriptMode() == 2 )
                             ty = gy - oy + ( base + bs ) / 2 + 3;
+                        else if ( format()->scriptMode() == 1 )
+                            ty = gy - oy + base / 2 - bs / 2 + fs - 3;
                     }
                     p->drawText( tx, ty, c, l );
                     int tw = p->fontMetrics().width( c.left( l ) );
@@ -2416,10 +2416,10 @@ void MyNMQRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                     if ( format()->scriptMode() == 1 || format()->scriptMode() == 2 ) {
                         int bs = format()->baseFont().pointSize();
                         int fs = p->fontInfo().pointSize();
-                        if ( format()->scriptMode() == 1 )
-                            ty = gy - oy + base / 2 - bs / 2 + fs - 3;
-                        else if ( format()->scriptMode() == 2 )
+                        if ( format()->scriptMode() == 2 )
                             ty = gy - oy + ( base + bs ) / 2 + 3;
+                        else if ( format()->scriptMode() == 1 )
+                            ty = gy - oy + base / 2 - bs / 2 + fs - 3;
                     }
                     p->drawText( tx, ty, c, l );
                 }

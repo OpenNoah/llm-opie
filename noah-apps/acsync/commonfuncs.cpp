@@ -2865,18 +2865,20 @@ int NM_DrawVntPlay( T_VntPlay *vnt, const char *hint )
         lyric = VP_LRC( vnt );
         if ( !lyric )
             return VP_FAIL;
-        if ( vnt->show == VP_SHOW_BOTH ) {
+        if ( vnt->show != VP_SHOW_BOTH ) {
+            if ( vnt->show == VP_SHOW_TEXT ) {
+                rows = lyric->cur->rows;
+                show = 1;
+            } else if ( vnt->show == VP_SHOW_CHINESE ) {
+                if ( !vnt->noChinese ) {
+                    rows = lyric->cur->chineseRows;
+                    show = 1;
+                }
+            }
+        } else {
             both = 1;
             rows = lyric->cur->rows;
             show = 1;
-        } else if ( vnt->show == VP_SHOW_TEXT ) {
-            rows = lyric->cur->rows;
-            show = 1;
-        } else if ( vnt->show == VP_SHOW_CHINESE ) {
-            if ( !vnt->noChinese ) {
-                rows = lyric->cur->chineseRows;
-                show = 1;
-            }
         }
         break;
     case VP_TNT:
@@ -2899,7 +2901,21 @@ int NM_DrawVntPlay( T_VntPlay *vnt, const char *hint )
         nwc = VP_DIALOGUE( vnt );
         if ( !nwc )
             return VP_FAIL;
-        if ( vnt->show == VP_SHOW_BOTH ) {
+        if ( vnt->show != VP_SHOW_BOTH ) {
+            if ( vnt->show == VP_SHOW_TEXT ) {
+                rows = nwc->cur->rows;
+                show = 1;
+                if ( vnt->charset == VP_GBK )
+                    charset = VP_TEXT_GBK;
+                else if ( vnt->charset == VP_KOREAN )
+                    charset = VP_TEXT_KOREAN;
+                else
+                    charset = VP_TEXT_LATIN;
+            } else if ( vnt->show == VP_SHOW_CHINESE ) {
+                rows = nwc->cur->chineseRows;
+                show = 1;
+            }
+        } else {
             both = 1;
             rows = nwc->cur->rows;
             show = 1;
@@ -2909,18 +2925,6 @@ int NM_DrawVntPlay( T_VntPlay *vnt, const char *hint )
                 charset = VP_TEXT_KOREAN;
             else
                 charset = VP_TEXT_LATIN;
-        } else if ( vnt->show == VP_SHOW_TEXT ) {
-            rows = nwc->cur->rows;
-            show = 1;
-            if ( vnt->charset == VP_GBK )
-                charset = VP_TEXT_GBK;
-            else if ( vnt->charset == VP_KOREAN )
-                charset = VP_TEXT_KOREAN;
-            else
-                charset = VP_TEXT_LATIN;
-        } else if ( vnt->show == VP_SHOW_CHINESE ) {
-            rows = nwc->cur->chineseRows;
-            show = 1;
         }
         break;
     }

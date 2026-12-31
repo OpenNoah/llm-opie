@@ -262,19 +262,25 @@ void NMStyle::drawPopupPanelMask( QRegion &mask, int x, int y, int w, int h, boo
         subtractRect( mask, x + w - 3, y + 1, 3, 2 );
         subtractRect( mask, x + w - 2, y + 3, 2, 13 );
         subtractRect( mask, x + w - 1, y + 16, 1, 2 );
+    } else {
+        subtractRect( mask, x + w - 3, y, 3, 1 );
+        subtractRect( mask, x + w - 1, y + 1, 1, 2 );
+    }
+    if ( shadow ) {
         subtractRect( mask, x, y + h - 7, 1, 2 );
         subtractRect( mask, x, y + h - 5, 3, 1 );
         subtractRect( mask, x, y + h - 4, 11, 2 );
         subtractRect( mask, x, y + h - 2, 12, 1 );
         subtractRect( mask, x, y + h - 1, 14, 1 );
+    } else {
+        subtractRect( mask, x, y + h - 3, 1, 2 );
+        subtractRect( mask, x, y + h - 1, 3, 1 );
+    }
+    if ( shadow ) {
         subtractRect( mask, x + w - 1, y + h - 4, 1, 2 );
         subtractRect( mask, x + w - 2, y + h - 2, 2, 1 );
         subtractRect( mask, x + w - 4, y + h - 1, 4, 1 );
     } else {
-        subtractRect( mask, x + w - 3, y, 3, 1 );
-        subtractRect( mask, x + w - 1, y + 1, 1, 2 );
-        subtractRect( mask, x, y + h - 3, 1, 2 );
-        subtractRect( mask, x, y + h - 1, 3, 1 );
         subtractRect( mask, x + w - 1, y + h - 3, 1, 2 );
         subtractRect( mask, x + w - 3, y + h - 1, 3, 1 );
     }
@@ -553,7 +559,15 @@ void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selec
     QPen oldPen( p->pen() );
     QBrush oldBrush( p->brush() );
     QWidget *pw = tb->parentWidget();
-    if ( pw == 0 || !pw->inherits( "QTabWidget" ) ) {
+    if ( pw && pw->inherits( "QTabWidget" ) ) {
+        p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
+        p->setBrush( Qt::color0 );
+        QPointArray pts;
+        pts.setPoints( 3, x1, y1 + 2, x1, y1, x1 + 2, y1 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 13, y1, x2, y1, x2, y1 + 13 );
+        p->drawPolygon( pts, FALSE, 0, -1 );
+    } else {
         p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
         QPointArray pts;
         pts.setPoints( 3, x1, y1 + 4, x1, y1, x1 + 4, y1 );
@@ -572,14 +586,6 @@ void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selec
         p->drawPolyline( pts, 0, -1 );
         pts.setPoints( 3, x2 - 2, y2 - 1, x2 - 1, y2 - 1, x2 - 1, y2 - 2 );
         p->drawPolyline( pts, 0, -1 );
-    } else {
-        p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
-        p->setBrush( Qt::color0 );
-        QPointArray pts;
-        pts.setPoints( 3, x1, y1 + 2, x1, y1, x1 + 2, y1 );
-        p->drawPolyline( pts, 0, -1 );
-        pts.setPoints( 3, x2 - 13, y1, x2, y1, x2, y1 + 13 );
-        p->drawPolygon( pts, FALSE, 0, -1 );
     }
     p->setPen( oldPen );
     p->setBrush( oldBrush );

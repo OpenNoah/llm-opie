@@ -129,10 +129,15 @@ void CTTSearchThread::search()
         lib = dlopen("libbtsoft.so", RTLD_LAZY);
     else
         lib = dlopen("libbtsoft.2.0.0.so", RTLD_LAZY);
-    if (lib) {
+    if (!lib) {
+        status = 90001;
+    } else {
         SearchQuestion *(*create)() = (SearchQuestion *(*)())dlsym(lib, "create");
         void (*destroy)(SearchQuestion *) = (void (*)(SearchQuestion *))dlsym(lib, "destroy");
-        if (create && destroy) {
+        if (!create || !destroy) {
+            dlclose(lib);
+            status = 90002;
+        } else {
             // RE: vendor: two arrays, cleared and not used
             char unused1[40], unused2[40];
             memset(unused1, 0, sizeof(unused1));
@@ -173,12 +178,8 @@ void CTTSearchThread::search()
             delete[] file;
             delete[] key;
             dlclose(lib);
-        } else {
-            dlclose(lib);
-            status = 90002;
         }
-    } else
-        status = 90001;
+    }
 }
 
 CTTSearchThread::~CTTSearchThread()

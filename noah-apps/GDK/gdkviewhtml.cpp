@@ -509,44 +509,43 @@ void GDKViewHtml::ReadHtml(QString content)
     m_titlePos = content.find("<题/>");
     m_problemPos = content.find("<问/>");
     m_solvePos = content.find("<解/>");
-    if (m_titlePos == -1 || m_problemPos == -1 || m_solvePos == -1) {
-        m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(content.latin1()), QString::null);
-        return;
-    }
-    m_title = content.mid(m_titlePos + 5, m_problemPos - m_titlePos - 5);
-    m_title.replace(QRegExp(QString("<br/>")), QString(""));
-    m_problem = content.mid(m_problemPos + 5, m_solvePos - m_problemPos - 5);
-    m_problem.replace(QRegExp(QString("<br/>")), QString(""));
-    m_solve = content.right(content.length() - m_solvePos - 5);
-    m_solve.replace(QRegExp(QString("＜!")), QString("<!"));
-    m_solve.replace(QRegExp(QString("/＞")), QString("/>"));
-    if (m_title == "")
-        m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(
-                ("<b>" + getImageLoad("problem") + m_problem + "</b>").latin1()), QString::null);
-    else
-        m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(
-                ("<b>" + getImageLoad("title") + m_title + "<br>" + getImageLoad("problem") + m_problem
-                 + "</b>").latin1()), QString::null);
-    // The steps: the lines that are not empty.
-    m_stepCount = 0;
-    QString lines[GDK_MAX_STEPS];
-    QString rest(m_solve);
-    int i = 0;
-    int pos = rest.find("<br/>");
-    if (pos == -1) {
-        lines[0] = rest;
-    } else {
-        while (pos != -1) {
-            lines[i] = rest.mid(0, pos + 5);
-            if (lines[i] != "<br/>") {
-                m_steps[m_stepCount] = lines[i];
-                m_stepCount++;
+    if (m_titlePos != -1 && m_problemPos != -1 && m_solvePos != -1) {
+        m_title = content.mid(m_titlePos + 5, m_problemPos - m_titlePos - 5);
+        m_title.replace(QRegExp(QString("<br/>")), QString(""));
+        m_problem = content.mid(m_problemPos + 5, m_solvePos - m_problemPos - 5);
+        m_problem.replace(QRegExp(QString("<br/>")), QString(""));
+        m_solve = content.right(content.length() - m_solvePos - 5);
+        m_solve.replace(QRegExp(QString("＜!")), QString("<!"));
+        m_solve.replace(QRegExp(QString("/＞")), QString("/>"));
+        if (m_title == "")
+            m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(
+                    ("<b>" + getImageLoad("problem") + m_problem + "</b>").latin1()), QString::null);
+        else
+            m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(
+                    ("<b>" + getImageLoad("title") + m_title + "<br>" + getImageLoad("problem") + m_problem
+                     + "</b>").latin1()), QString::null);
+        // The steps: the lines that are not empty.
+        m_stepCount = 0;
+        QString lines[GDK_MAX_STEPS];
+        QString rest(m_solve);
+        int i = 0;
+        int pos = rest.find("<br/>");
+        if (pos == -1) {
+            lines[0] = rest;
+        } else {
+            while (pos != -1) {
+                lines[i] = rest.mid(0, pos + 5);
+                if (lines[i] != "<br/>") {
+                    m_steps[m_stepCount] = lines[i];
+                    m_stepCount++;
+                }
+                rest = rest.remove(0, pos + 5);
+                pos = rest.find("<br/>");
+                i++;
             }
-            rest = rest.remove(0, pos + 5);
-            pos = rest.find("<br/>");
-            i++;
         }
-    }
+    } else
+        m_question->setText(QTextCodec::codecForName("GBK")->toUnicode(content.latin1()), QString::null);
 }
 
 void GDKViewHtml::initUI()
@@ -1177,6 +1176,107 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
     } else if (key == Qt::Key_Enter) {
         m_shown = "";
         m_step = "";
+    }
+    if (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Enter) {
+        if (key == Qt::Key_Down || key == Qt::Key_Enter) {
+            m_curStep++;
+            if (m_curStep >= 0 && m_curStep <= m_stepCount) {
+                for (int i = 0; i < m_curStep; i++)
+                    m_shown = m_shown + m_steps[i];
+                m_step = m_steps[m_curStep];
+            } else {
+                m_curStep = 0;
+                m_step = m_steps[0];
+            }
+        } else {
+            m_curStep--;
+            if (m_curStep >= 0 && m_curStep <= m_stepCount) {
+                for (int i = 0; i < m_curStep; i++)
+                    m_shown = m_shown + m_steps[i];
+                m_step = m_steps[m_curStep];
+            } else {
+                m_curStep = m_stepCount;
+                if (m_curStep == 0) {
+                    m_step = m_steps[0];
+                } else {
+                    // all the steps, none of them coloured
+                    for (int i = 0; i < m_curStep; i++)
+                        m_shown = m_shown + m_steps[i];
+                }
+            }
+        }
+        m_solution->setFocus();
+        m_solution->setTextFormat(Qt::RichText);
+        m_solution->setText(getImageLoad("solve"), QString::null);
+        m_solution->append(QTextCodec::codecForName("GBK")->toUnicode(
+                ("<b>" + m_shown + "<font color=#8000ff size=4>" + m_step + "</font></b>").latin1()));
+        m_solution->viewport()->update();
+        m_solution->show();
+        m_solution->scrollBy(0, 2000);
+        if (m_drawings[0] != "") {
+            // "<!name/>": the step's drawing
+            QString text;
+            QString name;
+            text = m_step.replace(QRegExp(QString("<br/>")), QString(""));
+            if (text.find("<!") != -1 && text.find("/>") != -1) {
+                name = text.mid(text.find("<!") + 2, text.find("/>") - text.find("<!") - 2);
+                if (name != "") {
+                    m_drawingStep = m_curStep;
+                    for (int i = 0; i < m_drawingCount; i++) {
+                        if (m_drawings[i] == name)
+                            m_curDrawing = i - 1;
+                    }
+                    text = m_step.replace(QRegExp("<!" + name + "/>"), QString(""));
+                }
+            }
+            if (key == Qt::Key_Up) {
+                if (m_curStep + 1 == m_drawingStep) {
+                    if (m_curDrawing != -1) {
+                        m_show = m_drawingFound[m_curDrawing];
+                        m_file = "/tmp/" + m_drawings[m_curDrawing] + ".dms";
+                        showImage(m_show, m_file);
+                    }
+                } else if (m_curStep == m_stepCount) {
+                    m_show = m_drawingFound[m_drawingCount - 1];
+                    m_file = "/tmp/" + m_drawings[m_drawingCount - 1] + ".dms";
+                    showImage(m_show, m_file);
+                }
+            } else if (key == Qt::Key_Down || key == Qt::Key_Enter) {
+                if (name != "") {
+                    m_show = m_drawingFound[m_curDrawing + 1];
+                    m_file = "/tmp/" + m_drawings[m_curDrawing + 1] + ".dms";
+                    showImage(m_show, m_file);
+                }
+            }
+        }
+        if (m_hasImage) {
+            int pos;
+            do {
+                pos = m_step.find("<img");
+                int end = m_step.find(">", pos);
+                m_step = m_step.replace(pos, end - pos + 1, QString(""));
+            } while (pos != -1);
+            for (int i = 0; i < 12; i++)
+                m_step.replace(QRegExp(s_dropped[i]), QString(""));
+            m_step.replace(QRegExp(QString("＜")), QString("&lt;"));
+            m_step.replace(QRegExp(QString("＞")), QString("&gt;"));
+            m_step = m_step.stripWhiteSpace();
+            tagGdkParse parse;
+            parse = GDKPARSE(m_step);
+            for (int i = 0; i < GDK_LINES; i++) {
+                if (m_lines[i]->m_368 && m_lines[i]->m_372)
+                    m_lines[i]->setDmsHideAndEnable(false);
+            }
+            for (int i = 0; i < GDK_CIRCLES; i++) {
+                if ( !m_circles[i]->m_448 || !m_circles[i]->m_452 || !m_circles[i]->m_456 )
+                    continue;
+                m_circles[i]->setDmsHideAndEnable(false);
+            }
+            for (int i = 0; i < GDK_REGIONS; i++)
+                m_regions[i]->setDmsHideAndEnable(false);
+            m_view->canvas()->update();
+            ImgDemo(parse);
+        }
     } else if (key == Qt::Key_Right) {
         NK2WaitDialog *wait = new NK2WaitDialog(QString(""), this, "WaitDlg");
         wait->start();
@@ -1194,13 +1294,7 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
             number = number.setNum(no);
             item = NK2_NOH_GetFileIndex(QTextCodec::codecForName("GBK")->fromUnicode(number));
         } while (item.offset == (nk2_ulong32)-1);
-        if (item.offset == (nk2_ulong32)-2 || item.offset == (nk2_ulong32)-1) {
-            wait->stop();
-            delete wait;
-            QString msg("已到最后一题！");
-            NK2MessageBox::setCloseTime(2000);
-            NK2MessageBox::information(this, QString::null, tr(msg));
-        } else {
+        if (item.offset != (nk2_ulong32)-2 && item.offset != (nk2_ulong32)-1) {
             NK2_GDK_GetPathName(item, name);
             NK2_NOH_GetFileAllContent(item, &content);
             QString path(name);
@@ -1213,8 +1307,13 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
             delete wait;
             close();
             showWindow(item, path, text, 0, 0);
+        } else {
+            wait->stop();
+            delete wait;
+            QString msg("已到最后一题！");
+            NK2MessageBox::setCloseTime(2000);
+            NK2MessageBox::information(this, QString::null, tr(msg));
         }
-        return;
     } else if (key == Qt::Key_Left) {
         NK2WaitDialog *wait = new NK2WaitDialog(QString(""), this, "WaitDlg");
         wait->start();
@@ -1232,13 +1331,7 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
             number = number.setNum(no);
             item = NK2_NOH_GetFileIndex(QTextCodec::codecForName("GBK")->fromUnicode(number));
         } while (item.offset == (nk2_ulong32)-1);
-        if (item.offset == (nk2_ulong32)-2 || item.offset == (nk2_ulong32)-1) {
-            wait->stop();
-            delete wait;
-            QString msg("已到第一题！");
-            NK2MessageBox::setCloseTime(2000);
-            NK2MessageBox::information(this, QString::null, tr(msg));
-        } else {
+        if (item.offset != (nk2_ulong32)-2 && item.offset != (nk2_ulong32)-1) {
             NK2_GDK_GetPathName(item, name);
             NK2_NOH_GetFileAllContent(item, &content);
             QString path(name);
@@ -1251,106 +1344,12 @@ void GDKViewHtml::keyReleaseEvent(QKeyEvent *e)
             delete wait;
             close();
             showWindow(item, path, text, 0, 0);
-        }
-        return;
-    }
-    if (key == Qt::Key_Up) {
-        m_curStep--;
-        if (m_curStep >= 0 && m_curStep <= m_stepCount) {
-            for (int i = 0; i < m_curStep; i++)
-                m_shown = m_shown + m_steps[i];
-            m_step = m_steps[m_curStep];
         } else {
-            m_curStep = m_stepCount;
-            if (m_curStep == 0) {
-                m_step = m_steps[0];
-            } else {
-                // all the steps, none of them coloured
-                for (int i = 0; i < m_curStep; i++)
-                    m_shown = m_shown + m_steps[i];
-            }
+            wait->stop();
+            delete wait;
+            QString msg("已到第一题！");
+            NK2MessageBox::setCloseTime(2000);
+            NK2MessageBox::information(this, QString::null, tr(msg));
         }
-    } else {
-        m_curStep++;
-        if (m_curStep >= 0 && m_curStep <= m_stepCount) {
-            for (int i = 0; i < m_curStep; i++)
-                m_shown = m_shown + m_steps[i];
-            m_step = m_steps[m_curStep];
-        } else {
-            m_curStep = 0;
-            m_step = m_steps[0];
-        }
-    }
-    m_solution->setFocus();
-    m_solution->setTextFormat(Qt::RichText);
-    m_solution->setText(getImageLoad("solve"), QString::null);
-    m_solution->append(QTextCodec::codecForName("GBK")->toUnicode(
-            ("<b>" + m_shown + "<font color=#8000ff size=4>" + m_step + "</font></b>").latin1()));
-    m_solution->viewport()->update();
-    m_solution->show();
-    m_solution->scrollBy(0, 2000);
-    if (m_drawings[0] != "") {
-        // "<!name/>": the step's drawing
-        QString text;
-        QString name;
-        text = m_step.replace(QRegExp(QString("<br/>")), QString(""));
-        if (text.find("<!") != -1 && text.find("/>") != -1) {
-            name = text.mid(text.find("<!") + 2, text.find("/>") - text.find("<!") - 2);
-            if (name != "") {
-                m_drawingStep = m_curStep;
-                for (int i = 0; i < m_drawingCount; i++) {
-                    if (m_drawings[i] == name)
-                        m_curDrawing = i - 1;
-                }
-                text = m_step.replace(QRegExp("<!" + name + "/>"), QString(""));
-            }
-        }
-        if (key == Qt::Key_Up) {
-            if (m_curStep + 1 == m_drawingStep) {
-                if (m_curDrawing != -1) {
-                    m_show = m_drawingFound[m_curDrawing];
-                    m_file = "/tmp/" + m_drawings[m_curDrawing] + ".dms";
-                    showImage(m_show, m_file);
-                }
-            } else if (m_curStep == m_stepCount) {
-                m_show = m_drawingFound[m_drawingCount - 1];
-                m_file = "/tmp/" + m_drawings[m_drawingCount - 1] + ".dms";
-                showImage(m_show, m_file);
-            }
-        } else if (key == Qt::Key_Down || key == Qt::Key_Enter) {
-            if (name != "") {
-                m_show = m_drawingFound[m_curDrawing + 1];
-                m_file = "/tmp/" + m_drawings[m_curDrawing + 1] + ".dms";
-                showImage(m_show, m_file);
-            }
-        }
-    }
-    if (m_hasImage) {
-        int pos;
-        do {
-            pos = m_step.find("<img");
-            int end = m_step.find(">", pos);
-            m_step = m_step.replace(pos, end - pos + 1, QString(""));
-        } while (pos != -1);
-        for (int i = 0; i < 12; i++)
-            m_step.replace(QRegExp(s_dropped[i]), QString(""));
-        m_step.replace(QRegExp(QString("＜")), QString("&lt;"));
-        m_step.replace(QRegExp(QString("＞")), QString("&gt;"));
-        m_step = m_step.stripWhiteSpace();
-        tagGdkParse parse;
-        parse = GDKPARSE(m_step);
-        for (int i = 0; i < GDK_LINES; i++) {
-            if (m_lines[i]->m_368 && m_lines[i]->m_372)
-                m_lines[i]->setDmsHideAndEnable(false);
-        }
-        for (int i = 0; i < GDK_CIRCLES; i++) {
-            if ( !m_circles[i]->m_448 || !m_circles[i]->m_452 || !m_circles[i]->m_456 )
-                continue;
-            m_circles[i]->setDmsHideAndEnable(false);
-        }
-        for (int i = 0; i < GDK_REGIONS; i++)
-            m_regions[i]->setDmsHideAndEnable(false);
-        m_view->canvas()->update();
-        ImgDemo(parse);
     }
 }

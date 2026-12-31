@@ -123,7 +123,9 @@ void ExerciseControl::initExerciseUI(E_EXERMODE mode)
 inline void ExerciseControl::checkStamp()
 {
     StampDAO *dao = gDAOFactory->createProductStampDAO();
-    if (QDate::currentDate() != dao->getLastStampDate(gCurrentAccount)) {
+    QDate now = QDate::currentDate();
+    QDate last = dao->getLastStampDate(gCurrentAccount);
+    if (last != now) {
         QDate today = QDate::currentDate();
         QDate from(today.year(), today.month(), 1);
         int days = from.daysInMonth();

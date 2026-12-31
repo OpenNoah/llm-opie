@@ -141,49 +141,49 @@ List<Account> *SqliteAccountDAO::getAllAccounts()
     int rc = sqlite3_get_table(SqliteDBManager::createInstance()->Handle(), sql, &result, &rows, &cols, 0);
 
     sqlite3_free(sql);
-    if (rc != SQLITE_OK || rows <= 0) {
+    if (rc == SQLITE_OK && rows > 0) {
+        List<Account> *accounts = new List<Account>;
+
+        for (int i = 0; i < rows; i++) {
+            if (result[(i + 1) * cols] != 0) {
+                int id = atoi(result[(i + 1) * cols]);
+
+                if (result[(i + 1) * cols + 1] == 0) {
+                    printf("AccountName is null\n");
+                    sqlite3_free_table(result);
+                    delete accounts;
+                    SqliteDBManager::createInstance()->close();
+                    return 0;
+                }
+                name = QString::fromUtf8(result[(i + 1) * cols + 1]);
+                if (result[(i + 1) * cols + 2] == 0) {
+                    printf("lLevel is null\n");
+                    sqlite3_free_table(result);
+                    delete accounts;
+                    SqliteDBManager::createInstance()->close();
+                    return 0;
+                }
+
+                int level = atoi(result[(i + 1) * cols + 2]);
+
+                accounts->append(new AccountImpl(id, name, level));
+            } else {
+                printf("AccountNo is null\n");
+                sqlite3_free_table(result);
+                delete accounts;
+                SqliteDBManager::createInstance()->close();
+                return 0;
+            }
+        }
+        sqlite3_free_table(result);
+        SqliteDBManager::createInstance()->close();
+        return accounts;
+    } else {
         printf("get all account error\n");
         sqlite3_free_table(result);
         SqliteDBManager::createInstance()->close();
         return 0;
     }
-
-    List<Account> *accounts = new List<Account>;
-
-    for (int i = 0; i < rows; i++) {
-        if (result[(i + 1) * cols] == 0) {
-            printf("AccountNo is null\n");
-            sqlite3_free_table(result);
-            delete accounts;
-            SqliteDBManager::createInstance()->close();
-            return 0;
-        }
-
-        int id = atoi(result[(i + 1) * cols]);
-
-        if (result[(i + 1) * cols + 1] == 0) {
-            printf("AccountName is null\n");
-            sqlite3_free_table(result);
-            delete accounts;
-            SqliteDBManager::createInstance()->close();
-            return 0;
-        }
-        name = QString::fromUtf8(result[(i + 1) * cols + 1]);
-        if (result[(i + 1) * cols + 2] == 0) {
-            printf("lLevel is null\n");
-            sqlite3_free_table(result);
-            delete accounts;
-            SqliteDBManager::createInstance()->close();
-            return 0;
-        }
-
-        int level = atoi(result[(i + 1) * cols + 2]);
-
-        accounts->append(new AccountImpl(id, name, level));
-    }
-    sqlite3_free_table(result);
-    SqliteDBManager::createInstance()->close();
-    return accounts;
 }
 
 SqliteAccountDAO::SqliteAccountDAO()

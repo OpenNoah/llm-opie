@@ -146,15 +146,15 @@ QString MoMi::select(QDomNode node)
         { "&zhenbaohan;", "1309" },
     };
     QString s;
-    if (node.isNull())
-        return s;
-    QString text = node.toElement().text();
-    if (!text.isNull() && text.length() != 0) {
-        text = text.replace(QRegExp("&amp;"), "&");
-        for (int i = 0; i < 138; i++) {
-            if (table[i][0] == text) {
-                s = table[i][1];
-                break;
+    if (!node.isNull()) {
+        QString text = node.toElement().text();
+        if (!text.isNull() && text.length() != 0) {
+            text = text.replace(QRegExp("&amp;"), "&");
+            for (int i = 0; i < 138; i++) {
+                if (table[i][0] == text) {
+                    s = table[i][1];
+                    break;
+                }
             }
         }
     }

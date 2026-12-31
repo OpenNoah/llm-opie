@@ -84,17 +84,19 @@ QString NSSMultiListDlg::getChangeTitle( int width, QString text )
     int i = 0;
     while ( i < length ) {
         ushort c = s.at( i ).unicode();
-        if ( c < 0xa1 ) {
-            result += s.mid( i, 1 );
-            w += 12;
-        }
-        else if ( c != 0xa3 ) {
-            result += s.mid( i, 1 );
-            w += 32;
+        if ( c >= 0xa1 ) {
+            if ( c == 0xa3 ) {
+                result += s.mid( i, 1 );
+                w += 32;
+            }
+            else {
+                result += s.mid( i, 1 );
+                w += 32;
+            }
         }
         else {
             result += s.mid( i, 1 );
-            w += 32;
+            w += 12;
         }
         i++;
         if ( w >= width && i < length && i + 1 != length ) {

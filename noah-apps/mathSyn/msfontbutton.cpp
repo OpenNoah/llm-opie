@@ -45,18 +45,19 @@ void MSFontButton::setText(QString text)
 void MSFontButton::adjustText()
 {
     QString dots = "...";
-    QFontMetrics fm(font());
+    QFontMetrics fm(fontMetrics());
     int dotWidth = fm.width(dots);
     m_strShow = "";
     uint i = 0;
     while (true) {
-        if (i >= m_strText.length()) {
+        if (i < m_strText.length()) {
+            i++;
+            if (fm.width(m_strText.left(i)) > width() - dotWidth - 25) {
+                m_strShow = m_strText.left(i) + dots;
+                break;
+            }
+        } else {
             m_strShow = m_strText;
-            break;
-        }
-        i++;
-        if (fm.width(m_strText.left(i)) > width() - dotWidth - 25) {
-            m_strShow = m_strText.left(i) + dots;
             break;
         }
     }

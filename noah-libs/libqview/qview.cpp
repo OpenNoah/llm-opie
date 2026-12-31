@@ -506,37 +506,37 @@ bad:
     g_nLevel = level;
     g_nOption = option;
     g_slPackage = *packages;
-    if (option == 0 || option == 1) {
-        if (m_libHandle) {
-            if (g_sqSearch) {
-                BTDestroy(g_sqSearch);
-                g_sqSearch = NULL;
-            }
-            dlclose(m_libHandle);
-            m_libHandle = NULL;
-        }
-        if (getMajor(cfg.version.latin1()) < 2)
-            m_libHandle = dlopen("libbtsoft.so", RTLD_LAZY);
-        else
-            m_libHandle = dlopen("libbtsoft.2.0.0.so", RTLD_LAZY);
-        if (m_libHandle) {
-            BTCreate = (SearchQuestion *(*)())dlsym(m_libHandle, "create");
-            BTDestroy = (void (*)(SearchQuestion *))dlsym(m_libHandle, "destroy");
-            CBTSearchThread w(parent);
-            w.show();
-            w.start();
-            w.exec(false);
-        } else {
-            BTCreate = NULL;
-            BTDestroy = NULL;
-            CMsgWindow w(QObject::tr("题库与引擎版本不兼容"), 2000, parent);
-            w.exec();
-        }
-    } else {
+    if (option != 0 && option != 1) {
         CSearchThread w(parent);
         w.show();
         w.start();
         w.exec(false);
+        return;
+    }
+    if (m_libHandle) {
+        if (g_sqSearch) {
+            BTDestroy(g_sqSearch);
+            g_sqSearch = NULL;
+        }
+        dlclose(m_libHandle);
+        m_libHandle = NULL;
+    }
+    if (getMajor(cfg.version.latin1()) < 2)
+        m_libHandle = dlopen("libbtsoft.so", RTLD_LAZY);
+    else
+        m_libHandle = dlopen("libbtsoft.2.0.0.so", RTLD_LAZY);
+    if (m_libHandle) {
+        BTCreate = (SearchQuestion *(*)())dlsym(m_libHandle, "create");
+        BTDestroy = (void (*)(SearchQuestion *))dlsym(m_libHandle, "destroy");
+        CBTSearchThread w(parent);
+        w.show();
+        w.start();
+        w.exec(false);
+    } else {
+        BTCreate = NULL;
+        BTDestroy = NULL;
+        CMsgWindow w(QObject::tr("题库与引擎版本不兼容"), 2000, parent);
+        w.exec();
     }
 }
 

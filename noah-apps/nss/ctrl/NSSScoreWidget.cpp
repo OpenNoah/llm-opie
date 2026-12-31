@@ -90,41 +90,42 @@ void NSSScoreWidget::getScorezPixmap( int score, QValueList<QPixmap> &list )
 void NSSScoreWidget::setScore( int result, int score )
 {
     QValueList<QPixmap> list;
-    if ( result < 0 || result >= 3 ) {
+    if ( result >= 0 && result < 3 ) {
+        list.clear();
+        m_result = result;
+        m_score = score;
+        {
+            QPixmap pm = getPixmap( resultpixmapfile[result].latin1() );
+            if ( !pm.isNull() )
+                list.append( pm );
+            if ( m_result == 0 || m_result == 1 ) {
+                list.append( QPixmap( NSS_PIC( "num_add.png" ) ) );
+                getScorezPixmap( score, list );
+            }
+        }
+        int w = 0;
+        int h = 0;
+        QValueList<QPixmap>::Iterator it;
+        for ( it = list.begin(); it != list.end(); ++it ) {
+            w += ( *it ).width();
+            if ( h < ( *it ).height() )
+                h = ( *it ).height();
+        }
+        QPixmap all( w, h, 32, QPixmap::NoOptim );
+        QPainter p( &all );
+        p.fillRect( 0, 0, w, h, white );
+        int x = 0;
+        for ( it = list.begin(); it != list.end(); ++it ) {
+            p.drawPixmap( x, ( h - ( *it ).height() ) / 2, *it );
+            x += ( *it ).width();
+        }
+        p.end();
+        m_pixmap = all;
+        setBackgroundPixmap( m_pixmap );
+        setFixedSize( w, h );
+        setMask( CreateMaskBitmap( all, white ) );
+    } else {
         NSSLOG( 96, ( "result error\n" ) );
         return;
     }
-    list.clear();
-    m_result = result;
-    m_score = score;
-    {
-        QPixmap pm = getPixmap( resultpixmapfile[result].latin1() );
-        if ( !pm.isNull() )
-            list.append( pm );
-        if ( m_result == 0 || m_result == 1 ) {
-            list.append( QPixmap( NSS_PIC( "num_add.png" ) ) );
-            getScorezPixmap( score, list );
-        }
-    }
-    int w = 0;
-    int h = 0;
-    QValueList<QPixmap>::Iterator it;
-    for ( it = list.begin(); it != list.end(); ++it ) {
-        w += ( *it ).width();
-        if ( h < ( *it ).height() )
-            h = ( *it ).height();
-    }
-    QPixmap all( w, h, 32, QPixmap::NoOptim );
-    QPainter p( &all );
-    p.fillRect( 0, 0, w, h, white );
-    int x = 0;
-    for ( it = list.begin(); it != list.end(); ++it ) {
-        p.drawPixmap( x, ( h - ( *it ).height() ) / 2, *it );
-        x += ( *it ).width();
-    }
-    p.end();
-    m_pixmap = all;
-    setBackgroundPixmap( m_pixmap );
-    setFixedSize( w, h );
-    setMask( CreateMaskBitmap( all, white ) );
 }

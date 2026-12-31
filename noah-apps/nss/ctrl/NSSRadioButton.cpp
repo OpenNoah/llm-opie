@@ -45,7 +45,7 @@ void NSSRadioButton::drawButton( QPainter *p )
         back.fill( parentWidget(), x(), y() );
         p->drawPixmap( QPoint( 0, 0 ), back );
     }
-    QFontMetrics fm( font() );
+    QFontMetrics fm( fontMetrics() );
     QSize ts = fm.size( ShowPrefix, text() );
     QSize is = style().exclusiveIndicatorSize();
     int top = ( height() - ts.height() + fm.height() - is.height() ) / 2;

@@ -159,28 +159,29 @@ void SelectPackageControl::openPkgHelp(int index)
         return;
     }
     char *buf = (char *)malloc(10240);
-    if (buf == 0) {
-        PL_EngineFinal();
-        return;
-    }
-    memset(buf, 0, 10240);
-    PL_GetPackageHelp(10240, buf);
-    FILE *fp = fopen("/tmp/pl_1234_help_pkg.html", "wb+");
-    if (fp == 0) {
+    if (buf != 0) {
+        memset(buf, 0, 10240);
+        PL_GetPackageHelp(10240, buf);
+        FILE *fp = fopen("/tmp/pl_1234_help_pkg.html", "wb+");
+        if (fp == 0) {
+            free(buf);
+            PL_EngineFinal();
+            return;
+        }
+        fwrite("<qt bgcolor=\"#FFFFFF\" text=\"#000000\">\n", 1, 38, fp);
+        fwrite("<font color=\"#000000\">\n", 1, 23, fp);
+        int len = strlen(buf);
+        if (len > 3 && buf[0] == '\xEF' && buf[1] == '\xBB' && buf[2] == '\xBF')
+            fwrite(buf + 3, 1, len - 3, fp);
+        else
+            fwrite(buf, 1, len, fp);
+        fwrite("\n</font></qt>", 1, 13, fp);
+        fclose(fp);
         free(buf);
         PL_EngineFinal();
+        Global::execute("helpbrowser", "/tmp/pl_1234_help_pkg.html");
+    } else {
+        PL_EngineFinal();
         return;
     }
-    fwrite("<qt bgcolor=\"#FFFFFF\" text=\"#000000\">\n", 1, 38, fp);
-    fwrite("<font color=\"#000000\">\n", 1, 23, fp);
-    int len = strlen(buf);
-    if (len > 3 && buf[0] == '\xEF' && buf[1] == '\xBB' && buf[2] == '\xBF')
-        fwrite(buf + 3, 1, len - 3, fp);
-    else
-        fwrite(buf, 1, len, fp);
-    fwrite("\n</font></qt>", 1, 13, fp);
-    fclose(fp);
-    free(buf);
-    PL_EngineFinal();
-    Global::execute("helpbrowser", "/tmp/pl_1234_help_pkg.html");
 }

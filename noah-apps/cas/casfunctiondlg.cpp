@@ -335,11 +335,11 @@ void CASFunctionDlg::initUI(QString text, int language, int period)
     connect(m_vector, SIGNAL(clicked()), this, SLOT(enterVectorClicked()));
     connect(m_matrix, SIGNAL(clicked()), this, SLOT(enterMatrixClicked()));
     connect(m_equation, SIGNAL(clicked()), this, SLOT(enterEquationClicked()));
-    if (period == 0) {
-        connect(m_other, SIGNAL(activated(int)), this, SLOT(InputPrimaryOtherFuhao(int)));
-    } else {
+    if (period != 0) {
         connect(m_photo, SIGNAL(activated(int)), this, SLOT(InputOtherPhoto(int)));
         connect(m_other, SIGNAL(activated(int)), this, SLOT(InputOtherFuhao(int)));
+    } else {
+        connect(m_other, SIGNAL(activated(int)), this, SLOT(InputPrimaryOtherFuhao(int)));
     }
     qDebug("guoguoguoguoguogugu");
 }

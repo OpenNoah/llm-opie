@@ -39,7 +39,10 @@ void NSSLineWidget::setContent( void *data )
 {
     STLineTest *test = (STLineTest *)data;
     m_answers = test->answers;
-    m_rows = test->left.count() < test->right.count() ? test->right.count() : test->left.count();
+    if ( test->left.count() < test->right.count() )
+        m_rows = test->right.count();
+    else
+        m_rows = test->left.count();
     m_pGrid = new QGridLayout( this, m_rows + 1, 3, 2, 10 );
     for ( uint i = 0; i < test->left.count(); i++ ) {
         NSSLineLabel *label = new NSSLineLabel( 1, this );

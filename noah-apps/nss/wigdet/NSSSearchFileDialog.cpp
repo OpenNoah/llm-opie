@@ -177,7 +177,7 @@ QString NSSSearchFileDialog::getShortPathInfo( const QString &path )
         text.replace( 0, 12, tr( "本地磁盘:" ) );
     else if ( text.startsWith( "/mnt/mmc" ) )
         text.replace( 0, 8, tr( "存储卡:" ) );
-    QFontMetrics fm( font() );
+    QFontMetrics fm( fontMetrics() );
     if ( fm.width( text ) > m_pLabel->width() - 6 ) {
         QString part = tr( "..." );
         int i = 0;
@@ -201,7 +201,9 @@ void NSSSearchFileDialog::timerEvent( QTimerEvent *e )
     if ( e->timerId() == m_textTimer ) {
         killTimer( m_textTimer );
         m_textTimer = 0;
-        if ( pthread_mutex_trylock( &m_mutex ) != 0 ) {
+        if ( pthread_mutex_trylock( &m_mutex ) == 0 ) {
+            m_textTimer = startTimer( 50 );
+        } else {
             // Vendor bug: the text is read and the lock given back when it was NOT got.
             if ( strcmp( m_text.latin1(), m_current ) != 0 ) {
                 m_text = m_current;
@@ -210,8 +212,6 @@ void NSSSearchFileDialog::timerEvent( QTimerEvent *e )
             pthread_mutex_unlock( &m_mutex );
             m_textTimer = startTimer( 50 );
         }
-        else
-            m_textTimer = startTimer( 50 );
     }
     else if ( e->timerId() == m_endTimer ) {
         killTimer( m_endTimer );

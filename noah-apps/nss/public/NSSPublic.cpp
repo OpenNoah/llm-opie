@@ -372,14 +372,14 @@ bool CREATEDIR( const QString &dir )
 void DELETEDIR( QString dir )
 {
     QFileInfo info( QObject::tr( dir.latin1() ) );
-    if ( !info.exists() )
-        return;
-    if ( info.isDir() ) {
-        QDir d( dir );
-        QStringList list = d.entryList();
-        for ( unsigned int i = 0; i < list.count(); i++ ) {
-            if ( QTextCodec::codecForName( "GBK" )->fromUnicode( list[i] ) != "."
-                 && QTextCodec::codecForName( "GBK" )->fromUnicode( list[i] ) != ".." ) {
+    if ( info.exists() ) {
+        if ( info.isDir() ) {
+            QDir d( dir );
+            QStringList list = d.entryList();
+            for ( unsigned int i = 0; i < list.count(); i++ ) {
+                if ( QTextCodec::codecForName( "GBK" )->fromUnicode( list[i] ) == "."
+                     || QTextCodec::codecForName( "GBK" )->fromUnicode( list[i] ) == ".." )
+                    continue;
                 if ( dir[dir.length() - 1] != '/' ) {
                     QString path = dir;
                     path += QString( "/" );
@@ -391,14 +391,14 @@ void DELETEDIR( QString dir )
                     DELETEDIR( path );
                 }
             }
-        }
-        if ( remove( dir.latin1() ) != 0 )
-            NSSLOG( 994, ( "delete directory : %s  failed! error:%s!", dir.latin1(), strerror( errno ) ) )
-    } else if ( info.isFile() ) {
-        if ( remove( dir.latin1() ) != 0 )
-            NSSLOG( 1003, ( "delete  : %s  failed! error:%s!", dir.latin1(), strerror( errno ) ) )
-    } else
-        NSSLOG( 1010, ( "do not know file type  : %s", dir.latin1() ) )
+            if ( remove( dir.latin1() ) != 0 )
+                NSSLOG( 994, ( "delete directory : %s  failed! error:%s!", dir.latin1(), strerror( errno ) ) )
+        } else if ( info.isFile() ) {
+            if ( remove( dir.latin1() ) != 0 )
+                NSSLOG( 1003, ( "delete  : %s  failed! error:%s!", dir.latin1(), strerror( errno ) ) )
+        } else
+            NSSLOG( 1010, ( "do not know file type  : %s", dir.latin1() ) )
+    }
 }
 
 // RE: not called.

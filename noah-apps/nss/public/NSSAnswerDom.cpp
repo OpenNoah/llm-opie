@@ -235,14 +235,16 @@ bool NSSAnswerDom::saveAllAnswerList( bool each )
 bool NSSAnswerDom::getAnswerItem( ExamAnswer &answer )
 {
     for ( int i = 0; i < (int)allAnswerList.count(); i++ ) {
-        if ( allAnswerList.at( i )->path == answer.path && allAnswerList.at( i )->directory == answer.directory ) {
-            answer.id = allAnswerList.at( i )->id;
-            answer.type = allAnswerList.at( i )->type;
-            answer.time = allAnswerList.at( i )->time;
-            answer.state = allAnswerList.at( i )->state;
-            answer.score = allAnswerList.at( i )->score;
-            answer.answer = allAnswerList.at( i )->answer;
-            return true;
+        if ( allAnswerList.at( i )->path == answer.path ) {
+            if ( allAnswerList.at( i )->directory == answer.directory ) {
+                answer.id = allAnswerList.at( i )->id;
+                answer.type = allAnswerList.at( i )->type;
+                answer.time = allAnswerList.at( i )->time;
+                answer.state = allAnswerList.at( i )->state;
+                answer.score = allAnswerList.at( i )->score;
+                answer.answer = allAnswerList.at( i )->answer;
+                return true;
+            }
         }
     }
     QDomNode root = loadRootNode();

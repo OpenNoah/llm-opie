@@ -432,6 +432,52 @@ void NSSLibDlg::interOtherUI( int sign, int )
         m_bBusy = false;
         break;
     }
+    case 0x70:
+    {
+        if ( m_bBusy )
+            return;
+        int subject = m_pDriver->m_iSubject;
+        m_bBusy = true;
+        QTime time;
+        time.start();
+        int mode = subject != 3 ? NSSTester::STUDY : NSSTester::EXERCISE;
+        NSSManageDlg *dlg = new NSSManageDlg( mode, m_pDriver );
+        dlg->exec();
+        m_result = dlg->m_result;
+        delete dlg;
+        int minutes = time.elapsed() / 60000;
+        if ( mode == NSSTester::EXERCISE ) {
+            if ( minutes >= 3 )
+                m_result.integral++;
+            if ( m_result.full > 0 )
+                m_result.type = 8;
+            else
+                m_result.type = 7;
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
+        }
+        else {
+            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
+        }
+        m_bBusy = false;
+        break;
+    }
+    case 0x80:
+    {
+        if ( !m_pDriver || !m_pDriver->m_pContentDir || m_pDriver->m_pContentDir->m_iCourseCount != 1 )
+            return;
+        if ( m_bBusy )
+            return;
+        m_bBusy = true;
+        m_pDriver->setAddrReadOther( m_pDriver->m_pContentDir->getCourseAddr( 0 ), NSS_MULT );
+        NSSPublic::runDesktop( "/apps2/undisplay/neplayer.desktop", 4, m_pDriver->getFile().latin1(),
+                               QString::number( m_pDriver->m_iOtherPos ).latin1(),
+                               QString::number( m_pDriver->m_iOtherSize ).latin1(), "2" );
+        m_desktop = "apps2/undisplay/neplayer.desktop";
+        m_time.start();
+        m_pTimer->start( 5000, true );
+        addCalendarContent( "4", "" );
+        break;
+    }
     case 0x60:
     {
         if ( m_bBusy )
@@ -493,52 +539,6 @@ void NSSLibDlg::interOtherUI( int sign, int )
                 return;
         }
         m_bBusy = false;
-        break;
-    }
-    case 0x70:
-    {
-        if ( m_bBusy )
-            return;
-        int subject = m_pDriver->m_iSubject;
-        m_bBusy = true;
-        QTime time;
-        time.start();
-        int mode = subject != 3 ? NSSTester::STUDY : NSSTester::EXERCISE;
-        NSSManageDlg *dlg = new NSSManageDlg( mode, m_pDriver );
-        dlg->exec();
-        m_result = dlg->m_result;
-        delete dlg;
-        int minutes = time.elapsed() / 60000;
-        if ( mode == NSSTester::EXERCISE ) {
-            if ( minutes >= 3 )
-                m_result.integral++;
-            if ( m_result.full > 0 )
-                m_result.type = 8;
-            else
-                m_result.type = 7;
-            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, m_result.integral, m_result.type, m_result.captured );
-        }
-        else {
-            NSSCalendarDom( QString( NSS_SETTINGS ) + "/integral.inx" ).addTimeAddIntegral( minutes, minutes, 7, 0 );
-        }
-        m_bBusy = false;
-        break;
-    }
-    case 0x80:
-    {
-        if ( !m_pDriver || !m_pDriver->m_pContentDir || m_pDriver->m_pContentDir->m_iCourseCount != 1 )
-            return;
-        if ( m_bBusy )
-            return;
-        m_bBusy = true;
-        m_pDriver->setAddrReadOther( m_pDriver->m_pContentDir->getCourseAddr( 0 ), NSS_MULT );
-        NSSPublic::runDesktop( "/apps2/undisplay/neplayer.desktop", 4, m_pDriver->getFile().latin1(),
-                               QString::number( m_pDriver->m_iOtherPos ).latin1(),
-                               QString::number( m_pDriver->m_iOtherSize ).latin1(), "2" );
-        m_desktop = "apps2/undisplay/neplayer.desktop";
-        m_time.start();
-        m_pTimer->start( 5000, true );
-        addCalendarContent( "4", "" );
         break;
     }
     }

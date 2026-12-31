@@ -170,6 +170,12 @@ void NK2FinaEditor::savePimRecord()
     for (uint i = 0; i < m_count; i++) {
         m_type = m_record[i].getType();
         switch (m_type) {
+        case PimCombo: {
+            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
+            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_combo->currentText(), m_record[i].getList());
+            m_combo->setEdited(FALSE);
+            break;
+        }
         case PimDate:
             m_date = (PELineEditDate *)((QObjectList *)m_children)->at(2 * i + 2);
             m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_date->text());
@@ -189,12 +195,6 @@ void NK2FinaEditor::savePimRecord()
             m_record[i] = PimRecordCell(PimText, m_record[i].getName(), m_text->text());
             m_text->setEdited(FALSE);
             break;
-        case PimCombo: {
-            m_combo = (PEComboBox *)((QObjectList *)m_children)->at(2 * i + 2);
-            m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_combo->currentText(), m_record[i].getList());
-            m_combo->setEdited(FALSE);
-            break;
-        }
         default:
             m_line = (PELineEdit *)((QObjectList *)m_children)->at(2 * i + 2);
             m_record[i] = PimRecordCell(m_type, m_record[i].getName(), m_line->text());

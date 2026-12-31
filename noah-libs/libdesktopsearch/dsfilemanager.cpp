@@ -533,14 +533,15 @@ void DSFileManager::sortColumnFirst()
         g_strPageFile[i].erase(g_strPageFile[i].begin(), g_strPageFile[i].end());
     g_strPageFile.erase(g_strPageFile.begin(), g_strPageFile.end());
     for (QStringList::Iterator it = all.begin(); it != all.end(); ++it) {
-        if ((*it).find("/") != -1) {
+        if ((*it).find("/") == -1)
+            noPath.append(*it);
+        else {
             QFileInfo fi(*it);
             QString name = fi.fileName();
             QString path = (*it).left((*it).length() - name.length());
             QString s = name + "<br>" + path;
             withPath.append(s);
-        } else
-            noPath.append(*it);
+        }
     }
     withPath.sort();
     if (m_ascending) {
@@ -835,22 +836,22 @@ void DSFileManager::sortColumnSecond()
     withPath.sort();
     if (m_ascending) {
         for (QStringList::Iterator it = withPath.begin(); it != withPath.end(); ++it) {
-            if (g_strFile.size() != DS_FILE_ROWS) {
+            if (g_strFile.size() != DS_FILE_ROWS)
                 g_strFile.push_back((*it).stripWhiteSpace());
-                continue;
+            else {
+                g_strPageFile.push_back(g_strFile);
+                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                g_strFile.push_back((*it).stripWhiteSpace());
             }
-            g_strPageFile.push_back(g_strFile);
-            g_strFile.erase(g_strFile.begin(), g_strFile.end());
-            g_strFile.push_back((*it).stripWhiteSpace());
         }
         for (QStringList::Iterator it = noPath.begin(); it != noPath.end(); ++it) {
-            if (g_strFile.size() != DS_FILE_ROWS) {
+            if (g_strFile.size() != DS_FILE_ROWS)
                 g_strFile.push_back((*it).stripWhiteSpace());
-                continue;
+            else {
+                g_strPageFile.push_back(g_strFile);
+                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                g_strFile.push_back((*it).stripWhiteSpace());
             }
-            g_strPageFile.push_back(g_strFile);
-            g_strFile.erase(g_strFile.begin(), g_strFile.end());
-            g_strFile.push_back((*it).stripWhiteSpace());
         }
         if (g_strFile.size()) {
             g_strPageFile.push_back(g_strFile);
@@ -1068,46 +1069,75 @@ void DSFileManager::readNoTypeFile()
         for (int i = 0; i < (int)g_AllTypeFile.size(); i++)
             g_AllFile.append(g_AllTypeFile[i].c_str());
         QFile file(*it + "type.dat");
-        if (!file.exists())
+        if (!file.exists()) {
             puts("no type filename not exists~");
-        else {
-            if (!file.open(IO_ReadOnly)) {
-                puts("read fileType failed~");
-                return;
-            }
-            QTextStream ts(&file);
-            while (!ts.atEnd()) {
-                QString line = QTextCodec::codecForName("gbk")->fromUnicode(ts.readLine().stripWhiteSpace());
-                int pos = line.find("<br>");
-                QString name = line.left(pos);
-                QString date = line.right(line.length() - pos - 4);
-                if (NSLD_Search_compare(types, name) == -1)
-                    types.append(name);
-            }
-            file.close();
+            continue;
         }
+        if (!file.open(IO_ReadOnly)) {
+            puts("read fileType failed~");
+            return;
+        }
+        QTextStream ts(&file);
+        while (!ts.atEnd()) {
+            QString line = QTextCodec::codecForName("gbk")->fromUnicode(ts.readLine().stripWhiteSpace());
+            int pos = line.find("<br>");
+            QString name = line.left(pos);
+            QString date = line.right(line.length() - pos - 4);
+            if (NSLD_Search_compare(types, name) == -1)
+                types.append(name);
+        }
+        file.close();
     }
-    if (types.count() == 0) {
-        for (int i = 0; i < (int)g_AllFile.count(); i++) {
-            QString file = g_AllFile[i].stripWhiteSpace();
-            if (g_strFile.size() == DS_FILE_ROWS) {
-                g_strPageFile.push_back(g_strFile);
-                g_strFile.erase(g_strFile.begin(), g_strFile.end());
-                g_strFile.push_back(file);
-            } else
-                g_strFile.push_back(file);
+    if (types.count() != 0) {
+        for (QStringList::Iterator type = types.begin(); type != types.end(); ++type) {
+            for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
+                QFile file(*it + QTextCodec::codecForName("gbk")->toUnicode((*type).latin1()) + ".dat");
+                if (!file.exists()) {
+                    puts("file manager some type not exists~");
+                    continue;
+                }
+                if (!file.open(IO_ReadOnly)) {
+                    puts("read someFileType failed~");
+                    return;
+                }
+                QStringList files;
+                files.clear();
+                QTextStream ts(&file);
+                while (!ts.atEnd())
+                    files.append(ts.readLine().stripWhiteSpace());
+                file.close();
+                for (QStringList::Iterator f = files.begin(); f != files.end(); ++f) {
+                    QString s = QTextCodec::codecForName("gbk")->fromUnicode(*f).data();
+                    if (NSLD_Search_compare(g_AllFile, s) == -1)
+                        puts("not find the sentence(is not possable~)");
+                    else
+                        g_AllFile.remove(s);
+                }
+            }
+        }
+        if (g_AllFile.count()) {
+            for (int i = 0; i < (int)g_AllFile.count(); i++) {
+                QString file = g_AllFile[i].stripWhiteSpace();
+                if (g_strFile.size() != DS_FILE_ROWS) {
+                    g_strFile.push_back(file);
+                    m_total++;
+                } else {
+                    g_strPageFile.push_back(g_strFile);
+                    g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                    g_strFile.push_back(file);
+                    m_total++;
+                }
+            }
         }
         if (g_strFile.size()) {
             g_strPageFile.push_back(g_strFile);
             g_strFile.erase(g_strFile.begin(), g_strFile.end());
         }
         m_noTypeList->clear();
-        m_total = 0;
         m_page = 0;
         m_pages = g_strPageFile.size();
         if (m_pages) {
             for (int i = (int)g_strPageFile[m_page].size() - 1; i >= 0; i--) {
-                m_total++;
                 QString file = g_strPageFile[m_page][i].stripWhiteSpace();
                 QFileInfo fi(file);
                 QString name = fi.fileName();
@@ -1144,42 +1174,14 @@ void DSFileManager::readNoTypeFile()
         for (int i = 0; i < m_total; i++)
             m_marked[i] = FALSE;
     } else {
-        for (QStringList::Iterator type = types.begin(); type != types.end(); ++type) {
-            for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
-                QFile file(*it + QTextCodec::codecForName("gbk")->toUnicode((*type).latin1()) + ".dat");
-                if (!file.exists()) {
-                    puts("file manager some type not exists~");
-                    continue;
-                }
-                if (!file.open(IO_ReadOnly)) {
-                    puts("read someFileType failed~");
-                    return;
-                }
-                QStringList files;
-                files.clear();
-                QTextStream ts(&file);
-                while (!ts.atEnd())
-                    files.append(ts.readLine().stripWhiteSpace());
-                file.close();
-                for (QStringList::Iterator f = files.begin(); f != files.end(); ++f) {
-                    QString s = QTextCodec::codecForName("gbk")->fromUnicode(*f).data();
-                    if (NSLD_Search_compare(g_AllFile, s) == -1)
-                        puts("not find the sentence(is not possable~)");
-                    else
-                        g_AllFile.remove(s);
-                }
-            }
-        }
-        if (g_AllFile.count()) {
-            for (int i = 0; i < (int)g_AllFile.count(); i++) {
-                QString file = g_AllFile[i].stripWhiteSpace();
-                if (g_strFile.size() == DS_FILE_ROWS) {
-                    g_strPageFile.push_back(g_strFile);
-                    g_strFile.erase(g_strFile.begin(), g_strFile.end());
-                    g_strFile.push_back(file);
-                } else
-                    g_strFile.push_back(file);
-                m_total++;
+        for (int i = 0; i < (int)g_AllFile.count(); i++) {
+            QString file = g_AllFile[i].stripWhiteSpace();
+            if (g_strFile.size() != DS_FILE_ROWS)
+                g_strFile.push_back(file);
+            else {
+                g_strPageFile.push_back(g_strFile);
+                g_strFile.erase(g_strFile.begin(), g_strFile.end());
+                g_strFile.push_back(file);
             }
         }
         if (g_strFile.size()) {
@@ -1187,10 +1189,12 @@ void DSFileManager::readNoTypeFile()
             g_strFile.erase(g_strFile.begin(), g_strFile.end());
         }
         m_noTypeList->clear();
+        m_total = 0;
         m_page = 0;
         m_pages = g_strPageFile.size();
         if (m_pages) {
             for (int i = (int)g_strPageFile[m_page].size() - 1; i >= 0; i--) {
+                m_total++;
                 QString file = g_strPageFile[m_page][i].stripWhiteSpace();
                 QFileInfo fi(file);
                 QString name = fi.fileName();

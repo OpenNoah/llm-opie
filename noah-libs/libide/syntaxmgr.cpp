@@ -43,7 +43,9 @@ int SyntaxMgr::load()
     fstream in( file.latin1(), ios::in | ios::out );
     if ( in.fail() )
         return 0;
-    while ( !in.eof() ) {
+    while ( true ) {
+        if ( in.eof() )
+            break;
         in.getline( line, sizeof line );
         if ( in.eof() )
             break;

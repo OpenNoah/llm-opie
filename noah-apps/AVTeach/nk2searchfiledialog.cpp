@@ -80,10 +80,10 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
     QString line;
     QString names = "";
     QString ext = m_ext192;
-    if (ext.find(QString(";")) == -1)
-        names += QString("\"%1\"").arg(ext);
-    else                                    /* "*.avx;*.avy" */
+    if (ext.find(QString(";")) != -1)    /* "*.avx;*.avy" */
         names += QString("\"%1\"").arg("*.av[x-y]");
+    else
+        names += QString("\"%1\"").arg(ext);
     QString cmd = QString("find %1  -name %1 -print > /tmp/sslfile.lst").arg(dir).arg(names);
     system(QTextCodec::codecForName("GBK")->fromUnicode(cmd));
     QFile f("/tmp/sslfile.lst");

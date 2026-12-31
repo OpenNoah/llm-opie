@@ -87,34 +87,34 @@ void DSSortScan::listType()
         for (int i = 0; i < (int)g_ATypeFile.size(); i++)
             g_AFile.push_back(g_ATypeFile[i].c_str());
         QFile file(*it + "type.dat");
-        if (!file.exists())
+        if (!file.exists()) {
             puts("sortscan is not exists");
-        else {
-            if (!file.open(IO_ReadOnly)) {
-                puts("read file failed~");
-                return;
-            }
-            QTextStream ts(&file);
-            while (!ts.atEnd()) {
-                QString line = ts.readLine().stripWhiteSpace();
-                int pos = line.find("<br>");
-                QString name = line.left(pos);
-                QString date = line.right(line.length() - pos - 4);
-                if (NSLD_Search_compare(types, name) == -1) {
-                    types.append(name);
-                    if (g_strFileS.size() == DS_PAGE_ROWS) {
-                        g_strPageFileS.push_back(g_strFileS);
-                        g_strFileS.erase(g_strFileS.begin(), g_strFileS.end());
-                        g_strFileS.push_back(name);
-                        m_total++;
-                    } else {
-                        g_strFileS.push_back(name);
-                        m_total++;
-                    }
+            continue;
+        }
+        if (!file.open(IO_ReadOnly)) {
+            puts("read file failed~");
+            return;
+        }
+        QTextStream ts(&file);
+        while (!ts.atEnd()) {
+            QString line = ts.readLine().stripWhiteSpace();
+            int pos = line.find("<br>");
+            QString name = line.left(pos);
+            QString date = line.right(line.length() - pos - 4);
+            if (NSLD_Search_compare(types, name) == -1) {
+                types.append(name);
+                if (g_strFileS.size() != DS_PAGE_ROWS) {
+                    g_strFileS.push_back(name);
+                    m_total++;
+                } else {
+                    g_strPageFileS.push_back(g_strFileS);
+                    g_strFileS.erase(g_strFileS.begin(), g_strFileS.end());
+                    g_strFileS.push_back(name);
+                    m_total++;
                 }
             }
-            file.close();
         }
+        file.close();
     }
     // Drop the files that have a type
     for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
@@ -139,19 +139,20 @@ void DSSortScan::listType()
                             g_AFile.erase(g_AFile.begin() + i);     // vendor: skips the next one
                     }
                 }
-            } else
-                printf("%s is not exists\n", (*type).latin1());
+                continue;
+            }
+            printf("%s is not exists\n", (*type).latin1());
         }
     }
     if (g_AFile.size()) {
         for (int i = 0; i < (int)g_AFile.size(); i++) {
             QString name = QTextCodec::codecForName("gbk")->toUnicode(g_AFile[i].stripWhiteSpace());
-            if (g_strFileS.size() == DS_PAGE_ROWS) {
-                g_strPageFileS.push_back(g_strFileS);
-                g_strFileS.erase(g_strFileS.begin(), g_strFileS.end());
+            if (g_strFileS.size() != DS_PAGE_ROWS) {
                 g_strFileS.push_back(name);
                 m_total++;
             } else {
+                g_strPageFileS.push_back(g_strFileS);
+                g_strFileS.erase(g_strFileS.begin(), g_strFileS.end());
                 g_strFileS.push_back(name);
                 m_total++;
             }

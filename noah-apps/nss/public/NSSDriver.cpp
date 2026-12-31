@@ -770,6 +770,16 @@ void NSSDirClass::setDirInfo( int size )
     }
     QString str = "";
     switch ( sign ) {
+    case 0x62: {
+        int tab = name.find( QChar( '\t' ) );
+        if ( tab != -1 ) {
+            m_name.push_back( name.left( tab ) );
+            m_brief.push_back( name.right( name.length() - tab - 1 ) );
+        }
+        if ( buf )
+            delete[] buf;
+        return;
+    }
     case 0x63: {
         int tab = name.find( QChar( '\t' ) );
         if ( tab != -1 ) {
@@ -793,16 +803,6 @@ void NSSDirClass::setDirInfo( int size )
             m_iNoteCount = name.mid( tab2 + 1, end - tab2 - 1 ).toInt();
         }
         break;
-    }
-    case 0x62: {
-        int tab = name.find( QChar( '\t' ) );
-        if ( tab != -1 ) {
-            m_name.push_back( name.left( tab ) );
-            m_brief.push_back( name.right( name.length() - tab - 1 ) );
-        }
-        if ( buf )
-            delete[] buf;
-        return;
     }
     default: {
         name = text.left( end );
@@ -1910,39 +1910,40 @@ bool NSSDriver::readOtherFileLib( int addr, const QString &dir )
     ADD_EXTENSION( name, type )
     FILE *fp = fopen( name.latin1(), "wb" );
     m_iOtherPos = m_pFile->at();
-    if ( !fp ) {
+    if ( fp ) {
+        char *data = new char[size];
+        if ( !data || m_pFile->readBlock( data, size ) != size ) {
+            if ( data )
+                delete[] data;
+            fclose( fp );
+            return false;
+        }
+        if ( type == 1 || type == 2 || type == 4 || type == 13 || type == 14 || type == 16 || type == 17 )
+            DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
+        else if ( type == 18 )
+            DecodeTextData( addr, DECODE_KEY, (unsigned char *)data, size );
+        m_strOtherName = "";
+        int n = 0;
+        for ( int i = 0; i < size; i++ ) {
+            if ( data[i] == 0 ) {
+                n = i;
+                break;
+            }
+            m_strOtherName += data[i];
+        }
+        m_iOtherSize = size - n - 1;
+        m_iOtherPos = n + m_iOtherPos + 1;
+        if ( type != 5 && type != 6 && type != 15 && type != 22 )
+            fwrite( data + strlen( m_strOtherName.latin1() ) + 1, size - strlen( m_strOtherName.latin1() ) - 1, 1, fp );
+        fflush( fp );
+        fclose( fp );
+        delete[] data;
+        m_strOtherFile = name;
+        return true;
+    } else {
         printf( "----------create file error-----\n" );
         return false;
     }
-    char *data = new char[size];
-    if ( !data || m_pFile->readBlock( data, size ) != size ) {
-        if ( data )
-            delete[] data;
-        fclose( fp );
-        return false;
-    }
-    if ( type == 1 || type == 2 || type == 4 || type == 13 || type == 14 || type == 16 || type == 17 )
-        DecodeVoiceData( addr, DECODE_KEY, (unsigned char *)data, size );
-    else if ( type == 18 )
-        DecodeTextData( addr, DECODE_KEY, (unsigned char *)data, size );
-    m_strOtherName = "";
-    int n = 0;
-    for ( int i = 0; i < size; i++ ) {
-        if ( data[i] == 0 ) {
-            n = i;
-            break;
-        }
-        m_strOtherName += data[i];
-    }
-    m_iOtherSize = size - n - 1;
-    m_iOtherPos = n + m_iOtherPos + 1;
-    if ( type != 5 && type != 6 && type != 15 && type != 22 )
-        fwrite( data + strlen( m_strOtherName.latin1() ) + 1, size - strlen( m_strOtherName.latin1() ) - 1, 1, fp );
-    fflush( fp );
-    fclose( fp );
-    delete[] data;
-    m_strOtherFile = name;
-    return true;
 }
 
 QString NSSDriver::getOtherNewFileName( int addr )

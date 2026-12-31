@@ -80,7 +80,9 @@ void DSChangeType::readFileType()
     types.clear();
     for (QStringList::Iterator it = dirs.begin(); it != dirs.end(); ++it) {
         QFile file(*it + "type.dat");
-        if (file.exists()) {
+        if (!file.exists()) {
+            puts("typemanager not exists~");
+        } else {
             if (!file.open(IO_ReadOnly)) {
                 puts("read file first failed~");
                 return;
@@ -92,8 +94,7 @@ void DSChangeType::readFileType()
                     types.append(line);
             }
             file.close();
-        } else
-            puts("typemanager not exists~");
+        }
     }
     m_list->clear();
     showTypeList(types);

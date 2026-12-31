@@ -308,25 +308,26 @@ bool CSMainWindow::checkInput()
     text = text.stripWhiteSpace();
     if (text != m_input->text())
         m_input->setText(text);
-    if (text.isEmpty()) {
+    if (!text.isEmpty()) {
+        m_history.remove(text);
+        uint count = m_history.count();
+        uint n = count - 1;
+        if (count < 10)
+            n = count;
+        else
+            m_history.remove(m_history[n]);
+        count = n;
+        m_history.prepend(text);
+        m_list->clear();
+        for (uint i = 0; i < count + 1; i++)
+            m_list->insertItem(m_history[i], -1);
+        m_btnDown->setEnabled(true);
+        return true;
+    } else {
         NK2MessageBox::setCloseTime(2000);
         NK2MessageBox::information(this, QString::null, tr(PLEASE_INPUT_KEYWORD.latin1()));
         return false;
     }
-    m_history.remove(text);
-    uint count = m_history.count();
-    uint n = count - 1;
-    if (count < 10)
-        n = count;
-    else
-        m_history.remove(m_history[n]);
-    count = n;
-    m_history.prepend(text);
-    m_list->clear();
-    for (uint i = 0; i < count + 1; i++)
-        m_list->insertItem(m_history[i], -1);
-    m_btnDown->setEnabled(true);
-    return true;
 }
 
 void CSMainWindow::procBtnSearchClicked()

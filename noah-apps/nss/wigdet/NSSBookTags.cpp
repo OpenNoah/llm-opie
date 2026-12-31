@@ -84,7 +84,7 @@ void NSSBookTags::adjustText()
 {
     QString s = m_text;
     m_text = "";
-    QFontMetrics fm( font() );
+    QFontMetrics fm( fontMetrics() );
     int w = fm.width( s );
     int max = width();
     if ( max >= w )
@@ -99,13 +99,15 @@ void NSSBookTags::adjustText()
                 if ( s.isEmpty() )
                     break;
                 lines++;
-                if ( lines > 1 ) {
+                if ( lines <= 1 ) {
+                    m_text += "\n";
+                    i = 0;
+                }
+                else {
                     m_text = m_text.left( m_text.length() - 3 );
                     m_text += "...";
                     break;
                 }
-                m_text += "\n";
-                i = 0;
             }
             else
                 i++;
